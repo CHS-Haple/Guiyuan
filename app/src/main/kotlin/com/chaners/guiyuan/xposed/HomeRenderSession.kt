@@ -59,7 +59,6 @@ internal object HomeRenderSession {
 
     /** Initial native/feature facts are sampled once at attachment, never replayed as live state. */
     private class HomeSessionSeed(
-        val nativeHandoffActive: Boolean,
         val controlCenterAllowsHome: Boolean,
         val tintState: TintState?,
         val allowLiveTintSeed: Boolean,
@@ -70,7 +69,6 @@ internal object HomeRenderSession {
     fun attach(
         host: Any,
         sinks: Sinks,
-        initialNativeHandoffActive: Boolean = false,
         initialControlCenterAllowsHome: Boolean = true,
         initialTintState: TintState? = null,
         allowLiveTintSeed: Boolean = true,
@@ -97,7 +95,6 @@ internal object HomeRenderSession {
 
         existing?.let { stop(it) }
         val seed = HomeSessionSeed(
-            nativeHandoffActive = initialNativeHandoffActive,
             controlCenterAllowsHome = initialControlCenterAllowsHome,
             tintState = initialTintState,
             allowLiveTintSeed = allowLiveTintSeed,
@@ -261,56 +258,58 @@ internal object HomeRenderSession {
         private val probeView =
             RenderView(
                 context = native.host.context,
-                onNativeConfigurationChanged = {
-                    if (HomeRenderSession.current === this) {
-                        sinks.onNativeConfigurationChanged?.invoke()
-                    }
-                },
-                // Passive draw witness: the Overlay child may report isShown=false
-                // even when the native host actually dispatches its overlay.
-                onModelDrawn = { drawn ->
-                    if (HomeRenderSession.current === this &&
-                        (drawn.charging != lastDrawnCharging ||
-                            drawn.batterySemanticState != lastDrawnBatterySemantic)
-                    ) {
-                        lastDrawnCharging = drawn.charging
-                        lastDrawnBatterySemantic = drawn.batterySemanticState
-                        val drawElapsedMs = SystemClock.elapsedRealtime()
-                        SysUiPresentationRuntime.emitPassiveDiagnostic {
-                            sinks.onBatteryDrawn?.invoke(drawn, drawElapsedMs)
+                callbacks = RenderView.Callbacks(
+                    onNativeConfigurationChanged = {
+                        if (HomeRenderSession.current === this) {
+                            sinks.onNativeConfigurationChanged?.invoke()
                         }
-                    }
-                },
-                onDrawn = {
-                    lastCompletedDrawElapsedRealtimeMs = SystemClock.elapsedRealtime()
-                    if (
-                        !homeFrameDrawnAfterPanel &&
-                        HomeRenderSession.current === this &&
-                        resolveOverlayVisible(
-                            featureEnabled, controlCenterAllowsHome, nativeHandoffActive,
-                        ) &&
-                        modelReady &&
-                        tintReady &&
-                        layoutReady &&
-                        this@Session.host.get()?.isShown == true
-                    ) {
-                        homeFrameDrawnAfterPanel = true
-                        sinks.onHomeFrameDrawn?.invoke()
-                    }
-                },
-                onStateRendered = { latencyMs, committedOnMainThread, sample ->
-                    if (sample != null && sinks.onLatencySample != null) {
-                        SysUiPresentationRuntime.emitPassiveDiagnostic {
-                            sinks.onLatencySample.invoke(sample)
+                    },
+                    // Passive draw witness: the Overlay child may report isShown=false
+                    // even when the native host actually dispatches its overlay.
+                    onModelDrawn = { drawn ->
+                        if (HomeRenderSession.current === this &&
+                            (drawn.charging != lastDrawnCharging ||
+                                drawn.batterySemanticState != lastDrawnBatterySemantic)
+                        ) {
+                            lastDrawnCharging = drawn.charging
+                            lastDrawnBatterySemantic = drawn.batterySemanticState
+                            val drawElapsedMs = SystemClock.elapsedRealtime()
+                            SysUiPresentationRuntime.emitPassiveDiagnostic {
+                                sinks.onBatteryDrawn?.invoke(drawn, drawElapsedMs)
+                            }
                         }
-                    } else {
-                        emitEvent {
-                            "homeRenderLatency stateToDrawMs=" + latencyMs +
-                                " commitMainThread=" + committedOnMainThread +
-                                " scheduling=sameFramePreferred"
+                    },
+                    onDrawn = {
+                        lastCompletedDrawElapsedRealtimeMs = SystemClock.elapsedRealtime()
+                        if (
+                            !homeFrameDrawnAfterPanel &&
+                            HomeRenderSession.current === this &&
+                            resolveOverlayVisible(
+                                featureEnabled, controlCenterAllowsHome, nativeHandoffActive,
+                            ) &&
+                            modelReady &&
+                            tintReady &&
+                            layoutReady &&
+                            this@Session.host.get()?.isShown == true
+                        ) {
+                            homeFrameDrawnAfterPanel = true
+                            sinks.onHomeFrameDrawn?.invoke()
                         }
-                    }
-                },
+                    },
+                    onStateRendered = { latencyMs, committedOnMainThread, sample ->
+                        if (sample != null && sinks.onLatencySample != null) {
+                            SysUiPresentationRuntime.emitPassiveDiagnostic {
+                                sinks.onLatencySample.invoke(sample)
+                            }
+                        } else {
+                            emitEvent {
+                                "homeRenderLatency stateToDrawMs=" + latencyMs +
+                                    " commitMainThread=" + committedOnMainThread +
+                                    " scheduling=sameFramePreferred"
+                            }
+                        }
+                    },
+                ),
             )
         private val renderController = RenderController(probeView)
         private var readyLogged = false
@@ -321,7 +320,8 @@ internal object HomeRenderSession {
         // Home eligibility follows native CC ownership independently of the
         // separate QS_FAKE projection readiness.
         private var controlCenterAllowsHome = seed.controlCenterAllowsHome
-        private var nativeHandoffActive = seed.nativeHandoffActive
+        // All current Home attachments enter native handoff; later coordinator updates remain authoritative.
+        private var nativeHandoffActive = true
         private var featureEnabled = seed.featureEnabled
         private var modelReady = false
         private var tintReady = false

@@ -264,20 +264,22 @@ internal object KeyguardRenderSession {
         private val renderView =
             RenderView(
                 resolved.host.context,
-                onShownChanged = ::observeAodVisibility,
-                onDrawn = { view ->
-                    observeAodVisibility(view)
-                    if (aodDraw == AodDraw.WAITING && view.isShown) {
-                        aodDraw = AodDraw.DRAWN
-                        emitEvent {
-                            "keyguardAodWitness source=renderView.onDraw" +
-                                " shown=true statusIconsAlpha=" +
-                                statusIcons.get()?.alpha +
-                                HOST_VISUAL_LOG_PREFIX + visualChainSummary(host.get()) + "}" +
-                                NATIVE_CC_LOG_PREFIX + SysUiCcSource.nativeVisualState()
+                callbacks = RenderView.Callbacks(
+                    onShownChanged = ::observeAodVisibility,
+                    onDrawn = { view ->
+                        observeAodVisibility(view)
+                        if (aodDraw == AodDraw.WAITING && view.isShown) {
+                            aodDraw = AodDraw.DRAWN
+                            emitEvent {
+                                "keyguardAodWitness source=renderView.onDraw" +
+                                    " shown=true statusIconsAlpha=" +
+                                    statusIcons.get()?.alpha +
+                                    HOST_VISUAL_LOG_PREFIX + visualChainSummary(host.get()) + "}" +
+                                    NATIVE_CC_LOG_PREFIX + SysUiCcSource.nativeVisualState()
+                            }
                         }
-                    }
-                },
+                    },
+                ),
             )
         private val renderController = RenderController(renderView)
         private val anchorRect = Rect()
