@@ -1476,12 +1476,15 @@ class GyModule : XposedModule() {
                 ?: true
         val incomingBoundaryReady =
             incomingKeyguardReadyForCc()
-        return ScenePolicy.shouldRetainKeyguardCcLease(
-            leaseActive = keyguardCcLeaseActive,
+        val sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
             sourceScene = controlCenterSourceScene,
             featureEnabled = settings.enabled && !failNativeGate.suspended,
             keyguardEnabled = settings.keyguard,
             hostAttached = resolved.host.systemIcons.isAttachedToWindow,
+        )
+        return ScenePolicy.shouldRetainKeyguardCcLease(
+            leaseActive = keyguardCcLeaseActive,
+            sourceEligible = sourceEligible,
             aodBlocked = aodBlocked,
             incomingBoundaryPresentationReady = incomingBoundaryReady,
             nativeFraction = ccExpansion,
@@ -3387,12 +3390,14 @@ class GyModule : XposedModule() {
         val waiting = aodWindow as? AodWindow.Waiting
         val nativeBattery = SysUiKeyguardAodSource.currentState(host.battery)
             ?: return false
-        return ScenePolicy.shouldHoldKeyguardForAodBattery(
+        val eligible = ScenePolicy.keyguardAodBatteryEligible(
             settings = cfg,
             sourceScene = steadyStatusSourceScene,
-            nativeToLockScreenTarget =
-                SysUiKeyguardNativeSignals.nativeToLockScreenTarget(host),
+            nativeToLockScreenTarget = SysUiKeyguardNativeSignals.nativeToLockScreenTarget(host),
             batteryInAodMode = nativeBattery.toAod,
+        )
+        return ScenePolicy.shouldHoldKeyguardForAodBattery(
+            eligible = eligible,
             nativeHandoffActive =
                 aodWindow is AodWindow.Running || waiting?.toLockScreen == false,
             keyguardClaimed = SysUiPresentationOwner.keyguardClaimed(),

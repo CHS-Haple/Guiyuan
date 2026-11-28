@@ -301,10 +301,12 @@ class SceneAodBoundaryTest {
             animated: Boolean = true,
             aodEnabled: Boolean = false,
         ) = ScenePolicy.shouldHoldKeyguardForAodBattery(
-            settings = FeatureCfg(enabled = true, keyguard = true, aod = aodEnabled),
-            sourceScene = SourceScene.KEYGUARD,
-            nativeToLockScreenTarget = target,
-            batteryInAodMode = batteryAod,
+            eligible = ScenePolicy.keyguardAodBatteryEligible(
+                settings = FeatureCfg(enabled = true, keyguard = true, aod = aodEnabled),
+                sourceScene = SourceScene.KEYGUARD,
+                nativeToLockScreenTarget = target,
+                batteryInAodMode = batteryAod,
+            ),
             nativeHandoffActive = true,
             keyguardClaimed = claimed,
             animatedBatteryMode = animated,
@@ -319,10 +321,12 @@ class SceneAodBoundaryTest {
         assertFalse(hold(aodEnabled = true))
         assertFalse(
             ScenePolicy.shouldHoldKeyguardForAodBattery(
-                settings = FeatureCfg(enabled = false, keyguard = true, aod = false),
-                sourceScene = SourceScene.KEYGUARD,
-                nativeToLockScreenTarget = false,
-                batteryInAodMode = false,
+                eligible = ScenePolicy.keyguardAodBatteryEligible(
+                    settings = FeatureCfg(enabled = false, keyguard = true, aod = false),
+                    sourceScene = SourceScene.KEYGUARD,
+                    nativeToLockScreenTarget = false,
+                    batteryInAodMode = false,
+                ),
                 nativeHandoffActive = true,
                 keyguardClaimed = true,
                 animatedBatteryMode = true,
@@ -330,10 +334,12 @@ class SceneAodBoundaryTest {
         )
         assertFalse(
             ScenePolicy.shouldHoldKeyguardForAodBattery(
-                settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
-                sourceScene = SourceScene.KEYGUARD,
-                nativeToLockScreenTarget = false,
-                batteryInAodMode = false,
+                eligible = ScenePolicy.keyguardAodBatteryEligible(
+                    settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
+                    sourceScene = SourceScene.KEYGUARD,
+                    nativeToLockScreenTarget = false,
+                    batteryInAodMode = false,
+                ),
                 nativeHandoffActive = false,
                 keyguardClaimed = true,
                 animatedBatteryMode = true,
@@ -341,10 +347,12 @@ class SceneAodBoundaryTest {
         )
         assertFalse(
             ScenePolicy.shouldHoldKeyguardForAodBattery(
-                settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
-                sourceScene = SourceScene.HOME,
-                nativeToLockScreenTarget = false,
-                batteryInAodMode = false,
+                eligible = ScenePolicy.keyguardAodBatteryEligible(
+                    settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
+                    sourceScene = SourceScene.HOME,
+                    nativeToLockScreenTarget = false,
+                    batteryInAodMode = false,
+                ),
                 nativeHandoffActive = true,
                 keyguardClaimed = true,
                 animatedBatteryMode = true,
