@@ -9,6 +9,22 @@ import org.junit.Test
 
 class CcTransitionMorphGeometryTest {
     @Test
+    fun dualMobileRowsNeverExpandPastSourceInk() {
+        val source = transitionGeometry(centerX = 20f, centerY = 10f, width = 10f, height = 12f)
+        val target = transitionGeometry(centerX = 100f, centerY = 50f, width = 30f, height = 36f)
+        val end = CcTransitionPolicy.dualMobileRowMotionGeometry(
+            source = source,
+            target = target,
+            groupTravelX = 0f,
+            groupTravelY = 0f,
+            progress = 1f,
+        )
+        assertEquals(target[0], end[0], 0.0001f)
+        assertEquals(source[2], end[2], 0.0001f)
+        assertEquals(source[5], end[5], 0.0001f)
+    }
+
+    @Test
     fun chargingFollowsEightDotsInsteadOfBatteryNumber() {
         val top = transitionGeometry(centerX = 20f, centerY = 10f, width = 40f, height = 10f)
         val bottom = transitionGeometry(centerX = 20f, centerY = 32f, width = 40f, height = 10f)
@@ -33,7 +49,6 @@ class CcTransitionMorphGeometryTest {
                     groupTravelX = 65f,
                     groupTravelY = 8f,
                     progress = progress,
-                    scalePolicy = StatusPainter.TransitionScalePolicy.SHRINK_ONLY,
                 )
             }
             val mobileCurrent = requireNotNull(CcDualMobilePolicy.dualMobileGroupGeometry(rows))
@@ -97,7 +112,6 @@ class CcTransitionMorphGeometryTest {
                 groupTravelX = 60f,
                 groupTravelY = 15f,
                 progress = progress,
-                scalePolicy = StatusPainter.TransitionScalePolicy.SHRINK_ONLY,
             )
 
         for (progress in listOf(0f, 0.08f, 0.15f, 0.24f, 0.30f)) {

@@ -1460,7 +1460,6 @@ internal object CcTransitionOwner {
                                                 groupTravelX = dualRowTravel[0],
                                                 groupTravelY = dualRowTravel[1],
                                                 progress = motionProgress,
-                                                scalePolicy = rowSpec.scalePolicy,
                                             )
                                         }
                                     }
@@ -1632,7 +1631,6 @@ internal object CcTransitionOwner {
                                         ),
                                 groupTravelY = dualRowTravel[1],
                                 progress = motionProgress,
-                                scalePolicy = spec.scalePolicy,
                             )
 
                         matchedTargetGeometry != null -> {

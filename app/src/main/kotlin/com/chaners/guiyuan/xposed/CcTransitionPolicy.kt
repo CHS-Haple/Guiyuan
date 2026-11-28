@@ -89,7 +89,6 @@ internal object CcTransitionPolicy {
         groupTravelX: Float,
         groupTravelY: Float,
         progress: Float,
-        scalePolicy: StatusPainter.TransitionScalePolicy,
     ): FloatArray {
         require(source.size == 6 && target.size == 6)
         val together = MobileSignalStagePolicy.lockstepProgress(progress)
@@ -101,7 +100,8 @@ internal object CcTransitionPolicy {
             source = source,
             target = target,
             progress = progress,
-            scalePolicy = scalePolicy,
+            // The MOBILE source spec and both derived rows always use shrink-only scaling.
+            scalePolicy = StatusPainter.TransitionScalePolicy.SHRINK_ONLY,
         )
         return CcTransitionMorphPolicy.interpolateGeometry(
             source = paired,
