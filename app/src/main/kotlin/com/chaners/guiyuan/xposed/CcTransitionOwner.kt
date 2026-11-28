@@ -757,17 +757,17 @@ internal object CcTransitionOwner {
             val group = sample(fakeStatusIcons, root) ?: return true
             if (fakeStatusIcons.width <= 0) return true
             val scaleX = group[2] / fakeStatusIcons.width
-            val target = CcTransitionSpatialPolicy.nativePeerTranslationX(
+            val travel = CcTransitionSpatialPolicy.nativePeerTravelX(
                 baselineX = peerMotionBaseTranslationX,
                 appliedX = live,
                 fakePeerRootX = fake[0],
                 finalPeerRootX = final[0],
                 localToRootScaleX = scaleX,
-                progress = progress,
             ) ?: return true
-            lastNativePeerTargetTravelX =
-                (final[0] - fake[0] +
-                    (live - peerMotionBaseTranslationX) * scaleX) / scaleX
+            val target = CcTransitionSpatialPolicy.nativePeerTranslationX(
+                peerMotionBaseTranslationX, travel, progress,
+            ) ?: return true
+            lastNativePeerTargetTravelX = travel
             if (kotlin.math.abs(target - live) > 0.25f) {
                 fakeStatusIcons.translationX = target
             }

@@ -167,16 +167,9 @@ internal class VisualRepo(context: Context) {
 
     fun setTopTextScale(scale: Float) {
         val layout = preferences.readLayout()
-        val uiScale =
-            scale.finiteIn(
-                BATTERY_TOP_TEXT_UI_SCALE_MIN,
-                BATTERY_TOP_TEXT_UI_SCALE_MAX,
-                topTextUiScaleDefault(layout),
-            )
         writeProfileFloat(
             BATTERY_TOP_TEXT_SCALE_KEY,
-            (uiScale * BATTERY_TOP_TEXT_UI_SCALE_REFERENCE)
-                .coerceIn(BATTERY_TOP_TEXT_SCALE_MIN, BATTERY_TOP_TEXT_SCALE_MAX),
+            topTextScaleRaw(scale, layout),
             layout,
         )
     }
@@ -284,19 +277,9 @@ internal class VisualRepo(context: Context) {
 
     fun setTopChargingIconScale(scale: Float) {
         val layout = preferences.readLayout()
-        val uiScale =
-            scale.finiteIn(
-                BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN,
-                BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
-                topChargingIconUiScaleDefault(layout),
-            )
         writeProfileFloat(
             BATTERY_TOP_CHARGING_ICON_SCALE_KEY,
-            (uiScale * BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE)
-                .coerceIn(
-                    BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
-                    BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
-                ),
+            topChargingIconScaleRaw(scale, layout),
             layout,
         )
     }

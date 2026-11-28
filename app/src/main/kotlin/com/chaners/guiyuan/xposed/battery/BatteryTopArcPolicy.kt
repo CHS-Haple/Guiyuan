@@ -36,11 +36,13 @@ internal object BatteryTopArcPolicy {
         val radius: Float,
     )
 
+    fun ringCenterlineClearance(ringStroke: Float, visualClearance: Float): Float =
+        visualClearance.coerceAtLeast(0f) + ringStroke.coerceAtLeast(0f) / 2f
+
     fun resolveGap(
         content: ContentBounds,
         ring: RingCircle,
-        ringStroke: Float,
-        visualClearance: Float,
+        clearance: Float,
         startDegrees: Float,
         maxSweep: Float,
     ): Gap {
@@ -62,9 +64,6 @@ internal object BatteryTopArcPolicy {
             return Gap(TOP_DEGREES, 0f)
         }
 
-        val clearance =
-            visualClearance.coerceAtLeast(0f) +
-                ringStroke.coerceAtLeast(0f) / 2f
         if (
             !clearance.isFinite() ||
             contentLeft >= contentRight ||
