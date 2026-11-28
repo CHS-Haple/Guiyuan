@@ -20,8 +20,9 @@ internal object FullAodTransitionSource {
     fun install(
         module: XposedModule,
         classLoader: ClassLoader,
-        onTransitionStarted: () -> Unit,
-        onTransitionCommitted: () -> Unit,
+        keyguardSinks: SysUiPresentationRuntime.KeyguardSinks,
+        // Do not substitute keyguardSinks.onRuntimeFailure: this hook reports
+        // through the presentation runtime's distinct failure authority.
         onRuntimeFailure: (String, Throwable) -> Unit,
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
@@ -57,7 +58,7 @@ internal object FullAodTransitionSource {
                         // actual status-icon visual lifecycle event.
                         var startFailure: Throwable? = null
                         try {
-                            onTransitionStarted()
+                            keyguardSinks.onFullAodStarted()
                         } catch (error: Throwable) {
                             SysUiPresentationRuntime.throwIfFatal(error)
                             startFailure = error
@@ -80,7 +81,7 @@ internal object FullAodTransitionSource {
                         } else {
                             try {
                                 // Native mToLockScreen is readable after proceed.
-                                onTransitionCommitted()
+                                keyguardSinks.onFullAodCommitted()
                             } catch (error: Throwable) {
                                 fallback("full-aod-commit", error)
                             }

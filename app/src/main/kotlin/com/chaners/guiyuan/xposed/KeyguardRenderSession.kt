@@ -27,47 +27,44 @@ internal object KeyguardRenderSession {
         }
     }
 
+    // Match Home and CC: one callback route per attaching renderer generation.
+    internal class Sinks(
+        val onEvent: (String) -> Unit,
+        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
+        val onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+    )
+
     @Synchronized
     fun attach(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         sceneEligible: Boolean,
-        onEvent: (String) -> Unit,
-        isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+        sinks: Sinks,
     ): String? =
         attachFamily(
             resolved = resolved,
             scene = Scene.KEYGUARD,
             sceneEligible = sceneEligible,
-            onEvent = onEvent,
-            isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
-            onPresentationReadinessChanged = onPresentationReadinessChanged,
+            sinks = sinks,
         )
 
     @Synchronized
     fun attachAod(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         sceneEligible: Boolean,
-        onEvent: (String) -> Unit,
-        isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+        sinks: Sinks,
     ): String? =
         attachFamily(
             resolved = resolved,
             scene = Scene.AOD,
             sceneEligible = sceneEligible,
-            onEvent = onEvent,
-            isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
-            onPresentationReadinessChanged = onPresentationReadinessChanged,
+            sinks = sinks,
         )
 
     private fun attachFamily(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         scene: Scene,
         sceneEligible: Boolean,
-        onEvent: (String) -> Unit,
-        isDetailedDiagnosticsEnabled: () -> Boolean,
-        onPresentationReadinessChanged: ((Boolean) -> Unit)?,
+        sinks: Sinks,
     ): String? {
         val settings = FeaturePrefsOwner.current()
         if (!sceneEligible) {
@@ -88,7 +85,7 @@ internal object KeyguardRenderSession {
             existing.retarget(
                 scene = scene,
                 featureEnabled = featureEnabled,
-                onPresentationReadinessChanged = onPresentationReadinessChanged,
+                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
             )
             existing.update(StatusStateStore.snapshot())
             return null
@@ -101,11 +98,11 @@ internal object KeyguardRenderSession {
         val session =
             Session(
                 resolved = resolved,
-                onEvent = onEvent,
-                isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
+                onEvent = sinks.onEvent,
+                isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
                 scene = scene,
                 initialFeatureEnabled = featureEnabled,
-                onPresentationReadinessChanged = onPresentationReadinessChanged,
+                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
             )
         current = session
         session.start()

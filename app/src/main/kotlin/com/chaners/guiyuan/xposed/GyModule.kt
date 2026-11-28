@@ -3581,14 +3581,16 @@ class GyModule : XposedModule() {
             KeyguardRenderSession.attach(
                 resolved = resolved,
                 sceneEligible = true,
-                onEvent = ::logRuntimeEvent,
-                isDetailedDiagnosticsEnabled = { deepDiagnosticsEnabled },
-                onPresentationReadinessChanged = { ready ->
-                    onKeyguardReadyChanged(
-                        ready = ready,
-                        source = source,
-                    )
-                },
+                sinks = KeyguardRenderSession.Sinks(
+                    onEvent = ::logRuntimeEvent,
+                    isDetailedDiagnosticsEnabled = { deepDiagnosticsEnabled },
+                    onPresentationReadinessChanged = { ready ->
+                        onKeyguardReadyChanged(
+                            ready = ready,
+                            source = source,
+                        )
+                    },
+                ),
             )
         return if (failure == null) {
             aodRendererAttached = false
@@ -3625,14 +3627,16 @@ class GyModule : XposedModule() {
             KeyguardRenderSession.attachAod(
                 resolved = resolved,
                 sceneEligible = true,
-                onEvent = ::logRuntimeEvent,
-                isDetailedDiagnosticsEnabled = { deepDiagnosticsEnabled },
-                onPresentationReadinessChanged = { ready ->
-                    onAodReadyChanged(
-                        ready = ready,
-                        source = source,
-                    )
-                },
+                sinks = KeyguardRenderSession.Sinks(
+                    onEvent = ::logRuntimeEvent,
+                    isDetailedDiagnosticsEnabled = { deepDiagnosticsEnabled },
+                    onPresentationReadinessChanged = { ready ->
+                        onAodReadyChanged(
+                            ready = ready,
+                            source = source,
+                        )
+                    },
+                ),
             )
         return if (failure == null) {
             aodRendererAttached = true

@@ -245,8 +245,7 @@ internal object SysUiPresentationRuntime {
             FullAodTransitionSource.install(
                 module = request.module,
                 classLoader = request.classLoader,
-                onTransitionStarted = request.sinks.keyguard.onFullAodStarted,
-                onTransitionCommitted = request.sinks.keyguard.onFullAodCommitted,
+                keyguardSinks = request.sinks.keyguard,
                 onRuntimeFailure = request.sinks.onRuntimeFailure,
                 diagnostics = request.diagnostics,
             ).size

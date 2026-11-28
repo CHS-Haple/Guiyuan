@@ -510,30 +510,44 @@ internal object SysUiCcSource {
         val finalRoot: ViewGroup,
     )
 
+    // Group reflected members by declaring ROM class, never by callback lifetime.
+    // All fields are still resolved once from the same class loader.
+    private class CallbackFields(
+        val type: Class<*>,
+        val callbacks: Field,
+        val outer: Field,
+    )
+
+    private class HeaderFields(
+        val batteryIsland: Field,
+        val systemIcons: Field,
+        val controller: Field,
+    )
+
+    private class CombinedHeaderFields(
+        val fakeStatusBar: Field,
+        val statusBar: Field,
+    )
+
     private class AnchorContract(
-        private val callbackClass: Class<*>,
-        private val callbacksField: Field,
-        private val callbackOuterField: Field,
-        private val addBatteryIslandField: Field,
-        private val realSystemIconsField: Field,
-        private val headerControllerField: Field,
+        private val callbackFields: CallbackFields,
+        private val headerFields: HeaderFields,
         private val lazyGetMethod: Method,
-        private val fakeStatusBarField: Field,
-        private val statusBarField: Field,
+        private val combinedHeaderFields: CombinedHeaderFields,
     ) {
         fun resolveHeader(delegate: Any): Any? {
             val callbacks =
-                optionalNativeRead { callbacksField.get(delegate) as? Iterable<*> }
+                optionalNativeRead { callbackFields.callbacks.get(delegate) as? Iterable<*> }
                     ?: return null
             val callback =
                 callbacks.firstOrNull { candidate ->
-                    candidate != null && callbackClass.isInstance(candidate)
+                    candidate != null && callbackFields.type.isInstance(candidate)
                 } ?: return null
-            return optionalNativeRead { callbackOuterField.get(callback) }
+            return optionalNativeRead { callbackFields.outer.get(callback) }
         }
 
         fun realSystemIcons(header: Any): ViewGroup? =
-            optionalNativeRead { realSystemIconsField.get(header) as? ViewGroup }
+            optionalNativeRead { headerFields.systemIcons.get(header) as? ViewGroup }
 
         fun fakePresentationRoot(header: Any): ViewGroup? =
             fakeStatusBar(header)
@@ -544,10 +558,10 @@ internal object SysUiCcSource {
             // Use the same native combined-header witness for both endpoints.
             val combined = combinedHeader(header) ?: return null
             val fakeRoot =
-                optionalNativeRead { fakeStatusBarField.get(combined) as? ViewGroup }
+                optionalNativeRead { combinedHeaderFields.fakeStatusBar.get(combined) as? ViewGroup }
                     ?: return null
             val finalRoot =
-                optionalNativeRead { statusBarField.get(combined) as? ViewGroup }
+                optionalNativeRead { combinedHeaderFields.statusBar.get(combined) as? ViewGroup }
                     ?: return null
             return TransitionEndpoints(
                 fakeRoot = fakeRoot,
@@ -556,17 +570,17 @@ internal object SysUiCcSource {
         }
 
         fun batteryIslandActive(header: Any): Boolean? =
-            readBoolean(addBatteryIslandField, header)
+            readBoolean(headerFields.batteryIsland, header)
 
         fun headerFromCallback(callback: Any?): Any? =
             callback
                 ?.let { candidate ->
-                    optionalNativeRead { callbackOuterField.get(candidate) }
+                    optionalNativeRead { callbackFields.outer.get(candidate) }
                 }
 
         private fun combinedHeader(header: Any): Any? {
             val lazy =
-                optionalNativeRead { headerControllerField.get(header) }
+                optionalNativeRead { headerFields.controller.get(header) }
                     ?: return null
             return optionalNativeRead { lazyGetMethod.invoke(lazy) }
         }
@@ -574,7 +588,7 @@ internal object SysUiCcSource {
         private fun fakeStatusBar(header: Any): ViewGroup? {
             val combinedHeader = combinedHeader(header) ?: return null
             return optionalNativeRead {
-                fakeStatusBarField.get(combinedHeader) as? ViewGroup
+                combinedHeaderFields.fakeStatusBar.get(combinedHeader) as? ViewGroup
             }
         }
 
@@ -612,29 +626,25 @@ internal object SysUiCcSource {
                             classLoader,
                         )
                     AnchorContract(
-                        callbackClass = callbackClass,
-                        callbacksField =
-                            delegateClass.getDeclaredField("callbacks").accessible(),
-                        callbackOuterField =
-                            callbackClass.getDeclaredField("this\$0").accessible(),
-                        addBatteryIslandField =
-                            headerClass.getDeclaredField("isAddBatteryIsland").accessible(),
-                        realSystemIconsField =
-                            headerClass.getDeclaredField("realSystemIcons").accessible(),
-                        headerControllerField =
-                            headerClass.getDeclaredField("headerController").accessible(),
-                        lazyGetMethod =
-                            lazyClass.getDeclaredMethod("get").apply {
-                                isAccessible = true
-                            },
-                        fakeStatusBarField =
-                            combinedHeaderClass
-                                .getDeclaredField("controlCenterFakeStatusBar")
-                                .accessible(),
-                        statusBarField =
-                            combinedHeaderClass
-                                .getDeclaredField("controlCenterStatusBar")
-                                .accessible(),
+                        callbackFields = CallbackFields(
+                            type = callbackClass,
+                            callbacks = delegateClass.getDeclaredField("callbacks").accessible(),
+                            outer = callbackClass.getDeclaredField("this\$0").accessible(),
+                        ),
+                        headerFields = HeaderFields(
+                            batteryIsland = headerClass.getDeclaredField("isAddBatteryIsland").accessible(),
+                            systemIcons = headerClass.getDeclaredField("realSystemIcons").accessible(),
+                            controller = headerClass.getDeclaredField("headerController").accessible(),
+                        ),
+                        lazyGetMethod = lazyClass.getDeclaredMethod("get").apply {
+                            isAccessible = true
+                        },
+                        combinedHeaderFields = CombinedHeaderFields(
+                            fakeStatusBar = combinedHeaderClass
+                                .getDeclaredField("controlCenterFakeStatusBar").accessible(),
+                            statusBar = combinedHeaderClass
+                                .getDeclaredField("controlCenterStatusBar").accessible(),
+                        ),
                     )
                 }
         }
