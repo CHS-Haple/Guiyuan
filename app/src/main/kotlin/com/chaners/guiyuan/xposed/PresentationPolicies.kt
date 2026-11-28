@@ -24,6 +24,12 @@ internal object ProjectionReadinessPolicy {
             tintReady &&
             layoutReady &&
             hostAttached
+
+    fun canProject(
+        structuralReady: Boolean,
+        sceneEligible: Boolean,
+        nativePresentationReady: Boolean,
+    ): Boolean = structuralReady && sceneEligible && nativePresentationReady
 }
 
 internal object SteadyPeerMirrorPolicy {

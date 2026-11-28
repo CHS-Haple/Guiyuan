@@ -8,46 +8,54 @@ class CcRenderSessionTest {
     @Test
     fun projectionReadinessRequiresPreparedFakeRootAndCompactPresentation() {
         assertTrue(
-            CcRenderSession.resolveProjectionReady(
-                featureEnabled = true,
+            ProjectionReadinessPolicy.canProject(
+                structuralReady = ProjectionReadinessPolicy.structuralReady(
+                    featureEnabled = true,
+                    modelReady = true,
+                    tintReady = true,
+                    layoutReady = true,
+                    hostAttached = true,
+                ),
                 sceneEligible = true,
-                modelReady = true,
-                tintReady = true,
-                layoutReady = true,
-                hostAttached = true,
                 nativePresentationReady = true,
             ),
         )
         assertFalse(
-            CcRenderSession.resolveProjectionReady(
-                featureEnabled = true,
+            ProjectionReadinessPolicy.canProject(
+                structuralReady = ProjectionReadinessPolicy.structuralReady(
+                    featureEnabled = true,
+                    modelReady = true,
+                    tintReady = true,
+                    layoutReady = true,
+                    hostAttached = true,
+                ),
                 sceneEligible = false,
-                modelReady = true,
-                tintReady = true,
-                layoutReady = true,
-                hostAttached = true,
                 nativePresentationReady = true,
             ),
         )
         assertFalse(
-            CcRenderSession.resolveProjectionReady(
-                featureEnabled = true,
+            ProjectionReadinessPolicy.canProject(
+                structuralReady = ProjectionReadinessPolicy.structuralReady(
+                    featureEnabled = true,
+                    modelReady = true,
+                    tintReady = true,
+                    layoutReady = true,
+                    hostAttached = true,
+                ),
                 sceneEligible = true,
-                modelReady = true,
-                tintReady = true,
-                layoutReady = true,
-                hostAttached = true,
                 nativePresentationReady = false,
             ),
         )
         assertFalse(
-            CcRenderSession.resolveProjectionReady(
-                featureEnabled = true,
+            ProjectionReadinessPolicy.canProject(
+                structuralReady = ProjectionReadinessPolicy.structuralReady(
+                    featureEnabled = true,
+                    modelReady = true,
+                    tintReady = false,
+                    layoutReady = true,
+                    hostAttached = true,
+                ),
                 sceneEligible = true,
-                modelReady = true,
-                tintReady = false,
-                layoutReady = true,
-                hostAttached = true,
                 nativePresentationReady = true,
             ),
         )
@@ -55,13 +63,15 @@ class CcRenderSessionTest {
 
     @Test
     fun detachedFakeNativeAnchorCannotRemainProjectionReady() {
-        assertFalse(CcRenderSession.resolveProjectionReady(
-            featureEnabled = true,
+        assertFalse(ProjectionReadinessPolicy.canProject(
+            structuralReady = ProjectionReadinessPolicy.structuralReady(
+                featureEnabled = true,
+                modelReady = true,
+                tintReady = true,
+                layoutReady = true,
+                hostAttached = false,
+            ),
             sceneEligible = true,
-            modelReady = true,
-            tintReady = true,
-            layoutReady = true,
-            hostAttached = false,
             nativePresentationReady = true,
         ))
     }

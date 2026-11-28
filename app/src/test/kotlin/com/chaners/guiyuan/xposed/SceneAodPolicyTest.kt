@@ -274,9 +274,11 @@ class SceneAodBoundaryTest {
             target: Boolean? = true,
             aodEnabled: Boolean = false,
         ) = ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
-            settings = FeatureCfg(enabled = true, keyguard = true, aod = aodEnabled),
-            lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
-            nativeToLockScreenTarget = target,
+            visualHandoffEligible = ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+                settings = FeatureCfg(enabled = true, keyguard = true, aod = aodEnabled),
+                lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
+                nativeToLockScreenTarget = target,
+            ),
             statusIconsPresentationAlpha = alpha,
             nativeAodLayout = nativeAodLayout,
         )
