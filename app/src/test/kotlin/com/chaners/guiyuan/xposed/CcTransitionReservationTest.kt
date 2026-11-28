@@ -75,7 +75,6 @@ class CcTransitionReservationTest {
                 groupTravelX = 100f,
                 groupTravelY = 0f,
                 progress = p,
-                scalePolicy = StatusPainter.TransitionScalePolicy.SHRINK_ONLY,
             )
             val after = CcTransitionPolicy.dualMobileRowMotionGeometry(
                 source = source,
@@ -83,7 +82,6 @@ class CcTransitionReservationTest {
                 groupTravelX = 130f + correction,
                 groupTravelY = 0f,
                 progress = p,
-                scalePolicy = StatusPainter.TransitionScalePolicy.SHRINK_ONLY,
             )
             assertEquals(before[0], after[0], 0.0001f)
         }
