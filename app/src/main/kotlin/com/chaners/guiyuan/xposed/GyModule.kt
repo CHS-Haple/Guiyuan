@@ -2610,18 +2610,19 @@ class GyModule : XposedModule() {
                 SysUiKeyguardAodSource.usesAnimatedBatteryMode(battery) &&
                 batteryWidth > carrierWidth &&
                 carrierWidth > 0
-        val precommit =
-            ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+        val visualHandoffEligible =
+            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
                 settings = settings,
                 lastStableFamilyScene = stableFamilyScene,
                 nativeToLockScreenTarget =
-                    SysUiKeyguardNativeSignals.nativeToLockScreenTarget(
-                        resolution.host,
-                    ),
-                statusIconsPresentationAlpha = statusIconsAlphaAtArm,
-                nativeAodLayout = nativeAodLayout,
+                    SysUiKeyguardNativeSignals.nativeToLockScreenTarget(resolution.host),
                 homeNativeAodFallbackActive = (homeAodFallback == HomeAodFallback.ACTIVE),
             )
+        val precommit = ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+            visualHandoffEligible = visualHandoffEligible,
+            statusIconsPresentationAlpha = statusIconsAlphaAtArm,
+            nativeAodLayout = nativeAodLayout,
+        )
         if (!precommit && deepDiagnosticsEnabled) {
             logDiagnostic(
                 level = Log.INFO,

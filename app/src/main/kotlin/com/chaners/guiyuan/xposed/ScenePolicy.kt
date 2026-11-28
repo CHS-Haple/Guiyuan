@@ -152,26 +152,16 @@ internal object ScenePolicy {
             lastStableFamilyScene == StableKeyguardAodScene.AOD &&
             nativeToLockScreenTarget == true
 
+    // The caller first proves the scene handoff; this stage checks only native geometry.
     fun shouldPrecommitKeyguardBoundaryLayout(
-        settings: FeatureCfg,
-        lastStableFamilyScene: StableKeyguardAodScene,
-        nativeToLockScreenTarget: Boolean?,
+        visualHandoffEligible: Boolean,
         statusIconsPresentationAlpha: Float?,
         nativeAodLayout: Boolean = false,
-        homeNativeAodFallbackActive: Boolean = false,
     ): Boolean =
-        shouldUseKeyguardBoundaryVisualHandoff(
-            settings = settings,
-            lastStableFamilyScene = lastStableFamilyScene,
-            nativeToLockScreenTarget = nativeToLockScreenTarget,
-            homeNativeAodFallbackActive = homeNativeAodFallbackActive,
-        ) &&
-            // When the native battery still has AOD geometry, claim the
-            // existing reservation before revealing the Keyguard replacement.
-            (
-                statusIconsPresentationAlpha == 0f ||
-                    (statusIconsPresentationAlpha == 1f && nativeAodLayout)
-            )
+        visualHandoffEligible &&
+            // Claim the existing reservation before revealing Keyguard only at a native boundary.
+            (statusIconsPresentationAlpha == 0f ||
+                (statusIconsPresentationAlpha == 1f && nativeAodLayout))
 
     fun shouldConsumeHomeNativeAodFallbackOnAodState(
         candidateActive: Boolean,

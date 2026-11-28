@@ -537,19 +537,6 @@ internal object CcRenderSession {
             ")"
     }
 
-    internal fun resolveProjectionReady(
-        featureEnabled: Boolean,
-        sceneEligible: Boolean,
-        modelReady: Boolean,
-        tintReady: Boolean,
-        layoutReady: Boolean,
-        hostAttached: Boolean,
-        nativePresentationReady: Boolean,
-    ): Boolean =
-        ProjectionReadinessPolicy.structuralReady(
-            featureEnabled, modelReady, tintReady, layoutReady, hostAttached,
-        ) && sceneEligible && nativePresentationReady
-
     private class Session(
         native: CcNativeViews,
         private val sinks: Sinks,
@@ -1006,15 +993,17 @@ internal object CcRenderSession {
         }
 
         private fun projectionReady(): Boolean =
-            !retired && resolveProjectionReady(
-                featureEnabled = featureEnabled,
+            !retired && ProjectionReadinessPolicy.canProject(
+                structuralReady = ProjectionReadinessPolicy.structuralReady(
+                    featureEnabled = featureEnabled,
+                    modelReady = modelReady,
+                    tintReady = tintReady,
+                    layoutReady = layoutReady,
+                    hostAttached = host.get()?.isAttachedToWindow == true &&
+                        statusBarArea.get()?.isAttachedToWindow == true &&
+                        carrier.get()?.isAttachedToWindow == true,
+                ),
                 sceneEligible = sceneEligible,
-                modelReady = modelReady,
-                tintReady = tintReady,
-                layoutReady = layoutReady,
-                hostAttached = host.get()?.isAttachedToWindow == true &&
-                    statusBarArea.get()?.isAttachedToWindow == true &&
-                    carrier.get()?.isAttachedToWindow == true,
                 nativePresentationReady = nativePresentationReady,
             )
 
