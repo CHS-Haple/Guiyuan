@@ -2598,10 +2598,12 @@ internal object SysUiPresentationOwner {
             val parent = nativeHost.parent as? ViewGroup ?: return false
             val width = nativeHost.layoutParams?.width ?: return false
             return FakeCarrierNativeGeometryPolicy.isSettled(
-                nativeWidthPx = width,
-                laidOutWidthPx = nativeHost.width,
-                attached = nativeHost.isAttachedToWindow,
-                layoutRequested = nativeHost.isLayoutRequested,
+                nativeMeasurementReady = FakeCarrierNativeGeometryPolicy.nativeMeasurementSettled(
+                    nativeWidthPx = width,
+                    laidOutWidthPx = nativeHost.width,
+                    attached = nativeHost.isAttachedToWindow,
+                    layoutRequested = nativeHost.isLayoutRequested,
+                ),
                 exclusiveParent = parent.childCount == 1 && parent.getChildAt(0) === nativeHost,
                 endAnchored = isFakeCarrierEndAnchored(nativeHost, parent),
             )
