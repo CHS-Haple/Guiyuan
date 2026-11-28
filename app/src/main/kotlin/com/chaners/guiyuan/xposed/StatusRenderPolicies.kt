@@ -138,17 +138,8 @@ internal object NativeOpticalGeometry {
 
     // Offset viewport centers by native ink, rather than transparent padding,
     // to keep the displayed icon fixed as its size changes.
-    fun viewportCenterForInkAnchor(
-        anchorX: Float,
-        anchorY: Float,
-        drawWidth: Float,
-        drawHeight: Float,
-        opticalCenterX: Float,
-        inkCenterY: Float,
-    ): Pair<Float, Float> = Pair(
-        anchorX - (opticalCenterX - 0.5f) * drawWidth,
-        anchorY - (inkCenterY - 0.5f) * drawHeight,
-    )
+    fun viewportCenterForInkAnchor(anchor: Float, drawSize: Float, inkCenter: Float): Float =
+        anchor - (inkCenter - 0.5f) * drawSize
 }
 
 

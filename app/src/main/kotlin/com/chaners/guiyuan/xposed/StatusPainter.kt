@@ -2952,14 +2952,8 @@ internal class StatusPainter(
         val drawWidth = geometry.drawWidth
         val drawHeight = geometry.drawHeight
         val (viewportCenterX, viewportCenterY) =
-            if (opticalInkCentered) NativeOpticalGeometry.viewportCenterForInkAnchor(
-                anchorX = centerX,
-                anchorY = centerY,
-                drawWidth = drawWidth,
-                drawHeight = drawHeight,
-                opticalCenterX = (asset.opticalBounds.left + asset.opticalBounds.right) / 2f,
-                inkCenterY = asset.inkCenterY,
-            ) else Pair(centerX, centerY)
+            if (opticalInkCentered) geometry.viewportCenterForInkAnchor(centerX, centerY)
+            else Pair(centerX, centerY)
 
         val drawable = asset.drawable
         val styledStroke = nativeStrokePath(resource, strokeWeight)
@@ -4196,15 +4190,7 @@ internal class StatusPainter(
             maxWidth = width,
             maxHeight = height,
         ) ?: return null
-        val ink = geometry.asset
-        val (viewportX, viewportY) = NativeOpticalGeometry.viewportCenterForInkAnchor(
-            anchorX = centerX,
-            anchorY = centerY,
-            drawWidth = geometry.drawWidth,
-            drawHeight = geometry.drawHeight,
-            opticalCenterX = (ink.opticalBounds.left + ink.opticalBounds.right) / 2f,
-            inkCenterY = ink.inkCenterY,
-        )
+        val (viewportX, viewportY) = geometry.viewportCenterForInkAnchor(centerX, centerY)
         val deltaX = viewportX - centerX
         val deltaY = viewportY - centerY
         return geometry.opticalBounds.let { bounds ->
@@ -4564,6 +4550,14 @@ internal class StatusPainter(
         val drawLeft: Float,
         val drawTop: Float,
     ) {
+        // Drawing and optical bounds must use the same resource-specific ink anchor.
+        fun viewportCenterForInkAnchor(anchorX: Float, anchorY: Float): Pair<Float, Float> = Pair(
+            NativeOpticalGeometry.viewportCenterForInkAnchor(
+                anchorX, drawWidth, (asset.opticalBounds.left + asset.opticalBounds.right) / 2f,
+            ),
+            NativeOpticalGeometry.viewportCenterForInkAnchor(anchorY, drawHeight, asset.inkCenterY),
+        )
+
         fun opticalComponents(): List<TransitionBounds> =
             asset.opticalComponents.map { component ->
                 TransitionBounds(
