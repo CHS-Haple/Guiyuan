@@ -19,24 +19,28 @@ internal fun topChargingIconUiScaleDefault(
         ContentLayout.BATTERY_CENTER -> 1.1f
     }
 
-internal fun topTextScaleDefault(
-    layout: ContentLayout,
-): Float =
-    (
-        BATTERY_TOP_TEXT_UI_SCALE_REFERENCE *
-            topTextUiScaleDefault(layout)
-    ).coerceIn(
+internal fun topTextScaleDefault(layout: ContentLayout): Float =
+    topTextScaleRaw(topTextUiScaleDefault(layout), layout)
+
+internal fun topTextScaleRaw(uiScale: Float, layout: ContentLayout): Float =
+    (uiScale.finiteIn(
+        BATTERY_TOP_TEXT_UI_SCALE_MIN,
+        BATTERY_TOP_TEXT_UI_SCALE_MAX,
+        topTextUiScaleDefault(layout),
+    ) * BATTERY_TOP_TEXT_UI_SCALE_REFERENCE).coerceIn(
         BATTERY_TOP_TEXT_SCALE_MIN,
         BATTERY_TOP_TEXT_SCALE_MAX,
     )
 
-internal fun topChargingIconScaleDefault(
-    layout: ContentLayout,
-): Float =
-    (
-        BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE *
-            topChargingIconUiScaleDefault(layout)
-    ).coerceIn(
+internal fun topChargingIconScaleDefault(layout: ContentLayout): Float =
+    topChargingIconScaleRaw(topChargingIconUiScaleDefault(layout), layout)
+
+internal fun topChargingIconScaleRaw(uiScale: Float, layout: ContentLayout): Float =
+    (uiScale.finiteIn(
+        BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN,
+        BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
+        topChargingIconUiScaleDefault(layout),
+    ) * BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE).coerceIn(
         BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
         BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
     )

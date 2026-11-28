@@ -1180,14 +1180,7 @@ internal class StatusPainter(
         if (cachedCenterVisual === visual) {
             cachedCenterGeometry?.let { return it }
         }
-        return CenterGeometry.resolve(
-            wifiScale = visual.wifiScale,
-            mobileTypeScale = visual.mobileTypeScale,
-            airplaneScale = visual.airplaneScale,
-            noSimScale = visual.noSimScale,
-            mobileTypeWeight = visual.mobileTypeWeight,
-            combinedScale = visual.combinedScale,
-        ).also { resolved ->
+        return CenterGeometry.resolve(visual).also { resolved ->
             cachedCenterVisual = visual
             cachedCenterGeometry = resolved
         }
@@ -1525,6 +1518,7 @@ internal class StatusPainter(
         val ring = BatteryTopArcPolicy.RingCircle(
             batteryRing.centerX(), batteryRing.centerY(), batteryRing.width() / 2f,
         )
+        val clearance = BatteryTopArcPolicy.ringCenterlineClearance(ringStroke, visualClearance)
         val gaps =
             avoidance.components
                 .ifEmpty { listOf(avoidance.bounds) }
@@ -1534,8 +1528,7 @@ internal class StatusPainter(
                             component.left, component.top, component.right, component.bottom,
                         ),
                         ring = ring,
-                        ringStroke = ringStroke,
-                        visualClearance = visualClearance,
+                        clearance = clearance,
                         startDegrees = startDegrees,
                         maxSweep = maxSweep,
                     )
@@ -4215,8 +4208,9 @@ internal class StatusPainter(
             ring = BatteryTopArcPolicy.RingCircle(
                 batteryRing.centerX(), batteryRing.centerY(), batteryRing.width() / 2f,
             ),
-            ringStroke = outerGeometry.ringStroke,
-            visualClearance = BATTERY_BOTTOM_RING_VISUAL_CLEARANCE,
+            clearance = BatteryTopArcPolicy.ringCenterlineClearance(
+                outerGeometry.ringStroke, BATTERY_BOTTOM_RING_VISUAL_CLEARANCE,
+            ),
             startDegrees = 0f,
             maxSweep = 180f,
         )

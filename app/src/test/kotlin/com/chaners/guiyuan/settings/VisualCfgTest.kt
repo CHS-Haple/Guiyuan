@@ -6,6 +6,18 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class VisualCfgTest {
+    @Test
+    fun topReadoutRawScalesUseLayoutFallbackAndSharedBounds() {
+        for (layout in ContentLayout.entries) {
+            assertEquals(topTextScaleDefault(layout), topTextScaleRaw(Float.NaN, layout), 0f)
+            assertEquals(topChargingIconScaleDefault(layout), topChargingIconScaleRaw(Float.NaN, layout), 0f)
+            assertEquals(BATTERY_TOP_TEXT_SCALE_MIN, topTextScaleRaw(-1f, layout), 0f)
+            assertEquals(BATTERY_TOP_TEXT_SCALE_MAX, topTextScaleRaw(10f, layout), 0f)
+            assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MIN, topChargingIconScaleRaw(-1f, layout), 0f)
+            assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MAX, topChargingIconScaleRaw(10f, layout), 0f)
+        }
+    }
+
 
     @Test
     fun invalidSingleRowTwoSidedStyleNormalizesToCurved() {

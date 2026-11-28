@@ -33,13 +33,12 @@ internal object CcTransitionSpatialPolicy {
 
     // Work in the shared root frame, excluding the offset we own so
     // held/reversed gestures cannot accumulate translation each frame.
-    fun nativePeerTranslationX(
+    fun nativePeerTravelX(
         baselineX: Float,
         appliedX: Float,
         fakePeerRootX: Float,
         finalPeerRootX: Float,
         localToRootScaleX: Float,
-        progress: Float,
     ): Float? {
         if (!baselineX.isFinite() || !appliedX.isFinite() ||
             !fakePeerRootX.isFinite() || !finalPeerRootX.isFinite() ||
@@ -48,11 +47,12 @@ internal object CcTransitionSpatialPolicy {
         val originalRootX =
             fakePeerRootX - (appliedX - baselineX) * localToRootScaleX
         val fullLocalTravel = (finalPeerRootX - originalRootX) / localToRootScaleX
-        if (!fullLocalTravel.isFinite()) return null
-        return (
-            baselineX + fullLocalTravel * CcTransitionPolicy.geometryProgress(progress)
-        ).takeIf(Float::isFinite)
+        return fullLocalTravel.takeIf(Float::isFinite)
     }
+
+    fun nativePeerTranslationX(baselineX: Float, fullLocalTravel: Float, progress: Float): Float? =
+        (baselineX + fullLocalTravel * CcTransitionPolicy.geometryProgress(progress))
+            .takeIf(Float::isFinite)
 
     fun followBatteryAnchor(
         target: FloatArray,

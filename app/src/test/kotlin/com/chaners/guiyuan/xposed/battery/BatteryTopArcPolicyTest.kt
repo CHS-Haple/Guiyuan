@@ -6,6 +6,14 @@ import org.junit.Test
 
 class BatteryTopArcPolicyTest {
     @Test
+    fun centerlineClearanceCombinesHalfStrokeAndOpticalGap() {
+        assertEquals(4f, BatteryTopArcPolicy.ringCenterlineClearance(4f, 2f), 0f)
+        assertEquals(2f, BatteryTopArcPolicy.ringCenterlineClearance(-4f, 2f), 0f)
+        assertEquals(2f, BatteryTopArcPolicy.ringCenterlineClearance(4f, -2f), 0f)
+        assertTrue(BatteryTopArcPolicy.ringCenterlineClearance(Float.NaN, 2f).isNaN())
+    }
+
+    @Test
     fun lowerOpeningPreservesMeasuredClearanceAndCenteredMotion() {
         fun gap(fixed: Boolean, before: Boolean, now: Boolean, fraction: Float, measured: Float = 18f) =
             BatteryTopArcPolicy.autoBottomHalfGap(measured, if (fixed) 60f else 0f, before, now, fraction)
@@ -26,8 +34,7 @@ class BatteryTopArcPolicyTest {
         fun lower(clearance: Float) = BatteryTopArcPolicy.resolveGap(
             content = BatteryTopArcPolicy.ContentBounds(48f, 94f, 72f, 112f),
             ring = BatteryTopArcPolicy.RingCircle(60f, 58f, 50f),
-            ringStroke = 4f,
-            visualClearance = clearance,
+            clearance = BatteryTopArcPolicy.ringCenterlineClearance(4f, clearance),
             startDegrees = 0f,
             maxSweep = 180f,
         )
@@ -38,8 +45,7 @@ class BatteryTopArcPolicyTest {
         val mirroredUpper = BatteryTopArcPolicy.resolveGap(
             content = BatteryTopArcPolicy.ContentBounds(48f, 4f, 72f, 22f),
             ring = BatteryTopArcPolicy.RingCircle(60f, 58f, 50f),
-            ringStroke = 4f,
-            visualClearance = 4f,
+            clearance = BatteryTopArcPolicy.ringCenterlineClearance(4f, 4f),
             startDegrees = 180f,
             maxSweep = 180f,
         )
@@ -436,8 +442,7 @@ private fun gapFor(
     BatteryTopArcPolicy.resolveGap(
         content = BatteryTopArcPolicy.ContentBounds(left, top, right, bottom),
         ring = BatteryTopArcPolicy.RingCircle(60f, 58f, 50f),
-        ringStroke = 4f,
-        visualClearance = 2f,
+        clearance = BatteryTopArcPolicy.ringCenterlineClearance(4f, 2f),
         startDegrees = 150f,
         maxSweep = 240f,
     )

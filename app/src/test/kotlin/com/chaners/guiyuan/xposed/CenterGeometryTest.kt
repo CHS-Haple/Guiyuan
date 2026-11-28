@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed
 
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MIN
+import com.chaners.guiyuan.settings.VisualCfg
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,15 +11,19 @@ class CenterGeometryTest {
     fun wifiSizeChangesWithoutResizingMobileTypeOrNativePeers() {
         val base =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                ),
             )
         val enlarged =
             CenterGeometry.resolve(
-                wifiScale = 1.2f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1.2f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                ),
             )
 
         assertEquals(base.wifiMaxWidth * 1.2f, enlarged.wifiMaxWidth, 0.0001f)
@@ -33,17 +38,21 @@ class CenterGeometryTest {
     fun airplaneAndNoSimSizesChangeIndependently() {
         val base =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                ),
             )
         val adjusted =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
-                airplaneScale = 1.2f,
-                noSimScale = 0.8f,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                    airplaneScale = 1.2f,
+                    noSimScale = 0.8f,
+                ),
             )
 
         assertEquals(base.airplaneMaxSize * 1.2f, adjusted.airplaneMaxSize, 0.0001f)
@@ -56,15 +65,19 @@ class CenterGeometryTest {
     fun mobileTypeSizeChangesWithoutResizingWifiOrNativePeers() {
         val base =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                ),
             )
         val enlarged =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1.2f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1.2f,
+                    mobileTypeWeight = 800,
+                ),
             )
 
         assertEquals(base.mobileTypeTextSize * 1.2f, enlarged.mobileTypeTextSize, 0.0001f)
@@ -79,15 +92,19 @@ class CenterGeometryTest {
     fun mobileTypeWeightChangesIndependentlyFromAllDrawableSizes() {
         val light =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 600,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 600,
+                ),
             )
         val heavy =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 900,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 900,
+                ),
             )
 
         assertEquals(light.wifiMaxWidth, heavy.wifiMaxWidth, 0f)
@@ -100,9 +117,11 @@ class CenterGeometryTest {
     fun invalidAndOutOfRangeValuesAreClampedSafely() {
         val fallback =
             CenterGeometry.resolve(
-                wifiScale = Float.NaN,
-                mobileTypeScale = Float.NaN,
-                mobileTypeWeight = Int.MIN_VALUE,
+                VisualCfg(
+                    wifiScale = Float.NaN,
+                    mobileTypeScale = Float.NaN,
+                    mobileTypeWeight = Int.MIN_VALUE,
+                ),
             )
         assertEquals(
             CenterGeometry.DEFAULT_WIFI_SIZE_SCALE,
@@ -121,9 +140,11 @@ class CenterGeometryTest {
 
         val clamped =
             CenterGeometry.resolve(
-                wifiScale = 5f,
-                mobileTypeScale = 5f,
-                mobileTypeWeight = 5000,
+                VisualCfg(
+                    wifiScale = 5f,
+                    mobileTypeScale = 5f,
+                    mobileTypeWeight = 5000,
+                ),
             )
         assertEquals(
             CenterGeometry.MAX_WIFI_SIZE_SCALE,
@@ -145,12 +166,14 @@ class CenterGeometryTest {
     fun allOpticalScalesUseFiniteFallbacks() {
         val resolved =
             CenterGeometry.resolve(
-                wifiScale = Float.POSITIVE_INFINITY,
-                mobileTypeScale = Float.NEGATIVE_INFINITY,
-                mobileTypeWeight = 800,
-                airplaneScale = Float.NaN,
-                noSimScale = Float.POSITIVE_INFINITY,
-                combinedScale = Float.NaN,
+                VisualCfg(
+                    wifiScale = Float.POSITIVE_INFINITY,
+                    mobileTypeScale = Float.NEGATIVE_INFINITY,
+                    mobileTypeWeight = 800,
+                    airplaneScale = Float.NaN,
+                    noSimScale = Float.POSITIVE_INFINITY,
+                    combinedScale = Float.NaN,
+                ),
             )
         assertEquals(CenterGeometry.DEFAULT_WIFI_SIZE_SCALE, resolved.wifiScale, 0f)
         assertEquals(CenterGeometry.DEFAULT_MOBILE_TYPE_SIZE_SCALE, resolved.mobileTypeScale, 0f)
@@ -178,12 +201,14 @@ class CenterGeometryTest {
 
         val clamped =
             CenterGeometry.resolve(
-                wifiScale = -1f,
-                mobileTypeScale = -1f,
-                mobileTypeWeight = 800,
-                airplaneScale = -1f,
-                noSimScale = -1f,
-                combinedScale = -1f,
+                VisualCfg(
+                    wifiScale = -1f,
+                    mobileTypeScale = -1f,
+                    mobileTypeWeight = 800,
+                    airplaneScale = -1f,
+                    noSimScale = -1f,
+                    combinedScale = -1f,
+                ),
             )
 
         assertEquals(0.40f, clamped.wifiScale, 0f)
@@ -197,15 +222,19 @@ class CenterGeometryTest {
     fun nativePeerDefaultsRemainOpticallyMatchedButDoNotFollowWifiScaling() {
         val base =
             CenterGeometry.resolve(
-                wifiScale = 1f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                ),
             )
         val enlargedWifi =
             CenterGeometry.resolve(
-                wifiScale = 1.2f,
-                mobileTypeScale = 1f,
-                mobileTypeWeight = 800,
+                VisualCfg(
+                    wifiScale = 1.2f,
+                    mobileTypeScale = 1f,
+                    mobileTypeWeight = 800,
+                ),
             )
 
         assertEquals(base.wifiMaxWidth, base.airplaneMaxSize, 0f)
