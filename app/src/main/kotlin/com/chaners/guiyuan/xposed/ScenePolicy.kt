@@ -22,21 +22,25 @@ internal enum class SourceScene {
 
 internal object ScenePolicy {
 
-    fun shouldRetainKeyguardCcLease(
-        leaseActive: Boolean,
+    // Prove the actual keyguard source before considering a native CC lease.
+    fun keyguardCcLeaseSourceEligible(
         sourceScene: SourceScene,
         featureEnabled: Boolean,
         keyguardEnabled: Boolean,
         hostAttached: Boolean,
+    ): Boolean =
+        sourceScene == SourceScene.KEYGUARD &&
+            featureEnabled && keyguardEnabled && hostAttached
+
+    // Native panel progress and AOD boundary evidence remain independent lease gates.
+    fun shouldRetainKeyguardCcLease(
+        leaseActive: Boolean,
+        sourceEligible: Boolean,
         aodBlocked: Boolean,
         incomingBoundaryPresentationReady: Boolean = false,
         nativeFraction: Float,
     ): Boolean =
-        leaseActive &&
-            sourceScene == SourceScene.KEYGUARD &&
-            featureEnabled &&
-            keyguardEnabled &&
-            hostAttached &&
+        leaseActive && sourceEligible &&
             (!aodBlocked || incomingBoundaryPresentationReady) &&
             nativeFraction > 0f
 
@@ -189,24 +193,25 @@ internal object ScenePolicy {
             homePresentationOwnedAtFullAodStart &&
             nativeToLockScreenTarget == false
 
-    fun shouldHoldKeyguardForAodBattery(
+    // Native AOD target facts determine eligibility, not the overlay's own lease.
+    fun keyguardAodBatteryEligible(
         settings: FeatureCfg,
         sourceScene: SourceScene,
         nativeToLockScreenTarget: Boolean?,
         batteryInAodMode: Boolean,
+    ): Boolean =
+        settings.enabled && settings.keyguard && !settings.aod &&
+            sourceScene == SourceScene.KEYGUARD &&
+            nativeToLockScreenTarget == false &&
+            !batteryInAodMode
+
+    fun shouldHoldKeyguardForAodBattery(
+        eligible: Boolean,
         nativeHandoffActive: Boolean,
         keyguardClaimed: Boolean,
         animatedBatteryMode: Boolean,
     ): Boolean =
-        settings.enabled &&
-            settings.keyguard &&
-            !settings.aod &&
-            sourceScene == SourceScene.KEYGUARD &&
-            nativeToLockScreenTarget == false &&
-            !batteryInAodMode &&
-            nativeHandoffActive &&
-            keyguardClaimed &&
-            animatedBatteryMode
+        eligible && nativeHandoffActive && keyguardClaimed && animatedBatteryMode
 
     internal fun resolveAnimatingKeyguardAodProjection(
         input: KeyguardAodProjectionInputs,
