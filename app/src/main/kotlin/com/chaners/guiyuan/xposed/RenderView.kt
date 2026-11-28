@@ -18,17 +18,22 @@ import com.chaners.guiyuan.xposed.network.CenterIndicator
 
 internal class RenderView(
     context: Context,
-    private val onDrawn: ((View) -> Unit)? = null,
-    private val onModelDrawn: ((RenderModel) -> Unit)? = null,
-    private val onShownChanged: ((View) -> Unit)? = null,
+    private val callbacks: Callbacks? = null,
     private val preview: Boolean = false,
-    private val onStateRendered: ((
-        latencyMs: Long,
-        committedOnMainThread: Boolean,
-        sample: RuntimeRenderLatencySample?,
-    ) -> Unit)? = null,
-    private val onNativeConfigurationChanged: (() -> Unit)? = null,
 ) : View(context) {
+    // One immutable callback route per rendering generation; no retained global observer.
+    internal class Callbacks(
+        val onDrawn: ((View) -> Unit)? = null,
+        val onModelDrawn: ((RenderModel) -> Unit)? = null,
+        val onShownChanged: ((View) -> Unit)? = null,
+        val onStateRendered: ((
+            latencyMs: Long,
+            committedOnMainThread: Boolean,
+            sample: RuntimeRenderLatencySample?,
+        ) -> Unit)? = null,
+        val onNativeConfigurationChanged: (() -> Unit)? = null,
+    )
+
     private val painter = StatusPainter(context, preview = preview)
     private val centerEnterInterpolator: Interpolator =
         AnimationUtils.loadInterpolator(
@@ -103,7 +108,7 @@ internal class RenderView(
 
         val previousModel = this.model
         this.model = model
-        if (onStateRendered != null) {
+        if (callbacks?.onStateRendered != null) {
             pendingStateUptimeMs = SystemClock.uptimeMillis()
             pendingStateCommittedOnMainThread =
                 Looper.myLooper() === Looper.getMainLooper()
@@ -314,18 +319,18 @@ internal class RenderView(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         painter.clearNativeResources()
-        onShownChanged?.invoke(this)
+        callbacks?.onShownChanged?.invoke(this)
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
-        onShownChanged?.invoke(this)
+        callbacks?.onShownChanged?.invoke(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         painter.clearNativeResources()
-        onNativeConfigurationChanged?.invoke()
+        callbacks?.onNativeConfigurationChanged?.invoke()
         requestRedraw()
     }
 
@@ -353,8 +358,8 @@ internal class RenderView(
         }
 
         drawCurrentModel(canvas, current, tint, currentVisual)
-        onModelDrawn?.invoke(current)
-        onDrawn?.invoke(this)
+        callbacks?.onModelDrawn?.invoke(current)
+        callbacks?.onDrawn?.invoke(this)
         reportDrawLatency()
     }
 
@@ -432,7 +437,7 @@ internal class RenderView(
             }
 
     private fun reportDrawLatency() {
-        val report = onStateRendered ?: return
+        val report = callbacks?.onStateRendered ?: return
         val committedAt = pendingStateUptimeMs
         if (committedAt != 0L) {
             pendingStateUptimeMs = 0L

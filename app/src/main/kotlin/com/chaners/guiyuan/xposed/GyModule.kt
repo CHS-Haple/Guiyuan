@@ -4379,7 +4379,6 @@ class GyModule : XposedModule() {
             try {
                 HomeRenderSession.attach(
                     host = host,
-                    initialNativeHandoffActive = true,
                     // A new Home renderer may attach while Control Center
                     // still owns the scene (notably during rotation). Copy
                     // the coordinator's actual state instead of resetting
