@@ -510,8 +510,8 @@ internal object SysUiCcSource {
         val finalRoot: ViewGroup,
     )
 
-    // Group reflected members by declaring ROM class, never by callback lifetime.
-    // All fields are still resolved once from the same class loader.
+    // Group reflection lookups by their native contract role, not callback lifetime.
+    // Preserve the same declaring classes, lookup order, and fail-native boundary.
     private class CallbackFields(
         val type: Class<*>,
         val callbacks: Field,
