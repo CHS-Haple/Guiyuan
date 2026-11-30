@@ -195,13 +195,16 @@ internal fun HubLiquidBottomBar(
                         .only(WindowInsetsSides.Horizontal),
                 )
                 .then(liquidTouchExtension(bar, liquidBottomPadding, barVisible))
-                .padding(top = HubBottomBarSpacing.top, bottom = liquidBottomPadding),
+                .padding(
+                    start = HubBottomBarSpacing.horizontal,
+                    end = HubBottomBarSpacing.horizontal,
+                    top = HubBottomBarSpacing.top,
+                )
+                .liquidNavEntrance(barVisible)
+                .padding(bottom = liquidBottomPadding),
     ) {
         GlassNavigationBarLayout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = HubBottomBarSpacing.horizontal)
-                .liquidNavEntrance(barVisible),
+            modifier = Modifier.fillMaxWidth(),
             trailingAction = navigationAction?.let { action ->
                 {
                     NavigationTrailingAction(
