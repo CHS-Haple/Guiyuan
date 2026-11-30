@@ -151,6 +151,7 @@ internal fun LiquidNavBar(
     require(tabsCount > 0)
 
     val selectedColor = MiuixTheme.colorScheme.primary
+    val selectedBackgroundColor = GlassNavigationBarDefaults.indicatorColor()
     val normalColor = MiuixTheme.colorScheme.onSurface
     val params = mode.params()
     val containerColor =
@@ -436,14 +437,7 @@ internal fun LiquidNavBar(
                         },
                         onDrawSurface = {
                             val optics = liquidSelectionOptics(motion.pressProgress)
-                            drawRect(
-                                if (dark) {
-                                    Color.White.copy(alpha = 0.10f)
-                                } else {
-                                    Color.Black.copy(alpha = 0.10f)
-                                },
-                                alpha = optics.restAlpha,
-                            )
+                            drawRect(selectedBackgroundColor, alpha = optics.restAlpha)
                             drawRect(
                                 Color.Black.copy(alpha = optics.pressedTintAlpha),
                             )
