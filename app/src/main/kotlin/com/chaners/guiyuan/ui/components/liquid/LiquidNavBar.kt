@@ -336,7 +336,10 @@ internal fun LiquidNavBar(
                     .then(if (interactive) motion.modifier else Modifier)
                     .heightIn(min = LiquidNavSpec.height)
                     .fillMaxWidth()
-                    .padding(LiquidNavSpec.contentPadding),
+                    .padding(
+                        horizontal = LiquidNavSpec.contentPadding,
+                        vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             content = {
                 CompositionLocalProvider(LocalContentColor provides normalColor) {
