@@ -39,7 +39,9 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntry
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavPressLink
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
+import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomInset
 import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
+import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavEntranceState
 import com.chaners.guiyuan.ui.components.measuredNavTouchExtension
 import com.chaners.guiyuan.ui.components.navTouchExtension
 import com.chaners.guiyuan.ui.glass.GlassNavigationBarLayout
@@ -188,6 +190,7 @@ internal fun HubLiquidBottomBar(
     val (appearance, dark, _, _, navigationAction, actionControls) = bar
     val liquidPressLink = remember { LiquidNavPressLink() }
     val barVisible = rememberBottomBarVisible(bar.foreground)
+    val entrance = rememberLiquidNavEntranceState(barVisible)
     Column(
         modifier =
             Modifier
@@ -202,11 +205,12 @@ internal fun HubLiquidBottomBar(
                     end = HubBottomBarSpacing.horizontal,
                     top = HubBottomBarSpacing.top,
                 )
-                .liquidNavEntrance(barVisible)
-                .padding(bottom = liquidBottomPadding),
+                .liquidNavBottomInset(liquidBottomPadding)
+                .liquidNavEntrance(entrance),
     ) {
         GlassNavigationBarLayout(
             modifier = Modifier.fillMaxWidth(),
+            interactionEnabled = entrance.interactionEnabled,
             trailingAction = navigationAction?.let { action ->
                 {
                     NavigationTrailingAction(
@@ -219,7 +223,7 @@ internal fun HubLiquidBottomBar(
                     )
                 }
             },
-        ) { HubLiquidNavItems(bar, liquidBackdrop, liquidPressLink, barVisible) }
+        ) { HubLiquidNavItems(bar, liquidBackdrop, liquidPressLink, entrance.interactionEnabled) }
     }
 }
 

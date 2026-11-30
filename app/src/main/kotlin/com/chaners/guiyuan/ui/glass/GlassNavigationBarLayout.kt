@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -39,6 +41,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 internal fun GlassNavigationBarLayout(
     modifier: Modifier = Modifier,
     trailingAction: (@Composable () -> Unit)? = null,
+    interactionEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -55,7 +58,9 @@ internal fun GlassNavigationBarLayout(
             Box(propagateMinConstraints = true) { content() }
             if (presentedAction != null) {
                 Box(
-                    Modifier.focusProperties { canFocus = trailingAction != null }.graphicsLayer {
+                    Modifier.focusProperties {
+                        canFocus = trailingAction != null && interactionEnabled
+                    }.graphicsLayer {
                         // Preserve the icon button shadow outside the offscreen alpha layer.
                         outsets = shadowOutsets
                         val fraction = actionProgress.value.coerceIn(0f, 1f)
@@ -63,10 +68,17 @@ internal fun GlassNavigationBarLayout(
                         scaleY = fraction
                         alpha = fraction
                     }.then(
-                        if (trailingAction == null) {
-                            Modifier.blockVisualOnlyInput()
-                        } else {
-                            Modifier
+                        when {
+                            trailingAction == null -> Modifier.blockVisualOnlyInput()
+                            // Mirror upstream GlassNavigationBar: keep the action measured
+                            // to preserve geometry, but do not place it or expose semantics
+                            // after the group's hide spring has completed.
+                            !interactionEnabled -> Modifier.clearAndSetSemantics { }
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, placeable.height) { }
+                                }
+                            else -> Modifier
                         },
                     ),
                 ) { presentedAction() }
