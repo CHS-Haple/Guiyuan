@@ -21,6 +21,13 @@ class WeightSnapTest {
     }
 
     @Test
+    fun discreteReportRetainsBothVerifiedChoices() {
+        val state = NativeFontAxis.State.Discrete(listOf(400, 700))
+        assertEquals(400..700, state.verifiedWeightRange())
+        assertNull(NativeFontAxis.State.Discrete(listOf(400)).verifiedWeightRange())
+    }
+
+    @Test
     fun buildsAnchorsOnlyInsideVerifiedFontAxis() {
         assertEquals((150..700 step 50).map(Int::toFloat), weightSnapPoints(150..700))
         assertEquals((400..600 step 50).map(Int::toFloat), weightSnapPoints(375..625))

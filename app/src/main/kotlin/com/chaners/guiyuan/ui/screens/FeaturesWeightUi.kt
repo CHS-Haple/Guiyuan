@@ -7,8 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.NativeFontAxis
-import kotlin.math.ceil
-import kotlin.math.floor
+import com.chaners.guiyuan.settings.FontWeightSupport
+import com.chaners.guiyuan.settings.FontSelection
+import com.chaners.guiyuan.settings.FontFamilyChoice
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SliderPreference
@@ -16,37 +17,56 @@ import top.yukonga.miuix.kmp.preference.SliderPreference
 internal data class FeatureWeightUi(
     val row: NativeWeightRow,
     val enabled: Boolean,
-    val verifiedRange: IntRange?,
+    val support: FontWeightSupport?,
     val valueRange: ClosedFloatingPointRange<Float>,
     val points: List<Float>?,
-    val rangeText: String?,
-    val pending: Boolean,
-)
+    val rangeText: String,
+) {
+    val verifiedRange: IntRange? get() = support?.range
+}
 
 @Composable
-internal fun featureWeightUi(axis: NativeFontAxis.State, fallbackRange: IntRange, row: NativeWeightRow, enabled: Boolean): FeatureWeightUi {
-    val verified = axis.verifiedWeightRange()
-    val valueRange = (verified?.first ?: fallbackRange.first).toFloat()..
-        (verified?.last ?: fallbackRange.last).toFloat()
-    val points = remember(verified) { verified?.let(::weightSnapPoints) }
-    val rangeText = verified?.let { range ->
-        stringResource(R.string.font_weight_range, range.first, range.last)
+internal fun featureWeightUi(
+    report: NativeFontAxis.Report,
+    fallbackRange: IntRange,
+    row: NativeWeightRow,
+    enabled: Boolean,
+    selection: FontSelection,
+): FeatureWeightUi {
+    val support = report.state.verifiedSupport()
+    val range = support?.range ?: fallbackRange
+    val points = remember(support) {
+        (support as? FontWeightSupport.Continuous)?.range?.let(::weightSnapPoints)
     }
+    val capabilityText = when (support) {
+        is FontWeightSupport.Continuous -> stringResource(R.string.font_weight_range, range.first, range.last)
+        is FontWeightSupport.Discrete -> stringResource(R.string.font_weight_discrete, support.weights.size)
+        null -> stringResource(
+            if (report.state == NativeFontAxis.State.Pending) R.string.font_weight_pending
+            else R.string.font_weight_unverified,
+        )
+    }
+    val methodText = report.method?.let { stringResource(fontWeightMethodLabel(it)) }
+    val familyText = if (selection.family != FontFamilyChoice.SYSTEM && report.family == FontFamilyChoice.SYSTEM) {
+        stringResource(R.string.font_family_fallback)
+    } else null
     return FeatureWeightUi(
         row = row,
         enabled = enabled,
-        verifiedRange = verified,
-        valueRange = valueRange,
+        support = support,
+        valueRange = range.first.toFloat()..range.last.toFloat(),
         points = points,
-        rangeText = rangeText,
-        pending = axis == NativeFontAxis.State.Pending,
+        rangeText = listOfNotNull(capabilityText, methodText, familyText).joinToString(" · "),
     )
 }
 
-internal fun NativeFontAxis.State.verifiedWeightRange(): IntRange? =
-    (this as? NativeFontAxis.State.Variable)?.axis?.let { axis ->
-        ceil(axis.min.toDouble()).toInt()..floor(axis.max.toDouble()).toInt()
-    }?.takeIf { it.last > it.first }
+private fun NativeFontAxis.State.verifiedSupport(): FontWeightSupport? = when (this) {
+    is NativeFontAxis.State.Variable -> FontWeightSupport.continuous(axis)
+    is NativeFontAxis.State.Discrete -> FontWeightSupport.discrete(weights)
+    else -> null
+}
+
+internal fun NativeFontAxis.State.verifiedWeightRange(): IntRange? = verifiedSupport()?.range
 
 internal fun weightSnapPoints(range: IntRange): List<Float> {
     if (range.isEmpty()) return emptyList()
@@ -74,15 +94,28 @@ internal fun NativeWeightSlider(
     dialogOpen: Boolean,
     onOpenDialog: () -> Unit,
 ) {
+    val discrete = weight.support as? FontWeightSupport.Discrete
+    if (discrete != null) {
+        UiDropdownPreference(
+            items = discrete.weights.map { stringResource(R.string.integer_value, it) },
+            selectedIndex = discrete.weights.indexOf(discrete.resolve(value)),
+            title = stringResource(weight.row.titleRes),
+            summary = weight.rangeText,
+            startAction = {
+                SemanticLeadingIcon(weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight)
+            },
+            enabled = weight.enabled,
+            onSelectedIndexChange = { index -> discrete.weights.getOrNull(index)?.let(onValueChange) },
+        )
+        return
+    }
     SliderPreference(
         value = value.toFloat().coerceIn(
             weight.valueRange.start, weight.valueRange.endInclusive,
         ),
         onValueChange = { onValueChange(it.roundToInt()) },
         title = stringResource(weight.row.titleRes),
-        summary = weight.rangeText ?: stringResource(
-            if (weight.pending) R.string.font_weight_pending else R.string.font_weight_unverified,
-        ),
+        summary = weight.rangeText,
         startAction = {
             SemanticLeadingIcon(weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight)
         },

@@ -2,9 +2,16 @@ package com.chaners.guiyuan.settings
 
 // Pure sender and variable-font validation, separate from persisted report ownership.
 internal object NativeFontAxisPolicy {
-    internal fun state(reported: Boolean, axis: FontWeightAxis?): NativeFontAxis.State =
-        if (!reported) NativeFontAxis.State.Pending
-        else checked(axis)?.let(NativeFontAxis.State::Variable) ?: NativeFontAxis.State.Unavailable
+    internal fun state(
+        reported: Boolean,
+        axis: FontWeightAxis?,
+        steps: List<Int> = emptyList(),
+    ): NativeFontAxis.State = when {
+        !reported -> NativeFontAxis.State.Pending
+        steps.isNotEmpty() -> FontWeightSupport.discrete(steps)?.let { NativeFontAxis.State.Discrete(it.weights) }
+            ?: NativeFontAxis.State.Unavailable
+        else -> checked(axis)?.let(NativeFontAxis.State::Variable) ?: NativeFontAxis.State.Unavailable
+    }
 
     internal fun isSystemUiSender(uid: Int, pkg: String?, installedUid: Int?): Boolean =
         uid >= 0 && pkg == NativeFontAxis.SYSTEM_UI && uid == installedUid

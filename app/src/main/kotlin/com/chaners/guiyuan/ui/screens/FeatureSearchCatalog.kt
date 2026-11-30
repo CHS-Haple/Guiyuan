@@ -30,6 +30,7 @@ internal object FeatureSearchIds {
         R.string.mobile_type_vertical_offset,
         R.string.top_info_vertical_offset,
     )
+    val typography = intArrayOf(R.string.font_family_title, R.string.font_weight_test_mode_title)
     val network = intArrayOf(
         R.string.wifi_size,
         R.string.wifi_weight,
@@ -57,7 +58,7 @@ internal object FeatureSearchIds {
         R.string.config_restore_title,
         R.string.restore_feature_defaults,
     )
-    val all = display + layout + network + battery + management
+    val all = display + layout + typography + network + battery + management
 }
 
 private val cellularTerms = listOf(

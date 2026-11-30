@@ -16,6 +16,7 @@ import com.chaners.guiyuan.settings.COMBINED_SCALE_MIN
 import com.chaners.guiyuan.settings.ContentLayout
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.finiteIn
 import com.chaners.guiyuan.settings.topChargingIconUiScale
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
@@ -28,7 +29,6 @@ import com.chaners.guiyuan.xposed.network.CenterIndicator
 import com.chaners.guiyuan.xposed.network.WifiOpticalReference
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -40,6 +40,7 @@ internal class StatusPainter(
     private val preview: Boolean = false,
 ) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var previewFonts: PreviewTypography? = null
     // Keep 5G font axes separate from other Canvas text.
     private val mobileTypePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var mobileTextSource: Typeface? = null
@@ -112,6 +113,12 @@ internal class StatusPainter(
                 }
             }
         }
+
+    fun updatePreviewTypography(selection: FontSelection) {
+        if (preview) {
+            previewFonts = PreviewTypography.resolve(selection, context.resources.configuration.hashCode())
+        }
+    }
 
     fun clearNativeResources() {
         nativeConfigHash = context.resources.configuration.hashCode()
@@ -2377,13 +2384,9 @@ internal class StatusPainter(
         source: Typeface,
         weight: Int?,
         samples: MutableMap<Int, Paint>,
-        step: Int,
         method: NativeWeightMethod,
     ): Paint {
-        val sample = weight?.let {
-            val valid = it.coerceIn(1, 1000)
-            ((valid + step / 2) / step * step).coerceIn(1, 1000)
-        }
+        val sample = weight?.coerceIn(1, 1000)
         // Key 0 retains the captured face without setting an unverified axis.
         return samples.getOrPut(sample ?: 0) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -2411,7 +2414,7 @@ internal class StatusPainter(
         progress: Float,
         textSize: Float,
     ) {
-        val nativeFont = if (preview) null else SysUiBatterySource.currentNumberFont()
+        val nativeFont = if (preview) previewFonts?.battery else SysUiBatterySource.currentNumberFont()?.font
         val source = nativeFont?.face ?: Typeface.DEFAULT
         val method = nativeFont?.weight?.method ?: NativeWeightMethod.platformDefault
         if (batteryTextSource != source || batteryWeightMethod != method) {
@@ -2420,16 +2423,8 @@ internal class StatusPainter(
             batteryTextSamples.clear()
         }
         val native = progress >= 1f && targetStyle?.typeface != null
-        val sampledWeight = if (native) null else if (nativeFont == null) {
-            weight.coerceIn(200, 1000)
-        } else {
-            nativeFont.weight?.axis?.let { axis ->
-                weight.coerceIn(ceil(axis.min.toDouble()).toInt(), floor(axis.max.toDouble()).toInt())
-            }
-        }
-        batteryTextPaint.set(
-            weightedPaint(source, sampledWeight, batteryTextSamples, step = if (nativeFont == null) 10 else 1, method = method),
-        )
+        val sampledWeight = if (native) null else nativeFont?.weight?.support?.resolve(weight)
+        batteryTextPaint.set(weightedPaint(source, sampledWeight, batteryTextSamples, method))
         val styleProgress =
             targetStyle?.let { TransitionTypographyPolicy.styleProgress(progress) } ?: 0f
         batteryTextPaint.isFakeBoldText =
@@ -3272,19 +3267,14 @@ internal class StatusPainter(
             )
         val suffixTextSize = baseSuffixSize + (mainTextSize - baseSuffixSize) * suffixMorph
 
-        // Preview shares the battery number's system font family. Live 5G still
-        // uses the Typeface captured from its verified SystemUI drawable.
-        val previewFace = Typeface.DEFAULT.takeIf { preview && indicator.typeface == null }
+        // App preview resolves the same selection in its own process. Live rendering
+        // consumes the verified SystemUI face and capability, including sandbox leases.
+        val previewFont = previewFonts?.mobile.takeIf { preview && indicator.typeface == null }
+        val weight = indicator.weight ?: previewFont?.weight
         configureMobileTypeTextStyle(
-            nativeFace = indicator.typeface ?: previewFace,
-            weight =
-                if (indicator.typeface == null) geometry.mobileTypeWeight
-                else indicator.weight?.axis?.let { axis ->
-                    geometry.mobileTypeWeight.coerceIn(
-                        ceil(axis.min.toDouble()).toInt(), floor(axis.max.toDouble()).toInt(),
-                    )
-                },
-            method = indicator.weight?.method ?: NativeWeightMethod.platformDefault,
+            nativeFace = indicator.typeface ?: previewFont?.face,
+            weight = weight?.support?.resolve(geometry.mobileTypeWeight),
+            method = weight?.method ?: NativeWeightMethod.platformDefault,
             targetStyle = targetStyle,
             progress = transitionProgress,
             textSize = mainTextSize,
@@ -3434,9 +3424,11 @@ internal class StatusPainter(
         val key =
             MobileInkKey(
                 face = mobileTypePaint.typeface,
-                variation =
-                    if (mobileWeightMethod == NativeWeightMethod.OVERRIDE) mobileTypePaint.fontVariationOverride
-                    else mobileTypePaint.fontVariationSettings,
+                variation = when (mobileWeightMethod) {
+                    NativeWeightMethod.OVERRIDE -> mobileTypePaint.fontVariationOverride
+                    NativeWeightMethod.VARIATION_SETTINGS -> mobileTypePaint.fontVariationSettings
+                    NativeWeightMethod.TYPEFACE -> null
+                },
                 text = text,
                 size = mobileTypePaint.textSize,
                 scaleX = mobileTypePaint.textScaleX,
@@ -3476,7 +3468,7 @@ internal class StatusPainter(
             mobileInkSamples.clear()
         }
         val native = progress >= 1f && targetStyle?.typeface != null
-        mobileTypePaint.set(weightedPaint(source, weight.takeUnless { native }, mobileTextSamples, step = 1, method = method))
+        mobileTypePaint.set(weightedPaint(source, weight.takeUnless { native }, mobileTextSamples, method))
         val styleProgress =
             targetStyle?.let { TransitionTypographyPolicy.styleProgress(progress) } ?: 0f
         mobileTypePaint.isFakeBoldText =

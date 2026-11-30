@@ -63,12 +63,13 @@ internal fun PageSearch.matchesBothSidesCharging(): Boolean = filtering && any(
 private data class FeatureSectionsMatching(
     val display: Boolean,
     val layout: Boolean,
+    val typography: Boolean,
     val network: Boolean,
     val battery: Boolean,
     val management: Boolean,
     val bothSidesCharging: Boolean,
 ) {
-    val hasResults: Boolean get() = display || layout || network || battery || management
+    val hasResults: Boolean get() = display || layout || typography || network || battery || management
 }
 
 private fun PageSearch.matchFeatureSections(showChargingIcon: Boolean): FeatureSectionsMatching {
@@ -76,6 +77,7 @@ private fun PageSearch.matchFeatureSections(showChargingIcon: Boolean): FeatureS
     return FeatureSectionsMatching(
         display = anyFrom(FeatureSearchIds.display),
         layout = anyFrom(FeatureSearchIds.layout),
+        typography = anyFrom(FeatureSearchIds.typography),
         network = anyFrom(FeatureSearchIds.network),
         battery = anyFrom(FeatureSearchIds.battery) || (charging && !showChargingIcon),
         management = anyFrom(FeatureSearchIds.management),
@@ -114,6 +116,9 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
             enabled = featureCfg.enabled,
             bothSidesChargingSearch = matches.bothSidesCharging,
         )
+    }
+    if (matches.typography) {
+        featureTypographySection(search, visual, visualRepo, featureCfg.enabled)
     }
     if (matches.network) {
         featureNetworkSection(

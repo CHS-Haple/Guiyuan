@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.chaners.guiyuan.settings.FontWeightSupport
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
@@ -73,11 +75,15 @@ internal fun FeaturesWeightDialog(
     onConfirmed: (Int) -> Unit,
 ) {
     val weight = model.weight
+    val continuous = weight.support as? FontWeightSupport.Continuous
+    LaunchedEffect(show, continuous) {
+        if (show && continuous == null) onDismiss()
+    }
     IntegerInputDialog(
-        show = show && weight.verifiedRange != null,
+        show = show && continuous != null,
         model = IntegerInputModel(
             title = stringResource(model.titleRes),
-            summary = weight.rangeText.orEmpty(),
+            summary = weight.rangeText,
             value = model.currentValue.coerceIn(
                 weight.valueRange.start.roundToInt(),
                 weight.valueRange.endInclusive.roundToInt(),
@@ -88,7 +94,7 @@ internal fun FeaturesWeightDialog(
             onDismiss = onDismiss,
             onConfirm = { value ->
                 onDismiss()
-                weight.verifiedRange?.let { range -> onConfirmed(value.coerceIn(range)) }
+                continuous?.let { onConfirmed(it.resolve(value)) }
             },
         ),
     )

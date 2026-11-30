@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import com.chaners.guiyuan.settings.FontAxes
 import com.chaners.guiyuan.settings.FontWeightAxis
+import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.NativeFontAxisPolicy
 import java.io.File
@@ -132,6 +133,7 @@ class GyModule : XposedModule() {
     private var reportedBatteryFontPath: String? = null
     private var reportedFontHost: View? = null
     private var reportedFontConfiguration: Int? = null
+    private var reportedFontSelection: FontSelection? = null
     private var fontAxisReported = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
@@ -578,6 +580,7 @@ class GyModule : XposedModule() {
         reportedBatteryFontPath = null
         reportedFontHost = null
         reportedFontConfiguration = null
+        reportedFontSelection = null
         fontAxisReported = false
         ccSourceInstalled = false
         controlCenterSceneVisible = false
@@ -1978,7 +1981,11 @@ class GyModule : XposedModule() {
         val font = reportFontAxis(resolved.networkType, force = forceFontReport)
         val presentation = resolved.copy(
             networkType = resolved.networkType?.let { type ->
-                type.copy(weight = font?.takeIf { type.typeface === it.face }?.weight)
+                type.copy(
+                    typeface = font?.face ?: type.typeface,
+                    fontPath = type.fontPath.takeIf { font?.face === type.typeface },
+                    weight = font?.weight,
+                )
             },
             mobileFont = font,
         )
@@ -2063,12 +2070,13 @@ class GyModule : XposedModule() {
         val batteryFont = SysUiBatterySource.readHostNumberFont(host)
         val batteryFace = batteryFont?.first
         val configuration = host.resources.configuration.hashCode()
+        val selection = VisualPrefsOwner.current().typography
         val sameHost = !force && reportedFontHost === host &&
-            reportedFontConfiguration == configuration
-        val sameMobile = sameHost && reportedFont === face &&
+            reportedFontConfiguration == configuration && reportedFontSelection == selection
+        val sameMobile = sameHost && reportedFont == face &&
             reportedFontSource == networkType?.source &&
             reportedFontPath == networkType?.fontPath && reportedFontCoverage == coverage
-        val sameBattery = sameHost && reportedBatteryFont === batteryFace &&
+        val sameBattery = sameHost && reportedBatteryFont == batteryFace &&
             reportedBatteryFontPath == batteryFont?.second
         if (sameMobile && sameBattery && fontAxisReported) return reportedMobileFont
         // A live face without a verified file must not borrow the static font's axis.
@@ -2099,29 +2107,21 @@ class GyModule : XposedModule() {
                     }
             }
         val mobileFileAxis = weightAxis(mobileSource?.second)
-        fun accepted(axis: FontWeightAxis): NativeFontWeight =
-            NativeFontWeight(axis, NativeWeightMethod.platformDefault)
-        val mobileFont = if (sameMobile) {
-            reportedMobileFont
-        } else {
-            mobileSource?.let { (selectedFace, _) ->
-                val selectedWeight = mobileFileAxis?.let(::accepted)
-                    ?: coverage?.let { NativeFontWeightProbe.mobile(selectedFace, it) }
-                NativeMobileFont(selectedFace, selectedWeight)
-            }
+        val mobileFont = if (sameMobile) reportedMobileFont else {
+            NativeFontWeightProbe.mobile(mobileSource?.first, coverage, selection, mobileFileAxis)
         }
         val batteryPath = batteryFont?.second
-        val batteryWeight = if (sameBattery) {
-            SysUiBatterySource.currentNumberFont()?.weight
+        val selectedBattery = if (sameBattery) {
+            SysUiBatterySource.currentNumberFont()?.font
         } else {
             val fileAxis = if (!sameMobile && batteryPath != null && batteryPath == mobileSource?.second) {
                 mobileFileAxis
             } else {
                 weightAxis(batteryPath)
             }
-            fileAxis?.let(::accepted) ?: batteryFace?.let(NativeFontWeightProbe::battery)
+            NativeFontWeightProbe.battery(batteryFace, selection, fileAxis)
         }
-        SysUiBatterySource.setNumberFont(host, batteryFace, batteryWeight)
+        SysUiBatterySource.setNumberFont(host, selectedBattery)
         // Cache the selected sources independently of broadcast delivery.
         reportedFont = face
         reportedFontSource = networkType?.source
@@ -2132,6 +2132,7 @@ class GyModule : XposedModule() {
         reportedBatteryFontPath = batteryPath
         reportedFontHost = host
         reportedFontConfiguration = configuration
+        reportedFontSelection = selection
         fontAxisReported = false
         if (BuildConfig.RUNTIME_DIAGNOSTICS && detailedDiagnosticsEnabled && (!sameMobile || !sameBattery)) {
             logDiagnostic(
@@ -2140,23 +2141,21 @@ class GyModule : XposedModule() {
                 component = "nativeTypography",
                 "mobileSource" to if (face != null) "live" else if (mobileFont != null) "native-default" else "unavailable",
                 "mobileMethod" to (mobileFont?.weight?.method?.name ?: "unchanged"),
-                "mobileAxis" to mobileFont?.weight?.axis,
-                "batteryMethod" to (batteryWeight?.method?.name ?: "unchanged"),
-                "batteryAxis" to batteryWeight?.axis,
+                "mobileWeightSupport" to mobileFont?.weight?.support,
+                "mobileFamily" to mobileFont?.family?.name,
+                "batteryMethod" to (selectedBattery?.weight?.method?.name ?: "unchanged"),
+                "batteryWeightSupport" to selectedBattery?.weight?.support,
+                "batteryFamily" to selectedBattery?.family?.name,
+                "requestedFamily" to selection.family.name,
+                "requestedMethod" to selection.mode.name,
             )
         }
-        val intent = Intent(NativeFontAxis.ACTION)
-            .setClassName("com.chaners.guiyuan", NativeFontAxis.RECEIVER)
-        mobileFont?.weight?.axis?.let {
-            intent.putExtra(NativeFontAxis.MIN, it.min)
-            intent.putExtra(NativeFontAxis.DEFAULT, it.default)
-            intent.putExtra(NativeFontAxis.MAX, it.max)
-        }
-        batteryWeight?.axis?.let {
-            intent.putExtra(NativeFontAxis.BAT_MIN, it.min)
-            intent.putExtra(NativeFontAxis.BAT_DEFAULT, it.default)
-            intent.putExtra(NativeFontAxis.BAT_MAX, it.max)
-        }
+        val intent = NativeFontAxis.putReports(
+            Intent(NativeFontAxis.ACTION).setClassName("com.chaners.guiyuan", NativeFontAxis.RECEIVER),
+            selection,
+            mobileFont?.report() ?: NativeFontAxis.Report(),
+            selectedBattery?.report() ?: NativeFontAxis.Report(),
+        )
         runCatching {
             val options = BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
             host.context.sendBroadcast(intent, null, options)
@@ -5000,7 +4999,9 @@ class GyModule : XposedModule() {
             Handler(Looper.getMainLooper()).post { onFontAxisRequest() }
             return
         }
-        refreshMobilePresentation(forceRefresh = true, forceFontReport = true)
+        // A request refreshes delivery, not a verified unchanged font.
+        fontAxisReported = false
+        refreshMobilePresentation(forceRefresh = true)
     }
 
     private fun onVisualCfgChanged(
@@ -5028,6 +5029,9 @@ class GyModule : XposedModule() {
             return
         }
 
+        if (reportedFontSelection != visual.typography) {
+            refreshMobilePresentation(forceRefresh = true, forceFontReport = true)
+        }
         HomeRenderSession.onVisualCfgChanged(visual)
         KeyguardRenderSession.onVisualCfgChanged(visual)
         CcRenderSession.onVisualCfgChanged(visual)

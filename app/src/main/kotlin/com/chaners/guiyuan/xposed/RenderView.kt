@@ -151,6 +151,7 @@ internal class RenderView(
     }
 
     fun setVisualCfg(next: VisualCfg) {
+        if (preview) painter.updatePreviewTypography(next.typography)
         if (visual == next) {
             return
         }
@@ -330,6 +331,7 @@ internal class RenderView(
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         painter.clearNativeResources()
+        if (preview) painter.updatePreviewTypography(visual.typography)
         callbacks?.onNativeConfigurationChanged?.invoke()
         requestRedraw()
     }

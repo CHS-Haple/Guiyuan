@@ -7,6 +7,23 @@ import org.junit.Test
 
 class VisualRemoteMirrorTest {
     @Test
+    fun fontSelectionMirrorsButTestMethodDoesNotEnterBackup() {
+        val local = VisualTestPreferences()
+        val selection = FontSelection(FontFamilyChoice.MONOSPACE, FontWeightMode.TYPEFACE)
+        local.edit().putVisualCfg(VisualCfg(typography = selection)).apply()
+        assertEquals(selection, local.readVisualCfg().typography)
+        val remote = VisualTestPreferences()
+        remote.edit().putVisualCfg(local.readVisualCfg()).apply()
+        assertEquals(selection, remote.readVisualCfg().typography)
+        assertEquals(true, isVisualPreferenceKey(FONT_WEIGHT_TEST_MODE_KEY))
+        assertEquals(false, isBackupVisualKey(FONT_WEIGHT_TEST_MODE_KEY))
+        assertEquals(true, isBackupVisualKey(FONT_FAMILY_KEY))
+        for (profile in local.readVisualBackup().profiles) {
+            assertEquals(FontSelection(FontFamilyChoice.MONOSPACE), profile.typography)
+        }
+    }
+
+    @Test
     fun oldRemoteDualBankRemainsReadableUntilTheSharedMirrorIsPublished() {
         val prefs = VisualTestPreferences()
         val layout = ContentLayout.NETWORK_CENTER

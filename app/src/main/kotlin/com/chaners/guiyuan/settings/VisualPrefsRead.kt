@@ -70,6 +70,10 @@ internal fun SharedPreferences.readVisualCfg(
         noSimScale = size(NO_SIM_SIZE_SCALE_KEY, NO_SIM_SIZE_SCALE_DEFAULT),
         mobileTypeScale = size(MOBILE_TYPE_SIZE_SCALE_KEY, mobileTypeScaleDefault(layout)),
         mobileTypeWeight = weight(MOBILE_TYPE_WEIGHT_KEY, MOBILE_TYPE_WEIGHT_DEFAULT),
+        typography = FontSelection(
+            FontFamilyChoice.fromStored(getString(FONT_FAMILY_KEY, null)),
+            FontWeightMode.fromStored(getString(FONT_WEIGHT_TEST_MODE_KEY, null)),
+        ),
         batteryColorPreset = readBatteryColorPreset(),
         batteryColorModes = readBatteryColorModes(),
         batteryColorOverrides = readBatteryColorOverrides(),

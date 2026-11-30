@@ -19,7 +19,7 @@ private val visualPreferenceKeys = buildSet {
 }
 
 internal fun isVisualPreferenceKey(key: String?): Boolean =
-    key == null || key in visualPreferenceKeys
+    key == null || key == FONT_WEIGHT_TEST_MODE_KEY || key in visualPreferenceKeys
 
 // A backup owns feature visuals and scheme entries, not the whole preference file.
 internal fun isBackupVisualKey(key: String): Boolean =
@@ -62,7 +62,8 @@ internal fun SharedPreferences.readVisualBackup(): VisualBackup {
         dualInitialized = getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false),
         profiles = listOf(false, true).flatMap { dual ->
             ContentLayout.entries.map { profileLayout ->
-                readVisualCfg(dual = dual, layoutOverride = profileLayout)
+                val cfg = readVisualCfg(dual = dual, layoutOverride = profileLayout)
+                cfg.copy(typography = cfg.typography.copy(mode = FontWeightMode.AUTO))
             }
         },
     )
