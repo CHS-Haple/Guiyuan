@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -80,9 +82,6 @@ internal fun GlassNavigationPreviewBar(
     }
     val height = GlassNavigationBarDefaults.Height
     val contentInset = GlassNavigationBarDefaults.ContentPaddingHorizontal
-    val overhang = GlassNavigationBarDefaults.IndicatorOverhang
-    val selectedColor = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground
-    val unselectedColor = MiuixTheme.colorScheme.onBackground
 
     GlassNavigationBarLayout(
         modifier = Modifier
@@ -108,36 +107,7 @@ internal fun GlassNavigationPreviewBar(
                 .clearAndSetSemantics { },
             contentAlignment = Alignment.Center,
         ) {
-            GlassNavigationIndicator(
-                pressed = false,
-                height = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2,
-                appearance = GlassIndicatorAppearance(
-                    color = GlassNavigationBarDefaults.indicatorColor(),
-                    pressedColor = GlassNavigationBarDefaults.indicatorPressedColor(),
-                ),
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical)
-                    .layout { measurable, constraints ->
-                        val inset = contentInset.toPx()
-                        val overhangPx = overhang.toPx()
-                        val slotWidth = ((constraints.maxWidth - inset * 2f) / items.size).coerceAtLeast(0f)
-                        val bounds = navigationIndicatorBounds(
-                            inset - overhangPx + index * slotWidth,
-                            inset + overhangPx + (index + 1) * slotWidth,
-                            constraints.maxWidth.toFloat(),
-                            inset - overhangPx,
-                        )
-                        val start = bounds.x.fastRoundToInt()
-                        val width = (bounds.y.fastRoundToInt() - start).coerceAtLeast(0)
-                        val placeable = measurable.measure(
-                            constraints.copy(minWidth = width, maxWidth = width),
-                        )
-                        layout(constraints.maxWidth, placeable.height) {
-                            placeable.placeRelative(IntOffset(start, 0))
-                        }
-                    },
-            )
+            PreviewNavigationIndicator(selectedIndex = index, destinationCount = items.size)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -145,39 +115,96 @@ internal fun GlassNavigationPreviewBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEachIndexed { position, item ->
-                    val color = if (position == index) selectedColor else unselectedColor
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = height)
-                            .padding(
-                                horizontal = overhang,
-                                vertical = GlassNavigationBarDefaults.ContentPaddingVertical,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(GlassNavigationBarDefaults.LabelSpacing),
-                        ) {
-                            BadgedBox(badge = { item.badge?.invoke() }) {
-                                Icon(
-                                    painter = rememberVectorPainter(item.icon),
-                                    tint = ColorProducer { color },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(GlassNavigationBarDefaults.IconSize),
-                                )
-                            }
-                            if (item.label != null) {
-                                Box(
-                                    modifier = Modifier.heightIn(min = 14.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    previewLabel(position == index)
-                                }
-                            }
-                        }
-                    }
+                    PreviewNavigationDestination(
+                        item = item,
+                        selected = position == index,
+                        previewLabel = previewLabel,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The stationary indicator uses the same upstream fill and slot bounds as a settled bar. */
+@Composable
+private fun BoxScope.PreviewNavigationIndicator(
+    selectedIndex: Int,
+    destinationCount: Int,
+) {
+    val height = GlassNavigationBarDefaults.Height
+    GlassNavigationIndicator(
+        pressed = false,
+        height = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2,
+        appearance = GlassIndicatorAppearance(
+            color = GlassNavigationBarDefaults.indicatorColor(),
+            pressedColor = GlassNavigationBarDefaults.indicatorPressedColor(),
+        ),
+        modifier = Modifier
+            .matchParentSize()
+            .padding(vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical)
+            .layout { measurable, constraints ->
+                val inset = GlassNavigationBarDefaults.ContentPaddingHorizontal.toPx()
+                val overhang = GlassNavigationBarDefaults.IndicatorOverhang.toPx()
+                val slotWidth = ((constraints.maxWidth - inset * 2f) / destinationCount).coerceAtLeast(0f)
+                val bounds = navigationIndicatorBounds(
+                    inset - overhang + selectedIndex * slotWidth,
+                    inset + overhang + (selectedIndex + 1) * slotWidth,
+                    constraints.maxWidth.toFloat(),
+                    inset - overhang,
+                )
+                val start = bounds.x.fastRoundToInt()
+                val width = (bounds.y.fastRoundToInt() - start).coerceAtLeast(0)
+                val placeable = measurable.measure(
+                    constraints.copy(minWidth = width, maxWidth = width),
+                )
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.placeRelative(IntOffset(start, 0))
+                }
+            },
+    )
+}
+
+/** The settings mini-preview deliberately renders placeholder bars, not live tab text or taps. */
+@Composable
+private fun RowScope.PreviewNavigationDestination(
+    item: GlassNavigationItem,
+    selected: Boolean,
+    previewLabel: @Composable (Boolean) -> Unit,
+) {
+    val color = if (selected) {
+        if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground
+    } else {
+        MiuixTheme.colorScheme.onBackground
+    }
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = GlassNavigationBarDefaults.Height)
+            .padding(
+                horizontal = GlassNavigationBarDefaults.IndicatorOverhang,
+                vertical = GlassNavigationBarDefaults.ContentPaddingVertical,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(GlassNavigationBarDefaults.LabelSpacing),
+        ) {
+            BadgedBox(badge = { item.badge?.invoke() }) {
+                Icon(
+                    painter = rememberVectorPainter(item.icon),
+                    tint = ColorProducer { color },
+                    contentDescription = null,
+                    modifier = Modifier.size(GlassNavigationBarDefaults.IconSize),
+                )
+            }
+            if (item.label != null) {
+                Box(
+                    modifier = Modifier.heightIn(min = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    previewLabel(selected)
                 }
             }
         }
