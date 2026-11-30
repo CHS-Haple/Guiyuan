@@ -95,7 +95,7 @@ internal fun NativeWeightSlider(
     onOpenDialog: () -> Unit,
 ) {
     val discrete = weight.support as? FontWeightSupport.Discrete
-    if (discrete != null) {
+    if (discrete != null && discrete.weights.size == 2) {
         UiDropdownPreference(
             items = discrete.weights.map { stringResource(R.string.integer_value, it) },
             selectedIndex = discrete.weights.indexOf(discrete.resolve(value)),
@@ -109,30 +109,34 @@ internal fun NativeWeightSlider(
         )
         return
     }
+    val effectiveValue = weight.support?.resolve(value) ?: value.coerceIn(
+        weight.valueRange.start.roundToInt(), weight.valueRange.endInclusive.roundToInt(),
+    )
+    // MIUIX steps are evenly spaced; indices also represent nonuniform font weights.
+    val sliderRange = discrete?.let { 0f..it.weights.lastIndex.toFloat() } ?: weight.valueRange
     SliderPreference(
-        value = value.toFloat().coerceIn(
-            weight.valueRange.start, weight.valueRange.endInclusive,
-        ),
-        onValueChange = { onValueChange(it.roundToInt()) },
+        value = discrete?.weights?.indexOf(effectiveValue)?.toFloat() ?: effectiveValue.toFloat(),
+        onValueChange = { position ->
+            if (discrete != null) {
+                discrete.weights.getOrNull(position.roundToInt())?.let(onValueChange)
+            } else {
+                onValueChange(position.roundToInt())
+            }
+        },
         title = stringResource(weight.row.titleRes),
         summary = weight.rangeText,
         startAction = {
             SemanticLeadingIcon(weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight)
         },
-        valueText = stringResource(
-            R.string.integer_value,
-            value.coerceIn(
-                weight.valueRange.start.roundToInt(),
-                weight.valueRange.endInclusive.roundToInt(),
-            ),
-        ),
-        valueRange = weight.valueRange,
-        steps = 0,
+        valueText = stringResource(R.string.integer_value, effectiveValue),
+        valueRange = sliderRange,
+        steps = discrete?.let { it.weights.size - 2 } ?: 0,
+        showKeyPoints = discrete != null,
         keyPoints = weight.points,
         magnetThreshold = weight.verifiedRange?.let(::weightSnapThreshold) ?: 0f,
         hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        holdDownState = dialogOpen,
+        holdDownState = dialogOpen && discrete == null,
         enabled = weight.enabled && weight.verifiedRange != null,
-        onClick = onOpenDialog,
+        onClick = if (discrete == null) onOpenDialog else null,
     )
 }

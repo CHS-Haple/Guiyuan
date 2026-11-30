@@ -14,6 +14,7 @@ class VisualBackupPrefsTest {
             .putString("application_ui_scale", "90")
             .putString("preview_mode", "normal")
             .putString("root_permission", "granted")
+            .putString(FONT_WEIGHT_TEST_MODE_KEY, FontWeightMode.TYPEFACE.name)
             .putFloat(visualProfileKey(ContentLayout.NETWORK_CENTER, COMBINED_SCALE_KEY), 0.85f)
             .putString(schemeKey, "Previous scheme")
             .apply()
@@ -21,7 +22,8 @@ class VisualBackupPrefsTest {
         val snapshot = prefs.backupVisualSnapshot()
 
         val editor = prefs.editBackupVisuals()
-        editor.putVisualCfg(VisualCfg(combinedScale = 0.95f))
+        val imported = VisualCfg(combinedScale = 0.95f).normalized()
+        editor.putNormalizedVisualLayout(imported).putSharedVisuals(imported, imported.layout)
         editor.putString(schemeKey, "Imported scheme")
         assertTrue(editor.commit())
 
@@ -29,6 +31,7 @@ class VisualBackupPrefsTest {
         assertEquals("normal", prefs.getString("preview_mode", null))
         assertEquals("granted", prefs.getString("root_permission", null))
         assertEquals("Imported scheme", prefs.getString(schemeKey, null))
+        assertEquals(FontWeightMode.TYPEFACE, prefs.readVisualCfg().typography.mode)
         assertEquals(0.95f, prefs.readVisualCfg(dual = false).combinedScale, 0.0001f)
 
         assertTrue(prefs.rollbackBackupVisuals(snapshot))
