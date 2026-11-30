@@ -33,7 +33,7 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
 import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
-import com.chaners.guiyuan.ui.glass.GlassNavigationBar
+import com.chaners.guiyuan.ui.glass.GlassNavigationPreviewBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
@@ -113,14 +113,12 @@ private fun MiniGlassNavigationPreview(content: NavContent, miuixBackdrop: Layer
         }
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.height(20.dp))
-            GlassNavigationBar(
+            GlassNavigationPreviewBar(
                 items = rememberMainNavItems().map { item ->
                     GlassNavigationItem(item.icon, item.label.takeIf { content == NavContent.IconAndText })
                 },
                 selectedIndex = 2,
-                onSelect = {},
                 backdrop = miuixBackdrop,
-                interactive = false,
                 previewLabel = { selected -> MiniNavLabelBar(selected) },
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
