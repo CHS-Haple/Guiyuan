@@ -7,14 +7,19 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The work-branch candidate targets `0.9.5-0485ae81-SNAPSHOT` at
-  `0485ae81bc26d8df0a189a110e63f4f75c3fb5b8`.
-  Upstream [Publish #46154551491](https://github.com/compose-miuix-ui/miuix/actions/runs/46154551491)
-  completed successfully, including the Android Symbol publication. The
-  candidate remains subject to independent published-Maven and exact-source
-  Guiyuan CI plus focused device acceptance. The pre-migration dev baseline
-  is `bc1024d78a154f5167efff262ae5ed66264c481e`; a newer main commit without
-  matching publication is not an interchangeable artifact.
+- The work-branch candidate targets `0.9.5-9620ddba-SNAPSHOT` at
+  `9620ddbad3d8d23e25eb3bfc314545ba7bad595e`.
+  Upstream [Publish #46342427617](https://github.com/compose-miuix-ui/miuix/actions/runs/46342427617),
+  [full tests #46342427635](https://github.com/compose-miuix-ui/miuix/actions/runs/46342427635)
+  and example-app checks succeeded on the same revision. These are upstream
+  signals, not proof that Guiyuan's published Maven graph and source replacement
+  agree; both must independently pass on Guiyuan's exact work-branch SHA.
+  Relative to `0485ae81`, the new revision fixes Nav Expansion source tracking,
+  theme-switch source colours and Android RuntimeShader copy compatibility.
+  The public GlassNavigationBar geometry and animation remain unchanged.
+  No published Liquid navigation lens API has been introduced. The pre-migration
+  dev baseline is `bc1024d78a154f5167efff262ae5ed66264c481e`; a newer
+  upstream commit without matching publication is not interchangeable.
 - Use published `miuix-icons-symbol-android` for MIUIX navigation and action
   glyphs. The former regular and Glass icon artifacts and namespaces are
   removed upstream. Render through `rememberSymbolPainter`, using
