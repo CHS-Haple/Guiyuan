@@ -2,12 +2,12 @@ package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.ui.unit.dp
 
-/** Portrait and wide rails share the same physical Liquid press targets. */
+/** Portrait and wide rails share the same proportional Liquid press feedback. */
 internal object LiquidFeedbackSpec {
     const val PressedLensScale = 78f / 56f
     const val PressedItemScale = 1.2f
     val PressedPanelGrowth = 16.dp
-    // This target growth is 56dp * (78/56 - 1) in the original Liquid lens.
+    // The rail's original 56dp lens grows by 22dp; the 48dp portrait lens uses the same scale ratio.
     val PressedLensGrowth = 22.dp
 }
 

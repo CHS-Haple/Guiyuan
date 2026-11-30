@@ -140,7 +140,7 @@ internal fun HubGlassBottomBar(
             }
         },
         modifier = Modifier
-            .padding(horizontal = HubBottomBarSpacing.horizontal, top = HubBottomBarSpacing.top)
+            .padding(start = HubBottomBarSpacing.horizontal, end = HubBottomBarSpacing.horizontal, top = HubBottomBarSpacing.top)
             .then(touchExtension),
     )
 }
