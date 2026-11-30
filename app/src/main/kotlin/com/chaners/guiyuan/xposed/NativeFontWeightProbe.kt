@@ -18,7 +18,7 @@ import android.graphics.fonts.Font
 import com.chaners.guiyuan.settings.FontWeightAxis
 import com.chaners.guiyuan.settings.NativeFontAxisPolicy
 import kotlin.math.abs
-import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 // Only invoked at the existing native font report boundary, never during drawing.
 internal object NativeFontWeightProbe {
@@ -70,7 +70,7 @@ internal object NativeFontWeightProbe {
         val coverage: String,
     )
 
-    private data class Candidate(val paint: Paint, val glyphs: PositionedGlyphs)
+    private data class Candidate(val paint: Paint, val effectiveWeights: Set<Float>)
 
     private fun probe(face: Typeface, coverage: String, hint: FontWeightAxis?, mode: FontWeightMode): NativeFontWeight? =
         SysUiPresentationRuntime.optionalNativeRead { verifyWeightSupport(face, coverage, hint, mode) }
@@ -142,26 +142,25 @@ internal object NativeFontWeightProbe {
             listOf(limits.first, limits.last, face.weight.coerceIn(limits))).distinct().sorted()
         val families = mutableMapOf<Pair<Int, Int>, Set<String>>()
         val candidates = linkedMapOf<Int, Candidate>()
-        for (weight in requests) {
-            val candidate = SysUiPresentationRuntime.optionalNativeRead {
-                matchCandidate(run, method, weight, families)
-            } ?: continue
-            candidates[weight] = candidate
-        }
-        if (method == NativeWeightMethod.TYPEFACE) {
-            // Use the actual sibling weights as selectable values rather than duplicate requests.
-            val actual = candidates.values.flatMap { candidate ->
-                (0 until candidate.glyphs.glyphCount()).map { effectiveWeight(candidate.glyphs, it).toInt() }
-            }.distinct().filter { it in limits && it !in candidates }.take(20)
-            for (weight in actual) {
+        fun collect(weights: Iterable<Int>) {
+            for (weight in weights) {
                 val candidate = SysUiPresentationRuntime.optionalNativeRead {
                     matchCandidate(run, method, weight, families)
                 } ?: continue
                 candidates[weight] = candidate
             }
         }
+        collect(requests)
+        if (method == NativeWeightMethod.TYPEFACE) {
+            // Use the actual sibling weights as selectable values rather than duplicate requests.
+            val actual = candidates.values.asSequence()
+                .flatMap { it.effectiveWeights.asSequence() }
+                .map(Float::roundToInt)
+                .distinct().filter { it in limits && it !in candidates }.take(20).toList()
+            collect(actual)
+        }
         val verified = candidates.toSortedMap().filter { (weight, candidate) ->
-            (0 until candidate.glyphs.glyphCount()).any { abs(effectiveWeight(candidate.glyphs, it) - weight) <= 0.5f }
+            candidate.effectiveWeights.any { abs(it - weight) <= 0.5f }
         }.mapValues { it.value.paint }
         val weights = distinctWeights(verified, run.coverage)
         val support = FontWeightSupport.discrete(weights) ?: return null
@@ -178,9 +177,10 @@ internal object NativeFontWeightProbe {
         if (!method.apply(candidate, weight)) return null
         val glyphs = shape(run.coverage, candidate)
         if (method != NativeWeightMethod.TYPEFACE) {
-            return if (matches(run.original, glyphs, weight)) Candidate(candidate, glyphs) else null
+            return if (matches(run.original, glyphs, weight)) Candidate(candidate, setOf(weight.toFloat())) else null
         }
         if (!validRun(run.original, glyphs)) return null
+        val effectiveWeights = mutableSetOf<Float>()
         for (i in 0 until glyphs.glyphCount()) {
             val before = run.original.getFont(i)
             val after = glyphs.getFont(i)
@@ -190,8 +190,10 @@ internal object NativeFontWeightProbe {
             } else if (familyNames(before, families).intersect(familyNames(after, families)).isEmpty()) {
                 return null
             }
+            val effective = effectiveWeight(glyphs, i)
+            if (effective.isFinite()) effectiveWeights.add(effective)
         }
-        return Candidate(candidate, glyphs)
+        return Candidate(candidate, effectiveWeights)
     }
 
     private fun familyNames(font: Font, cache: MutableMap<Pair<Int, Int>, Set<String>>): Set<String> =
@@ -223,9 +225,9 @@ internal object NativeFontWeightProbe {
 
     private fun effectiveWeight(glyphs: PositionedGlyphs, index: Int): Float {
         val override = glyphs.getWeightOverride(index)
+        if (override != PositionedGlyphs.NO_OVERRIDE) return override
         val font = glyphs.getFont(index)
-        return if (override != PositionedGlyphs.NO_OVERRIDE) override
-        else font.axes?.firstOrNull { it.tag == "wght" }?.styleValue ?: font.style.weight.toFloat()
+        return font.axes?.firstOrNull { it.tag == "wght" }?.styleValue ?: font.style.weight.toFloat()
     }
 
     private fun shape(text: String, paint: Paint): PositionedGlyphs =
