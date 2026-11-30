@@ -56,6 +56,7 @@ internal fun GlassNavigationPreviewBar(
     selectedIndex: Int,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
+    previewEntranceModifier: Modifier = Modifier,
     previewLabel: @Composable (Boolean) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -87,7 +88,7 @@ internal fun GlassNavigationPreviewBar(
             .fillMaxWidth()
             .padding(bottom = bottomPadding),
     ) {
-        PreviewGlassPanel(backdrop, items, index, previewLabel)
+        PreviewGlassPanel(backdrop, items, index, previewEntranceModifier, previewLabel)
     }
 }
 
@@ -97,12 +98,14 @@ private fun PreviewGlassPanel(
     backdrop: Backdrop,
     items: List<GlassNavigationItem>,
     selectedIndex: Int,
+    entrance: Modifier,
     previewLabel: @Composable (Boolean) -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = GlassNavigationBarDefaults.Height)
+            .then(entrance)
             .glassPanel(
                 backdrop = backdrop,
                 shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
