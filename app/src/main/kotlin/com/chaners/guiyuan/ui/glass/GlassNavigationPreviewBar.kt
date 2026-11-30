@@ -80,9 +80,6 @@ internal fun GlassNavigationPreviewBar(
     val horizontalInsets = remember(cutout, navBars) {
         cutout.union(navBars).only(WindowInsetsSides.Horizontal)
     }
-    val height = GlassNavigationBarDefaults.Height
-    val contentInset = GlassNavigationBarDefaults.ContentPaddingHorizontal
-
     GlassNavigationBarLayout(
         modifier = Modifier
             .windowInsetsPadding(horizontalInsets)
@@ -90,37 +87,48 @@ internal fun GlassNavigationPreviewBar(
             .fillMaxWidth()
             .padding(bottom = bottomPadding),
     ) {
-        Box(
+        PreviewGlassPanel(backdrop, items, index, previewLabel)
+    }
+}
+
+/** The noninteractive panel retains upstream Glass dimensions and material without live gestures. */
+@Composable
+private fun PreviewGlassPanel(
+    backdrop: Backdrop,
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    previewLabel: @Composable (Boolean) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = GlassNavigationBarDefaults.Height)
+            .glassPanel(
+                backdrop = backdrop,
+                shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+                style = GlassDefaults.Style,
+                alpha = 1f,
+                material = GlassNavigationBarDefaults.material(),
+                stroke = GlassNavigationBarDefaults.stroke(),
+                shadow = GlassShadows.Float,
+                shading = false,
+            )
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        PreviewNavigationIndicator(selectedIndex = selectedIndex, destinationCount = items.size)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = height)
-                .glassPanel(
-                    backdrop = backdrop,
-                    shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
-                    style = GlassDefaults.Style,
-                    alpha = 1f,
-                    material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassNavigationBarDefaults.stroke(),
-                    shadow = GlassShadows.Float,
-                    shading = false,
-                )
-                .clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
+                .padding(horizontal = GlassNavigationBarDefaults.ContentPaddingHorizontal),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            PreviewNavigationIndicator(selectedIndex = index, destinationCount = items.size)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = contentInset),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                items.forEachIndexed { position, item ->
-                    PreviewNavigationDestination(
-                        item = item,
-                        selected = position == index,
-                        previewLabel = previewLabel,
-                    )
-                }
+            items.forEachIndexed { position, item ->
+                PreviewNavigationDestination(
+                    item = item,
+                    selected = position == selectedIndex,
+                    previewLabel = previewLabel,
+                )
             }
         }
     }
