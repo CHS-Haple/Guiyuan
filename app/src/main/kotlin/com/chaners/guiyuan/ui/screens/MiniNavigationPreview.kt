@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +45,6 @@ import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
 import com.chaners.guiyuan.ui.glass.GlassNavigationPreviewBar
-import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
@@ -58,7 +56,6 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 
 private val MiniNavigationViewportHeight = 76.dp
 
@@ -137,14 +134,13 @@ private fun rememberMiniNavigationPresentation(
     shaderSupported: Boolean,
 ): MiniNavigationPresentation {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val transition = LocalNavTransitionScope.current
     var presented by remember {
         mutableStateOf(MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled))
     }
-    LaunchedEffect(appearance.navStyle, appearance.navEnabled, shaderSupported, lifecycleOwner, transition) {
+    LaunchedEffect(appearance.navStyle, appearance.navEnabled, shaderSupported, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            // RESUMED starts halfway through a programmatic slide; await its real settle.
-            snapshotFlow { !transition.isRunning }.first { it }
+            // Start when the route reaches the foreground, not after its spring fully
+            // settles. The visit key prevents reuse after an interrupted pop/push.
             val previous = presented
             if (previous.style != appearance.navStyle || previous.enabled != appearance.navEnabled) {
                 if (previous.usesGlassMotion(shaderSupported)) previous.entrance.exit()
