@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -21,6 +22,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -36,13 +38,13 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavPressLink
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
 import com.chaners.guiyuan.ui.components.measuredNavTouchExtension
 import com.chaners.guiyuan.ui.components.navTouchExtension
-import com.chaners.guiyuan.ui.glass.GlassNavigationBar
 import com.chaners.guiyuan.ui.glass.GlassNavigationBarLayout
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -75,20 +77,44 @@ internal fun HubGlassBottomBar(
             )
         }
     }
+    // The published MIUIX bar owns drawing, dragging, item motion and show/hide transitions.
+    // Only the extra bottom hit strip belongs to Guiyuan; it is outside the bar's capsule.
+    val touchExtension = if (appearance.navTouchExtension) {
+        val systemBottom = with(LocalDensity.current) {
+            maxOf(WindowInsets.navigationBars.getBottom(this), WindowInsets.captionBar.getBottom(this)).toDp()
+        }
+        // Match MIUIX's Android defaultWindowInsetsPadding bounds for hit testing only.
+        val bottomPadding = when {
+            systemBottom <= 16.dp -> 20.dp
+            systemBottom >= 28.dp -> systemBottom
+            else -> 12.dp + systemBottom
+        }
+        Modifier.navTouchExtension(
+            geometry = NavTouchStripGeometry(
+                bottomPadding = bottomPadding,
+                horizontalPadding = 0.dp,
+                contentPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal,
+                itemCount = glassItems.size,
+                rtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
+            ),
+            onSelect = pageSelection::select,
+            trailing = navigationAction?.let { action ->
+                NavTouchTrailingAction(
+                    width = GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing,
+                    size = GlassNavigationBarDefaults.Height,
+                    onTap = actionControls.callbackFor(action),
+                )
+            } ?: NavTouchTrailingAction(),
+        )
+    } else {
+        Modifier
+    }
     GlassNavigationBar(
         items = glassItems,
         selectedIndex = selectedPage,
         onSelect = pageSelection::select,
         backdrop = navBackdrop,
-        touchExtension = appearance.navTouchExtension,
-        // Exclude the measured 54dp action and 12dp native MIUIX gap.
-        trailingTouch = navigationAction?.let { action ->
-            NavTouchTrailingAction(
-                width = GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing,
-                size = GlassNavigationBarDefaults.Height,
-                onTap = actionControls.callbackFor(action),
-            )
-        } ?: NavTouchTrailingAction(),
+        defaultWindowInsetsPadding = true,
         trailingAction = navigationAction?.let { action ->
             {
                 NavigationTrailingAction(
@@ -101,7 +127,8 @@ internal fun HubGlassBottomBar(
             }
         },
         modifier = Modifier
-            .padding(start = 24.dp, end = 24.dp, top = 20.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 20.dp)
+            .then(touchExtension),
     )
 }
 
