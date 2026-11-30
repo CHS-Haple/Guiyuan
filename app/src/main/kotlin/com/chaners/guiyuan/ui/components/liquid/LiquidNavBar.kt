@@ -1,6 +1,8 @@
 package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.selection.selectableGroup
@@ -13,13 +15,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -52,7 +53,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
@@ -71,13 +73,14 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import kotlin.math.abs
 import kotlin.math.sign
 
 internal object LiquidNavSpec {
-    val height = 64.dp
-    val sidePadding = 36.dp
-    val contentPadding = 4.dp
+    val height = GlassNavigationBarDefaults.Height
+    val contentPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal
+    val lensHeight = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2
 }
 
 /** The bar is the sole animation writer; its sibling action reads the same frames. */
@@ -87,6 +90,7 @@ internal class LiquidNavPressLink {
         val dragOffset: State<Float>,
         val lensWidth: State<Float>,
         val tabCount: Int,
+        val overhangPx: Float,
     )
 
     private var source: Source? by mutableStateOf(null)
@@ -103,7 +107,7 @@ internal class LiquidNavPressLink {
         return liquidPortraitActionReachPx(
             panelReachPx = panelGrowthPx / 2f * motion.pressProgress.coerceIn(0f, 1f),
             lensWidthPx = width,
-            lensScaleX = liquidRenderedLensScaleX(motion.scaleX, motion.velocity),
+            lensScaleX = liquidPortraitLensScaleX(motion.scaleX, motion.velocity, width, current.overhangPx),
             lensDistanceFromEndPx = (current.tabCount - 1 - motion.value) * width,
             endInsetPx = endInsetPx,
         )
@@ -115,12 +119,20 @@ internal class LiquidNavPressLink {
 
 @Composable
 internal fun liquidNavBottomPadding(): Dp {
-    val inset =
-        WindowInsets.navigationBars
-            .only(WindowInsetsSides.Bottom)
-            .asPaddingValues()
-            .calculateBottomPadding()
-    return if (inset != 0.dp) 26.dp + inset else 36.dp
+    val density = LocalDensity.current
+    val navigationInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val captionInset = with(density) { WindowInsets.captionBar.getBottom(this).toDp() }
+    val animatedCaptionInset by animateDpAsState(
+        targetValue = captionInset.coerceAtLeast(0.dp),
+        animationSpec = tween(durationMillis = 300),
+        label = "liquidNavigationCaptionBarHeight",
+    )
+    val bottomInset = maxOf(navigationInset, animatedCaptionInset)
+    return when {
+        bottomInset <= 16.dp -> 20.dp
+        bottomInset >= 28.dp -> bottomInset
+        else -> 12.dp + bottomInset
+    }
 }
 
 @Composable
@@ -139,6 +151,7 @@ internal fun LiquidNavBar(
     require(tabsCount > 0)
 
     val selectedColor = MiuixTheme.colorScheme.primary
+    val selectedBackgroundColor = GlassNavigationBarDefaults.indicatorColor()
     val normalColor = MiuixTheme.colorScheme.onSurface
     val params = mode.params()
     val containerColor =
@@ -160,7 +173,7 @@ internal fun LiquidNavBar(
         val density = LocalDensity.current
         val tabWidth =
             with(density) {
-                (constraints.maxWidth.toFloat() - 8.dp.toPx()) / tabsCount
+                (constraints.maxWidth.toFloat() - LiquidNavSpec.contentPadding.toPx() * 2f) / tabsCount
             }
 
         val widthPx = rememberUpdatedState(constraints.maxWidth)
@@ -195,7 +208,7 @@ internal fun LiquidNavBar(
                         val tabWidth = tabWidthPx.value
                         if (tabWidth > 0f) {
                             val logicalX = if (currentLtr.value) position.x else widthPx.value.toFloat() - position.x
-                            val paddingPx = with(density) { 4.dp.toPx() }
+                            val paddingPx = with(density) { LiquidNavSpec.contentPadding.toPx() }
                             updateValue(
                                 ((logicalX - paddingPx) / tabWidth)
                                     .toInt().coerceIn(0, tabsCount - 1).toFloat(),
@@ -231,8 +244,11 @@ internal fun LiquidNavBar(
             }
 
         if (pressLink != null) {
-            val source = remember(motion, panelOffsetState, tabWidthPx) {
-                LiquidNavPressLink.Source(motion, panelOffsetState, tabWidthPx, tabsCount)
+            val source = remember(motion, panelOffsetState, tabWidthPx, density) {
+                LiquidNavPressLink.Source(
+                    motion, panelOffsetState, tabWidthPx, tabsCount,
+                    with(density) { GlassNavigationBarDefaults.IndicatorOverhang.toPx() },
+                )
             }
             DisposableEffect(pressLink, source) {
                 pressLink.attach(source)
@@ -323,9 +339,15 @@ internal fun LiquidNavBar(
                     // The upstream gesture surface is the entire bar, not the moving selected pill.
                     .then(if (interactive) highlight.gestureModifier else Modifier)
                     .then(if (interactive) motion.modifier else Modifier)
+                    // This surface must be height-bounded: its tab children use fillMaxHeight().
+                    // heightIn(min=...) lets them expand to the whole Scaffold viewport,
+                    // producing a giant shader capsule and very expensive full-page refraction.
                     .height(LiquidNavSpec.height)
                     .fillMaxWidth()
-                    .padding(LiquidNavSpec.contentPadding),
+                    .padding(
+                        horizontal = LiquidNavSpec.contentPadding,
+                        vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             content = {
                 CompositionLocalProvider(LocalContentColor provides normalColor) {
@@ -360,9 +382,9 @@ internal fun LiquidNavBar(
                             onDrawSurface = { drawRect(containerColor) },
                         )
                         .then(highlight.modifier)
-                        .height(56.dp)
+                        .height(LiquidNavSpec.lensHeight)
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = LiquidNavSpec.contentPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
@@ -404,21 +426,18 @@ internal fun LiquidNavBar(
                         },
                         layerBlock = {
                             // Keep the original portrait Liquid velocity feedback.
-                            scaleX = liquidRenderedLensScaleX(motion.scaleX, motion.velocity)
+                            // Match upstream's 5dp indicator overhang without changing tab slots.
+                            scaleX = liquidPortraitLensScaleX(
+                                motion.scaleX, motion.velocity, size.width,
+                                GlassNavigationBarDefaults.IndicatorOverhang.toPx(),
+                            )
                             scaleY = motion.scaleY
                             val velocity = motion.velocity / 10f
                             scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                         },
                         onDrawSurface = {
                             val optics = liquidSelectionOptics(motion.pressProgress)
-                            drawRect(
-                                if (dark) {
-                                    Color.White.copy(alpha = 0.10f)
-                                } else {
-                                    Color.Black.copy(alpha = 0.10f)
-                                },
-                                alpha = optics.restAlpha,
-                            )
+                            drawRect(selectedBackgroundColor, alpha = optics.restAlpha)
                             drawRect(
                                 Color.Black.copy(alpha = optics.pressedTintAlpha),
                             )
@@ -432,7 +451,7 @@ internal fun LiquidNavBar(
                             alpha = optics.shadowAlpha,
                         )
                     }
-                    .height(56.dp)
+                    .height(LiquidNavSpec.lensHeight)
                     .fillMaxWidth(1f / tabsCount),
         )
     }
@@ -462,7 +481,7 @@ internal fun RowScope.LiquidNavItem(
                     scaleX = itemScale
                     scaleY = itemScale
                 },
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(GlassNavigationBarDefaults.LabelSpacing, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content,
     )
@@ -481,7 +500,7 @@ internal fun RowScope.LiquidNavEntry(
             imageVector = item.icon,
             contentDescription =
                 if (contentMode == NavContent.IconOnly) item.label else null,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(GlassNavigationBarDefaults.IconSize),
         )
         if (contentMode == NavContent.IconAndText) {
             if (previewLabel != null) {
@@ -489,9 +508,16 @@ internal fun RowScope.LiquidNavEntry(
                     previewLabel()
                 }
             } else {
+                val labelSize = with(LocalDensity.current) {
+                    if (fontScale >= 1.6f) GlassNavigationBarDefaults.LargeLabelSize.toSp()
+                    else GlassNavigationBarDefaults.LabelSize.toSp()
+                }
                 Text(
                     text = item.label,
-                    fontSize = 12.sp,
+                    style = MiuixTheme.textStyles.footnote2.copy(fontSize = labelSize),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

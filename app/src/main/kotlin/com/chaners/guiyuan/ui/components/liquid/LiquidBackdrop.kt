@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -25,6 +24,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
@@ -250,7 +250,7 @@ internal fun Modifier.liquidRailSelectedSurface(
     pressed: Boolean,
 ): Modifier {
     if (backdrop == null) return this
-    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val selectedBackgroundColor = GlassNavigationBarDefaults.indicatorColor()
     val tilt = rememberGlassTilt(interactive = true)
     val rim = remember(tilt) { derivedStateOf { litHighlight(tilt.value, 90f) } }
     val progress by animateFloatAsState(
@@ -274,10 +274,7 @@ internal fun Modifier.liquidRailSelectedSurface(
         },
         onDrawSurface = {
             val optics = liquidSelectionOptics(progress)
-            drawRect(
-                if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
-                alpha = optics.restAlpha,
-            )
+            drawRect(selectedBackgroundColor, alpha = optics.restAlpha)
             drawRect(Color.Black.copy(alpha = optics.pressedTintAlpha))
         },
         onDrawFront = {

@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,6 +26,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.chaners.guiyuan.settings.LiquidMode
 import com.chaners.guiyuan.settings.Appearance
 import com.chaners.guiyuan.settings.NavContent
@@ -28,12 +37,14 @@ import com.chaners.guiyuan.ui.rememberMainNavItems
 import com.chaners.guiyuan.ui.components.NavContentItem
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
+import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntranceState
+import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntry
-import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
+import com.chaners.guiyuan.ui.HubBottomBarSpacing
 import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
-import com.chaners.guiyuan.ui.glass.GlassNavigationBar
+import com.chaners.guiyuan.ui.glass.GlassNavigationPreviewBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
@@ -53,12 +64,16 @@ internal fun MiniNavigationPreview(
     appearance: Appearance,
     dark: Boolean,
 ) {
-    val glassNavigation = appearance.navEnabled && appearance.navStyle == NavStyle.Glass
-    val miuixMaterialActive =
-        appearance.navEnabled && appearance.navStyle.requiresTextureBackdrop && isRuntimeShaderSupported()
-    val liquidMaterialActive =
-        appearance.navEnabled && appearance.navStyle == NavStyle.Liquid &&
-            isRuntimeShaderSupported()
+    val shaderSupported = isRuntimeShaderSupported()
+    val presentation = rememberMiniNavigationPresentation(appearance, shaderSupported)
+    val displayed = if (
+        appearance.navStyle == presentation.style && appearance.navEnabled == presentation.enabled
+    ) appearance else appearance.copy(navStyle = presentation.style, navEnabled = presentation.enabled)
+    val glassNavigation = displayed.navEnabled && displayed.navStyle == NavStyle.Glass
+    val miuixMaterialActive = displayed.navEnabled &&
+        displayed.navStyle.requiresTextureBackdrop && shaderSupported
+    val liquidMaterialActive = displayed.navEnabled && displayed.navStyle == NavStyle.Liquid &&
+        shaderSupported
     val surfaceColor = MiuixTheme.colorScheme.surface
     val miuixBackdrop =
         if (miuixMaterialActive) {
@@ -78,10 +93,13 @@ internal fun MiniNavigationPreview(
         } else {
             0.dp
         }
-    val standardNav = !appearance.navEnabled || (glassNavigation && miuixBackdrop == null)
+    val standardNav = !displayed.navEnabled || (glassNavigation && miuixBackdrop == null)
+    val entrance = if (presentation.usesGlassMotion(shaderSupported)) {
+        Modifier.liquidNavEntrance(presentation.entrance)
+    } else Modifier
 
     if (glassNavigation && miuixBackdrop != null) {
-        MiniGlassNavigationPreview(appearance.navContent, miuixBackdrop)
+        MiniGlassNavigationPreview(displayed.navContent, miuixBackdrop, entrance)
         return
     }
 
@@ -91,16 +109,57 @@ internal fun MiniNavigationPreview(
         bottomPadding = liquidBottomSpace,
     ) {
         when {
-            standardNav -> MiniStandardNavigationPreview(appearance.navContent, glassNavigation)
-            liquidBackdrop != null -> MiniLiquidNavigationPreview(appearance.navContent, appearance.liquidMode, dark, liquidBackdrop)
-            else -> MiniFloatingNavigationPreview(appearance.navContent, miuixBackdrop)
+            standardNav -> MiniStandardNavigationPreview(displayed.navContent, glassNavigation)
+            liquidBackdrop != null -> MiniLiquidNavigationPreview(displayed.navContent, displayed.liquidMode, dark, liquidBackdrop, entrance)
+            else -> MiniFloatingNavigationPreview(displayed.navContent, miuixBackdrop)
         }
     }
 }
 
 
+/** The preview holds its outgoing visual until the native Glass hide spring settles. */
+private class MiniNavigationPresentation(
+    val style: NavStyle,
+    val enabled: Boolean,
+    val entrance: LiquidNavEntranceState = LiquidNavEntranceState(initiallyVisible = false),
+) {
+    fun usesGlassMotion(shaderSupported: Boolean): Boolean = shaderSupported && enabled &&
+        (style == NavStyle.Glass || style == NavStyle.Liquid)
+}
+
+/** Single animation writer for entrance, style-switch exit, and interruption recovery. */
 @Composable
-private fun MiniGlassNavigationPreview(content: NavContent, miuixBackdrop: LayerBackdrop) {
+private fun rememberMiniNavigationPresentation(
+    appearance: Appearance,
+    shaderSupported: Boolean,
+): MiniNavigationPresentation {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var presented by remember {
+        mutableStateOf(MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled))
+    }
+    LaunchedEffect(appearance.navStyle, appearance.navEnabled, shaderSupported, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Start when the route reaches the foreground, not after its spring fully
+            // settles. The visit key prevents reuse after an interrupted pop/push.
+            val previous = presented
+            if (previous.style != appearance.navStyle || previous.enabled != appearance.navEnabled) {
+                if (previous.usesGlassMotion(shaderSupported)) previous.entrance.exit()
+                presented = MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled)
+                // Allow the replacement material to mount before its entrance starts.
+                withFrameNanos { }
+            }
+            if (presented.usesGlassMotion(shaderSupported)) presented.entrance.enter()
+        }
+    }
+    return presented
+}
+
+@Composable
+private fun MiniGlassNavigationPreview(
+    content: NavContent,
+    miuixBackdrop: LayerBackdrop,
+    entrance: Modifier,
+) {
     // The glass bar can grow for captions. Let the preview measure its actual
     // height and keep its shadow inside the preview surface.
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -113,16 +172,14 @@ private fun MiniGlassNavigationPreview(content: NavContent, miuixBackdrop: Layer
         }
         Column(modifier = Modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.height(20.dp))
-            GlassNavigationBar(
+            GlassNavigationPreviewBar(
                 items = rememberMainNavItems().map { item ->
                     GlassNavigationItem(item.icon, item.label.takeIf { content == NavContent.IconAndText })
                 },
                 selectedIndex = 2,
-                onSelect = {},
                 backdrop = miuixBackdrop,
-                interactive = false,
                 previewLabel = { selected -> MiniNavLabelBar(selected) },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                previewEntranceModifier = entrance,
             )
         }
     }
@@ -172,6 +229,7 @@ private fun MiniLiquidNavigationPreview(
     liquidMode: LiquidMode,
     dark: Boolean,
     liquidBackdrop: LayerBackdrop,
+    entrance: Modifier,
 ) {
     val items = rememberMainNavItems()
     LiquidNavBar(
@@ -182,7 +240,7 @@ private fun MiniLiquidNavigationPreview(
         dark = dark,
         mode = liquidMode,
         interactive = false,
-        modifier = Modifier.padding(horizontal = LiquidNavSpec.sidePadding),
+        modifier = Modifier.padding(horizontal = HubBottomBarSpacing.horizontal).then(entrance),
     ) {
         items.forEachIndexed { index, item ->
             LiquidNavEntry(
