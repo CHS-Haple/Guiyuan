@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +70,10 @@ internal fun HubGlassBottomBar(
 ) {
     val (appearance, dark, items, pageSelection, navigationAction, actionControls) = bar
     val selectedPage = pageSelection.selectedPage
+    // A newly mounted Glass bar starts hidden, then enters via MIUIX's public visible motion.
+    // This is composition-scoped: switching pager destinations never restarts the animation.
+    var barVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { barVisible = true }
     val includeLabels = appearance.navContent == NavContent.IconAndText
     val glassItems = remember(items, includeLabels) {
         items.map { item ->
@@ -79,7 +86,7 @@ internal fun HubGlassBottomBar(
     }
     // The published MIUIX bar owns drawing, dragging, item motion and show/hide transitions.
     // Only the extra bottom hit strip belongs to Guiyuan; it is outside the bar's capsule.
-    val touchExtension = if (appearance.navTouchExtension) {
+    val touchExtension = if (appearance.navTouchExtension && barVisible) {
         val systemBottom = with(LocalDensity.current) {
             maxOf(WindowInsets.navigationBars.getBottom(this), WindowInsets.captionBar.getBottom(this)).toDp()
         }
@@ -115,6 +122,7 @@ internal fun HubGlassBottomBar(
         onSelect = pageSelection::select,
         backdrop = navBackdrop,
         defaultWindowInsetsPadding = true,
+        visible = barVisible,
         trailingAction = navigationAction?.let { action ->
             {
                 NavigationTrailingAction(
