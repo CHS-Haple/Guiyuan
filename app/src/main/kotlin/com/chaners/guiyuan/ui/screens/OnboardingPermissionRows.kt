@@ -1,33 +1,25 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.chaners.guiyuan.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.basic.RichTooltipBox
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.symbol.Help
@@ -44,27 +36,14 @@ internal data class GuidePermissionDisplay(
     val guidance: String? = null,
 )
 
-internal data class GuidePermissionDisclosure(
-    val expanded: Boolean,
-    val onToggleDetails: () -> Unit,
-)
-
 @Composable
-internal fun GuidePermissionItem(
-    display: GuidePermissionDisplay,
-    disclosure: GuidePermissionDisclosure,
-) {
+internal fun GuidePermissionItem(display: GuidePermissionDisplay) {
     BasicComponent(
         startAction = { SemanticLeadingIcon(iconRes = display.iconRes) },
         endActions = { GuidePermissionStatus(display.checked, display.status) },
     ) {
-        GuidePermissionTitle(display.title, disclosure.onToggleDetails)
+        GuidePermissionTitle(display)
     }
-    GuidePermissionDetails(
-        expanded = disclosure.expanded,
-        purpose = display.purpose,
-        guidance = display.guidance,
-    )
 }
 
 @Composable
@@ -88,22 +67,34 @@ private fun GuidePermissionStatus(checked: Boolean, status: String) {
 }
 
 @Composable
-private fun GuidePermissionTitle(title: String, onToggleDetails: () -> Unit) {
+private fun GuidePermissionTitle(display: GuidePermissionDisplay) {
     val detailsLabel = stringResource(R.string.guide_permission_details)
+    val tooltipState = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    val guidanceLabel = stringResource(R.string.guide_guidance_label)
+    val explanation = display.guidance?.let { "${display.purpose}\n\n$guidanceLabel\n$it" } ?: display.purpose
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = title,
+            text = display.title,
             modifier = Modifier.weight(1f, fill = false),
             style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
             color = MiuixTheme.colorScheme.onBackground,
         )
-        TooltipBox(text = detailsLabel) {
+        RichTooltipBox(
+            text = explanation,
+            title = stringResource(R.string.guide_purpose_label),
+            state = tooltipState,
+            enabled = false,
+        ) {
             Box(
                 modifier = Modifier.size(40.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(
-                    onClick = onToggleDetails,
+                    onClick = {
+                        if (tooltipState.isVisible) tooltipState.dismiss()
+                        else scope.launch { tooltipState.show() }
+                    },
                     modifier = Modifier.size(32.dp),
                     minWidth = 32.dp,
                     minHeight = 32.dp,
@@ -114,53 +105,6 @@ private fun GuidePermissionTitle(title: String, onToggleDetails: () -> Unit) {
                         contentDescription = detailsLabel,
                         modifier = Modifier.size(20.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GuidePermissionDetails(
-    expanded: Boolean,
-    purpose: String,
-    guidance: String?,
-) {
-    AnimatedVisibility(
-        visible = expanded,
-        enter = expandVertically(expandFrom = Alignment.Top),
-        exit = shrinkVertically(shrinkTowards = Alignment.Top),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.guide_purpose_label),
-                    style = MiuixTheme.textStyles.subtitle,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = purpose,
-                    style = MiuixTheme.textStyles.body2.copy(lineHeight = 1.4f.em),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                if (guidance != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.guide_guidance_label),
-                        style = MiuixTheme.textStyles.subtitle,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = guidance,
-                        style = MiuixTheme.textStyles.body2.copy(lineHeight = 1.4f.em),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
