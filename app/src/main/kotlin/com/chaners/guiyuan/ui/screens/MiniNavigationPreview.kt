@@ -13,8 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +46,7 @@ import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
 import com.chaners.guiyuan.ui.glass.GlassNavigationPreviewBar
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
@@ -53,6 +58,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 
 private val MiniNavigationViewportHeight = 76.dp
 
@@ -61,12 +67,16 @@ internal fun MiniNavigationPreview(
     appearance: Appearance,
     dark: Boolean,
 ) {
-    val glassNavigation = appearance.navEnabled && appearance.navStyle == NavStyle.Glass
-    val miuixMaterialActive =
-        appearance.navEnabled && appearance.navStyle.requiresTextureBackdrop && isRuntimeShaderSupported()
-    val liquidMaterialActive =
-        appearance.navEnabled && appearance.navStyle == NavStyle.Liquid &&
-            isRuntimeShaderSupported()
+    val shaderSupported = isRuntimeShaderSupported()
+    val presentation = rememberMiniNavigationPresentation(appearance, shaderSupported)
+    val displayed = if (
+        appearance.navStyle == presentation.style && appearance.navEnabled == presentation.enabled
+    ) appearance else appearance.copy(navStyle = presentation.style, navEnabled = presentation.enabled)
+    val glassNavigation = displayed.navEnabled && displayed.navStyle == NavStyle.Glass
+    val miuixMaterialActive = displayed.navEnabled &&
+        displayed.navStyle.requiresTextureBackdrop && shaderSupported
+    val liquidMaterialActive = displayed.navEnabled && displayed.navStyle == NavStyle.Liquid &&
+        shaderSupported
     val surfaceColor = MiuixTheme.colorScheme.surface
     val miuixBackdrop =
         if (miuixMaterialActive) {
@@ -86,15 +96,13 @@ internal fun MiniNavigationPreview(
         } else {
             0.dp
         }
-    val standardNav = !appearance.navEnabled || (glassNavigation && miuixBackdrop == null)
-    // Only Glass and Liquid have a native show/hide motion. Other MIUIX bars remain static.
-    val entrance = rememberMiniNavigationEntrance(
-        appearance.navStyle,
-        animated = glassNavigation && miuixBackdrop != null || liquidBackdrop != null,
-    )
+    val standardNav = !displayed.navEnabled || (glassNavigation && miuixBackdrop == null)
+    val entrance = if (presentation.usesGlassMotion(shaderSupported)) {
+        Modifier.liquidNavEntrance(presentation.entrance)
+    } else Modifier
 
     if (glassNavigation && miuixBackdrop != null) {
-        MiniGlassNavigationPreview(appearance.navContent, miuixBackdrop, entrance)
+        MiniGlassNavigationPreview(displayed.navContent, miuixBackdrop, entrance)
         return
     }
 
@@ -104,31 +112,50 @@ internal fun MiniNavigationPreview(
         bottomPadding = liquidBottomSpace,
     ) {
         when {
-            standardNav -> MiniStandardNavigationPreview(appearance.navContent, glassNavigation)
-            liquidBackdrop != null -> MiniLiquidNavigationPreview(appearance.navContent, appearance.liquidMode, dark, liquidBackdrop, entrance)
-            else -> MiniFloatingNavigationPreview(appearance.navContent, miuixBackdrop)
+            standardNav -> MiniStandardNavigationPreview(displayed.navContent, glassNavigation)
+            liquidBackdrop != null -> MiniLiquidNavigationPreview(displayed.navContent, displayed.liquidMode, dark, liquidBackdrop, entrance)
+            else -> MiniFloatingNavigationPreview(displayed.navContent, miuixBackdrop)
         }
     }
 }
 
 
-/** An animation lifetime belongs to a displayed preview style, never to persisted settings. */
+/** The preview holds its outgoing visual until the native Glass hide spring settles. */
+private class MiniNavigationPresentation(
+    val style: NavStyle,
+    val enabled: Boolean,
+    val entrance: LiquidNavEntranceState = LiquidNavEntranceState(initiallyVisible = false),
+) {
+    fun usesGlassMotion(shaderSupported: Boolean): Boolean = shaderSupported && enabled &&
+        (style == NavStyle.Glass || style == NavStyle.Liquid)
+}
+
+/** Single animation writer for entrance, style-switch exit, and interruption recovery. */
 @Composable
-private fun rememberMiniNavigationEntrance(style: NavStyle, animated: Boolean): Modifier {
-    if (!animated) return Modifier
-    return key(style) {
-        val entrance = remember { LiquidNavEntranceState(initiallyVisible = false) }
-        val lifecycleOwner = LocalLifecycleOwner.current
-        // A NavDisplay entry is composed while sliding in; start the preview only when
-        // that entry reaches RESUMED, so its entrance is visible instead of running offscreen.
-        // Route visit identity is keyed by AppearanceScreen; style switches reset this state.
-        LaunchedEffect(entrance, lifecycleOwner) {
-            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                entrance.enter()
-            }
-        }
-        Modifier.liquidNavEntrance(entrance)
+private fun rememberMiniNavigationPresentation(
+    appearance: Appearance,
+    shaderSupported: Boolean,
+): MiniNavigationPresentation {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val transition = LocalNavTransitionScope.current
+    var presented by remember {
+        mutableStateOf(MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled))
     }
+    LaunchedEffect(appearance.navStyle, appearance.navEnabled, shaderSupported, lifecycleOwner, transition) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // RESUMED starts halfway through a programmatic slide; await its real settle.
+            snapshotFlow { !transition.isRunning }.first { it }
+            val previous = presented
+            if (previous.style != appearance.navStyle || previous.enabled != appearance.navEnabled) {
+                if (previous.usesGlassMotion(shaderSupported)) previous.entrance.exit()
+                presented = MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled)
+                // Allow the replacement material to mount before its entrance starts.
+                withFrameNanos { }
+            }
+            if (presented.usesGlassMotion(shaderSupported)) presented.entrance.enter()
+        }
+    }
+    return presented
 }
 
 @Composable
