@@ -66,11 +66,27 @@ internal fun MiniNavigationPreview(
 ) {
     val shaderSupported = isRuntimeShaderSupported()
     val presentation = rememberMiniNavigationPresentation(appearance, shaderSupported)
-    val displayed = presentation.displayedAppearance(appearance)
+    val displayed = if (
+        appearance.navStyle == presentation.style && appearance.navEnabled == presentation.enabled
+    ) appearance else appearance.copy(navStyle = presentation.style, navEnabled = presentation.enabled)
     val glassNavigation = displayed.navEnabled && displayed.navStyle == NavStyle.Glass
+    val miuixMaterialActive = displayed.navEnabled &&
+        displayed.navStyle.requiresTextureBackdrop && shaderSupported
+    val liquidMaterialActive = displayed.navEnabled && displayed.navStyle == NavStyle.Liquid &&
+        shaderSupported
     val surfaceColor = MiuixTheme.colorScheme.surface
-    val miuixBackdrop = rememberMiniMiuixBackdrop(displayed, shaderSupported, surfaceColor)
-    val liquidBackdrop = rememberMiniLiquidBackdrop(displayed, shaderSupported, surfaceColor)
+    val miuixBackdrop =
+        if (miuixMaterialActive) {
+            rememberLayerBackdrop(onDrawUnderlay = { drawRect(surfaceColor) })
+        } else {
+            null
+        }
+    val liquidBackdrop =
+        if (liquidMaterialActive) {
+            rememberLiquidNavBackdrop(surfaceColor)
+        } else {
+            null
+        }
     val liquidBottomSpace =
         if (liquidBackdrop != null) {
             liquidNavBottomPadding()
@@ -78,7 +94,9 @@ internal fun MiniNavigationPreview(
             0.dp
         }
     val standardNav = !displayed.navEnabled || (glassNavigation && miuixBackdrop == null)
-    val entrance = presentation.entranceModifier(shaderSupported)
+    val entrance = if (presentation.usesGlassMotion(shaderSupported)) {
+        Modifier.liquidNavEntrance(presentation.entrance)
+    } else Modifier
 
     if (glassNavigation && miuixBackdrop != null) {
         MiniGlassNavigationPreview(displayed.navContent, miuixBackdrop, entrance)
@@ -99,48 +117,14 @@ internal fun MiniNavigationPreview(
 }
 
 
-/** Keep each material's backdrop allocation scoped to its own capability and visibility. */
-@Composable
-private fun rememberMiniMiuixBackdrop(
-    appearance: Appearance,
-    shaderSupported: Boolean,
-    surfaceColor: Color,
-): LayerBackdrop? =
-    if (appearance.navEnabled && appearance.navStyle.requiresTextureBackdrop && shaderSupported) {
-        rememberLayerBackdrop(onDrawUnderlay = { drawRect(surfaceColor) })
-    } else {
-        null
-    }
-
-@Composable
-private fun rememberMiniLiquidBackdrop(
-    appearance: Appearance,
-    shaderSupported: Boolean,
-    surfaceColor: Color,
-): LayerBackdrop? =
-    if (appearance.navEnabled && appearance.navStyle == NavStyle.Liquid && shaderSupported) {
-        rememberLiquidNavBackdrop(surfaceColor)
-    } else {
-        null
-    }
-
 /** The preview holds its outgoing visual until the native Glass hide spring settles. */
 private class MiniNavigationPresentation(
     val style: NavStyle,
     val enabled: Boolean,
     val entrance: LiquidNavEntranceState = LiquidNavEntranceState(initiallyVisible = false),
 ) {
-    fun matches(appearance: Appearance): Boolean =
-        style == appearance.navStyle && enabled == appearance.navEnabled
-
-    fun displayedAppearance(appearance: Appearance): Appearance =
-        if (matches(appearance)) appearance else appearance.copy(navStyle = style, navEnabled = enabled)
-
     fun usesGlassMotion(shaderSupported: Boolean): Boolean = shaderSupported && enabled &&
         (style == NavStyle.Glass || style == NavStyle.Liquid)
-
-    fun entranceModifier(shaderSupported: Boolean): Modifier =
-        if (usesGlassMotion(shaderSupported)) Modifier.liquidNavEntrance(entrance) else Modifier
 }
 
 /** Single animation writer for entrance, style-switch exit, and interruption recovery. */
@@ -158,7 +142,7 @@ private fun rememberMiniNavigationPresentation(
             // Start when the route reaches the foreground, not after its spring fully
             // settles. The visit key prevents reuse after an interrupted pop/push.
             val previous = presented
-            if (!previous.matches(appearance)) {
+            if (previous.style != appearance.navStyle || previous.enabled != appearance.navEnabled) {
                 if (previous.usesGlassMotion(shaderSupported)) previous.entrance.exit()
                 presented = MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled)
                 // Allow the replacement material to mount before its entrance starts.
