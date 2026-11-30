@@ -185,6 +185,7 @@ internal fun MainHub(
     val liquidBottomPadding = liquidNavBottomPadding()
     val navigation = HubNavigation(
         appearance, dark, items, pageSelection, navigationAction, actionControls,
+        foreground = inputs.foreground,
     )
     Scaffold(
         // This Scaffold owns the bottom bar, so it must also position the snackbar.

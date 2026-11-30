@@ -151,7 +151,10 @@ internal fun GyApp(
         ) {
             entry<AppRoute.Home> {
                 MainHub(
-                    inputs = MainHubInputs(appearance, dark, lang, iconHidden, previewState),
+                    inputs = MainHubInputs(
+                        appearance, dark, lang, iconHidden, previewState,
+                        foreground = currentRoute == AppRoute.Home,
+                    ),
                     callbacks = MainHubCallbacks(
                         onHotReload = onHotReload,
                         onLangChange = onLangChange,

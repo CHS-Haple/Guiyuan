@@ -61,9 +61,10 @@ internal object HubBottomBarSpacing {
 
 /** Composition-scoped mount trigger used by both Glass and Liquid navigation surfaces. */
 @Composable
-private fun rememberBottomBarVisible(): Boolean {
+private fun rememberBottomBarVisible(foreground: Boolean): Boolean {
     var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
+    // Initial entry and each return from a secondary route use the same upstream show motion.
+    LaunchedEffect(foreground) { visible = foreground }
     return visible
 }
 
@@ -75,6 +76,7 @@ internal data class HubNavigation(
     val pageSelection: HubPagerSelection,
     val navigationAction: NavigationAction?,
     val actionControls: NavigationActionControls,
+    val foreground: Boolean,
 )
 
 // App-owned bottom-bar routing. Each surface keeps its native/MIUIX component and gesture owner.
@@ -85,7 +87,7 @@ internal fun HubGlassBottomBar(
 ) {
     val (appearance, dark, items, pageSelection, navigationAction, actionControls) = bar
     val selectedPage = pageSelection.selectedPage
-    val barVisible = rememberBottomBarVisible()
+    val barVisible = rememberBottomBarVisible(bar.foreground)
     val includeLabels = appearance.navContent == NavContent.IconAndText
     val glassItems = remember(items, includeLabels) {
         items.map { item ->
@@ -185,7 +187,7 @@ internal fun HubLiquidBottomBar(
 ) {
     val (appearance, dark, _, _, navigationAction, actionControls) = bar
     val liquidPressLink = remember { LiquidNavPressLink() }
-    val barVisible = rememberBottomBarVisible()
+    val barVisible = rememberBottomBarVisible(bar.foreground)
     Column(
         modifier =
             Modifier
@@ -244,7 +246,7 @@ private fun HubLiquidNavItems(
             LiquidNavEntry(
                 contentMode = appearance.navContent,
                 selected = pageSelection.selectedPage == index,
-                onClick = { pageSelection.select(index) },
+                onClick = if (interactive) ({ pageSelection.select(index) }) else null,
                 item = item,
             )
         }

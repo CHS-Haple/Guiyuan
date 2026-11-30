@@ -334,7 +334,10 @@ internal fun LiquidNavBar(
                     // The upstream gesture surface is the entire bar, not the moving selected pill.
                     .then(if (interactive) highlight.gestureModifier else Modifier)
                     .then(if (interactive) motion.modifier else Modifier)
-                    .heightIn(min = LiquidNavSpec.height)
+                    // This surface must be height-bounded: its tab children use fillMaxHeight().
+                    // heightIn(min=...) lets them expand to the whole Scaffold viewport,
+                    // producing a giant shader capsule and very expensive full-page refraction.
+                    .height(LiquidNavSpec.height)
                     .fillMaxWidth()
                     .padding(
                         horizontal = LiquidNavSpec.contentPadding,
