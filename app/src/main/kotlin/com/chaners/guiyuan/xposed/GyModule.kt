@@ -510,53 +510,44 @@ class GyModule : XposedModule() {
                 "source" to "hotReloadTransfer",
             )
 
-            val restoreScheduled =
-                Handler(Looper.getMainLooper()).post {
-                    val reason =
-                        when {
-                            !hostView.isAttachedToWindow -> "status-host-detached"
-                            SysUiHostRegistry.current() !== hostView -> "status-host-replaced"
-                            else -> null
-                        }
-                    if (reason == null) {
-                        restoreHotReloadRuntimeOnMain(
-                            capture = capture,
-                            restored = restored,
-                            removedHooks = removed,
-                        )
-                    } else {
-                        logDiagnostic(
-                            level = Log.WARN,
-                            event = "hotReload.complete",
-                            component = "hotReload",
-                            state = "unavailable",
-                            "reason" to reason,
-                            "restartScope" to true,
-                        )
+            // The framework may report Hot Reload success as soon as this callback
+            // returns. Finish the main-thread restore before another request starts.
+            val restoreCompleted = SysUiHotReload.retireOnMain {
+                val reason =
+                    when {
+                        !hostView.isAttachedToWindow -> "status-host-detached"
+                        SysUiHostRegistry.current() !== hostView -> "status-host-replaced"
+                        else -> null
                     }
+                if (reason == null) {
+                    restoreHotReloadRuntimeOnMain(
+                        capture = capture,
+                        restored = restored,
+                        removedHooks = removed,
+                    )
+                } else {
+                    logDiagnostic(
+                        level = Log.WARN,
+                        event = "hotReload.complete",
+                        component = "hotReload",
+                        state = "unavailable",
+                        "reason" to reason,
+                        "restartScope" to true,
+                    )
                 }
-            if (!restoreScheduled) {
+            }
+            if (!restoreCompleted) {
                 SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
                 logDiagnostic(
                     level = Log.ERROR,
                     event = "hotReload.complete",
                     component = "hotReload",
                     state = "error",
-                    "reason" to "main-thread-restore-scheduling-failed",
+                    "reason" to "main-thread-restore-not-completed",
                     "restartScope" to true,
                 )
                 return@runCatching
             }
-
-            logDiagnostic(
-                level = Log.INFO,
-                event = "hotReload.restore",
-                component = "hotReload",
-                state = "scheduled",
-                "hostIdentity" to capture.identity,
-                "uiMutation" to "main-thread-only",
-                "restartScope" to false,
-            )
         }.onFailure { error ->
             SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
             reportHotReloadFailure(error)
@@ -637,6 +628,24 @@ class GyModule : XposedModule() {
                 StatusStateStore.updateWifi(wifi)?.let { snapshot ->
                     restoredSnapshot = snapshot
                 }
+            }
+
+            val nativeMobileSubscriptions =
+                SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
+            if (!SysUiHotReload.mobileTransferReady(restoredSnapshot, nativeMobileSubscriptions)) {
+                logDiagnostic(
+                    level = Log.WARN,
+                    event = "hotReload.complete",
+                    component = "hotReload",
+                    state = "unavailable",
+                    "reason" to "native-mobile-signal-restore-missing",
+                    "nativeMobileSubs" to nativeMobileSubscriptions.joinToString(","),
+                    "restoredMobileSubs" to restoredSnapshot.mobile.keys.joinToString(","),
+                    "restartScope" to true,
+                )
+                // The old generation released native masks; do not claim Home ownership.
+                SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+                return@runCatching
             }
 
             when (
@@ -739,6 +748,10 @@ class GyModule : XposedModule() {
                         ?.signal
                         ?.logToken,
                 "mobileSubs" to restoredSnapshot.mobile.keys.joinToString(","),
+                "mobileSignals" to restoredSnapshot.mobile.entries.joinToString(",") {
+                    (id, state) -> "$id:${state.signal.logToken}"
+                },
+                "nativeMobileSubs" to nativeMobileSubscriptions.joinToString(","),
                 "airplane" to restoredSnapshot.airplaneMode,
                 "mobileRecoveryPending" to restoredSnapshot.mobileRecoveryPending,
                 "homePresentation" to "native-carrier-lifecycle",

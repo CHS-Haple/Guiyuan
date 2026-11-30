@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource
+import com.chaners.guiyuan.xposed.network.SignalStrength
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
@@ -41,6 +42,20 @@ internal object SysUiHotReload {
     ): Boolean =
         wifi !is StatusStateStore.WifiState.Visible || boundWifiRoots > 0
 
+    // A live native mobile root is not proof that the next generation has received
+    // an authoritative level; unlike Wi-Fi, mobile has no verified restore seed.
+    internal fun mobileTransferReady(
+        snapshot: StatusStateStore.Snapshot,
+        nativeHomeSubscriptions: List<Int>,
+    ): Boolean =
+        snapshot.airplaneMode == true ||
+            nativeHomeSubscriptions.all { id ->
+                when (snapshot.mobile[id]?.signal) {
+                    is SignalStrength.Level, SignalStrength.Unavailable -> true
+                    else -> false
+                }
+            }
+
     fun prepare(
         param: HotReloadingParam,
     ): PrepareResult {
@@ -61,6 +76,16 @@ internal object SysUiHotReload {
         if (!networkTransferReady(snapshot.wifi, bindingCounts.first)) {
             return PrepareResult.Unavailable(
                 reason = "visible-wifi-binding-missing",
+                wifiRoots = bindingCounts.first,
+                mobileRoots = bindingCounts.second,
+            )
+        }
+
+        val nativeMobileSubscriptions =
+            SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
+        if (!mobileTransferReady(snapshot, nativeMobileSubscriptions)) {
+            return PrepareResult.Unavailable(
+                reason = "native-mobile-signal-transfer-missing",
                 wifiRoots = bindingCounts.first,
                 mobileRoots = bindingCounts.second,
             )
