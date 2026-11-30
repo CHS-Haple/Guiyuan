@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,6 +118,9 @@ internal fun GyApp(
         }
 
         val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
+        // NavDisplay can retain an outgoing route's composition during a rapid pop/push.
+        // Every accepted Appearance push is a new preview entrance, regardless of reuse.
+        var appearancePreviewVisit by remember { mutableIntStateOf(0) }
         val currentRoute = backStack.lastOrNull()
         DisposableEffect(currentRoute) {
             onDispose {
@@ -127,6 +131,7 @@ internal fun GyApp(
 
         fun navigate(route: AppRoute) {
             if (route !in backStack) {
+                if (route == AppRoute.Appearance) appearancePreviewVisit++
                 backStack.add(route)
             }
         }
@@ -168,6 +173,7 @@ internal fun GyApp(
                 AppearanceScreen(
                     appearance = appearance,
                     dark = dark,
+                    previewVisitId = appearancePreviewVisit,
                     themeActions = themeActions,
                     visualActions = visualActions,
                     onBack = ::navigateBack,

@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
@@ -54,6 +55,7 @@ internal data class AppearanceScaleUiState(
 internal fun AppearanceScreen(
     appearance: Appearance,
     dark: Boolean,
+    previewVisitId: Int,
     themeActions: AppearanceThemeActions,
     visualActions: AppearanceVisualActions,
     onBack: () -> Unit,
@@ -87,7 +89,10 @@ internal fun AppearanceScreen(
             )
         },
         scrollContent = {
-            AppearanceThemePreview(appearance = appearance, dark = dark)
+            // Key only the mini-preview, not the page or its edited settings.
+            key(previewVisitId) {
+                AppearanceThemePreview(appearance = appearance, dark = dark)
+            }
             appearanceThemeSection(appearance, themeActions)
             appearanceVisualSection(appearance, visualActions, scaleState)
         },

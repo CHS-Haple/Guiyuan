@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.chaners.guiyuan.settings.LiquidMode
 import com.chaners.guiyuan.settings.Appearance
 import com.chaners.guiyuan.settings.NavContent
@@ -115,8 +118,15 @@ private fun rememberMiniNavigationEntrance(style: NavStyle, animated: Boolean): 
     if (!animated) return Modifier
     return key(style) {
         val entrance = remember { LiquidNavEntranceState(initiallyVisible = false) }
-        // A style switch remounts this state and replays the same GlassMotion used by the live bar.
-        LaunchedEffect(entrance) { entrance.enter() }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        // A NavDisplay entry is composed while sliding in; start the preview only when
+        // that entry reaches RESUMED, so its entrance is visible instead of running offscreen.
+        // Route visit identity is keyed by AppearanceScreen; style switches reset this state.
+        LaunchedEffect(entrance, lifecycleOwner) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                entrance.enter()
+            }
+        }
         Modifier.liquidNavEntrance(entrance)
     }
 }
