@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
+import com.chaners.guiyuan.ui.HubBottomBarSpacing
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -55,7 +56,6 @@ internal fun GlassNavigationPreviewBar(
     items: List<GlassNavigationItem>,
     selectedIndex: Int,
     backdrop: Backdrop,
-    modifier: Modifier = Modifier,
     previewEntranceModifier: Modifier = Modifier,
     previewLabel: @Composable (Boolean) -> Unit,
 ) {
@@ -84,7 +84,7 @@ internal fun GlassNavigationPreviewBar(
     GlassNavigationBarLayout(
         modifier = Modifier
             .windowInsetsPadding(horizontalInsets)
-            .then(modifier)
+            .padding(horizontal = HubBottomBarSpacing.horizontal)
             .fillMaxWidth()
             .padding(bottom = bottomPadding),
     ) {

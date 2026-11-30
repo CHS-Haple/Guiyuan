@@ -179,7 +179,6 @@ private fun MiniGlassNavigationPreview(
                 selectedIndex = 2,
                 backdrop = miuixBackdrop,
                 previewLabel = { selected -> MiniNavLabelBar(selected) },
-                modifier = Modifier.padding(horizontal = HubBottomBarSpacing.horizontal),
                 previewEntranceModifier = entrance,
             )
         }
