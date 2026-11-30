@@ -52,12 +52,13 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** Shared destination and action ownership for bottom navigation and rails. */
+/** Stable app-owned margins shared by the two material variants. */
 internal object HubBottomBarSpacing {
     val horizontal = 24.dp
     val top = 20.dp
 }
 
+/** Shared destination and action ownership for bottom navigation and rails. */
 internal data class HubNavigation(
     val appearance: Appearance,
     val dark: Boolean,
