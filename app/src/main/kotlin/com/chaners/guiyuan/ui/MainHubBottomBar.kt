@@ -53,6 +53,11 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Shared destination and action ownership for bottom navigation and rails. */
+internal object HubBottomBarSpacing {
+    val horizontal = 24.dp
+    val top = 20.dp
+}
+
 internal data class HubNavigation(
     val appearance: Appearance,
     val dark: Boolean,
@@ -135,7 +140,7 @@ internal fun HubGlassBottomBar(
             }
         },
         modifier = Modifier
-            .padding(start = 24.dp, end = 24.dp, top = 20.dp)
+            .padding(horizontal = HubBottomBarSpacing.horizontal, top = HubBottomBarSpacing.top)
             .then(touchExtension),
     )
 }
@@ -182,12 +187,12 @@ internal fun HubLiquidBottomBar(
                         .only(WindowInsetsSides.Horizontal),
                 )
                 .then(liquidTouchExtension(bar, liquidBottomPadding))
-                .padding(bottom = liquidBottomPadding),
+                .padding(top = HubBottomBarSpacing.top, bottom = liquidBottomPadding),
     ) {
         GlassNavigationBarLayout(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = LiquidNavSpec.sidePadding),
+                .padding(horizontal = HubBottomBarSpacing.horizontal),
             trailingAction = navigationAction?.let { action ->
                 {
                     NavigationTrailingAction(
@@ -241,8 +246,8 @@ private fun liquidTouchExtension(bar: HubNavigation, bottomPadding: Dp): Modifie
     return Modifier.navTouchExtension(
         geometry = NavTouchStripGeometry(
             bottomPadding = bottomPadding,
-            horizontalPadding = LiquidNavSpec.sidePadding,
-            contentPadding = 4.dp,
+            horizontalPadding = HubBottomBarSpacing.horizontal,
+            contentPadding = LiquidNavSpec.contentPadding,
             itemCount = bar.items.size,
             rtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
         ),

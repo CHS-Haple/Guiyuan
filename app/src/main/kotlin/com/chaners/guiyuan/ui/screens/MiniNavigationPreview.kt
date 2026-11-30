@@ -29,7 +29,7 @@ import com.chaners.guiyuan.ui.components.NavContentItem
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntry
-import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
+import com.chaners.guiyuan.ui.HubBottomBarSpacing
 import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
@@ -120,7 +120,7 @@ private fun MiniGlassNavigationPreview(content: NavContent, miuixBackdrop: Layer
                 selectedIndex = 2,
                 backdrop = miuixBackdrop,
                 previewLabel = { selected -> MiniNavLabelBar(selected) },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = HubBottomBarSpacing.horizontal),
             )
         }
     }
@@ -180,7 +180,7 @@ private fun MiniLiquidNavigationPreview(
         dark = dark,
         mode = liquidMode,
         interactive = false,
-        modifier = Modifier.padding(horizontal = LiquidNavSpec.sidePadding),
+        modifier = Modifier.padding(horizontal = HubBottomBarSpacing.horizontal),
     ) {
         items.forEachIndexed { index, item ->
             LiquidNavEntry(

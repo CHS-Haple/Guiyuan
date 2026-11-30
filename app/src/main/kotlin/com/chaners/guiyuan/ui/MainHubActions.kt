@@ -102,7 +102,7 @@ private fun LiquidNavigationAction(
     )
     Box(
         modifier = Modifier
-            // Portrait uses the 64dp Liquid capsule; a Rail action follows Rail's height.
+            // The bottom action follows the shared 54dp navigation height; Rails supply their own size.
             .size(surface.size)
             .then(
                 if (pressLink != null) Modifier.offset {
