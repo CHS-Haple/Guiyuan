@@ -39,6 +39,7 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntry
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavPressLink
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
+import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
 import com.chaners.guiyuan.ui.components.measuredNavTouchExtension
 import com.chaners.guiyuan.ui.components.navTouchExtension
 import com.chaners.guiyuan.ui.glass.GlassNavigationBarLayout
@@ -56,6 +57,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal object HubBottomBarSpacing {
     val horizontal = 24.dp
     val top = 20.dp
+}
+
+/** Composition-scoped mount trigger used by both Glass and Liquid navigation surfaces. */
+@Composable
+private fun rememberBottomBarVisible(): Boolean {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    return visible
 }
 
 /** Shared destination and action ownership for bottom navigation and rails. */
@@ -76,10 +85,7 @@ internal fun HubGlassBottomBar(
 ) {
     val (appearance, dark, items, pageSelection, navigationAction, actionControls) = bar
     val selectedPage = pageSelection.selectedPage
-    // A newly mounted Glass bar starts hidden, then enters via MIUIX's public visible motion.
-    // This is composition-scoped: switching pager destinations never restarts the animation.
-    var barVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { barVisible = true }
+    val barVisible = rememberBottomBarVisible()
     val includeLabels = appearance.navContent == NavContent.IconAndText
     val glassItems = remember(items, includeLabels) {
         items.map { item ->
@@ -179,6 +185,7 @@ internal fun HubLiquidBottomBar(
 ) {
     val (appearance, dark, _, _, navigationAction, actionControls) = bar
     val liquidPressLink = remember { LiquidNavPressLink() }
+    val barVisible = rememberBottomBarVisible()
     Column(
         modifier =
             Modifier
@@ -187,13 +194,14 @@ internal fun HubLiquidBottomBar(
                     WindowInsets.displayCutout.union(WindowInsets.navigationBars)
                         .only(WindowInsetsSides.Horizontal),
                 )
-                .then(liquidTouchExtension(bar, liquidBottomPadding))
+                .then(liquidTouchExtension(bar, liquidBottomPadding, barVisible))
                 .padding(top = HubBottomBarSpacing.top, bottom = liquidBottomPadding),
     ) {
         GlassNavigationBarLayout(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = HubBottomBarSpacing.horizontal),
+                .padding(horizontal = HubBottomBarSpacing.horizontal)
+                .liquidNavEntrance(barVisible),
             trailingAction = navigationAction?.let { action ->
                 {
                     NavigationTrailingAction(
@@ -206,7 +214,7 @@ internal fun HubLiquidBottomBar(
                     )
                 }
             },
-        ) { HubLiquidNavItems(bar, liquidBackdrop, liquidPressLink) }
+        ) { HubLiquidNavItems(bar, liquidBackdrop, liquidPressLink, barVisible) }
     }
 }
 
@@ -216,6 +224,7 @@ private fun HubLiquidNavItems(
     bar: HubNavigation,
     liquidBackdrop: Backdrop,
     liquidPressLink: LiquidNavPressLink,
+    interactive: Boolean,
 ) {
     val (appearance, dark, items, pageSelection) = bar
     LiquidNavBar(
@@ -226,6 +235,7 @@ private fun HubLiquidNavItems(
         dark = dark,
         mode = appearance.liquidMode,
         pressLink = liquidPressLink,
+        interactive = interactive,
     ) {
         items.forEachIndexed { index, item ->
             LiquidNavEntry(
@@ -240,8 +250,8 @@ private fun HubLiquidNavItems(
 
 /** The optional extended hit strip stays separate from MIUIX's visual/press owner. */
 @Composable
-private fun liquidTouchExtension(bar: HubNavigation, bottomPadding: Dp): Modifier {
-    if (!bar.appearance.navTouchExtension) return Modifier
+private fun liquidTouchExtension(bar: HubNavigation, bottomPadding: Dp, visible: Boolean): Modifier {
+    if (!bar.appearance.navTouchExtension || !visible) return Modifier
     val action = bar.navigationAction
     val actionSize = LiquidNavSpec.height
     return Modifier.navTouchExtension(
