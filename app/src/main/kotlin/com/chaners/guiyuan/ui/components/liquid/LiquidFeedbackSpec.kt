@@ -15,6 +15,12 @@ internal object LiquidFeedbackSpec {
 internal fun liquidRenderedLensScaleX(scaleX: Float, velocity: Float): Float =
     scaleX / (1f - (velocity / 10f * 0.75f).coerceIn(-0.2f, 0.2f))
 
+/** Extend the optical lens like the native Glass indicator; keep destination slots unchanged. */
+internal fun liquidPortraitLensScaleX(
+    scaleX: Float, velocity: Float, lensWidthPx: Float, overhangPx: Float,
+): Float = (1f + 2f * overhangPx / lensWidthPx.coerceAtLeast(1f)) *
+    liquidRenderedLensScaleX(scaleX, velocity)
+
 /**
  * The portrait lens and panel are siblings. The action follows whichever
  * visible logical-end edge reaches farther, without adding their growth twice.

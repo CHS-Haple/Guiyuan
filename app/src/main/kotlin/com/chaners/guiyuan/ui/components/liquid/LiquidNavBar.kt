@@ -90,6 +90,7 @@ internal class LiquidNavPressLink {
         val dragOffset: State<Float>,
         val lensWidth: State<Float>,
         val tabCount: Int,
+        val overhangPx: Float,
     )
 
     private var source: Source? by mutableStateOf(null)
@@ -106,7 +107,7 @@ internal class LiquidNavPressLink {
         return liquidPortraitActionReachPx(
             panelReachPx = panelGrowthPx / 2f * motion.pressProgress.coerceIn(0f, 1f),
             lensWidthPx = width,
-            lensScaleX = liquidRenderedLensScaleX(motion.scaleX, motion.velocity),
+            lensScaleX = liquidPortraitLensScaleX(motion.scaleX, motion.velocity, width, current.overhangPx),
             lensDistanceFromEndPx = (current.tabCount - 1 - motion.value) * width,
             endInsetPx = endInsetPx,
         )
@@ -149,8 +150,8 @@ internal fun LiquidNavBar(
 ) {
     require(tabsCount > 0)
 
-    val selectedColor = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground
-    val normalColor = MiuixTheme.colorScheme.onBackground
+    val selectedColor = MiuixTheme.colorScheme.primary
+    val normalColor = MiuixTheme.colorScheme.onSurface
     val params = mode.params()
     val containerColor =
         MiuixTheme.colorScheme.surfaceContainer.copy(alpha = params.surfaceAlpha)
@@ -242,8 +243,11 @@ internal fun LiquidNavBar(
             }
 
         if (pressLink != null) {
-            val source = remember(motion, panelOffsetState, tabWidthPx) {
-                LiquidNavPressLink.Source(motion, panelOffsetState, tabWidthPx, tabsCount)
+            val source = remember(motion, panelOffsetState, tabWidthPx, density) {
+                LiquidNavPressLink.Source(
+                    motion, panelOffsetState, tabWidthPx, tabsCount,
+                    with(density) { GlassNavigationBarDefaults.IndicatorOverhang.toPx() },
+                )
             }
             DisposableEffect(pressLink, source) {
                 pressLink.attach(source)
@@ -421,7 +425,11 @@ internal fun LiquidNavBar(
                         },
                         layerBlock = {
                             // Keep the original portrait Liquid velocity feedback.
-                            scaleX = liquidRenderedLensScaleX(motion.scaleX, motion.velocity)
+                            // Match upstream's 5dp indicator overhang without changing tab slots.
+                            scaleX = liquidPortraitLensScaleX(
+                                motion.scaleX, motion.velocity, size.width,
+                                GlassNavigationBarDefaults.IndicatorOverhang.toPx(),
+                            )
                             scaleY = motion.scaleY
                             val velocity = motion.velocity / 10f
                             scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
