@@ -10,7 +10,8 @@ internal object NativeFontAxisPolicy {
         !reported -> NativeFontAxis.State.Pending
         steps.isNotEmpty() -> FontWeightSupport.discrete(steps)?.let { NativeFontAxis.State.Discrete(it.weights) }
             ?: NativeFontAxis.State.Unavailable
-        else -> checked(axis)?.let(NativeFontAxis.State::Variable) ?: NativeFontAxis.State.Unavailable
+        else -> FontWeightSupport.continuous(axis)?.let { NativeFontAxis.State.Variable(it.axis) }
+            ?: NativeFontAxis.State.Unavailable
     }
 
     internal fun isSystemUiSender(uid: Int, pkg: String?, installedUid: Int?): Boolean =

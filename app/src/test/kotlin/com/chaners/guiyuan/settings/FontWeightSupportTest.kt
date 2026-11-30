@@ -35,6 +35,8 @@ class FontWeightSupportTest {
             NativeFontAxisPolicy.state(true, null, listOf(700, 400, 700)))
         assertEquals(NativeFontAxis.State.Unavailable,
             NativeFontAxisPolicy.state(true, null, listOf(400)))
+        assertEquals(NativeFontAxis.State.Unavailable,
+            NativeFontAxisPolicy.state(true, FontWeightAxis(400.2f, 400.5f, 400.8f)))
         assertEquals(FontWeightMode.AUTO, FontWeightMode.fromStored("unknown"))
         assertEquals(FontWeightMode.TYPEFACE, FontWeightMode.fromStored("TYPEFACE"))
     }

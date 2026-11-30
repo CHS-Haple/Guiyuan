@@ -32,6 +32,11 @@ internal object NativeFontAxis {
         val family: FontFamilyChoice? = null,
     )
 
+    internal data class Reports(
+        val mobile: Report = Report(),
+        val battery: Report = Report(),
+    )
+
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -45,50 +50,42 @@ internal object NativeFontAxis {
             Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
         }.onFailure(::rethrowFatal).getOrDefault(-1)
 
-    fun observe(context: Context, selection: FontSelection): Flow<Report> =
-        observe(context, selection, "")
-
-    fun observeBattery(context: Context, selection: FontSelection): Flow<Report> =
-        observe(context, selection, "battery_")
-
-    private fun observe(context: Context, selection: FontSelection, prefix: String): Flow<Report> {
+    fun observe(context: Context, selection: FontSelection): Flow<Reports> {
         val app = context.applicationContext
         val source = prefs(app)
         return observePreferenceChanges(
             preferences = source,
             matchesKey = { true },
-            snapshot = { read(app, source, selection, prefix) },
+            snapshot = {
+                runCatching { readReports(source.all, bootCount(app), selection) }
+                    .onFailure(::rethrowFatal).getOrDefault(Reports())
+            },
         )
     }
 
-    private fun read(
-        context: Context,
-        prefs: SharedPreferences,
-        selection: FontSelection,
-        prefix: String,
-    ): Report = runCatching {
-        val boot = bootCount(context)
-        if (boot < 0 || prefs.getInt(BOOT, -1) != boot ||
-            prefs.getString(SELECTION_MODE, null) != selection.mode.name ||
-            prefs.getString(SELECTION_FAMILY, null) != selection.family.name
-        ) {
-            Report()
-        } else {
-            val observed = prefs.getBoolean(prefix + "observed", false)
-            val axis = FontWeightAxis(
-                prefs.getFloat(prefix + "min", Float.NaN),
-                prefs.getFloat(prefix + "default", Float.NaN),
-                prefs.getFloat(prefix + "max", Float.NaN),
-            )
-            val steps = prefs.getString(prefix + "steps", null)
-                ?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty()
-            Report(
-                state = NativeFontAxisPolicy.state(observed, axis, steps),
-                method = actualMethod(prefs.getString(prefix + "method", null)),
-                family = actualFamily(prefs.getString(prefix + "family", null)),
-            )
-        }
-    }.onFailure(::rethrowFatal).getOrDefault(Report())
+    // Both capabilities and their selection identity come from one preference snapshot.
+    internal fun readReports(values: Map<String, *>, boot: Int, selection: FontSelection): Reports {
+        if (boot < 0 || values[BOOT] != boot ||
+            values[SELECTION_MODE] != selection.mode.name ||
+            values[SELECTION_FAMILY] != selection.family.name
+        ) return Reports()
+        return Reports(readReport(values, ""), readReport(values, "battery_"))
+    }
+
+    private fun readReport(values: Map<String, *>, prefix: String): Report {
+        val observed = values[prefix + "observed"] as? Boolean ?: false
+        val axis = FontWeightAxis(
+            values[prefix + "min"] as? Float ?: Float.NaN,
+            values[prefix + "default"] as? Float ?: Float.NaN,
+            values[prefix + "max"] as? Float ?: Float.NaN,
+        )
+        val steps = (values[prefix + "steps"] as? String)?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty()
+        return Report(
+            state = NativeFontAxisPolicy.state(observed, axis, steps),
+            method = actualMethod(values[prefix + "method"] as? String),
+            family = actualFamily(values[prefix + "family"] as? String),
+        )
+    }
 
     fun putReports(intent: Intent, selection: FontSelection, mobile: Report, battery: Report): Intent =
         intent.putExtra(SELECTION_MODE, selection.mode.name)

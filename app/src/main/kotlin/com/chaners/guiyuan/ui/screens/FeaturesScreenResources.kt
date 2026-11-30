@@ -13,6 +13,8 @@ import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
 import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MIN
+import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MAX
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 
@@ -43,19 +45,15 @@ internal fun rememberFeaturesScreenResources(): FeaturesScreenResources {
     val visualRepo = remember(context) { VisualRepo(context) }
     val visual by visualRepo.settings.collectAsState(initial = visualRepo.current())
     val selection = visual.typography
-    val fontReport = key(selection) {
+    val reports = key(selection) {
         remember(context, selection) { NativeFontAxis.observe(context, selection) }
-            .collectAsState(initial = NativeFontAxis.Report()).value
-    }
-    val batteryReport = key(selection) {
-        remember(context, selection) { NativeFontAxis.observeBattery(context, selection) }
-            .collectAsState(initial = NativeFontAxis.Report()).value
+            .collectAsState(initial = NativeFontAxis.Reports()).value
     }
     val mobileWeight = featureWeightUi(
-        fontReport, 200..1000, NativeWeightRow.MOBILE_TYPE, feature.enabled, selection,
+        reports.mobile, MOBILE_TYPE_WEIGHT_MIN..MOBILE_TYPE_WEIGHT_MAX, NativeWeightRow.MOBILE_TYPE, feature.enabled, selection,
     )
     val batteryWeight = featureWeightUi(
-        batteryReport,
+        reports.battery,
         BATTERY_TOP_TEXT_WEIGHT_MIN..BATTERY_TOP_TEXT_WEIGHT_MAX,
         NativeWeightRow.BATTERY,
         feature.enabled,
