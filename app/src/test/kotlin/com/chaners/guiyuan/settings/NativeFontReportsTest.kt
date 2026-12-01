@@ -3,21 +3,23 @@ package com.chaners.guiyuan.settings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+private const val TYPEFACE_WIRE_VALUE = "TYPEFACE"
+
 class NativeFontReportsTest {
     private val selection = FontSelection(FontFamilyChoice.SANS, FontWeightMode.TYPEFACE)
     private val snapshot = mapOf(
         "boot_count" to 7,
-        "selection_mode" to "TYPEFACE",
+        "selection_mode" to TYPEFACE_WIRE_VALUE,
         "selection_family" to "SANS",
         "observed" to true,
         "steps" to "400,700",
-        "method" to "TYPEFACE",
+        "method" to TYPEFACE_WIRE_VALUE,
         "family" to "SANS",
         "battery_observed" to true,
         "battery_min" to 200f,
         "battery_default" to 400f,
         "battery_max" to 800f,
-        "battery_method" to "TYPEFACE",
+        "battery_method" to TYPEFACE_WIRE_VALUE,
         "battery_family" to "SYSTEM",
     )
 

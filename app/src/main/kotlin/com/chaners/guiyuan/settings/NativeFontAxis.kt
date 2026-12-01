@@ -18,6 +18,15 @@ internal object NativeFontAxis {
     private const val BOOT = "boot_count"
     private const val SELECTION_MODE = "selection_mode"
     private const val SELECTION_FAMILY = "selection_family"
+    private const val BATTERY_PREFIX = "battery_"
+    private const val OBSERVED = "observed"
+    private const val REQUESTED = "requested"
+    private const val METHOD = "method"
+    private const val FAMILY = "family"
+    private const val MIN = "min"
+    private const val DEFAULT = "default"
+    private const val MAX = "max"
+    private const val STEPS = "steps"
 
     internal sealed interface State {
         data object Pending : State
@@ -70,24 +79,24 @@ internal object NativeFontAxis {
             values[SELECTION_MODE] != selection.mode.name ||
             values[SELECTION_FAMILY] != selection.family.name
         ) return Reports()
-        return Reports(readReport(values, ""), readReport(values, "battery_"))
+        return Reports(readReport(values, ""), readReport(values, BATTERY_PREFIX))
     }
 
     private fun readReport(values: Map<String, *>, prefix: String): Report {
-        val observed = values[prefix + "observed"] as? Boolean ?: false
+        val observed = values[prefix + OBSERVED] as? Boolean ?: false
         val axis = FontWeightAxis(
-            values[prefix + "min"] as? Float ?: Float.NaN,
-            values[prefix + "default"] as? Float ?: Float.NaN,
-            values[prefix + "max"] as? Float ?: Float.NaN,
+            values[prefix + MIN] as? Float ?: Float.NaN,
+            values[prefix + DEFAULT] as? Float ?: Float.NaN,
+            values[prefix + MAX] as? Float ?: Float.NaN,
         )
-        val steps = (values[prefix + "steps"] as? String)?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty()
-        val method = actualMethod(values[prefix + "method"] as? String)
+        val steps = (values[prefix + STEPS] as? String)?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty()
+        val method = actualMethod(values[prefix + METHOD] as? String)
         return Report(
             state = NativeFontAxisPolicy.state(
-                observed, axis, steps, values[prefix + "requested"] == true, method,
+                observed, axis, steps, values[prefix + REQUESTED] == true, method,
             ),
             method = method,
-            family = actualFamily(values[prefix + "family"] as? String),
+            family = actualFamily(values[prefix + FAMILY] as? String),
         )
     }
 
@@ -96,19 +105,19 @@ internal object NativeFontAxis {
             .putExtra(SELECTION_FAMILY, selection.family.name)
             .also {
                 putReport(it, "", mobile)
-                putReport(it, "battery_", battery)
+                putReport(it, BATTERY_PREFIX, battery)
             }
 
     private fun putReport(intent: Intent, prefix: String, report: Report) {
-        intent.putExtra(prefix + "observed", report.state != State.Pending)
-        intent.putExtra(prefix + "requested", report.state == State.Requested)
-        intent.putExtra(prefix + "method", report.method?.name)
-        intent.putExtra(prefix + "family", report.family?.name)
+        intent.putExtra(prefix + OBSERVED, report.state != State.Pending)
+        intent.putExtra(prefix + REQUESTED, report.state == State.Requested)
+        intent.putExtra(prefix + METHOD, report.method?.name)
+        intent.putExtra(prefix + FAMILY, report.family?.name)
         when (val state = report.state) {
-            is State.Variable -> intent.putExtra(prefix + "min", state.axis.min)
-                .putExtra(prefix + "default", state.axis.default)
-                .putExtra(prefix + "max", state.axis.max)
-            is State.Discrete -> intent.putExtra(prefix + "steps", state.weights.toIntArray())
+            is State.Variable -> intent.putExtra(prefix + MIN, state.axis.min)
+                .putExtra(prefix + DEFAULT, state.axis.default)
+                .putExtra(prefix + MAX, state.axis.max)
+            is State.Discrete -> intent.putExtra(prefix + STEPS, state.weights.toIntArray())
             else -> Unit
         }
     }
@@ -121,34 +130,34 @@ internal object NativeFontAxis {
 
     private fun intentReport(intent: Intent, prefix: String): Report {
         val axis = FontWeightAxis(
-            intent.getFloatExtra(prefix + "min", Float.NaN),
-            intent.getFloatExtra(prefix + "default", Float.NaN),
-            intent.getFloatExtra(prefix + "max", Float.NaN),
+            intent.getFloatExtra(prefix + MIN, Float.NaN),
+            intent.getFloatExtra(prefix + DEFAULT, Float.NaN),
+            intent.getFloatExtra(prefix + MAX, Float.NaN),
         )
-        val steps = intent.getIntArrayExtra(prefix + "steps")?.toList().orEmpty()
-        val observed = intent.getBooleanExtra(prefix + "observed", false)
-        val method = actualMethod(intent.getStringExtra(prefix + "method"))
+        val steps = intent.getIntArrayExtra(prefix + STEPS)?.toList().orEmpty()
+        val observed = intent.getBooleanExtra(prefix + OBSERVED, false)
+        val method = actualMethod(intent.getStringExtra(prefix + METHOD))
         return Report(
             state = NativeFontAxisPolicy.state(
-                observed, axis, steps, intent.getBooleanExtra(prefix + "requested", false), method,
+                observed, axis, steps, intent.getBooleanExtra(prefix + REQUESTED, false), method,
             ),
             method = method,
-            family = actualFamily(intent.getStringExtra(prefix + "family")),
+            family = actualFamily(intent.getStringExtra(prefix + FAMILY)),
         )
     }
 
     private fun write(editor: SharedPreferences.Editor, prefix: String, report: Report) {
-        editor.remove(prefix + "min").remove(prefix + "default").remove(prefix + "max")
-            .remove(prefix + "steps")
-            .putBoolean(prefix + "observed", report.state != State.Pending)
-            .putBoolean(prefix + "requested", report.state == State.Requested)
-            .putString(prefix + "method", report.method?.name)
-            .putString(prefix + "family", report.family?.name)
+        editor.remove(prefix + MIN).remove(prefix + DEFAULT).remove(prefix + MAX)
+            .remove(prefix + STEPS)
+            .putBoolean(prefix + OBSERVED, report.state != State.Pending)
+            .putBoolean(prefix + REQUESTED, report.state == State.Requested)
+            .putString(prefix + METHOD, report.method?.name)
+            .putString(prefix + FAMILY, report.family?.name)
         when (val state = report.state) {
-            is State.Variable -> editor.putFloat(prefix + "min", state.axis.min)
-                .putFloat(prefix + "default", state.axis.default)
-                .putFloat(prefix + "max", state.axis.max)
-            is State.Discrete -> editor.putString(prefix + "steps", state.weights.joinToString(","))
+            is State.Variable -> editor.putFloat(prefix + MIN, state.axis.min)
+                .putFloat(prefix + DEFAULT, state.axis.default)
+                .putFloat(prefix + MAX, state.axis.max)
+            is State.Discrete -> editor.putString(prefix + STEPS, state.weights.joinToString(","))
             else -> Unit
         }
     }
@@ -164,7 +173,7 @@ internal object NativeFontAxis {
         }
         editor.putInt(BOOT, boot).putString(SELECTION_MODE, mode.name).putString(SELECTION_FAMILY, family.name)
         write(editor, "", intentReport(intent, ""))
-        write(editor, "battery_", intentReport(intent, "battery_"))
+        write(editor, BATTERY_PREFIX, intentReport(intent, BATTERY_PREFIX))
         editor.apply()
     }
 }
