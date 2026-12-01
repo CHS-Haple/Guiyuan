@@ -44,6 +44,8 @@ internal enum class NativeWeightMethod {
 internal data class NativeFontWeight(
     val support: FontWeightSupport,
     val method: NativeWeightMethod,
+    // Optional same-source family used only for matching, never for native fallback.
+    val matchingFace: Typeface? = null,
 )
 
 // One source and its selected weight method; absence of weight does not discard the face.

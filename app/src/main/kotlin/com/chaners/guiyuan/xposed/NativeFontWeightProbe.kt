@@ -15,6 +15,8 @@ import com.chaners.guiyuan.settings.FontWeightMode
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.FontFamilyChoice
 import android.graphics.fonts.Font
+import android.graphics.fonts.FontFamily
+import android.graphics.fonts.FontStyle
 import com.chaners.guiyuan.settings.FontWeightAxis
 import com.chaners.guiyuan.settings.NativeFontAxisPolicy
 import kotlin.math.abs
@@ -60,16 +62,54 @@ internal object NativeFontWeightProbe {
         }
         val face = custom ?: native ?: return null
         val family = if (custom != null) selection.family else FontFamilyChoice.SYSTEM
-        // Forced matching needs no raster probe. Automatic mode still ranks verified methods.
+        // Forced matching skips general ranking. Only matching-family recovery is probed.
         val verified = coverage?.takeUnless { selection.mode == FontWeightMode.TYPEFACE }
             ?.let { probe(face, it, hint.takeIf { custom == null }, selection.mode) }
         val useMatching = selection.mode == FontWeightMode.TYPEFACE ||
             verified?.method == NativeWeightMethod.TYPEFACE ||
             (selection.mode == FontWeightMode.AUTO && verified == null)
         val weight = if (useMatching) {
-            NativeFontWeight(FontWeightSupport.Requested, NativeWeightMethod.TYPEFACE)
+            NativeFontWeight(
+                FontWeightSupport.Requested,
+                NativeWeightMethod.TYPEFACE,
+                coverage?.let { text ->
+                    SysUiPresentationRuntime.optionalNativeRead { variableMatchingFace(face, text) }
+                },
+            )
         } else verified
         return NativeMobileFont(face, weight, family)
+    }
+
+    // Reuse the actual captured Font, rather than guessing a registered OEM family name.
+    // A single source with a usable wght axis can be promoted to a variable matching family.
+    private fun variableMatchingFace(face: Typeface, coverage: String): Typeface? {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = face
+            textSize = 32f
+            color = Color.BLACK
+        }
+        val original = shape(coverage, paint)
+        if (original.glyphCount() == 0) return null
+        val font = original.getFont(0)
+        if ((0 until original.glyphCount()).any {
+                !sameFace(font, original.getFont(it)) || original.getGlyphId(it) == 0
+            }
+        ) return null
+        val support = FontWeightSupport.continuous(commonAxis(original)) ?: return null
+        // At least three distinct requests must be verified to improve a two-style match.
+        if (support.range.last - support.range.first < 2) return null
+        val method = NativeWeightMethod.TYPEFACE
+        if (verifyContinuous(ProbeRun(paint, original, coverage), support, method) != null) return null
+        val family = FontFamily.Builder(font).buildVariableFamily() ?: return null
+        val slant = if (face.isItalic) FontStyle.FONT_SLANT_ITALIC else FontStyle.FONT_SLANT_UPRIGHT
+        val matching = Typeface.CustomFallbackBuilder(family)
+            .setStyle(FontStyle(face.weight.coerceIn(support.range), slant))
+            .build()
+        val candidate = Paint(paint).apply { typeface = matching }
+        // Compare against the original glyph source and non-weight axes, not the rebuilt family itself.
+        return matching.takeIf {
+            verifyContinuous(ProbeRun(candidate, original, coverage), support, method) != null
+        }
     }
 
     private data class ProbeRun(

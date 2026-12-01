@@ -45,6 +45,7 @@ internal class StatusPainter(
     private val mobileTypePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var mobileTextSource: Typeface? = null
     private var mobileWeightMethod = NativeWeightMethod.platformDefault
+    private var mobileMatchingFace: Typeface? = null
     private val mobileTextSamples = BoundedAccessCache<Int, Paint>(128)
     private var airplaneDrawableResolved = false
     private var cachedAirplaneResourceId: Int = 0
@@ -69,6 +70,7 @@ internal class StatusPainter(
     private val batteryTextSamples = BoundedAccessCache<Int, Paint>(128)
     private var batteryTextSource: Typeface = Typeface.DEFAULT
     private var batteryWeightMethod = NativeWeightMethod.platformDefault
+    private var batteryMatchingFace: Typeface? = null
     private val batteryTopTextBounds = Rect()
     private val mobileTypeMainBounds = Rect()
     private val mobileTypeSuffixBounds = Rect()
@@ -2385,6 +2387,7 @@ internal class StatusPainter(
         weight: Int?,
         samples: MutableMap<Int, Paint>,
         method: NativeWeightMethod,
+        matchingFace: Typeface?,
     ): Paint {
         val sample = weight?.coerceIn(1, 1000)
         // Key 0 retains the captured face without setting an unverified axis.
@@ -2393,7 +2396,10 @@ internal class StatusPainter(
                 typeface = source
                 // A rejected variation keeps the captured source face unchanged.
                 if (sample != null) {
-                    val applied = runCatching { method.apply(this, sample) }
+                    val applied = runCatching {
+                        if (matchingFace != null) typeface = matchingFace
+                        method.apply(this, sample)
+                    }
                         .getOrElse { error ->
                             rethrowRenderFatal(error)
                             false
@@ -2416,15 +2422,18 @@ internal class StatusPainter(
     ) {
         val nativeFont = if (preview) previewFonts?.battery else SysUiBatterySource.currentNumberFont()?.font
         val source = nativeFont?.face ?: Typeface.DEFAULT
-        val method = nativeFont?.weight?.method ?: NativeWeightMethod.platformDefault
-        if (batteryTextSource != source || batteryWeightMethod != method) {
+        val fontWeight = nativeFont?.weight
+        val method = fontWeight?.method ?: NativeWeightMethod.platformDefault
+        val matchingFace = fontWeight?.matchingFace
+        if (batteryTextSource != source || batteryWeightMethod != method || batteryMatchingFace != matchingFace) {
             batteryTextSource = source
             batteryWeightMethod = method
+            batteryMatchingFace = matchingFace
             batteryTextSamples.clear()
         }
         val native = progress >= 1f && targetStyle?.typeface != null
-        val sampledWeight = if (native) null else nativeFont?.weight?.support?.resolve(weight)
-        batteryTextPaint.set(weightedPaint(source, sampledWeight, batteryTextSamples, method))
+        val sampledWeight = if (native) null else fontWeight?.support?.resolve(weight)
+        batteryTextPaint.set(weightedPaint(source, sampledWeight, batteryTextSamples, method, matchingFace))
         val styleProgress =
             targetStyle?.let { TransitionTypographyPolicy.styleProgress(progress) } ?: 0f
         batteryTextPaint.isFakeBoldText =
@@ -3274,7 +3283,7 @@ internal class StatusPainter(
         configureMobileTypeTextStyle(
             nativeFace = indicator.typeface ?: previewFont?.face,
             weight = weight?.support?.resolve(geometry.mobileTypeWeight),
-            method = weight?.method ?: NativeWeightMethod.platformDefault,
+            fontWeight = weight,
             targetStyle = targetStyle,
             progress = transitionProgress,
             textSize = mainTextSize,
@@ -3455,20 +3464,23 @@ internal class StatusPainter(
     private fun configureMobileTypeTextStyle(
         nativeFace: Typeface?,
         weight: Int?,
-        method: NativeWeightMethod,
+        fontWeight: NativeFontWeight?,
         targetStyle: TransitionTextStyle?,
         progress: Float,
         textSize: Float,
     ) {
         val source = nativeFace ?: Typeface.DEFAULT
-        if (mobileTextSource != source || mobileWeightMethod != method) {
+        val method = fontWeight?.method ?: NativeWeightMethod.platformDefault
+        val matchingFace = fontWeight?.matchingFace
+        if (mobileTextSource != source || mobileWeightMethod != method || mobileMatchingFace != matchingFace) {
             mobileTextSource = source
             mobileWeightMethod = method
+            mobileMatchingFace = matchingFace
             mobileTextSamples.clear()
             mobileInkSamples.clear()
         }
         val native = progress >= 1f && targetStyle?.typeface != null
-        mobileTypePaint.set(weightedPaint(source, weight.takeUnless { native }, mobileTextSamples, method))
+        mobileTypePaint.set(weightedPaint(source, weight.takeUnless { native }, mobileTextSamples, method, matchingFace))
         val styleProgress =
             targetStyle?.let { TransitionTypographyPolicy.styleProgress(progress) } ?: 0f
         mobileTypePaint.isFakeBoldText =
