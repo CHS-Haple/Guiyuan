@@ -92,7 +92,7 @@ internal fun GuidePermissionHelpPopups(help: GuidePermissionHelp, backdrop: Back
                     anchor = anchor,
                     backdrop = backdrop,
                     anchorContent = { GuideHelpIcon(description = null) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    horizontalAlignment = Alignment.Start,
                     contentPadding = PaddingValues(
                         horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
                         vertical = GlassPopupDefaults.ItemPaddingVertical,
