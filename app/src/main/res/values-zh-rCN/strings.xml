@@ -120,12 +120,11 @@
     <string name="no_sim_size">无 SIM 大小</string>
     <string name="mobile_type_size">移动制式大小</string>
     <string name="mobile_type_weight">移动制式字重</string>
-    <string name="font_weight_range">可调范围：%1$d–%2$d</string>
-    <string name="font_weight_requested_range">请求范围：%1$d–%2$d，粗细因字体而异</string>
+    <string name="font_weight_range">可调范围：%1$d - %2$d</string>
+    <string name="font_weight_requested_range">可调范围：%1$d - %2$d，实际效果因字体而异</string>
     <string name="font_weight_pending">正在检测可调字重…</string>
     <string name="font_weight_unverified">当前字体在此方案下暂不可调</string>
     <string name="font_weight_discrete">可选字重：%1$d 档</string>
-    <string name="font_weight_active_method_summary">%1$s · %2$s</string>
     <string name="font_weight_family_fallback_summary">%1$s\n%2$s</string>
     <string name="section_typography">字体</string>
     <string name="font_family_title">字体家族</string>

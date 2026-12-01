@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.FontWeightSupport
-import com.chaners.guiyuan.settings.FontWeightMode
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.FontFamilyChoice
 import kotlin.math.roundToInt
@@ -48,15 +47,6 @@ internal fun featureWeightUi(
             else R.string.font_weight_unverified,
         )
     }
-    // Manual selection already names the method; show the resolved method only when useful.
-    val method = report.method?.takeIf {
-        support != null && (selection.mode == FontWeightMode.AUTO || it != selection.mode)
-    }
-    val summary = if (method == null) capabilityText else stringResource(
-        R.string.font_weight_active_method_summary,
-        stringResource(fontWeightMethodLabel(method)),
-        capabilityText,
-    )
     val familyText = if (selection.family != FontFamilyChoice.SYSTEM && report.family == FontFamilyChoice.SYSTEM) {
         stringResource(R.string.font_family_fallback)
     } else null
@@ -66,8 +56,8 @@ internal fun featureWeightUi(
         support = support,
         valueRange = range.first.toFloat()..range.last.toFloat(),
         points = points,
-        rangeText = if (familyText == null) summary else
-            stringResource(R.string.font_weight_family_fallback_summary, summary, familyText),
+        rangeText = if (familyText == null) capabilityText else
+            stringResource(R.string.font_weight_family_fallback_summary, capabilityText, familyText),
     )
 }
 
