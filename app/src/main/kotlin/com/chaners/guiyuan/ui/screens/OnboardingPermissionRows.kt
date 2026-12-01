@@ -25,6 +25,8 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
@@ -164,6 +166,7 @@ private fun GuidePermissionStatus(checked: Boolean, status: String) {
 private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePermissionHelp) {
     val anchor = help.anchors.getValue(display.iconRes)
     val detailsLabel = stringResource(R.string.guide_permission_details)
+    val tooltipState = rememberTooltipState()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = display.title,
@@ -171,18 +174,23 @@ private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePer
             style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
             color = MiuixTheme.colorScheme.onBackground,
         )
-        Box(
-            modifier = Modifier.size(40.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            IconButton(
-                onClick = { help.open(display) },
-                modifier = Modifier.size(32.dp).glassPopupAnchor(anchor, cornerRadius = 16.dp),
-                minWidth = 32.dp,
-                minHeight = 32.dp,
-                cornerRadius = 16.dp,
+        TooltipBox(text = detailsLabel, state = tooltipState, enabled = !help.show) {
+            Box(
+                modifier = Modifier.size(40.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                GuideHelpIcon(detailsLabel, Modifier.glassPopupAnchorContent(anchor))
+                IconButton(
+                    onClick = {
+                        tooltipState.dismiss()
+                        help.open(display)
+                    },
+                    modifier = Modifier.size(32.dp).glassPopupAnchor(anchor, cornerRadius = 16.dp),
+                    minWidth = 32.dp,
+                    minHeight = 32.dp,
+                    cornerRadius = 16.dp,
+                ) {
+                    GuideHelpIcon(detailsLabel, Modifier.glassPopupAnchorContent(anchor))
+                }
             }
         }
     }
