@@ -122,10 +122,12 @@
     <string name="mobile_type_size">Mobile type size</string>
     <string name="mobile_type_weight">Mobile type font weight</string>
     <string name="font_weight_range">Adjustable range: %1$d–%2$d</string>
-    <string name="font_weight_requested_range">Request range: %1$d–%2$d; appearance depends on the font.</string>
-    <string name="font_weight_pending">Checking font capabilities…</string>
-    <string name="font_weight_unverified">No adjustable weights verified for this method.</string>
-    <string name="font_weight_discrete">Verified weights: %1$d choices</string>
+    <string name="font_weight_requested_range">Request range: %1$d–%2$d. Appearance varies by font.</string>
+    <string name="font_weight_pending">Checking adjustable weights…</string>
+    <string name="font_weight_unverified">Weight adjustment is unavailable for this font and method.</string>
+    <string name="font_weight_discrete">Available weights: %1$d choices</string>
+    <string name="font_weight_active_method_summary">%1$s · %2$s</string>
+    <string name="font_weight_family_fallback_summary">%1$s\n%2$s</string>
     <string name="section_typography">Fonts</string>
     <string name="font_family_title">Font family</string>
     <string name="font_family_summary">Applies to battery numbers and mobile network type.</string>
@@ -137,7 +139,7 @@
     <string name="font_family_mi_pro">Mi Pro</string>
     <string name="font_family_mi_sans">MiSans</string>
     <string name="font_family_missing_option">%1$s (unavailable)</string>
-    <string name="font_family_fallback">Selected family unavailable; using system font</string>
+    <string name="font_family_fallback">Selected font unavailable. Using the system font.</string>
     <string name="font_weight_mode_title">Font weight method</string>
     <string name="font_weight_mode_summary">Automatically match the current font or choose a method manually.</string>
     <string name="font_weight_method_auto">Automatic</string>
