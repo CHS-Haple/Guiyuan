@@ -7,7 +7,7 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The work-branch candidate targets `0.9.5-9620ddba-SNAPSHOT` at
+- The accepted graph targets `0.9.5-9620ddba-SNAPSHOT` at
   `9620ddbad3d8d23e25eb3bfc314545ba7bad595e`.
   Upstream [Publish #46342427617](https://github.com/compose-miuix-ui/miuix/actions/runs/46342427617),
   [full tests #46342427635](https://github.com/compose-miuix-ui/miuix/actions/runs/46342427635)
@@ -264,8 +264,9 @@ entrypoint is available.
   consumed through upstream dependencies; the app's regular glass icon
   accessors use unrelated names. Example desktop packaging, example icon
   lists and baseline-profile changes are not app source migrations.
-  Experimental effect PR #321 and resume PR #461 are not in the pinned
-  published revision and are not copied into the app.
+  Experimental effect PR #321 is not published. The pinned graph already
+  includes the upstream graphics-resource recreation fix #461; do not copy
+  the platform-specific recovery into Guiyuan.
 
 - **Adopt 03d15786 overlay lifecycle:** native Dialog, Sheet, and dropdown
   touch release and exit motion come from the matched dependency graph.
@@ -278,7 +279,8 @@ entrypoint is available.
   existing submenu, Back, query, material and capability-fallback owners.
   No extra timer, input lock or animation is introduced. The nullable
   dropdown completion callback does not remove any caller-owned retirement
-  obligation. The separate resume and effect proposals remain deferred.
+  obligation. The effect proposal remains unpublished; resume recovery is
+  consumed from the pinned dependency.
 
 - **Adopt a09d4f32 Sheet header and material defaults:** consume the new public
   `GlassBottomSheet` header padding inside each actual scroll container.
@@ -345,3 +347,22 @@ navigation action slot with reload enabled/held state, touch-exclusion and
 liquid press linkage. No additional relevant, behavior-equivalent published
 replacement was identified in this review. Revisit these boundaries when the
 upstream API or the actual caller requirements change.
+
+## Public permission transform and conformance boundaries
+
+OOBE permission explanations use the published `GlassTransformPopup` and
+`glassPopupAnchor`/`glassPopupAnchorContent`, with the Scaffold popup host
+above the scroll viewport. Retain the three anchors across native exit motion
+and block guide swipe dismissal while help is open; keep its description
+read-only and the permission actions independent. The toolbar and battery
+scheme menus still need their local host-completion contract because the
+public primary transform does not expose anchor-hidden state or a completion
+callback. The `text_fields` Material W300 asset is an intentional prior
+visual choice (#1154), not an unreviewed default-weight migration.
+
+Search keeps its controlled query and top-bar underlay boundary, but uses
+published search dimensions and the native muted-colour selection. Liquid
+bottom navigation uses content-driven minimum height and deferred measured
+lens/capture layers, with upstream tab insets, instead of allowing a backdrop
+child to expand the Scaffold. The public regular Glass bar owns its own
+layout. No upstream Liquid lens API exists in this revision.

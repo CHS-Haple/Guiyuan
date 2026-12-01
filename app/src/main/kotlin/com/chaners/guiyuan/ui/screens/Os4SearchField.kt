@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SearchClearButton
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -70,7 +71,7 @@ internal fun Os4SearchField(
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(GlassSearchOverlayDefaults.BarHeight)
             .focusRequester(focusRequester),
         decorationBox = { field ->
             Os4SearchSurface(
@@ -98,6 +99,7 @@ private fun SearchDecoration(
     field: @Composable () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
+    val mutedColor = if (MiuixTheme.isDynamicColor) colors.onSurfaceVariantSummary else colors.disabledOnSurface
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -108,15 +110,15 @@ private fun SearchDecoration(
         Icon(
             painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = colors.disabledOnSurface,
+            modifier = Modifier.size(28.dp),
+            tint = mutedColor,
         )
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
                 Text(
                     text = stringResource(R.string.feature_search),
                     style = MiuixTheme.textStyles.body1,
-                    color = colors.disabledOnSurface,
+                    color = mutedColor,
                 )
             }
             field()

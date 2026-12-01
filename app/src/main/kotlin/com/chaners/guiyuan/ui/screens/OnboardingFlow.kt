@@ -56,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 // Guide steps are peers, not push-overlay destinations. Share MIUIX's motion and
@@ -182,6 +183,7 @@ internal fun OnboardingFlow(
         else -> 0 // NavBackStack stores NavKey, not GuidePage.
     }
     var permissionWarning by remember { mutableStateOf(PermissionWarningPhase.Hidden) }
+    val permissionHelp = rememberGuidePermissionHelp()
     fun advanceFrom(source: GuidePage) {
         // A retained page can invoke an older callback after navigation changes.
         // Only the page currently on top may advance the guide.
@@ -210,12 +212,17 @@ internal fun OnboardingFlow(
     // Returning to Privacy resets consent but preserves which agreements were viewed.
     LaunchedEffect(step) {
         if (step == 2) agreement.policyAccepted = false
+        if (step != 1) permissionHelp.dismiss()
     }
     var scopeRequestFailed by remember { mutableStateOf(false) }
     var rootChecking by remember { mutableStateOf(false) }
     var rootAccess by remember { mutableStateOf<Boolean?>(null) }
     var rootRefresh by remember { mutableIntStateOf(0) }
     fun back() {
+        if (permissionHelp.show) {
+            permissionHelp.dismiss()
+            return
+        }
         // Let the active MIUIX overlay own Back until its dismissal finishes.
         if (agreement.documentVisible || agreement.documentDismissing || permissionWarning != PermissionWarningPhase.Hidden) return
         if (pages.size > 1) pages.removeLastOrNull() else onExit?.invoke()
@@ -283,7 +290,9 @@ internal fun OnboardingFlow(
             )
         }
         entry<GuidePage.Stage>(
-            swipeDismiss = if (agreement.documentVisible || agreement.documentDismissing) NavSwipeDirection.None else swipeBackDirection,
+            swipeDismiss = if (agreement.documentVisible || agreement.documentDismissing || permissionHelp.show) {
+                NavSwipeDirection.None
+            } else swipeBackDirection,
         ) { page ->
         val step = page.number
         val scrollBehavior = MiuixScrollBehavior()
@@ -292,6 +301,12 @@ internal fun OnboardingFlow(
         val topBarBackdrop = rememberTopBarBackdrop()
         CompositionLocalProvider(LocalGlassBackdrop provides topBarBackdrop) {
             Scaffold(
+                popupHost = {
+                    if (step == 1 && pages.lastOrNull() == page) {
+                        GuidePermissionHelpPopups(permissionHelp, topBarBackdrop)
+                    }
+                    MiuixPopupHost()
+                },
                 topBar = {
                     GuideStageTopBar(
                         frame = GuideStageBarFrame(
@@ -324,6 +339,7 @@ internal fun OnboardingFlow(
                                     framework, sysUiInScope, canRequestScope, scopeBusy, scopeRequestFailed,
                                 ),
                                 root = GuideRootSnapshot(rootChecking, rootAccess),
+                                help = permissionHelp,
                                 onRequestScope = {
                                     scopeRequestFailed = false
                                     if (!app.requestSysUiScope { approved ->
