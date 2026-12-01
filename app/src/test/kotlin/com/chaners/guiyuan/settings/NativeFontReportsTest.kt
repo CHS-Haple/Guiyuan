@@ -35,6 +35,18 @@ class NativeFontReportsTest {
     }
 
     @Test
+    fun requestedDomainIsExplicitAndDoesNotChangeOtherSurface() {
+        val values = snapshot - "steps" + ("requested" to true)
+        val reports = NativeFontAxis.readReports(values, 7, selection)
+        assertEquals(NativeFontAxis.State.Requested, reports.mobile.state)
+        assertEquals(NativeFontAxis.State.Variable(FontWeightAxis(200f, 400f, 800f)), reports.battery.state)
+        assertEquals(NativeFontAxis.State.Unavailable,
+            NativeFontAxis.readReports(values + ("method" to "OVERRIDE"), 7, selection).mobile.state)
+        assertEquals(NativeFontAxis.State.Unavailable,
+            NativeFontAxis.readReports(values - "requested", 7, selection).mobile.state)
+    }
+
+    @Test
     fun rejectsStaleBootOrEitherSelectionMismatchForBothSurfaces() {
         val pending = NativeFontAxis.Reports()
         assertEquals(pending, NativeFontAxis.readReports(snapshot, 8, selection))

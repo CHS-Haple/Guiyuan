@@ -60,7 +60,15 @@ internal object NativeFontWeightProbe {
         }
         val face = custom ?: native ?: return null
         val family = if (custom != null) selection.family else FontFamilyChoice.SYSTEM
-        val weight = coverage?.let { probe(face, it, hint.takeIf { custom == null }, selection.mode) }
+        // Forced matching needs no raster probe. Automatic mode still ranks verified methods.
+        val verified = coverage?.takeUnless { selection.mode == FontWeightMode.TYPEFACE }
+            ?.let { probe(face, it, hint.takeIf { custom == null }, selection.mode) }
+        val useMatching = selection.mode == FontWeightMode.TYPEFACE ||
+            verified?.method == NativeWeightMethod.TYPEFACE ||
+            (selection.mode == FontWeightMode.AUTO && verified == null)
+        val weight = if (useMatching) {
+            NativeFontWeight(FontWeightSupport.Requested, NativeWeightMethod.TYPEFACE)
+        } else verified
         return NativeMobileFont(face, weight, family)
     }
 

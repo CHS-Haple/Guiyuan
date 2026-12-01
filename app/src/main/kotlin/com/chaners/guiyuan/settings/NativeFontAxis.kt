@@ -8,7 +8,7 @@ import android.provider.Settings
 import java.lang.reflect.InvocationTargetException
 import kotlinx.coroutines.flow.Flow
 
-// Read-only verified capability, paired with the selection that produced it.
+// Read-only adjustment domain, paired with the selection that produced it.
 internal object NativeFontAxis {
     const val ACTION = "com.chaners.guiyuan.NATIVE_FONT_AXIS"
     const val SYSTEM_UI = "com.android.systemui"
@@ -22,6 +22,7 @@ internal object NativeFontAxis {
     internal sealed interface State {
         data object Pending : State
         data object Unavailable : State
+        data object Requested : State
         data class Variable(val axis: FontWeightAxis) : State
         data class Discrete(val weights: List<Int>) : State
     }
@@ -80,9 +81,12 @@ internal object NativeFontAxis {
             values[prefix + "max"] as? Float ?: Float.NaN,
         )
         val steps = (values[prefix + "steps"] as? String)?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty()
+        val method = actualMethod(values[prefix + "method"] as? String)
         return Report(
-            state = NativeFontAxisPolicy.state(observed, axis, steps),
-            method = actualMethod(values[prefix + "method"] as? String),
+            state = NativeFontAxisPolicy.state(
+                observed, axis, steps, values[prefix + "requested"] == true, method,
+            ),
+            method = method,
             family = actualFamily(values[prefix + "family"] as? String),
         )
     }
@@ -97,6 +101,7 @@ internal object NativeFontAxis {
 
     private fun putReport(intent: Intent, prefix: String, report: Report) {
         intent.putExtra(prefix + "observed", report.state != State.Pending)
+        intent.putExtra(prefix + "requested", report.state == State.Requested)
         intent.putExtra(prefix + "method", report.method?.name)
         intent.putExtra(prefix + "family", report.family?.name)
         when (val state = report.state) {
@@ -122,9 +127,12 @@ internal object NativeFontAxis {
         )
         val steps = intent.getIntArrayExtra(prefix + "steps")?.toList().orEmpty()
         val observed = intent.getBooleanExtra(prefix + "observed", false)
+        val method = actualMethod(intent.getStringExtra(prefix + "method"))
         return Report(
-            state = NativeFontAxisPolicy.state(observed, axis, steps),
-            method = actualMethod(intent.getStringExtra(prefix + "method")),
+            state = NativeFontAxisPolicy.state(
+                observed, axis, steps, intent.getBooleanExtra(prefix + "requested", false), method,
+            ),
+            method = method,
             family = actualFamily(intent.getStringExtra(prefix + "family")),
         )
     }
@@ -133,6 +141,7 @@ internal object NativeFontAxis {
         editor.remove(prefix + "min").remove(prefix + "default").remove(prefix + "max")
             .remove(prefix + "steps")
             .putBoolean(prefix + "observed", report.state != State.Pending)
+            .putBoolean(prefix + "requested", report.state == State.Requested)
             .putString(prefix + "method", report.method?.name)
             .putString(prefix + "family", report.family?.name)
         when (val state = report.state) {

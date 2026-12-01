@@ -54,6 +54,7 @@ internal data class NativeMobileFont(
 ) {
     fun report(): NativeFontAxis.Report {
         val state = when (val support = weight?.support) {
+            FontWeightSupport.Requested -> NativeFontAxis.State.Requested
             is FontWeightSupport.Continuous -> NativeFontAxis.State.Variable(support.axis)
             is FontWeightSupport.Discrete -> NativeFontAxis.State.Discrete(support.weights)
             null -> NativeFontAxis.State.Unavailable

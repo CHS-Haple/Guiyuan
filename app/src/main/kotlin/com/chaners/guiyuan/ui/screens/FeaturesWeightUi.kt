@@ -22,7 +22,7 @@ internal data class FeatureWeightUi(
     val points: List<Float>?,
     val rangeText: String,
 ) {
-    val verifiedRange: IntRange? get() = support?.range
+    val adjustableRange: IntRange? get() = support?.range
 }
 
 @Composable
@@ -33,12 +33,13 @@ internal fun featureWeightUi(
     enabled: Boolean,
     selection: FontSelection,
 ): FeatureWeightUi {
-    val support = report.state.verifiedSupport()
+    val support = report.state.adjustableSupport()
     val range = support?.range ?: fallbackRange
     val points = remember(support) {
-        (support as? FontWeightSupport.Continuous)?.range?.let(::weightSnapPoints)
+        support?.takeUnless { it is FontWeightSupport.Discrete }?.range?.let(::weightSnapPoints)
     }
     val capabilityText = when (support) {
+        FontWeightSupport.Requested -> stringResource(R.string.font_weight_requested_range, range.first, range.last)
         is FontWeightSupport.Continuous -> stringResource(R.string.font_weight_range, range.first, range.last)
         is FontWeightSupport.Discrete -> stringResource(R.string.font_weight_discrete, support.weights.size)
         null -> stringResource(
@@ -60,13 +61,14 @@ internal fun featureWeightUi(
     )
 }
 
-private fun NativeFontAxis.State.verifiedSupport(): FontWeightSupport? = when (this) {
+private fun NativeFontAxis.State.adjustableSupport(): FontWeightSupport? = when (this) {
+    NativeFontAxis.State.Requested -> FontWeightSupport.Requested
     is NativeFontAxis.State.Variable -> FontWeightSupport.continuous(axis)
     is NativeFontAxis.State.Discrete -> FontWeightSupport.discrete(weights)
     else -> null
 }
 
-internal fun NativeFontAxis.State.verifiedWeightRange(): IntRange? = verifiedSupport()?.range
+internal fun NativeFontAxis.State.adjustableWeightRange(): IntRange? = adjustableSupport()?.range
 
 internal fun weightSnapPoints(range: IntRange): List<Float> {
     if (range.isEmpty()) return emptyList()
@@ -122,10 +124,10 @@ internal fun NativeWeightSlider(
         showKeyPoints = discrete != null,
         // MIUIX has no zero-interior-step mode. Endpoint magnets cover both halves.
         keyPoints = if (twoChoices) listOf(0f, 1f) else weight.points,
-        magnetThreshold = if (twoChoices) 0.51f else weight.verifiedRange?.let(::weightSnapThreshold) ?: 0f,
+        magnetThreshold = if (twoChoices) 0.51f else weight.adjustableRange?.let(::weightSnapThreshold) ?: 0f,
         hapticEffect = SliderDefaults.SliderHapticEffect.Step,
         holdDownState = dialogOpen && discrete == null,
-        enabled = weight.enabled && weight.verifiedRange != null,
+        enabled = weight.enabled && weight.adjustableRange != null,
         onClick = if (discrete == null) onOpenDialog else null,
     )
 }

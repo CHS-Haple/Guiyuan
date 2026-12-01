@@ -122,6 +122,7 @@
     <string name="mobile_type_size">Mobile type size</string>
     <string name="mobile_type_weight">Mobile type font weight</string>
     <string name="font_weight_range">Current font adjustable range: %1$d - %2$d</string>
+    <string name="font_weight_requested_range">Weight requests: %1$d - %2$d; actual appearance depends on the font.</string>
     <string name="font_weight_pending">SystemUI font verification is pending. Adjustment is unavailable.</string>
     <string name="font_weight_unverified">No verified weight adjustment is available for the current font and method.</string>
     <string name="font_weight_discrete">Verified weight settings: %1$d choices</string>

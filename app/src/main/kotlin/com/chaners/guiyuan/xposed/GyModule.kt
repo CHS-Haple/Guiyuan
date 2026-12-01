@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import com.chaners.guiyuan.settings.FontAxes
 import com.chaners.guiyuan.settings.FontWeightAxis
+import com.chaners.guiyuan.settings.FontWeightMode
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.NativeFontAxisPolicy
@@ -2090,7 +2091,7 @@ class GyModule : XposedModule() {
         }
 
         fun weightAxis(path: String?): FontWeightAxis? =
-            path?.let {
+            path?.takeUnless { selection.mode == FontWeightMode.TYPEFACE }?.let {
                 runCatching {
                     val file = File(it)
                     if (!file.isFile || file.length() !in 1..(64L * 1024 * 1024)) null

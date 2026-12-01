@@ -75,12 +75,12 @@ internal fun FeaturesWeightDialog(
     onConfirmed: (Int) -> Unit,
 ) {
     val weight = model.weight
-    val continuous = weight.support as? FontWeightSupport.Continuous
-    LaunchedEffect(show, continuous) {
-        if (show && continuous == null) onDismiss()
+    val numericSupport = weight.support?.takeUnless { it is FontWeightSupport.Discrete }
+    LaunchedEffect(show, numericSupport) {
+        if (show && numericSupport == null) onDismiss()
     }
     IntegerInputDialog(
-        show = show && continuous != null,
+        show = show && numericSupport != null,
         model = IntegerInputModel(
             title = stringResource(model.titleRes),
             summary = weight.rangeText,
@@ -88,13 +88,13 @@ internal fun FeaturesWeightDialog(
                 weight.valueRange.start.roundToInt(),
                 weight.valueRange.endInclusive.roundToInt(),
             ),
-            range = weight.verifiedRange ?: model.fallbackRange,
+            range = weight.adjustableRange ?: model.fallbackRange,
         ),
         callbacks = IntegerInputCallbacks(
             onDismiss = onDismiss,
             onConfirm = { value ->
                 onDismiss()
-                continuous?.let { onConfirmed(it.resolve(value)) }
+                numericSupport?.let { onConfirmed(it.resolve(value)) }
             },
         ),
     )

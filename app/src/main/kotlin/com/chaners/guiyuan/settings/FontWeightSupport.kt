@@ -14,11 +14,18 @@ internal enum class FontWeightMode {
     }
 }
 
-/** Verified distinct rendering choices; discrete Typeface values are matching requests, not axis measurements. */
+/** Actual adjustment domain, either verified rendering choices or native matching requests. */
 internal sealed interface FontWeightSupport {
     val range: IntRange
 
     fun resolve(requested: Int): Int
+
+    // A request is not evidence that the font renders every weight differently.
+    data object Requested : FontWeightSupport {
+        override val range = 100..1000
+
+        override fun resolve(requested: Int): Int = requested.coerceIn(range)
+    }
 
     data class Continuous(val axis: FontWeightAxis) : FontWeightSupport {
         override val range: IntRange

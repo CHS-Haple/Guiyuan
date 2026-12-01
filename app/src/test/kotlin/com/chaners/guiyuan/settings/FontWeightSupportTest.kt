@@ -6,6 +6,21 @@ import org.junit.Test
 
 class FontWeightSupportTest {
     @Test
+    fun matchingRequestsAreClampedWithoutSnappingToSampledWeights() {
+        val support = FontWeightSupport.Requested
+        assertEquals(100..1000, support.range)
+        assertEquals(100, support.resolve(1))
+        assertEquals(517, support.resolve(517))
+        assertEquals(1000, support.resolve(1001))
+        assertEquals(NativeFontAxis.State.Requested,
+            NativeFontAxisPolicy.state(true, null, requested = true, method = FontWeightMode.TYPEFACE))
+        assertEquals(NativeFontAxis.State.Unavailable,
+            NativeFontAxisPolicy.state(true, null, requested = true, method = FontWeightMode.OVERRIDE))
+        assertEquals(NativeFontAxis.State.Pending,
+            NativeFontAxisPolicy.state(false, null, requested = true, method = FontWeightMode.TYPEFACE))
+    }
+
+    @Test
     fun continuousRangeUsesOnlyWholeSupportedWeights() {
         val support = FontWeightSupport.continuous(FontWeightAxis(250.2f, 400f, 749.8f))!!
         assertEquals(251..749, support.range)
