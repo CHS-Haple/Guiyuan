@@ -215,7 +215,6 @@ internal fun OnboardingFlow(
     var rootChecking by remember { mutableStateOf(false) }
     var rootAccess by remember { mutableStateOf<Boolean?>(null) }
     var rootRefresh by remember { mutableIntStateOf(0) }
-    var expandedPermission by remember { mutableIntStateOf(0) }
     fun back() {
         // Let the active MIUIX overlay own Back until its dismissal finishes.
         if (agreement.documentVisible || agreement.documentDismissing || permissionWarning != PermissionWarningPhase.Hidden) return
@@ -325,18 +324,12 @@ internal fun OnboardingFlow(
                                     framework, sysUiInScope, canRequestScope, scopeBusy, scopeRequestFailed,
                                 ),
                                 root = GuideRootSnapshot(rootChecking, rootAccess),
-                                actions = GuidePermissionActions(
-                                    expandedPermission = expandedPermission,
-                                    onToggleExpanded = { id ->
-                                        expandedPermission = if (expandedPermission == id) 0 else id
-                                    },
-                                    onRequestScope = {
-                                        scopeRequestFailed = false
-                                        if (!app.requestSysUiScope { approved ->
-                                                scopeRequestFailed = !approved
-                                            }) scopeRequestFailed = true
-                                    },
-                                ),
+                                onRequestScope = {
+                                    scopeRequestFailed = false
+                                    if (!app.requestSysUiScope { approved ->
+                                            scopeRequestFailed = !approved
+                                        }) scopeRequestFailed = true
+                                },
                             )
                             2 -> GuidePrivacyStage(
                                 requirements = requiredReading,

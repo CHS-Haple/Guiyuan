@@ -47,9 +47,11 @@ internal object SysUiBatterySource {
 
     internal data class NumberFont(
         val host: View,
-        val face: Typeface,
-        val weight: NativeFontWeight?,
-    )
+        val font: NativeMobileFont,
+    ) {
+        val face: Typeface get() = font.face
+        val weight: NativeFontWeight? get() = font.weight
+    }
 
     @Volatile
     private var numberFont: NumberFont? = null
@@ -57,8 +59,8 @@ internal object SysUiBatterySource {
     fun currentNumberFont(): NumberFont? =
         numberFont?.takeIf { it.host === SysUiHostRegistry.current() }
 
-    fun setNumberFont(host: View, face: Typeface?, weight: NativeFontWeight?) {
-        numberFont = face?.let { NumberFont(host, it, weight) }
+    fun setNumberFont(host: View, font: NativeMobileFont?) {
+        numberFont = font?.let { NumberFont(host, it) }
     }
 
     // All delivery and diagnostic callbacks belong to one installing generation.

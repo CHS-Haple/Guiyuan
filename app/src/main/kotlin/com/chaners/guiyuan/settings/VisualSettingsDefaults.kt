@@ -66,6 +66,9 @@ internal const val AIRPLANE_WEIGHT_KEY = "airplane_weight"
 internal const val NO_SIM_SIZE_SCALE_KEY = "no_sim_size_scale"
 internal const val MOBILE_TYPE_SIZE_SCALE_KEY = "mobile_type_size_scale"
 internal const val MOBILE_TYPE_WEIGHT_KEY = "mobile_type_weight"
+internal const val FONT_FAMILY_KEY = "status_font_family"
+internal const val FONT_WEIGHT_MODE_KEY = "font_weight_mode"
+internal const val LEGACY_FONT_WEIGHT_TEST_MODE_KEY = "font_weight_test_mode"
 internal const val BATTERY_COLOR_PRESET_KEY = "battery_color_preset"
 internal const val BATTERY_COLOR_MODE_NORMAL_KEY = "battery_color_mode_normal"
 internal const val BATTERY_COLOR_MODE_POWER_SAVE_KEY = "battery_color_mode_power_save"
@@ -130,6 +133,8 @@ internal val GLOBAL_VISUAL_KEYS =
     setOf(
         BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY,
         CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY,
+        FONT_FAMILY_KEY,
+        FONT_WEIGHT_MODE_KEY,
     ) + BATTERY_COLOR_KEYS
 
 // Persisted text scale is physical; UI percentages use the 1.3x reference.

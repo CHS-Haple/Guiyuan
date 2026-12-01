@@ -76,13 +76,15 @@ execution ownership is in [architecture](../architecture/README.md).
   from drawing and transition geometry. Use measured native font geometry for
   optical clearance; do not invent permanent pixel, shader or alpha patches
   to mask unverified behavior. The observed mobile-type and battery-number
-  fonts are validated independently: expose only a verified variable-font
-  `wght` range; otherwise retain the captured native face and disable weight
-  adjustment without disabling independent font-size controls. Choose the
-  available Android variation method at the native report boundary, preserving
-  native fallback and the font's actual axis bounds. Maintainer acceptance of
-  the signed B1982 integration is specific to the tested device, not every
-  third-party font or ROM.
+  fonts are resolved independently at the native report boundary. Automatic
+  matching is the default; explicit font family and weight method are shared
+  visual preferences, including backup and reset. Variation methods expose
+  verified axis ranges or verified discrete values. Typeface matching exposes
+  bounded requests (100–1000), not a promise of distinct weights, and may
+  recover a same-source variable family after bounded glyph/style/ink checks.
+  The captured face remains the fallback and native transition endpoint.
+  Font-size controls stay independent. Device acceptance remains specific
+  to the tested font, ROM and signed build; see PR #2024 for candidate evidence.
 - **Hot Reload (API 102):** transfer neutral V10 data, retire old callbacks,
   Views and listeners on the SystemUI main thread before accepting generation
   retirement, and revalidate the live host before reacquiring. Old V9 callback

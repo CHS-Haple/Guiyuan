@@ -262,6 +262,7 @@ internal data class VisualCfg(
     val noSimScale: Float = NO_SIM_SIZE_SCALE_DEFAULT,
     val mobileTypeScale: Float = mobileTypeScaleDefault(layout),
     val mobileTypeWeight: Int = MOBILE_TYPE_WEIGHT_DEFAULT,
+    val typography: FontSelection = FontSelection(),
     val batteryColorPreset: BatteryColorPreset =
         BatteryColorPreset.HYPEROS,
     val batteryColorModes: BatteryColorModes =

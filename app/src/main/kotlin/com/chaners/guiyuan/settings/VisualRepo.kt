@@ -261,6 +261,14 @@ internal class VisualRepo(context: Context) {
         )
     }
 
+    fun setFontFamily(family: FontFamilyChoice) {
+        preferences.edit().putString(FONT_FAMILY_KEY, family.name).apply()
+    }
+
+    fun setFontWeightMode(mode: FontWeightMode) {
+        preferences.edit().putString(FONT_WEIGHT_MODE_KEY, mode.name).apply()
+    }
+
     fun backup(): VisualBackup = preferences.readVisualBackup()
 
     fun backupSnapshot(): Map<String, Any?> = preferences.backupVisualSnapshot()

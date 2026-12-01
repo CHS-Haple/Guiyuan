@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed.network
 
 import com.chaners.guiyuan.settings.FontWeightAxis
+import com.chaners.guiyuan.settings.FontWeightSupport
 import com.chaners.guiyuan.xposed.NativeFontWeight
 import com.chaners.guiyuan.xposed.NativeWeightMethod
 import com.chaners.guiyuan.xposed.NativePresentationResolver
@@ -18,7 +19,7 @@ class ConnectivityMobileTransportTest {
                 label = "5G",
                 enhanced = false,
                 source = NativePresentationResolver.NetworkTypeSource.MOBILE_TYPE_DRAWABLE,
-                weight = NativeFontWeight(FontWeightAxis(150f, 330f, 700f), NativeWeightMethod.VARIATION_SETTINGS),
+                weight = NativeFontWeight(FontWeightSupport.Continuous(FontWeightAxis(150f, 330f, 700f)), NativeWeightMethod.VARIATION_SETTINGS),
             )
         val result =
             ConnectivityPolicy.resolve(
