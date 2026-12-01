@@ -265,8 +265,8 @@ internal class VisualRepo(context: Context) {
         preferences.edit().putString(FONT_FAMILY_KEY, family.name).apply()
     }
 
-    fun setFontWeightTestMode(mode: FontWeightMode) {
-        preferences.edit().putString(FONT_WEIGHT_TEST_MODE_KEY, mode.name).apply()
+    fun setFontWeightMode(mode: FontWeightMode) {
+        preferences.edit().putString(FONT_WEIGHT_MODE_KEY, mode.name).apply()
     }
 
     fun backup(): VisualBackup = preferences.readVisualBackup()

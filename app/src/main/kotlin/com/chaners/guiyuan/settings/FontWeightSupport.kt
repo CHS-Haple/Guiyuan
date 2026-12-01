@@ -1,10 +1,12 @@
 package com.chaners.guiyuan.settings
 
+import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
-// Temporary engineering override. AUTO is the production default.
+// Automatic matching is the default; explicit methods are user preferences.
+@Serializable
 internal enum class FontWeightMode {
     AUTO, OVERRIDE, VARIATION_SETTINGS, TYPEFACE;
 

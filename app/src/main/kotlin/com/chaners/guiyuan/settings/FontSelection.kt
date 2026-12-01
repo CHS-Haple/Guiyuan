@@ -2,7 +2,6 @@ package com.chaners.guiyuan.settings
 
 import android.graphics.Typeface
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 @Serializable
 internal enum class FontFamilyChoice(val familyName: String?) {
@@ -37,5 +36,5 @@ internal enum class FontFamilyChoice(val familyName: String?) {
 @Serializable
 internal data class FontSelection(
     val family: FontFamilyChoice = FontFamilyChoice.SYSTEM,
-    @Transient val mode: FontWeightMode = FontWeightMode.AUTO,
+    val mode: FontWeightMode = FontWeightMode.AUTO,
 )

@@ -129,6 +129,12 @@ internal fun migrateSharedLayoutVisualsIfNeeded(
 
 // Migrations must finish before the app mirrors its first runtime snapshot.
 internal fun migrateVisualPrefsIfNeeded(preferences: SharedPreferences) {
+    // A temporary engineering choice is not a production preference.
+    if (preferences.contains(LEGACY_FONT_WEIGHT_TEST_MODE_KEY)) {
+        check(preferences.edit().remove(LEGACY_FONT_WEIGHT_TEST_MODE_KEY).commit()) {
+            "Could not retire temporary font weight preference"
+        }
+    }
     val migratingDotStyles = preferences.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4
     val migratingSharedLayout = preferences.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0) < 1
     if (migratingDotStyles && migratingSharedLayout) {

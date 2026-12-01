@@ -12,6 +12,23 @@ class ConfigBackupRoundTripTest {
         assertEquals(6, source.visual.profiles.size)
     }
 
+    @Test fun fontMethodRoundTripsAndLegacyArchivesDefaultToAutomatic() {
+        val source = sampleBackup()
+        val selection = FontSelection(FontFamilyChoice.MONOSPACE, FontWeightMode.TYPEFACE)
+        val archive = source.copy(visual = source.visual.copy(
+            profiles = source.visual.profiles.map { it.copy(typography = selection) },
+        ))
+        val encoded = ConfigBackupFormat.encode(archive)
+        assertEquals(archive, ConfigBackupFormat.decode(encoded))
+        val legacy = encoded.replace(",\"mode\":\"TYPEFACE\"", "")
+        assertTrue(ConfigBackupFormat.decode(legacy).visual.profiles.all {
+            it.typography == selection.copy(mode = FontWeightMode.AUTO)
+        })
+        assertThrows(Exception::class.java) {
+            ConfigBackupFormat.decode(encoded.replace("\"TYPEFACE\"", "\"UNKNOWN_METHOD\""))
+        }
+    }
+
     @Test fun mobileWeight150RoundTripsInEveryProfile() {
         val archive = sampleBackup().let { source ->
             source.copy(visual = source.visual.copy(

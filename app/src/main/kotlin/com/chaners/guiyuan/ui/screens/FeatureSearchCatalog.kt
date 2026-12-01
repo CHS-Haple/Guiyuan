@@ -30,7 +30,7 @@ internal object FeatureSearchIds {
         R.string.mobile_type_vertical_offset,
         R.string.top_info_vertical_offset,
     )
-    val typography = intArrayOf(R.string.font_family_title, R.string.font_weight_test_mode_title)
+    val typography = intArrayOf(R.string.font_family_title, R.string.font_weight_mode_title)
     val network = intArrayOf(
         R.string.wifi_size,
         R.string.wifi_weight,
@@ -103,6 +103,8 @@ internal fun searchAliases(@StringRes title: Int): List<String> = when (title) {
     R.string.wifi_vertical_offset -> listOf("WiFi 位置", "WiFi 垂直位置", "无线位置")
     R.string.mobile_type_vertical_offset -> cellularTerms + listOf("5G 位置", "制式位置", "移动网络位置")
     R.string.top_info_vertical_offset -> listOf("顶部位置", "信息位置")
+    R.string.font_family_title -> listOf("字体选择", "字体样式", "字体家族", "Font family", "Typeface")
+    R.string.font_weight_mode_title -> listOf("字重方案", "字重方式", "字重匹配", "可变字体", "Variation Override", "Variation Settings", "Typeface matching")
     R.string.wifi_size -> listOf("wifi", "wlan", "无线", "wifi缩放", "无线图标尺寸")
     R.string.wifi_weight -> listOf("wifi", "wlan", "无线", "无线图标粗细", "wifi线条")
     R.string.airplane_size -> listOf("飞机图标大小", "飞行图标缩放")

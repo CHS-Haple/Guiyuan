@@ -72,7 +72,7 @@ internal fun SharedPreferences.readVisualCfg(
         mobileTypeWeight = weight(MOBILE_TYPE_WEIGHT_KEY, MOBILE_TYPE_WEIGHT_DEFAULT),
         typography = FontSelection(
             FontFamilyChoice.fromStored(getString(FONT_FAMILY_KEY, null)),
-            FontWeightMode.fromStored(getString(FONT_WEIGHT_TEST_MODE_KEY, null)),
+            FontWeightMode.fromStored(getString(FONT_WEIGHT_MODE_KEY, null)),
         ),
         batteryColorPreset = readBatteryColorPreset(),
         batteryColorModes = readBatteryColorModes(),

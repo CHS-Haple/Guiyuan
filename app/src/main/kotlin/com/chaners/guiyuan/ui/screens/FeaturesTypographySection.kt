@@ -22,15 +22,15 @@ internal fun LazyListScope.featureTypographySection(
         if (search.matches(R.string.font_family_title)) add(PreferenceCardItem("font-family") {
             FontFamilyPreference(visual.typography.family, repo, enabled)
         })
-        if (search.matches(R.string.font_weight_test_mode_title)) add(PreferenceCardItem("font-weight-test-mode") {
+        if (search.matches(R.string.font_weight_mode_title)) add(PreferenceCardItem("font-weight-mode") {
             UiDropdownPreference(
                 items = FontWeightMode.entries.map { stringResource(fontWeightMethodLabel(it)) },
                 selectedIndex = visual.typography.mode.ordinal,
-                title = stringResource(R.string.font_weight_test_mode_title),
-                summary = stringResource(R.string.font_weight_test_mode_summary),
+                title = stringResource(R.string.font_weight_mode_title),
+                summary = stringResource(R.string.font_weight_mode_summary),
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_line_weight, enabled) },
                 enabled = enabled,
-                onSelectedIndexChange = { FontWeightMode.entries.getOrNull(it)?.let(repo::setFontWeightTestMode) },
+                onSelectedIndexChange = { FontWeightMode.entries.getOrNull(it)?.let(repo::setFontWeightMode) },
             )
         })
     })
@@ -53,7 +53,7 @@ private fun FontFamilyPreference(selected: FontFamilyChoice, repo: VisualRepo, e
         selectedIndex = choices.indexOf(selected),
         title = stringResource(R.string.font_family_title),
         summary = stringResource(R.string.font_family_summary),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_line_weight, enabled) },
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_text_fields, enabled) },
         enabled = enabled,
         onSelectedIndexChange = { index -> choices.getOrNull(index)?.takeIf { it in available }?.let(repo::setFontFamily) },
     )

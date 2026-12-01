@@ -14,7 +14,7 @@ class VisualBackupPrefsTest {
             .putString("application_ui_scale", "90")
             .putString("preview_mode", "normal")
             .putString("root_permission", "granted")
-            .putString(FONT_WEIGHT_TEST_MODE_KEY, FontWeightMode.TYPEFACE.name)
+            .putString(FONT_WEIGHT_MODE_KEY, FontWeightMode.TYPEFACE.name)
             .putFloat(visualProfileKey(ContentLayout.NETWORK_CENTER, COMBINED_SCALE_KEY), 0.85f)
             .putString(schemeKey, "Previous scheme")
             .apply()
@@ -31,11 +31,27 @@ class VisualBackupPrefsTest {
         assertEquals("normal", prefs.getString("preview_mode", null))
         assertEquals("granted", prefs.getString("root_permission", null))
         assertEquals("Imported scheme", prefs.getString(schemeKey, null))
-        assertEquals(FontWeightMode.TYPEFACE, prefs.readVisualCfg().typography.mode)
+        assertEquals(FontWeightMode.AUTO, prefs.readVisualCfg().typography.mode)
         assertEquals(0.95f, prefs.readVisualCfg(dual = false).combinedScale, 0.0001f)
 
         assertTrue(prefs.rollbackBackupVisuals(snapshot))
         assertEquals(before, prefs.all)
+        assertEquals(FontWeightMode.TYPEFACE, prefs.readVisualCfg().typography.mode)
+    }
+
+    @Test
+    fun restoredFontSelectionIsSharedAndResetReturnsToAutomatic() {
+        val prefs = VisualTestPreferences()
+        val selection = FontSelection(FontFamilyChoice.MONOSPACE, FontWeightMode.TYPEFACE)
+        val fixture = sampleBackup()
+        val backup = fixture.visual.copy(
+            profiles = fixture.visual.profiles.map { it.copy(typography = selection) },
+        )
+        assertTrue(prefs.restoreVisualBackup(backup, fixture.batterySchemes))
+        assertEquals(selection, prefs.readVisualCfg().typography)
+        assertTrue(prefs.readVisualBackup().profiles.all { it.typography == selection })
+        resetVisualPreferences(prefs, fixture.batterySchemes)
+        assertEquals(FontSelection(), prefs.readVisualCfg().typography)
     }
 
     @Test

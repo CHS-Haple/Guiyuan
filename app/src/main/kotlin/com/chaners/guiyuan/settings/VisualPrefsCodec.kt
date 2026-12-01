@@ -7,7 +7,7 @@ internal fun SharedPreferences.Editor.putVisualCfg(
 ): SharedPreferences.Editor {
     val normalized = settings.normalized()
     return putNormalizedVisualLayout(normalized).putSharedVisuals(normalized, normalized.layout)
-        .putString(FONT_WEIGHT_TEST_MODE_KEY, normalized.typography.mode.name)
+        .remove(LEGACY_FONT_WEIGHT_TEST_MODE_KEY)
 }
 
 // Only layout-owned fields: both backup restore and remote mirroring use these encoders.
@@ -26,6 +26,7 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
         .putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, cfg.fillFollowsRetract)
         .putBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, cfg.ccTintTransition)
         .putString(FONT_FAMILY_KEY, cfg.typography.family.name)
+        .putString(FONT_WEIGHT_MODE_KEY, cfg.typography.mode.name)
         .putBatteryColors(cfg)
         .putCurrentVisualSchema()
 
