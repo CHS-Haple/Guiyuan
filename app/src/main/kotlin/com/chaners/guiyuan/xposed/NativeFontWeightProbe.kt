@@ -168,14 +168,14 @@ internal object NativeFontWeightProbe {
         }.mapValues { it.value.paint }
         val weights = distinctWeights(verified, run.coverage)
         val support = FontWeightSupport.discrete(weights)
-            ?: nativeBoldPair(weights, verified, candidates, run.coverage)
+            ?: nativeBoldChoices(weights, verified, candidates, run.coverage)
             ?: return null
         return NativeFontWeight(support, method)
     }
 
-    // Typeface can natively embolden a single face. Expose at most one heavier
-    // request when no real pair exists, and only if the rendered ink differs.
-    private fun nativeBoldPair(
+    // When no real pair exists, retain only distinct native-bold renderings.
+    // Repeated matching requests producing the same ink are one choice.
+    private fun nativeBoldChoices(
         weights: List<Int>,
         verified: Map<Int, Paint>,
         candidates: Map<Int, Candidate>,
@@ -187,7 +187,7 @@ internal object NativeFontWeightProbe {
         }.mapValues { it.value.paint }
         if (heavier.isEmpty()) return null
         val distinct = distinctWeights(mapOf(normal to verified.getValue(normal)) + heavier, coverage)
-        return FontWeightSupport.discrete(distinct.take(2))
+        return FontWeightSupport.discrete(distinct)
     }
 
     private fun matchCandidate(
