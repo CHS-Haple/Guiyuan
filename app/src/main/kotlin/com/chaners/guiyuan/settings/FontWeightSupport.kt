@@ -14,7 +14,7 @@ internal enum class FontWeightMode {
     }
 }
 
-/** The values the selected method can actually render, not merely requested weights. */
+/** Verified distinct rendering choices; discrete Typeface values are matching requests, not axis measurements. */
 internal sealed interface FontWeightSupport {
     val range: IntRange
 

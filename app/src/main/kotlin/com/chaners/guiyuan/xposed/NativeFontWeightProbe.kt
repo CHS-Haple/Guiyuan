@@ -70,7 +70,11 @@ internal object NativeFontWeightProbe {
         val coverage: String,
     )
 
-    private data class Candidate(val paint: Paint, val effectiveWeights: Set<Float>)
+    private data class Candidate(
+        val paint: Paint,
+        val effectiveWeights: Set<Float>,
+        val nativeBold: Boolean = false,
+    )
 
     private fun probe(face: Typeface, coverage: String, hint: FontWeightAxis?, mode: FontWeightMode): NativeFontWeight? =
         SysUiPresentationRuntime.optionalNativeRead { verifyWeightSupport(face, coverage, hint, mode) }
@@ -160,11 +164,30 @@ internal object NativeFontWeightProbe {
             collect(actual)
         }
         val verified = candidates.toSortedMap().filter { (weight, candidate) ->
-            candidate.effectiveWeights.any { abs(it - weight) <= 0.5f }
+            !candidate.nativeBold && candidate.effectiveWeights.any { abs(it - weight) <= 0.5f }
         }.mapValues { it.value.paint }
         val weights = distinctWeights(verified, run.coverage)
-        val support = FontWeightSupport.discrete(weights) ?: return null
+        val support = FontWeightSupport.discrete(weights)
+            ?: nativeBoldPair(weights, verified, candidates, run.coverage)
+            ?: return null
         return NativeFontWeight(support, method)
+    }
+
+    // Typeface can natively embolden a single face. Expose at most one heavier
+    // request when no real pair exists, and only if the rendered ink differs.
+    private fun nativeBoldPair(
+        weights: List<Int>,
+        verified: Map<Int, Paint>,
+        candidates: Map<Int, Candidate>,
+        coverage: String,
+    ): FontWeightSupport.Discrete? {
+        val normal = weights.singleOrNull() ?: return null
+        val heavier = candidates.toSortedMap().filter { (weight, candidate) ->
+            weight > normal && candidate.nativeBold
+        }.mapValues { it.value.paint }
+        if (heavier.isEmpty()) return null
+        val distinct = distinctWeights(mapOf(normal to verified.getValue(normal)) + heavier, coverage)
+        return FontWeightSupport.discrete(distinct.take(2))
     }
 
     private fun matchCandidate(
@@ -181,19 +204,23 @@ internal object NativeFontWeightProbe {
         }
         if (!validRun(run.original, glyphs)) return null
         val effectiveWeights = mutableSetOf<Float>()
+        var nativeBold = false
         for (i in 0 until glyphs.glyphCount()) {
             val before = run.original.getFont(i)
             val after = glyphs.getFont(i)
-            if (!preservesStyle(run.original, glyphs, i)) return null
-            if (sameFace(before, after)) {
+            val same = sameFace(before, after)
+            val bold = glyphs.getFakeBold(i)
+            if (!preservesStyle(run.original, glyphs, i, allowNativeBold = same)) return null
+            if (same) {
                 if (run.original.getGlyphId(i) != glyphs.getGlyphId(i)) return null
-            } else if (familyNames(before, families).intersect(familyNames(after, families)).isEmpty()) {
+            } else if (bold || familyNames(before, families).intersect(familyNames(after, families)).isEmpty()) {
                 return null
             }
+            nativeBold = nativeBold || bold
             val effective = effectiveWeight(glyphs, i)
             if (effective.isFinite()) effectiveWeights.add(effective)
         }
-        return Candidate(candidate, effectiveWeights)
+        return Candidate(candidate, effectiveWeights, nativeBold)
     }
 
     private fun familyNames(font: Font, cache: MutableMap<Pair<Int, Int>, Set<String>>): Set<String> =
@@ -210,8 +237,13 @@ internal object NativeFontWeightProbe {
             candidate.advance.isFinite() && candidate.advance > 0f &&
             (0 until candidate.glyphCount()).all { original.getGlyphId(it) != 0 && candidate.getGlyphId(it) != 0 }
 
-    private fun preservesStyle(original: PositionedGlyphs, candidate: PositionedGlyphs, i: Int): Boolean =
-        (!candidate.getFakeBold(i) || original.getFakeBold(i)) &&
+    private fun preservesStyle(
+        original: PositionedGlyphs,
+        candidate: PositionedGlyphs,
+        i: Int,
+        allowNativeBold: Boolean = false,
+    ): Boolean =
+        (allowNativeBold || !candidate.getFakeBold(i) || original.getFakeBold(i)) &&
             original.getFakeItalic(i) == candidate.getFakeItalic(i) &&
             effectiveItalic(original, i) == effectiveItalic(candidate, i) &&
             nonWeightAxes(original.getFont(i).axes) == nonWeightAxes(candidate.getFont(i).axes)

@@ -124,7 +124,7 @@
     <string name="font_weight_range">Current font adjustable range: %1$d - %2$d</string>
     <string name="font_weight_pending">SystemUI font verification is pending. Adjustment is unavailable.</string>
     <string name="font_weight_unverified">No verified weight adjustment is available for the current font and method.</string>
-    <string name="font_weight_discrete">Verified weight choices: %1$d</string>
+    <string name="font_weight_discrete">Verified weight settings: %1$d choices</string>
     <string name="section_typography">Typography</string>
     <string name="font_family_title">Combined indicator font</string>
     <string name="font_family_summary">Used for battery numbers and network type text.</string>
