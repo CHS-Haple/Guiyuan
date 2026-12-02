@@ -5,15 +5,8 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.view.View
-import com.chaners.guiyuan.settings.FontAxes
-import com.chaners.guiyuan.settings.FontWeightAxis
-import com.chaners.guiyuan.settings.FontWeightMode
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
-import com.chaners.guiyuan.settings.NativeFontAxisPolicy
-import java.io.File
-import java.io.FileInputStream
-import java.nio.channels.FileChannel
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -2090,24 +2083,7 @@ class GyModule : XposedModule() {
             else -> null
         }
 
-        fun weightAxis(path: String?): FontWeightAxis? =
-            path?.takeUnless { selection.mode == FontWeightMode.TYPEFACE }?.let {
-                runCatching {
-                    val file = File(it)
-                    if (!file.isFile || file.length() !in 1..(64L * 1024 * 1024)) null
-                    else FileInputStream(file).channel.use { channel ->
-                        FontAxes.weight(channel.map(FileChannel.MapMode.READ_ONLY, 0L, channel.size()))
-                    }
-                }.getOrElse { error ->
-                    SysUiHotReload.rethrowFatal(error)
-                    null
-                }?.let(NativeFontAxisPolicy::checked)
-                    ?.takeIf { axis ->
-                        kotlin.math.ceil(axis.min.toDouble()).toInt() <
-                            kotlin.math.floor(axis.max.toDouble()).toInt()
-                    }
-            }
-        val mobileFileAxis = weightAxis(mobileSource?.second)
+        val mobileFileAxis = NativeFontWeightProbe.fileAxis(mobileSource?.second, selection.mode)
         val mobileFont = if (sameMobile) reportedMobileFont else {
             NativeFontWeightProbe.mobile(mobileSource?.first, coverage, selection, mobileFileAxis)
         }
@@ -2118,7 +2094,7 @@ class GyModule : XposedModule() {
             val fileAxis = if (!sameMobile && batteryPath != null && batteryPath == mobileSource?.second) {
                 mobileFileAxis
             } else {
-                weightAxis(batteryPath)
+                NativeFontWeightProbe.fileAxis(batteryPath, selection.mode)
             }
             NativeFontWeightProbe.battery(batteryFace, selection, fileAxis)
         }
