@@ -5,12 +5,13 @@ import org.junit.Test
 
 class BatteryGeometryTest {
     @Test
-    fun trailingClearanceUsesMeasuredBearingWithSizeRelativeLimit() {
-        assertEquals(0.5f, batteryTopTrailingClearance(25.5f, 25f, 24f), 0.0001f)
-        assertEquals(3f, batteryTopTrailingClearance(28f, 24f, 24f), 0.0001f)
-        assertEquals(1.5f, batteryTopTrailingClearance(14f, 12f, 12f), 0.0001f)
-        assertEquals(0f, batteryTopTrailingClearance(23f, 25f, 24f), 0.0001f)
-        assertEquals(0f, batteryTopTrailingClearance(Float.NaN, 25f, 24f), 0.0001f)
+    fun sideClearanceUsesMeasuredBearingWithSizeRelativeLimit() {
+        assertEquals(0.5f, batteryTopSideClearance(0.5f, 24f), 0.0001f)
+        assertEquals(3f, batteryTopSideClearance(4f, 24f), 0.0001f)
+        assertEquals(1.5f, batteryTopSideClearance(2f, 12f), 0.0001f)
+        assertEquals(0f, batteryTopSideClearance(-2f, 24f), 0.0001f)
+        assertEquals(0f, batteryTopSideClearance(Float.NaN, 24f), 0.0001f)
+        assertEquals(0f, batteryTopSideClearance(2f, 0f), 0.0001f)
     }
 
     @Test
