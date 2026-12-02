@@ -7,13 +7,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,7 +18,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.DiagSnapshot
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -59,30 +54,15 @@ internal fun LazyListScope.diagnosticsLogItems(
 ) {
     diagnosticsLogHeader(view)
     when {
-        view.snapshot == null -> diagnosticsLoadingItem(view)
+        view.snapshot == null -> {
+            if (!view.loading) {
+                item(key = "diagnostics-unavailable") {
+                    LogStateCard(text = stringResource(R.string.diagnostics_events_empty))
+                }
+            }
+        }
         view.filteredLog.filteredEntries.isNotEmpty() -> diagnosticsHistoryItems(view, context, onToggle)
         else -> diagnosticsEmptyItems(view, onRetry)
-    }
-}
-
-private fun LazyListScope.diagnosticsLoadingItem(view: DiagnosticsLogPresentation) {
-    item(key = "diagnostics-loading") {
-        if (view.loading) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 72.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CircularProgressIndicator()
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.diagnostics_loading),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                )
-            }
-        } else {
-            LogStateCard(text = stringResource(R.string.diagnostics_events_empty))
-        }
     }
 }
 

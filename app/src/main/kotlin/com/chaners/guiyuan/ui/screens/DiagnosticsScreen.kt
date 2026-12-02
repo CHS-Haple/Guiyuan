@@ -72,7 +72,6 @@ internal fun DiagnosticsScreen(
     }
     val risePx = with(LocalDensity.current) { 28.dp.toPx() }
     var loading by remember { mutableStateOf(true) }
-    var refreshing by remember { mutableStateOf(false) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -120,15 +119,19 @@ internal fun DiagnosticsScreen(
             publishSnapshot(captured)
         } finally {
             loading = false
-            refreshing = false
         }
     }
 
-    fun reloadSnapshot(showRefreshIndicator: Boolean = false) {
+    suspend fun refreshSnapshot() {
+        if (runCatchingUiOperation { captureSnapshot() }.isFailure) {
+            snackbarHostState.showSnackbar(refreshFailedMsg)
+        }
+    }
+
+    fun reloadSnapshot() {
         if (loading) return
         loading = true
-        if (showRefreshIndicator) refreshing = true
-        scope.launch { captureSnapshot() }
+        scope.launch { refreshSnapshot() }
     }
 
     fun withReport(onReady: suspend (String) -> Unit) {
@@ -204,7 +207,7 @@ internal fun DiagnosticsScreen(
     LaunchedEffect(Unit) {
         // Wait for the native page transition before starting root log capture.
         awaitNavIdle()
-        captureSnapshot()
+        refreshSnapshot()
     }
 
     val reportEnabled =
@@ -300,17 +303,13 @@ internal fun DiagnosticsScreen(
         // Use MIUIX's auto-fading scrollbar for the potentially long diagnostic log.
         // Keep the Root failure guide non-scrollable and free of decorative controls.
         userScrollEnabled = !captureStatus.showRootGuide,
-        // The Root failure guide has a retry action; no pull gesture in this state.
-        pullToRefresh =
-            if (captureStatus.showRootGuide) {
-                null
-            } else {
-                SettingsPullToRefresh(
-                    refreshing = refreshing,
-                    onRefresh = { reloadSnapshot(showRefreshIndicator = true) },
-                    texts = refreshTexts,
-                )
-            },
+        // Keep one native refresh host mounted even when capture changes the guide or list.
+        // The same loading state drives initial capture, retry, level changes and pull gestures.
+        pullToRefresh = SettingsPullToRefresh(
+            refreshing = loading,
+            onRefresh = ::reloadSnapshot,
+            texts = refreshTexts,
+        ),
         overlay = {
             DiagnosticsClearHistoryDialog(
                 show = clearConfirmOpen,
@@ -335,7 +334,7 @@ internal fun DiagnosticsScreen(
             ),
             context = context,
             onToggle = { rowKey -> expandedKey = if (expandedKey == rowKey) null else rowKey },
-            onRetry = { reloadSnapshot(showRefreshIndicator = true) },
+            onRetry = ::reloadSnapshot,
         )
     }
 
