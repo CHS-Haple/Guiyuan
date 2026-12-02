@@ -24,7 +24,6 @@ import com.chaners.guiyuan.settings.topTextUiScale
 import com.chaners.guiyuan.settings.topTextUiScaleDefault
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal data class BatteryFeatureSnapshot(
@@ -110,20 +109,21 @@ private fun ColumnScope.batteryThreshold(
     val featureCfg = state.cfg
     val featureRepo = repositories.feature
     if (search.matches(R.string.low_battery_threshold)) {
-        SliderPreference(
+        NumericSliderPreference(
             value = featureCfg.lowBatteryThreshold.toFloat(),
             onValueChange = { featureRepo.setLowBatteryThreshold(it.roundToInt()) },
             title = stringResource(R.string.low_battery_threshold),
             summary = stringResource(R.string.low_battery_threshold_summary),
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
-            valueText = stringResource(R.string.percent_value, featureCfg.lowBatteryThreshold),
-            valueRange = LOW_BATTERY_THRESHOLD_MIN.toFloat()..LOW_BATTERY_THRESHOLD_MAX.toFloat(),
-            steps = LOW_BATTERY_THRESHOLD_MAX - LOW_BATTERY_THRESHOLD_MIN - 1,
-            showKeyPoints = true,
-            keyPoints = listOf(LOW_BATTERY_THRESHOLD_DEFAULT.toFloat()),
-            magnetThreshold = 0f,
-            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
             enabled = featureCfg.enabled,
+            range = NumericSliderRange(
+                valueRange = LOW_BATTERY_THRESHOLD_MIN.toFloat()..LOW_BATTERY_THRESHOLD_MAX.toFloat(),
+                unit = NumericSliderUnit.PERCENT,
+                steps = LOW_BATTERY_THRESHOLD_MAX - LOW_BATTERY_THRESHOLD_MIN - 1,
+                keyPoints = listOf(LOW_BATTERY_THRESHOLD_DEFAULT.toFloat()),
+                magnetThreshold = 0f,
+                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+            ),
         )
     }
 }
@@ -165,7 +165,7 @@ private fun ColumnScope.batteryTopReadout(
                 row = BatteryTopScaleRow.TEXT,
                 value = textUiScale,
                 defaultValue = topTextUiScaleDefault(visual.layout),
-                enabled = enabled,
+                enabled = enabled && visual.showTopReadout,
                 onValueChange = visualRepo::setTopTextScale,
             )
         }
@@ -231,7 +231,7 @@ private fun ColumnScope.batteryChargingIcon(
                 row = BatteryTopScaleRow.CHARGING_ICON,
                 value = chargingIconUiScale,
                 defaultValue = topChargingIconUiScaleDefault(visual.layout),
-                enabled = enabled,
+                enabled = enabled && visual.showChargingIcon,
                 onValueChange = visualRepo::setTopChargingIconScale,
             )
         }
@@ -305,7 +305,7 @@ private fun BatteryTopScaleSlider(
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
 ) {
-    SliderPreference(
+    NumericSliderPreference(
         value = value,
         onValueChange = onValueChange,
         title = stringResource(row.titleRes),
@@ -313,16 +313,14 @@ private fun BatteryTopScaleSlider(
         startAction = {
             SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
         },
-        valueText = stringResource(
-            R.string.battery_top_scale_value,
-            (value * 100f).roundToInt(),
-        ),
-        valueRange = row.range,
-        steps = 23,
-        showKeyPoints = true,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        keyPoints = listOf(defaultValue),
-        magnetThreshold = 0.035f,
         enabled = enabled,
+        range = NumericSliderRange(
+            valueRange = row.range,
+            unit = NumericSliderUnit.RATIO,
+            steps = 23,
+            keyPoints = listOf(defaultValue),
+            magnetThreshold = 0.035f,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+        ),
     )
 }
