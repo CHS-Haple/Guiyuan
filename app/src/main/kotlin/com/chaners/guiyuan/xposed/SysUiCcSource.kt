@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import com.chaners.guiyuan.xposed.CcNativeContract.AnchorContract
 import com.chaners.guiyuan.xposed.CcNativeContract.CcHookMethods
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
-import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModule
