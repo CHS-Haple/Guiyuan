@@ -255,7 +255,7 @@ private fun ChargingPositionPreference(
     enabled: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    val positionEnabled = enabled && visual.showTopReadout
+    val positionEnabled = enabled && visual.showChargingIcon && visual.showTopReadout
     UiDropdownPreference(
         items = listOf(
             stringResource(R.string.battery_charging_position_left),
@@ -273,7 +273,7 @@ private fun ChargingPositionPreference(
             )
         },
         enabled = positionEnabled,
-        onSelectedIndexChange = { index -> onChange(index == 0) },
+        onSelectedIndexChange = { index -> if (positionEnabled) onChange(index == 0) },
     )
 }
 

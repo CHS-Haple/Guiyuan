@@ -31,6 +31,11 @@ class VisualRemoteMirrorTest {
         assertTrue(remote.readVisualCfg().bothSidesBottomCharging)
         local.edit().putVisualCfg(local.readVisualCfg().copy(showTopReadout = true)).apply()
         assertTrue(local.readVisualCfg().topChargingIconOnLeft)
+        val restored = VisualTestPreferences()
+        assertTrue(restored.restoreVisualBackup(local.readVisualBackup(), BatterySchemeRepo(local).current()))
+        assertTrue(restored.readVisualCfg().topChargingIconOnLeft)
+        assertTrue(restored.readVisualCfg().bothSidesBottomCharging)
+        assertFalse(restored.readVisualCfg(layoutOverride = ContentLayout.NETWORK_CENTER).topChargingIconOnLeft)
         resetVisualPreferences(local, BatterySchemeRepo(local).current())
         assertFalse(local.readVisualCfg(layoutOverride = ContentLayout.BATTERY_CENTER).topChargingIconOnLeft)
     }
