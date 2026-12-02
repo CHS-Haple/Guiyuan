@@ -1318,7 +1318,6 @@ internal object SysUiNetworkSource {
         result
     }
 
-    /** Only a verified changed native hotspot tag can override Hidden semantics. */
     /** Diagnostic-only values; never a second semantic event or native writer. */
     private class WifiAppliedDiagnostic(
         val classId: Int,

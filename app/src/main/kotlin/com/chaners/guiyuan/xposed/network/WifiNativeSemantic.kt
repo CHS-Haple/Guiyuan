@@ -145,6 +145,7 @@ internal object WifiNativeSemantic {
         )
     }
 
+    /** Only a verified changed native hotspot tag can override Hidden semantics. */
     fun effectiveAppliedWifiSemantic(
         semantic: WifiSemanticValue,
         taggedResId: Int?,
