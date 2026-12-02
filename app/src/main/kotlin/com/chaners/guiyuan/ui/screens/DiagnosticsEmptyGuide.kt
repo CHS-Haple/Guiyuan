@@ -34,22 +34,6 @@ internal data class LogEmptyGuideContent(
 )
 
 @Composable
-internal fun LogEmptyLoadingMessage(modifier: Modifier = Modifier) {
-    // Native PullToRefresh owns the only loading animation; avoid a second spinner.
-    Box(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 28.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.diagnostics_loading),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
 internal fun LogEmptyGuide(
     content: LogEmptyGuideContent,
     busy: Boolean,

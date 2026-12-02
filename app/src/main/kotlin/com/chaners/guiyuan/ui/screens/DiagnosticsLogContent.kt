@@ -55,12 +55,11 @@ internal fun LazyListScope.diagnosticsLogItems(
     diagnosticsLogHeader(view)
     when {
         view.captureStatus.showRootGuide -> diagnosticsEmptyItems(view, onRetry)
-        view.loading && view.filteredLog.filteredEntries.isEmpty() -> {
-            item(key = "diagnostics-loading-message") {
-                LogEmptyLoadingMessage(modifier = Modifier.fillParentMaxSize())
-            }
+        // A refresh never substitutes a second loading state for the real content.
+        // Until the first snapshot exists, the native refresh indicator is sufficient.
+        view.snapshot == null -> {
+            if (!view.loading) diagnosticsEmptyItems(view, onRetry)
         }
-        view.snapshot == null -> diagnosticsEmptyItems(view, onRetry)
         view.filteredLog.filteredEntries.isNotEmpty() -> diagnosticsHistoryItems(view, context, onToggle)
         else -> diagnosticsEmptyItems(view, onRetry)
     }
