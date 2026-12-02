@@ -1,7 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,24 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.chaners.guiyuan.BuildConfig
-import com.chaners.guiyuan.R
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
@@ -83,20 +73,6 @@ internal data class AboutHeroMeasurements(
     val onIconBottom: (Float) -> Unit,
     val onNameBottom: (Float) -> Unit,
     val onVersionBottom: (Float) -> Unit,
-)
-
-private data class HeroWave(
-    val animation: Animatable<Float, AnimationVector1D>,
-    val phase: Float,
-    val diameter: Float,
-    val radius: Float,
-    val pressMotion: MarkPressMotion,
-)
-
-private data class HeroMaterial(
-    val glint: Color,
-    val accent: Color,
-    val blur: Modifier,
 )
 
 internal fun aboutHeroBlur(
@@ -149,12 +125,6 @@ internal fun AboutHero(
     measurements: AboutHeroMeasurements,
 ) {
     val density = LocalDensity.current
-    val markSize = IdentityMarkSize
-    val diameter = with(density) { markSize.toPx() }
-    val accent = MiuixTheme.colorScheme.primary
-    val glint = brandWaveGlintColor(MiuixTheme.colorScheme.surface, accent)
-    val wave = HeroWave(ripple.animation, ripple.phase, diameter, diameter / 2f, ripple.pressMotion)
-    val material = HeroMaterial(glint, accent, blur)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -163,23 +133,36 @@ internal fun AboutHero(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AboutHeroMark(
-            wave = wave,
-            material = material,
+            ripple = ripple,
+            blur = blur,
             motion = motion,
-            onRelease = { ripple.phase = it },
             onBottom = measurements.onIconBottom,
         )
-        AboutHeroName(wave, material, motion.nameProgress, measurements.onNameBottom)
-        AboutHeroVersion(wave, material, motion.versionProgress, measurements.onVersionBottom)
+        GuiyuanBrandText(
+            role = BrandTextRole.Name,
+            wave = ripple.animation,
+            phase = ripple.phase,
+            modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
+            effectModifier = blur,
+            collapseProgress = motion.nameProgress,
+            onBottom = measurements.onNameBottom,
+        )
+        GuiyuanBrandText(
+            role = BrandTextRole.Version,
+            wave = ripple.animation,
+            phase = ripple.phase,
+            modifier = Modifier.fillMaxWidth(),
+            collapseProgress = motion.versionProgress,
+            onBottom = measurements.onVersionBottom,
+        )
     }
 }
 
 @Composable
 private fun AboutHeroMark(
-    wave: HeroWave,
-    material: HeroMaterial,
+    ripple: AboutHeroWave,
+    blur: Modifier,
     motion: AboutHeroMotion,
-    onRelease: (Float) -> Unit,
     onBottom: (Float) -> Unit,
 ) {
     val size = IdentityMarkSize
@@ -198,82 +181,15 @@ private fun AboutHeroMark(
         contentAlignment = Alignment.Center,
     ) {
         GuiyuanAnimatedIdentityMark(
-            wave = wave.animation,
-            wavePhase = wave.phase,
-            onWaveRelease = onRelease,
+            wave = ripple.animation,
+            wavePhase = ripple.phase,
+            onWaveRelease = { ripple.phase = it },
             interactive = active,
             active = active,
-            effectModifier = material.blur,
+            effectModifier = blur,
             renderWave = false,
-            pressMotion = wave.pressMotion,
+            pressMotion = ripple.pressMotion,
         )
     }
 }
 
-@Composable
-private fun AboutHeroName(
-    wave: HeroWave,
-    material: HeroMaterial,
-    progress: Float,
-    onBottom: (Float) -> Unit,
-) {
-    var titleDistance by remember { mutableFloatStateOf(0f) }
-    Text(
-        text = stringResource(R.string.product_name),
-        modifier = Modifier
-            .padding(top = 12.dp, bottom = 5.dp)
-            .onGloballyPositioned { coords ->
-                onBottom(coords.positionInWindow().y + coords.size.height)
-                val distance = coords.positionInParent().y + coords.size.height / 2f - wave.radius
-                if (titleDistance != distance) titleDistance = distance
-            }
-            .graphicsLayer {
-                val lift = waveLift(wave.animation.value, titleDistance, wave.diameter, wave.phase)
-                alpha = 1f - progress
-                compositingStrategy = if (wave.animation.isRunning) CompositingStrategy.Offscreen
-                else CompositingStrategy.Auto
-                scaleX = (1f - progress * 0.05f) * (1f + lift * 0.055f)
-                scaleY = (1f - progress * 0.05f) * (1f + lift * 0.035f)
-                translationY = -lift * 7.dp.toPx()
-            }
-            .waveGlint(wave.animation, titleDistance, wave.diameter, wave.phase, material.glint, material.accent)
-            .then(material.blur),
-        fontSize = 40.sp,
-        fontWeight = FontWeight.ExtraBold,
-        color = MiuixTheme.colorScheme.onBackground,
-    )
-}
-
-@Composable
-private fun AboutHeroVersion(
-    wave: HeroWave,
-    material: HeroMaterial,
-    progress: Float,
-    onBottom: (Float) -> Unit,
-) {
-    var versionDistance by remember { mutableFloatStateOf(0f) }
-    Text(
-        text = "v${BuildConfig.VERSION_NAME}-${BuildConfig.BUILD_ID}",
-        modifier = Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coords ->
-                onBottom(coords.positionInWindow().y + coords.size.height)
-                val distance = coords.positionInParent().y + coords.size.height / 2f - wave.radius
-                if (versionDistance != distance) versionDistance = distance
-            }
-            .graphicsLayer {
-                val lift = waveLift(wave.animation.value, versionDistance, wave.diameter, wave.phase)
-                alpha = 1f - progress
-                compositingStrategy = if (wave.animation.isRunning) CompositingStrategy.Offscreen
-                else CompositingStrategy.Auto
-                scaleX = (1f - progress * 0.05f) * (1f + lift * 0.045f)
-                scaleY = (1f - progress * 0.05f) * (1f + lift * 0.025f)
-                translationY = -lift * 5.dp.toPx()
-            }
-            .waveGlint(wave.animation, versionDistance, wave.diameter, wave.phase, material.glint, material.accent),
-        textAlign = TextAlign.Center,
-        fontSize = 17.sp,
-        fontWeight = FontWeight.Medium,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-    )
-}
