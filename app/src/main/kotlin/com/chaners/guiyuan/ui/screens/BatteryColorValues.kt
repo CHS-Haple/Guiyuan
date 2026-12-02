@@ -61,3 +61,26 @@ internal fun batteryColorFromRgb(
     val b = blue.toIntOrNull()?.takeIf { it in 0..255 } ?: return null
     return ((r shl 16) or (g shl 8) or b).opaqueArgb()
 }
+
+/** Immutable snapshot of the four native input states, not another editable state holder. */
+internal data class ColorChannelText(
+    val hex: String,
+    val red: String,
+    val green: String,
+    val blue: String,
+) {
+    fun colorAfterEdit(previous: ColorChannelText, displayedColor: Int?): Int? {
+        if (this == previous || this == colorChannelText(displayedColor)) return null
+        return if (hex != previous.hex) batteryColorFromHex(hex)
+        else batteryColorFromRgb(red, green, blue)
+    }
+}
+
+internal fun colorChannelText(color: Int?): ColorChannelText {
+    if (color == null) return ColorChannelText("", "", "", "")
+    val (red, green, blue) = batteryColorRgb(color)
+    return ColorChannelText(
+        batteryColorHex(color).removePrefix("#"),
+        red.toString(), green.toString(), blue.toString(),
+    )
+}
