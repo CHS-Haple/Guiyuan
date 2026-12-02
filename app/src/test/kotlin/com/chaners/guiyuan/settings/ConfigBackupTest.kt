@@ -10,6 +10,20 @@ import org.junit.Test
 
 class ConfigBackupTest {
     @Test
+    fun chargingPositionSurvivesBackupAndMissingFieldDefaultsRight() {
+        val original = sampleBackup().let { source ->
+            source.copy(visual = source.visual.copy(profiles = source.visual.profiles.map {
+                it.copy(topChargingIconOnLeft = it.layout == ContentLayout.BATTERY_CENTER)
+            }))
+        }
+        val encoded = ConfigBackupFormat.encode(original)
+        assertEquals(original, ConfigBackupFormat.decode(encoded))
+        val legacy = encoded.replace("\"topChargingIconOnLeft\":true,", "")
+            .replace("\"topChargingIconOnLeft\":false,", "")
+        assertTrue(ConfigBackupFormat.decode(legacy).visual.profiles.none { it.topChargingIconOnLeft })
+    }
+
+    @Test
     fun rejectsTwoSidedArrangementInSingleRowBackup() {
         val valid = ConfigBackupFormat.encode(sampleBackup())
         val invalid = valid.replaceFirst(

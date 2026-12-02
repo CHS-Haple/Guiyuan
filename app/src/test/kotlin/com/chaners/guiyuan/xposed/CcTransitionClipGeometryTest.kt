@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.xposed
 
+import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy.ExitDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -107,6 +108,29 @@ class CcTransitionClipGeometryTest {
                 anchorRight = true,
             ),
         )
+    }
+
+    @Test
+    fun pairedTopChargingClipsTowardRingAndRevealsInNativeRowDirection() {
+        val policy = CcTransitionClipPolicy
+        assertEquals(true, policy.topChargingAnchorRight(true, ExitDirection.LEFT, false))
+        assertEquals(false, policy.topChargingAnchorRight(true, ExitDirection.RIGHT, false))
+        assertEquals(true, policy.topChargingAnchorRight(false, ExitDirection.RIGHT, false))
+        assertEquals(false, policy.topChargingAnchorRight(false, ExitDirection.LEFT, true))
+        assertEquals(false, policy.topChargingAnchorRight(true, ExitDirection.NONE, true))
+        // The visible edge does not flip when the source bolt moves across the number.
+        listOf(
+            StatusPainter.TransitionBounds(30f, 0f, 40f, 18f),
+            StatusPainter.TransitionBounds(80f, 0f, 90f, 18f),
+        ).forEach { bounds ->
+            val clip = requireNotNull(policy.horizontalClipBounds(
+                bounds = bounds,
+                visibleFraction = 0.25f,
+                anchorRight = policy.topChargingAnchorRight(true, ExitDirection.LEFT, false),
+            ))
+            assertEquals(bounds.right, clip[2], 0.0001f)
+            assertEquals(bounds.right - 2.5f, clip[0], 0.0001f)
+        }
     }
 
     @Test

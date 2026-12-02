@@ -45,6 +45,7 @@ internal const val BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY =
     "battery_top_text_follows_battery_color"
 internal const val BATTERY_TOP_CHARGING_ICON_ENABLED_KEY =
     "battery_top_charging_icon_enabled"
+internal const val BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY = "battery_top_charging_icon_on_left"
 internal const val BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY =
     "battery_top_charging_icon_follows_battery_color"
 internal const val BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY =
@@ -91,6 +92,7 @@ internal val PROFILE_VISUAL_BASE_KEYS =
         BATTERY_TOP_READOUT_ENABLED_KEY,
         BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY,
         BATTERY_TOP_CHARGING_ICON_ENABLED_KEY,
+        BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY,
         BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY,
         BATTERY_TOP_TEXT_SCALE_KEY,
         BATTERY_TOP_TEXT_WEIGHT_KEY,

@@ -26,6 +26,12 @@ internal fun batteryArcSegments(
     )
 }
 
+// Keep bounded font side bearings in the readout spacing, not its drawn ink bounds.
+internal fun batteryTopSideClearance(bearing: Float, textSize: Float): Float {
+    if (!bearing.isFinite() || !textSize.isFinite() || textSize <= 0f) return 0f
+    return bearing.coerceIn(0f, textSize / 8f)
+}
+
 internal fun batteryTopBaseCenterY(
     preferredCenterY: Float,
     defaultOpticalRise: Float,
