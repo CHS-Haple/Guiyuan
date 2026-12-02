@@ -42,6 +42,7 @@ internal class DiagnosticsLogPresentation(
     val filteredLog: DiagnosticsFilteredLog,
     val captureStatus: DiagnosticsCaptureStatus,
     val loading: Boolean,
+    val nativeRefreshing: Boolean,
     val expandedKey: String?,
     val motion: DiagnosticsLogMotion,
 )
@@ -54,13 +55,13 @@ internal fun LazyListScope.diagnosticsLogItems(
 ) {
     diagnosticsLogHeader(view)
     when {
-        view.snapshot == null -> {
-            if (!view.loading) {
-                item(key = "diagnostics-unavailable") {
-                    LogStateCard(text = stringResource(R.string.diagnostics_events_empty))
-                }
+        view.captureStatus.showRootGuide -> diagnosticsEmptyItems(view, onRetry)
+        view.loading && view.filteredLog.filteredEntries.isEmpty() && !view.nativeRefreshing -> {
+            item(key = "diagnostics-loading") {
+                LogEmptyLoading(modifier = Modifier.fillParentMaxSize())
             }
         }
+        view.snapshot == null -> diagnosticsEmptyItems(view, onRetry)
         view.filteredLog.filteredEntries.isNotEmpty() -> diagnosticsHistoryItems(view, context, onToggle)
         else -> diagnosticsEmptyItems(view, onRetry)
     }
@@ -118,6 +119,21 @@ private fun LazyListScope.diagnosticsEmptyItems(
     onRetry: () -> Unit,
 ) {
     when {
+        view.snapshot == null -> {
+            item(key = "diagnostics-unavailable") {
+                LogEmptyGuide(
+                    content = LogEmptyGuideContent(
+                        title = stringResource(R.string.diagnostics_unavailable_title),
+                        description = stringResource(R.string.diagnostics_unavailable_hint),
+                        note = null,
+                        icon = remember { MiuixIcons.Symbol.Info.toImageVector() },
+                    ),
+                    busy = view.loading,
+                    onRetry = onRetry,
+                    modifier = Modifier.fillParentMaxSize(),
+                )
+            }
+        }
         view.captureStatus.showRootGuide -> {
         item(key = "diagnostics-root-unavailable") {
             LogEmptyGuide(

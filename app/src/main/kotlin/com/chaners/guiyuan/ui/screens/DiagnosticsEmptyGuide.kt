@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -32,6 +34,27 @@ internal data class LogEmptyGuideContent(
     val note: String?,
     val icon: ImageVector,
 )
+
+@Composable
+internal fun LogEmptyLoading(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = stringResource(R.string.diagnostics_loading),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
 
 @Composable
 internal fun LogEmptyGuide(
@@ -89,7 +112,7 @@ private fun LogEmptyGuideBody(description: String, note: String?) {
         modifier = Modifier.fillMaxWidth(),
         style = MiuixTheme.textStyles.body1,
         color = MiuixTheme.colorScheme.onSurfaceSecondary,
-        textAlign = TextAlign.Start,
+        textAlign = if (note == null) TextAlign.Center else TextAlign.Start,
     )
     note?.let {
         Spacer(Modifier.height(16.dp))
