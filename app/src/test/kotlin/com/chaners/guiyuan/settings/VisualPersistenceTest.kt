@@ -254,6 +254,16 @@ class VisualPersistenceTest {
         assertEquals(0f, visual.activeSignalDotOffsetY, 0f)
         assertEquals(-4f, visual.singleRowDotOffsetY, 0f)
         assertEquals(-4f, visual.copy(dualRowDotArrangement = SignalDotArrangement.CURVED).activeSignalDotOffsetY, 0f)
+
+        // A released backup can still carry distinct offsets for each movable style.
+        prefs.edit().putVisualCfg(visual.copy(
+            curvedSignalDotOffsetY = 3f,
+            horizontalSignalDotOffsetY = -7f,
+        )).apply()
+        val restored = prefs.readVisualCfg(dual = true)
+        assertEquals(0f, restored.activeSignalDotOffsetY, 0f)
+        assertEquals(-7f, restored.singleRowDotOffsetY, 0f)
+        assertEquals(-7f, restored.copy(dualRowDotArrangement = SignalDotArrangement.CURVED).activeSignalDotOffsetY, 0f)
     }
 
     @Test

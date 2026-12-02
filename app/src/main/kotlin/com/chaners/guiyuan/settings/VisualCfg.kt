@@ -291,6 +291,23 @@ internal data class VisualCfg(
     val activeSignalDotOffsetY: Float
         get() = if (dualSignal) dualRowDotOffsetY else singleRowDotOffsetY
 
+    // A fixed two-sided arrangement keeps the movable single-row preference for later use.
+    val storedSignalDotOffsetY: Float
+        get() = movableSignalDotOffset(
+            dualSignal, dualRowDotArrangement, singleRowDotArrangement,
+            curvedSignalDotOffsetY, horizontalSignalDotOffsetY,
+        )
+}
+
+internal fun movableSignalDotOffset(
+    dual: Boolean,
+    dualStyle: SignalDotArrangement,
+    singleStyle: SignalDotArrangement,
+    curved: Float,
+    horizontal: Float,
+): Float {
+    val style = if (dual && dualStyle != SignalDotArrangement.BOTH_SIDES) dualStyle else singleStyle
+    return if (style == SignalDotArrangement.HORIZONTAL) horizontal else curved
 }
 
 internal fun Float.finiteIn(min: Float, max: Float, fallback: Float): Float =
