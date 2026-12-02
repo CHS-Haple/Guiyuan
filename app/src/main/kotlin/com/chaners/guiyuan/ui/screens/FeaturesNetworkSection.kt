@@ -27,7 +27,6 @@ import com.chaners.guiyuan.settings.WIFI_WEIGHT_MIN
 import com.chaners.guiyuan.settings.mobileTypeScaleDefault
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal data class NetworkFeatureState(
@@ -201,21 +200,22 @@ private fun NetworkSizeSlider(
     defaultValue: Float,
     enabled: Boolean,
 ) {
-    SliderPreference(
+    NumericSliderPreference(
         value = value,
         onValueChange = onValueChange,
         title = stringResource(row.titleRes),
         startAction = {
             SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
         },
-        valueText = stringResource(R.string.percent_value, (value * 100f).roundToInt()),
-        valueRange = row.range,
-        steps = 16,
-        showKeyPoints = true,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        keyPoints = listOf(defaultValue),
-        magnetThreshold = 0.035f,
         enabled = enabled,
+        range = NumericSliderRange(
+            valueRange = row.range,
+            unit = NumericSliderUnit.RATIO,
+            steps = 16,
+            keyPoints = listOf(defaultValue),
+            magnetThreshold = 0.035f,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+        ),
     )
 }
 
@@ -226,20 +226,21 @@ private fun NetworkWeightSlider(
     row: NetworkWeightRow,
     enabled: Boolean,
 ) {
-    SliderPreference(
+    NumericSliderPreference(
         value = value.toFloat(),
         onValueChange = { onValueChange(it.roundToInt()) },
         title = stringResource(row.titleRes),
         startAction = {
             SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_line_weight)
         },
-        valueText = stringResource(R.string.percent_value, value),
-        valueRange = row.range.first.toFloat()..row.range.last.toFloat(),
-        steps = 13,
-        showKeyPoints = true,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        keyPoints = listOf(row.defaultValue.toFloat()),
-        magnetThreshold = 0.035f,
         enabled = enabled,
+        range = NumericSliderRange(
+            valueRange = row.range.first.toFloat()..row.range.last.toFloat(),
+            unit = NumericSliderUnit.PERCENT,
+            steps = 13,
+            keyPoints = listOf(row.defaultValue.toFloat()),
+            magnetThreshold = 0.035f,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+        ),
     )
 }
