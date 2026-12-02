@@ -26,7 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.State
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import com.chaners.guiyuan.ui.glass.popupShadowOutsets
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -146,7 +146,7 @@ internal fun Os4SearchMode(
     val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
     val statusInset = WindowInsets.statusBars.getTop(density)
-    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassShadows.Regular) } }
+    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassSearchOverlayDefaults.shadow()) } }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -208,11 +208,11 @@ private fun BoxScope.Os4SearchCancelAction(
     Box(
         modifier = Modifier
             .align(Alignment.CenterEnd)
-            .os4CancelTransform(motion, cancelOutsets, direction),
+            .os4CancelTransform(motion, cancelOutsets, direction, backdrop != null),
     ) {
         TooltipBox(text = label) {
             Os4SearchSurface(
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(GlassSearchOverlayDefaults.BarHeight),
                 backdrop = backdrop,
                 materialProgress = materialProgress,
                 pressed = cancelPressed,
@@ -244,7 +244,7 @@ private fun BoxScope.Os4SearchCancelAction(
 @Composable
 private fun rememberOs4CancelOutsets(): LayerOutsets {
     val density = LocalDensity.current
-    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassShadows.Regular) } }
+    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassSearchOverlayDefaults.shadow()) } }
     return remember(density, shadowOutsets) {
         // Match PR423's three-radius allowance for its Cancel blur.
         val halo = with(density) { (CANCEL_BLUR_PX * 3f).toDp() }
@@ -261,6 +261,7 @@ private fun Modifier.os4CancelTransform(
     motion: Os4SearchMotion,
     cancelOutsets: LayerOutsets,
     direction: LayoutDirection,
+    blurEnabled: Boolean,
 ): Modifier = graphicsLayer {
 
     outsets = cancelOutsets
@@ -269,7 +270,7 @@ private fun Modifier.os4CancelTransform(
     scaleY = scale
     alpha = motion.cancelAlpha
     val blur = CANCEL_BLUR_PX * (1f - motion.cancelAlpha.coerceIn(0f, 1f))
-    renderEffect = if (blur > 0.5f) {
+    renderEffect = if (blurEnabled && blur > 0.5f) {
         BlurEffect(blur, blur, TileMode.Decal)
     } else null
     translationX = 66.dp.toPx() * (1f - scale) *

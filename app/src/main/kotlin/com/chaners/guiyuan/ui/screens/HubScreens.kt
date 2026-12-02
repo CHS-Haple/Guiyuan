@@ -60,7 +60,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassMotion
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.material.GlassShadows
@@ -207,8 +207,8 @@ internal fun HubPage(
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
                             .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(horizontal = GlassTopAppBarDefaults.HorizontalPadding)
-                            .padding(top = 4.dp)
+                            .padding(horizontal = GlassSearchOverlayDefaults.HorizontalPadding)
+                            .padding(top = GlassSearchOverlayDefaults.VerticalPadding)
                             .offset {
                                 val clearance = with(density) {
                                     (GlassNavigationRailDefaults.CollapsedTop +

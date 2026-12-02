@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -50,7 +54,8 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
@@ -67,18 +72,20 @@ internal fun GuideAgreementCard(
             summary = stringResource(summaryRes),
             startAction = { SemanticLeadingIcon(iconRes = iconRes) },
             endActions = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (required) Badge(modifier = Modifier.size(8.dp))
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
+                if (required) Badge(modifier = Modifier.padding(end = 8.dp).size(8.dp))
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                // ArrowPreference does not expose BasicComponent's required-document click label.
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(width = 10.dp, height = 16.dp)
+                        .align(Alignment.CenterVertically)
+                        .wrapContentSize(unbounded = true)
+                        .size(width = 12.dp, height = 32.dp)
+                        .graphicsLayer { if (rtl) scaleX = -1f },
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                )
             },
             onClickLabel = if (required) stringResource(R.string.guide_open_required_document) else null,
             onClick = onClick,

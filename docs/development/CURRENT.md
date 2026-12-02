@@ -107,11 +107,10 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The MIUIX 0485ae81 work-branch migration replaces both legacy icon modules
-with the published Symbol API, adopts the public backdrop underlay and mask
-APIs, and aligns progressive blur and popup bounds. The following accepted
-baseline records remain historical evidence, not acceptance of this candidate;
-see the work-branch PR and exact-source checks before promotion.
+The accepted MIUIX graph is specified in `gradle.properties`. It uses the
+published Symbol API, backdrop underlay and mask APIs, and native progressive
+blur and popup bounds. Focused acceptance evidence remains distinct from
+source-only integration changes.
 
 - The pinned MIUIX `bc1024d7` graph retains the verified native and Glass
   sheet motion,
@@ -203,9 +202,10 @@ see the work-branch PR and exact-source checks before promotion.
   B1952 device acceptance in [#1866](https://github.com/CHS-Haple/Guiyuan/pull/1866);
   the integrated source tree matched that candidate and dev CI passed. This
   does not by itself certify later overlay motion changes.
-- Scroll ownership follows the public MIUIX scrollbar APIs: bounded
-  heterogeneous preference pages use measured ScrollState, while genuinely
-  lazy log lists retain their lazy state and estimated indicator size. Shared
+- Scroll ownership follows the public MIUIX scrollbar APIs: measured columns
+  use ScrollState; lazy log lists use the native estimated indicator. Hub
+  browsing and search lists with heterogeneous card heights retain the
+  measurement-only stable adapter, while MIUIX owns drawing and interaction. Shared
   page tracks follow Scaffold's live content padding, as in pinned MIUIX
   examples, without custom large-title height correction. Battery scheme decks
   expose one active-page
@@ -219,6 +219,15 @@ see the work-branch PR and exact-source checks before promotion.
   [#1206](https://github.com/CHS-Haple/Guiyuan/issues/1206#issuecomment-7148377108).
   Lazy indicator estimation and pager transitions remain bounded risks, not
   reasons to add unverified smoothing or timing compensation.
+- OOBE permission help uses the public GlassTransformPopup at the Scaffold
+  popup host, with one persistent anchor per permission and one selected
+  explanation. The native transform owns bounds, material, Back and exit;
+  no inline expansion or separate tooltip animation. Required-document cards
+  follow native ArrowPreference arrow geometry while keeping their click label.
+  Controlled search follows the upstream public dimensions and muted-colour
+  contract. Liquid bar content determines its measured height (54 dp minimum);
+  the lens and capture layers only occupy those actual bounds. The independent
+  action remains 54 dp; existing Liquid optics and input ownership are retained.
   Exhaustive RTL, extreme font scale, GPU resume, keyboard/cutout geometry,
   predictive Back and every Framework/ROM combination remain unverified.
 

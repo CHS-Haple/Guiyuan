@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -80,7 +81,7 @@ import kotlin.math.sign
 internal object LiquidNavSpec {
     val height = GlassNavigationBarDefaults.Height
     val contentPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal
-    val lensHeight = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2
+    val minContentHeight = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2
 }
 
 /** The bar is the sole animation writer; its sibling action reads the same frames. */
@@ -339,10 +340,8 @@ internal fun LiquidNavBar(
                     // The upstream gesture surface is the entire bar, not the moving selected pill.
                     .then(if (interactive) highlight.gestureModifier else Modifier)
                     .then(if (interactive) motion.modifier else Modifier)
-                    // This surface must be height-bounded: its tab children use fillMaxHeight().
-                    // heightIn(min=...) lets them expand to the whole Scaffold viewport,
-                    // producing a giant shader capsule and very expensive full-page refraction.
-                    .height(LiquidNavSpec.height)
+                    // Only real tab content determines the bar height, as in GlassNavigationBar.
+                    .heightIn(min = LiquidNavSpec.height)
                     .fillMaxWidth()
                     .padding(
                         horizontal = LiquidNavSpec.contentPadding,
@@ -356,104 +355,110 @@ internal fun LiquidNavBar(
             },
         )
 
-        CompositionLocalProvider(
-            LocalLiquidItemScale provides {
-                lerp(1f, LiquidFeedbackSpec.PressedItemScale, motion.pressProgress)
-            },
-            LocalContentColor provides selectedColor,
+        // The sampling and lens layers receive the measured bar bounds, never the Scaffold viewport.
+        Box(
+            modifier = Modifier.matchParentSize()
+                .padding(vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Row(
+            CompositionLocalProvider(
+                LocalLiquidItemScale provides {
+                    lerp(1f, LiquidFeedbackSpec.PressedItemScale, motion.pressProgress)
+                },
+                LocalContentColor provides selectedColor,
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .clearAndSetSemantics {}
+                            .alpha(0f)
+                            .layerBackdrop(tabsBackdrop)
+                            .graphicsLayer {
+                                translationX = panelOffset
+                            }
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { pillShape },
+                                effects = {
+                                    vibrancy()
+                                    blur(params.blur.toPx(), params.blur.toPx())
+                                    lens(params.refractionHeight.toPx(), params.refractionAmount.toPx())
+                                },
+                                onDrawSurface = { drawRect(containerColor) },
+                            )
+                            .then(highlight.modifier)
+                            .fillMaxSize()
+                            .padding(horizontal = LiquidNavSpec.contentPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = content,
+                )
+            }
+
+            Box(
                 modifier =
                     Modifier
-                        .clearAndSetSemantics {}
-                        .alpha(0f)
-                        .layerBackdrop(tabsBackdrop)
+                        .padding(horizontal = LiquidNavSpec.contentPadding)
                         .graphicsLayer {
-                            translationX = panelOffset
+                            translationX =
+                                if (ltr) {
+                                    motion.value * tabWidth + panelOffset
+                                } else {
+                                    widthPx.value.toFloat() -
+                                        LiquidNavSpec.contentPadding.toPx() * 2f -
+                                        (motion.value + 1f) * tabWidth +
+                                        panelOffset
+                                }
                         }
                         .drawBackdrop(
-                            backdrop = backdrop,
+                            backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                             shape = { pillShape },
                             effects = {
-                                vibrancy()
-                                blur(params.blur.toPx(), params.blur.toPx())
-                                lens(params.refractionHeight.toPx(), params.refractionAmount.toPx())
+                                val optics = liquidSelectionOptics(motion.pressProgress)
+                                lens(
+                                    optics.lensHeight.toPx(),
+                                    optics.lensAmount.toPx(),
+                                    depthEffect = true,
+                                    chromaticAberration = 0.5f,
+                                )
                             },
-                            onDrawSurface = { drawRect(containerColor) },
+                            onDrawFront = {
+                                drawEdgeStroke(
+                                    shape = pillShape,
+                                    stroke = pillHighlight.value,
+                                    alpha = liquidSelectionOptics(motion.pressProgress).rimAlpha,
+                                )
+                            },
+                            layerBlock = {
+                                // Keep the original portrait Liquid velocity feedback.
+                                // Match upstream's 5dp indicator overhang without changing tab slots.
+                                scaleX = liquidPortraitLensScaleX(
+                                    motion.scaleX, motion.velocity, size.width,
+                                    GlassNavigationBarDefaults.IndicatorOverhang.toPx(),
+                                )
+                                scaleY = motion.scaleY
+                                val velocity = motion.velocity / 10f
+                                scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                            },
+                            onDrawSurface = {
+                                val optics = liquidSelectionOptics(motion.pressProgress)
+                                drawRect(selectedBackgroundColor, alpha = optics.restAlpha)
+                                drawRect(
+                                    Color.Black.copy(alpha = optics.pressedTintAlpha),
+                                )
+                            },
                         )
-                        .then(highlight.modifier)
-                        .height(LiquidNavSpec.lensHeight)
-                        .fillMaxWidth()
-                        .padding(horizontal = LiquidNavSpec.contentPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
+                        .innerShadow(shape = pillShape) {
+                            val optics = liquidSelectionOptics(motion.pressProgress)
+                            InnerShadow(
+                                radius = optics.shadowRadius,
+                                color = Color.Black.copy(alpha = 0.15f),
+                                alpha = optics.shadowAlpha,
+                            )
+                        }
+                        .fillMaxHeight()
+                        .fillMaxWidth(1f / tabsCount),
             )
         }
-
-        Box(
-            modifier =
-                Modifier
-                    .padding(horizontal = LiquidNavSpec.contentPadding)
-                    .graphicsLayer {
-                        translationX =
-                            if (ltr) {
-                                motion.value * tabWidth + panelOffset
-                            } else {
-                                widthPx.value.toFloat() -
-                                    LiquidNavSpec.contentPadding.toPx() * 2f -
-                                    (motion.value + 1f) * tabWidth +
-                                    panelOffset
-                            }
-                    }
-                    .drawBackdrop(
-                        backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
-                        shape = { pillShape },
-                        effects = {
-                            val optics = liquidSelectionOptics(motion.pressProgress)
-                            lens(
-                                optics.lensHeight.toPx(),
-                                optics.lensAmount.toPx(),
-                                depthEffect = true,
-                                chromaticAberration = 0.5f,
-                            )
-                        },
-                        onDrawFront = {
-                            drawEdgeStroke(
-                                shape = pillShape,
-                                stroke = pillHighlight.value,
-                                alpha = liquidSelectionOptics(motion.pressProgress).rimAlpha,
-                            )
-                        },
-                        layerBlock = {
-                            // Keep the original portrait Liquid velocity feedback.
-                            // Match upstream's 5dp indicator overhang without changing tab slots.
-                            scaleX = liquidPortraitLensScaleX(
-                                motion.scaleX, motion.velocity, size.width,
-                                GlassNavigationBarDefaults.IndicatorOverhang.toPx(),
-                            )
-                            scaleY = motion.scaleY
-                            val velocity = motion.velocity / 10f
-                            scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                        },
-                        onDrawSurface = {
-                            val optics = liquidSelectionOptics(motion.pressProgress)
-                            drawRect(selectedBackgroundColor, alpha = optics.restAlpha)
-                            drawRect(
-                                Color.Black.copy(alpha = optics.pressedTintAlpha),
-                            )
-                        },
-                    )
-                    .innerShadow(shape = pillShape) {
-                        val optics = liquidSelectionOptics(motion.pressProgress)
-                        InnerShadow(
-                            radius = optics.shadowRadius,
-                            color = Color.Black.copy(alpha = 0.15f),
-                            alpha = optics.shadowAlpha,
-                        )
-                    }
-                    .height(LiquidNavSpec.lensHeight)
-                    .fillMaxWidth(1f / tabsCount),
-        )
     }
 }
 
@@ -474,8 +479,13 @@ internal fun RowScope.LiquidNavItem(
             modifier
                 .clip(CircleShape)
                 .liquidNavTabInput(selected, interactive, onClick)
-                .fillMaxHeight()
+                .heightIn(min = LiquidNavSpec.minContentHeight)
                 .weight(1f)
+                .padding(
+                    horizontal = GlassNavigationBarDefaults.IndicatorOverhang,
+                    vertical = GlassNavigationBarDefaults.ContentPaddingVertical -
+                        GlassNavigationBarDefaults.IndicatorPaddingVertical,
+                )
                 .graphicsLayer {
                     val itemScale = scale()
                     scaleX = itemScale

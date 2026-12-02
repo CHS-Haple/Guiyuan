@@ -42,19 +42,21 @@ internal data class GuideRootSnapshot(
 internal fun ColumnScope.GuidePermissionStage(
     status: GuideFrameworkSnapshot,
     root: GuideRootSnapshot,
+    help: GuidePermissionHelp,
     onRequestScope: () -> Unit,
 ) {
-    GuideFrameworkPermission(status)
-    GuideScopePermission(status, onRequestScope)
-    GuideRootPermission(status, root)
+    GuideFrameworkPermission(status, help)
+    GuideScopePermission(status, help, onRequestScope)
+    GuideRootPermission(status, root, help)
 }
 
 @Composable
-private fun ColumnScope.GuideFrameworkPermission(status: GuideFrameworkSnapshot) {
+private fun ColumnScope.GuideFrameworkPermission(status: GuideFrameworkSnapshot, help: GuidePermissionHelp) {
     val framework = status.framework
     val connected = framework as? XposedStatus.Connected
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 GuidePermissionItem(
+                                    help = help,
                                     display = GuidePermissionDisplay(
                                         iconRes = R.drawable.ic_material_symbol_extension,
                                         title = stringResource(R.string.guide_framework),
@@ -81,6 +83,7 @@ private fun ColumnScope.GuideFrameworkPermission(status: GuideFrameworkSnapshot)
 @Composable
 private fun ColumnScope.GuideScopePermission(
     status: GuideFrameworkSnapshot,
+    help: GuidePermissionHelp,
     onRequestScope: () -> Unit,
 ) {
     val framework = status.framework
@@ -90,6 +93,7 @@ private fun ColumnScope.GuideScopePermission(
     val scopeBusy = status.scopeBusy
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 GuidePermissionItem(
+                                    help = help,
                                     display = GuidePermissionDisplay(
                                         iconRes = R.drawable.ic_material_symbol_target,
                                         title = stringResource(R.string.guide_sysui_scope),
@@ -131,6 +135,7 @@ private fun ColumnScope.GuideScopePermission(
 private fun ColumnScope.GuideRootPermission(
     status: GuideFrameworkSnapshot,
     root: GuideRootSnapshot,
+    help: GuidePermissionHelp,
 ) {
     val rootChecking = root.rootChecking
     val rootAccess = root.rootAccess
@@ -139,6 +144,7 @@ private fun ColumnScope.GuideRootPermission(
                             SmallTitle(text = stringResource(R.string.guide_permission_later))
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 GuidePermissionItem(
+                                    help = help,
                                     display = GuidePermissionDisplay(
                                         iconRes = R.drawable.ic_material_symbol_admin_panel_settings,
                                         title = stringResource(R.string.guide_root_title),
