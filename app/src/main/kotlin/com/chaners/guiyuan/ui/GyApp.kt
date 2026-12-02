@@ -66,6 +66,9 @@ import com.chaners.guiyuan.ui.screens.selectPreviewNetworkMode
 import com.chaners.guiyuan.ui.theme.GyTheme
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
+import top.yukonga.miuix.kmp.nav.core.NavBackStack
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
@@ -118,13 +121,13 @@ internal fun GyApp(
             },
         ) { done ->
             if (done) {
-                MainApp(appearance, dark, lang, iconHidden, sandbox, actions)
+                MainApp(AppPresentation(appearance, dark, lang, iconHidden), sandbox, actions)
             } else {
                 OnboardingFlow(
                     config = OnboardingConfig(lang, iconHidden, appearance.swipeBack, agreementReviewOnly),
                     handlers = OnboardingHandlers(
-                        onLangChange = onLangChange,
-                        onIconHiddenChange = onIconHiddenChange,
+                        onLangChange = actions.onLangChange,
+                        onIconHiddenChange = actions.onIconHiddenChange,
                         onComplete = {
                             if (!guideDone) {
                                 OnboardingPrefs.completeOnboarding(context)
@@ -151,143 +154,174 @@ internal fun GyApp(
     }
 }
 
+// A snapshot of Activity-provided presentation settings, not a second settings owner.
+private data class AppPresentation(
+    val appearance: Appearance,
+    val dark: Boolean,
+    val lang: AppLang,
+    val iconHidden: Boolean,
+)
+
+/** One owner of the main route stack and the Appearance visit identity. */
+private class MainNavigation(val backStack: NavBackStack) {
+    var appearanceVisit by mutableIntStateOf(0)
+        private set
+
+    val currentRoute get() = backStack.lastOrNull()
+
+    fun navigate(route: AppRoute) {
+        if (route in backStack) return
+        if (route == AppRoute.Appearance) appearanceVisit++
+        backStack.add(route)
+    }
+
+    fun back() {
+        if (backStack.size > 1) backStack.removeLastOrNull()
+    }
+}
+
 @Composable
 private fun MainApp(
-    appearance: Appearance,
-    dark: Boolean,
-    lang: AppLang,
-    iconHidden: Boolean,
+    presentation: AppPresentation,
     sandbox: AppSandbox,
     actions: AppSettingsActions,
 ) {
-    val (onHotReload, themeActions, visualActions, onSwipeBackChange, onLangChange, onIconHiddenChange) = actions
     val hostActivity = LocalContext.current as? android.app.Activity
-    var lastDiagSnapshot by remember { mutableStateOf<DiagSnapshot?>(null) }
-    // A single writer owns the preview-only edit state; the display projection does not
-    // overwrite the saved selection (notably SIM1-only with no selected network type).
     val previewSelection = rememberSaveable(stateSaver = PreviewSandboxUiStateSaver) {
         mutableStateOf(PreviewSandboxUiState())
     }
     val previewState = previewSelection.value.previewForPresentation()
-
-    // Only a changed preview updates an active lease; start() owns its first snapshot.
     LaunchedEffect(previewState) {
         if (sandbox.sandboxActive) sandbox.onSandboxUpdate(previewState)
     }
 
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
-    // NavDisplay can retain an outgoing route's composition during a rapid pop/push.
-    // Every accepted Appearance push is a new preview entrance, regardless of reuse.
-    var appearancePreviewVisit by remember { mutableIntStateOf(0) }
-    val currentRoute = backStack.lastOrNull()
+    val navigation = remember(backStack) { MainNavigation(backStack) }
+    val currentRoute = navigation.currentRoute
     DisposableEffect(currentRoute) {
         onDispose {
             if (currentRoute == AppRoute.PreviewSandbox) sandbox.onSandboxStop()
         }
     }
-    val swipeBackDirection = appSwipeDismissDirection(appearance.swipeBack, LocalLayoutDirection.current)
-
-    fun navigate(route: AppRoute) {
-        if (route !in backStack) {
-            if (route == AppRoute.Appearance) appearancePreviewVisit++
-            backStack.add(route)
-        }
-    }
-
-    fun navigateBack() {
-        if (backStack.size > 1) {
-            backStack.removeLastOrNull()
-        }
-    }
-
+    val swipeBack = appSwipeDismissDirection(presentation.appearance.swipeBack, LocalLayoutDirection.current)
     // Re-evaluate on configuration changes; only multi-window loses the outer screen corner.
     LocalConfiguration.current
     val navCornerRadius = if (hostActivity?.isInMultiWindowMode == true) 0.dp else rememberNavSystemCornerRadius()
+    val diagnostics = remember { mutableStateOf<DiagSnapshot?>(null) }
     NavDisplay(
         backStack = backStack,
-        onBack = ::navigateBack,
+        onBack = navigation::back,
         transition = NavTransitions.MiuixDefault,
         effects = NavDisplayEffects(
             cornerClipRadius = navCornerRadius,
             backdropColor = MiuixTheme.colorScheme.surface,
         ),
     ) {
-        entry<AppRoute.Home> {
-            MainHub(
-                inputs = MainHubInputs(
-                    appearance, dark, lang, iconHidden, previewState,
-                    foreground = currentRoute == AppRoute.Home,
-                ),
-                callbacks = MainHubCallbacks(
-                    onHotReload = onHotReload,
-                    onLangChange = onLangChange,
-                    onIconHiddenChange = onIconHiddenChange,
-                    onSwipeBackChange = onSwipeBackChange,
-                    onNavigate = ::navigate,
-                ),
-            )
-        }
-        entry<AppRoute.Appearance>(swipeDismiss = swipeBackDirection) {
-            AppearanceScreen(
-                appearance = appearance,
-                dark = dark,
-                previewVisitId = appearancePreviewVisit,
-                themeActions = themeActions,
-                visualActions = visualActions,
-                onBack = ::navigateBack,
-            )
-        }
-        entry<AppRoute.PreviewSandbox>(
-            transition = NavTransitions.Expansion,
-            swipeDismiss = swipeBackDirection,
-        ) {
-            PreviewSandboxRoute(
-                appearance = appearance,
-                display = PreviewSandboxDisplay(previewState, sandbox.sandboxActive, dark),
-                sandbox = sandbox,
-                selection = previewSelection,
-                onBack = ::navigateBack,
-            )
-        }
-        entry<AppRoute.About>(swipeDismiss = swipeBackDirection) {
-            AboutScreen(
-                onBack = ::navigateBack,
-                onOpenThirdParty = { navigate(AppRoute.AboutThirdParty) },
-                onOpenPrivacy = { navigate(AppRoute.PrivacyPolicy) },
-                onOpenTerms = { navigate(AppRoute.TermsOfUse) },
-                onOpenScopes = { navigate(AppRoute.StaticScopes) },
-            )
-        }
-        entry<AppRoute.Onboarding>(swipeDismiss = swipeBackDirection) {
+        registerHomeRoute(presentation, previewSelection, navigation, actions)
+        registerAppearanceRoutes(presentation, sandbox, previewSelection, navigation, swipeBack, actions)
+        registerInformationRoutes(navigation, swipeBack, diagnostics)
+        entry<AppRoute.Onboarding>(swipeDismiss = swipeBack) {
             OnboardingFlow(
-                config = OnboardingConfig(lang, iconHidden, appearance.swipeBack),
+                config = OnboardingConfig(presentation.lang, presentation.iconHidden, presentation.appearance.swipeBack),
                 handlers = OnboardingHandlers(
-                    onLangChange = onLangChange,
-                    onIconHiddenChange = onIconHiddenChange,
-                    onComplete = ::navigateBack,
-                    onExit = ::navigateBack,
+                    onLangChange = actions.onLangChange,
+                    onIconHiddenChange = actions.onIconHiddenChange,
+                    onComplete = navigation::back,
+                    onExit = navigation::back,
                 ),
             )
         }
-        entry<AppRoute.PrivacyPolicy>(swipeDismiss = swipeBackDirection) {
-            PrivacyPolicyScreen(onBack = ::navigateBack)
-        }
-        entry<AppRoute.TermsOfUse>(swipeDismiss = swipeBackDirection) {
-            TermsOfUseScreen(onBack = ::navigateBack)
-        }
-        entry<AppRoute.AboutThirdParty>(swipeDismiss = swipeBackDirection) {
-            AboutThirdPartyScreen(onBack = ::navigateBack)
-        }
-        entry<AppRoute.StaticScopes>(swipeDismiss = swipeBackDirection) {
-            StaticScopeScreen(onBack = ::navigateBack)
-        }
-        entry<AppRoute.Diagnostics>(swipeDismiss = swipeBackDirection) {
-            DiagnosticsScreen(
-                onBack = ::navigateBack,
-                cachedSnapshot = lastDiagSnapshot,
-                onSnapshot = { lastDiagSnapshot = it },
-            )
-        }
+    }
+}
+
+private fun NavEntryBuilder.registerHomeRoute(
+    presentation: AppPresentation,
+    previewSelection: MutableState<PreviewSandboxUiState>,
+    navigation: MainNavigation,
+    actions: AppSettingsActions,
+) {
+    entry<AppRoute.Home> {
+        MainHub(
+            inputs = MainHubInputs(
+                presentation.appearance, presentation.dark, presentation.lang,
+                presentation.iconHidden, previewSelection.value.previewForPresentation(),
+                foreground = navigation.currentRoute == AppRoute.Home,
+            ),
+            callbacks = MainHubCallbacks(
+                onHotReload = actions.onHotReload,
+                onLangChange = actions.onLangChange,
+                onIconHiddenChange = actions.onIconHiddenChange,
+                onSwipeBackChange = actions.onSwipeBackChange,
+                onNavigate = navigation::navigate,
+            ),
+        )
+    }
+}
+
+private fun NavEntryBuilder.registerAppearanceRoutes(
+    presentation: AppPresentation,
+    sandbox: AppSandbox,
+    previewSelection: MutableState<PreviewSandboxUiState>,
+    navigation: MainNavigation,
+    swipeBack: NavSwipeDirection,
+    actions: AppSettingsActions,
+) {
+    entry<AppRoute.Appearance>(swipeDismiss = swipeBack) {
+        AppearanceScreen(
+            appearance = presentation.appearance,
+            dark = presentation.dark,
+            previewVisitId = navigation.appearanceVisit,
+            themeActions = actions.themeActions,
+            visualActions = actions.visualActions,
+            onBack = navigation::back,
+        )
+    }
+    entry<AppRoute.PreviewSandbox>(
+        transition = NavTransitions.Expansion,
+        swipeDismiss = swipeBack,
+    ) {
+        PreviewSandboxRoute(
+            appearance = presentation.appearance,
+            display = PreviewSandboxDisplay(previewSelection.value.previewForPresentation(), sandbox.sandboxActive, presentation.dark),
+            sandbox = sandbox,
+            selection = previewSelection,
+            onBack = navigation::back,
+        )
+    }
+}
+
+private fun NavEntryBuilder.registerInformationRoutes(
+    navigation: MainNavigation,
+    swipeBack: NavSwipeDirection,
+    diagnostics: MutableState<DiagSnapshot?>,
+) {
+    entry<AppRoute.About>(swipeDismiss = swipeBack) {
+        AboutScreen(
+            onBack = navigation::back,
+            onOpenThirdParty = { navigation.navigate(AppRoute.AboutThirdParty) },
+            onOpenPrivacy = { navigation.navigate(AppRoute.PrivacyPolicy) },
+            onOpenTerms = { navigation.navigate(AppRoute.TermsOfUse) },
+            onOpenScopes = { navigation.navigate(AppRoute.StaticScopes) },
+        )
+    }
+    entry<AppRoute.PrivacyPolicy>(swipeDismiss = swipeBack) {
+        PrivacyPolicyScreen(onBack = navigation::back)
+    }
+    entry<AppRoute.TermsOfUse>(swipeDismiss = swipeBack) {
+        TermsOfUseScreen(onBack = navigation::back)
+    }
+    entry<AppRoute.AboutThirdParty>(swipeDismiss = swipeBack) {
+        AboutThirdPartyScreen(onBack = navigation::back)
+    }
+    entry<AppRoute.StaticScopes>(swipeDismiss = swipeBack) {
+        StaticScopeScreen(onBack = navigation::back)
+    }
+    entry<AppRoute.Diagnostics>(swipeDismiss = swipeBack) {
+        DiagnosticsScreen(
+            onBack = navigation::back,
+            cachedSnapshot = diagnostics.value,
+            onSnapshot = { diagnostics.value = it },
+        )
     }
 }
 
