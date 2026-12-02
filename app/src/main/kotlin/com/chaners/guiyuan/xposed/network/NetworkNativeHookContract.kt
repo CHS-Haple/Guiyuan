@@ -233,6 +233,7 @@ internal object NetworkNativeHookContract {
         return method.apply { isAccessible = true }
     }
 
+    // Capture any nonfatal install error with its stage; fatal errors propagate.
     @Suppress("TooGenericExceptionCaught")
     inline fun <T> atStage(
         stage: String,
