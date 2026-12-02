@@ -9,6 +9,7 @@ import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.EmitterHooks
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.InstallStageException
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.WifiSeedContract
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.atStage
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.resolveEmitterMethod
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.resolveMobileHooks
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.resolveWifiHooks
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.WifiSemanticValue

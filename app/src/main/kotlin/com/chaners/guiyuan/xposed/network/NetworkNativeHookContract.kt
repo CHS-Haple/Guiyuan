@@ -206,7 +206,7 @@ internal object NetworkNativeHookContract {
         return EmitterHooks(mobileSignalEmitMethod, mobileImageField, mobileClassIdField)
     }
 
-    private fun resolveEmitterMethod(
+    fun resolveEmitterMethod(
         emitterClass: Class<*>,
         methodName: String,
     ): Method {
