@@ -11,9 +11,7 @@ import com.chaners.guiyuan.settings.NETWORK_TOP_OFFSET_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
-import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal fun LazyListScope.featureLayoutSection(
@@ -250,7 +248,7 @@ private fun ColumnScope.featureDotOffsets(
 ) {
     AnimatedPreferenceGroup(visible = activeDotArrangement != SignalDotArrangement.BOTH_SIDES) {
         if (search.matches(R.string.mobile_signal_dot_vertical_offset)) {
-            SliderPreference(
+            NumericSliderPreference(
                 value = visual.activeSignalDotOffsetY,
                 onValueChange = visualRepo::setSignalDotOffsetY,
                 title = stringResource(R.string.mobile_signal_dot_vertical_offset),
@@ -262,17 +260,15 @@ private fun ColumnScope.featureDotOffsets(
                         R.drawable.ic_material_symbol_height_w500,
                     )
                 },
-                valueText = stringResource(
-                    R.string.battery_top_offset_value,
-                    visual.activeSignalDotOffsetY.roundToInt(),
+                enabled = enabled && activeDotArrangement != SignalDotArrangement.BOTH_SIDES,
+                range = NumericSliderRange(
+                    valueRange = NETWORK_TOP_OFFSET_MIN..NETWORK_TOP_OFFSET_MAX,
+                    unit = NumericSliderUnit.INTEGER,
+                    steps = 19,
+                    keyPoints = listOf(0f),
+                    magnetThreshold = 0.035f,
+                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                 ),
-                valueRange = NETWORK_TOP_OFFSET_MIN..NETWORK_TOP_OFFSET_MAX,
-                steps = 19,
-                showKeyPoints = true,
-                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                keyPoints = listOf(0f),
-                magnetThreshold = 0.035f,
-                enabled = enabled,
             )
         }
     }
