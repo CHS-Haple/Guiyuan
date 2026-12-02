@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
@@ -329,25 +325,6 @@ private fun previewSandboxBatteryRows(
     actions: PreviewSandboxActions,
 ) {
     val onBatteryPercentChange = actions.battery.onBatteryPercentChange
-    var batteryInputOpen by remember { mutableStateOf(false) }
-    val batteryTitle = stringResource(R.string.home_preview_battery_level_title)
-    IntegerInputDialog(
-        show = batteryInputOpen,
-        model = IntegerInputModel(
-            title = batteryTitle,
-            summary = stringResource(R.string.percent_input_range, 0, 100),
-            value = state.batteryPercent,
-            range = 0..100,
-            suffix = "%",
-        ),
-        callbacks = IntegerInputCallbacks(
-            onDismiss = { batteryInputOpen = false },
-            onConfirm = { percent ->
-                batteryInputOpen = false
-                if (percent != state.batteryPercent) onBatteryPercentChange(percent)
-            },
-        ),
-    )
     val onBatteryModeChange = actions.battery.onBatteryModeChange
     val onChargingStateChange = actions.battery.onChargingStateChange
     SmallTitle(stringResource(R.string.home_preview_section_battery))
@@ -358,22 +335,18 @@ private fun previewSandboxBatteryRows(
                 .padding(bottom = 12.dp),
         insideMargin = PaddingValues(vertical = 8.dp),
     ) {
-        SliderPreference(
+        NumericSliderPreference(
             value = state.batteryPercent.toFloat(),
             onValueChange = { value ->
                 onBatteryPercentChange(value.roundToInt().coerceIn(0, 100))
             },
-            title = batteryTitle,
+            title = stringResource(R.string.home_preview_battery_level_title),
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
-            valueText =
-                stringResource(
-                    R.string.home_preview_battery_percent,
-                    state.batteryPercent,
-                ),
             insideMargin = SandboxPreferenceInsideMargin,
-            valueRange = 0f..100f,
-            holdDownState = batteryInputOpen,
-            onClick = { batteryInputOpen = true },
+            range = NumericSliderRange(
+                valueRange = 0f..100f,
+                unit = NumericSliderUnit.PERCENT,
+            ),
         )
         SandboxSegmentedField(
             field = SandboxField.BatteryMode,
