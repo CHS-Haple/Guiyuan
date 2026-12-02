@@ -47,6 +47,7 @@ internal fun SharedPreferences.readVisualCfg(
         showTopReadout = flag(BATTERY_TOP_READOUT_ENABLED_KEY, topReadoutDefault(layout)),
         topTextFollowsBatteryColor = flag(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, true),
         showChargingIcon = flag(BATTERY_TOP_CHARGING_ICON_ENABLED_KEY, true),
+        topChargingIconOnLeft = flag(BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY, false),
         topChargingIconFollowsBatteryColor = flag(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, true),
         fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, true),
         ccTintTransition = getBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, true),

@@ -236,6 +236,7 @@ internal data class VisualCfg(
     val topTextFollowsBatteryColor: Boolean = true,
     @SerialName("showTopChargingIcon") // Preserve V1 backup field identity.
     val showChargingIcon: Boolean = true,
+    val topChargingIconOnLeft: Boolean = false,
     val topChargingIconFollowsBatteryColor: Boolean = true,
     val fillFollowsRetract: Boolean = true,
     val ccTintTransition: Boolean = true,

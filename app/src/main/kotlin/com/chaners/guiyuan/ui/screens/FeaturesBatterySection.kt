@@ -205,6 +205,7 @@ private fun ColumnScope.batteryChargingIcon(
     if (search.matches(R.string.battery_charging_icon) ||
         (search.filtering && !visual.showChargingIcon &&
             (search.any(R.string.battery_top_charging_icon_size,
+                R.string.battery_top_charging_icon_position,
                 R.string.charging_icon_follow_battery_color) || bothSidesChargingSearch))) {
         SwitchPreference(
             title = stringResource(R.string.battery_charging_icon),
@@ -218,6 +219,9 @@ private fun ColumnScope.batteryChargingIcon(
     AnimatedPreferenceGroup(
         visible = visual.showChargingIcon,
     ) {
+        if (search.matches(R.string.battery_top_charging_icon_position)) {
+            ChargingPositionPreference(visual, enabled, visualRepo::setTopChargingIconOnLeft)
+        }
         val chargingIconUiScale =
             topChargingIconUiScale(
                 visual.topChargingIconScale,
@@ -243,6 +247,34 @@ private fun ColumnScope.batteryChargingIcon(
             )
         }
     }
+}
+
+@Composable
+private fun ChargingPositionPreference(
+    visual: VisualCfg,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val positionEnabled = enabled && visual.showTopReadout
+    UiDropdownPreference(
+        items = listOf(
+            stringResource(R.string.battery_charging_position_left),
+            stringResource(R.string.battery_charging_position_right),
+        ),
+        selectedIndex = if (visual.topChargingIconOnLeft) 0 else 1,
+        title = stringResource(R.string.battery_top_charging_icon_position),
+        summary = if (visual.showTopReadout) null
+            else stringResource(R.string.battery_charging_position_unavailable),
+        startAction = {
+            SemanticLeadingIcon(
+                R.drawable.ic_material_symbol_bolt,
+                positionEnabled,
+                R.drawable.ic_material_symbol_swap_horiz,
+            )
+        },
+        enabled = positionEnabled,
+        onSelectedIndexChange = { index -> onChange(index == 0) },
+    )
 }
 
 private enum class BatteryTopScaleRow(

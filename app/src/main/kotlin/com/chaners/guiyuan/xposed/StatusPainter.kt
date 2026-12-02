@@ -1960,13 +1960,11 @@ internal class StatusPainter(
         if (groupWidth <= 0f) return null
 
         val groupLeft = BATTERY_COMPONENT_CENTER_X - groupWidth / 2f
+        val iconOnLeft = visual.topChargingIconOnLeft
         val textInkLeft =
-            groupLeft +
-                if (chargingInkVisible) {
-                    chargingOpticalWidth + iconGap
-                } else {
-                    0f
-                }
+            groupLeft + if (chargingInkVisible && iconOnLeft) chargingOpticalWidth + iconGap else 0f
+        val chargingInkLeft =
+            groupLeft + if (textVisible && !iconOnLeft) textOpticalWidth + iconGap else 0f
         val chargingTopExtent =
             if (chargingInkVisible) {
                 chargingOpticalSize
@@ -2053,9 +2051,9 @@ internal class StatusPainter(
         val chargingIconOpticalBounds =
             if (chargingInkVisible) {
                 TransitionBounds(
-                    left = groupLeft,
+                    left = chargingInkLeft,
                     top = groupCenterY - chargingTopExtent,
-                    right = groupLeft + chargingOpticalWidth,
+                    right = chargingInkLeft + chargingOpticalWidth,
                     bottom = groupCenterY + chargingBottomExtent,
                 )
             } else {
@@ -2082,7 +2080,7 @@ internal class StatusPainter(
             chargingIconCenterX =
                 if (chargingInkVisible) {
                     val desiredOpticalCenterX =
-                        groupLeft + chargingOpticalWidth / 2f
+                        chargingInkLeft + chargingOpticalWidth / 2f
                     desiredOpticalCenterX -
                         (chargingOpticalSize?.centerOffsetX ?: 0f)
                 } else {
