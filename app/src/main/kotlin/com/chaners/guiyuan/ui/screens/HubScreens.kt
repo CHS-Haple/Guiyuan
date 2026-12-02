@@ -59,6 +59,10 @@ import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
+import com.chaners.guiyuan.ui.glass.GlassTopBarBand
+import com.chaners.guiyuan.ui.glass.GlassTopBarControls
+import com.chaners.guiyuan.ui.glass.GlassTopBarScroll
+import com.chaners.guiyuan.ui.glass.GlassTopBarTitle
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
@@ -189,16 +193,24 @@ internal fun HubPage(
                         expanded = searchExpanded,
                         barAlpha = { barAlpha.value },
                     ),
-                    progressiveBlur = LocalTopBarProgressiveBlur.current,
-                    title = if (searchMotion.mounted && searchExpanded) "" else title,
-                    titleAlpha = { titleReveal.value * railProgress() },
-                    largeTitle = title,
-                    compact = filtering,
-                    isContentScrolled = listState.canScrollBackward,
-                    backdrop = topBarBackdrop,
-                    scrollBehavior = scrollBehavior,
-                    actions = searchAction,
-                    unclippedActions = search != null && !searchInNavigationBar,
+                    title = GlassTopBarTitle(
+                        title = if (searchMotion.mounted && searchExpanded) "" else title,
+                        largeTitle = title,
+                        titleAlpha = { titleReveal.value * railProgress() },
+                        compact = filtering,
+                    ),
+                    scroll = GlassTopBarScroll(
+                        isContentScrolled = listState.canScrollBackward,
+                        behavior = scrollBehavior,
+                    ),
+                    band = GlassTopBarBand(
+                        progressiveBlur = LocalTopBarProgressiveBlur.current,
+                        backdrop = topBarBackdrop,
+                    ),
+                    controls = GlassTopBarControls(
+                        actions = searchAction,
+                        unclippedActions = search != null && !searchInNavigationBar,
+                    ),
                 )
                 if (search != null) {
                     // An overlaid search row keeps the bar's measured height stable.

@@ -19,6 +19,10 @@ import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.LocalGlassRailProgress
 import com.chaners.guiyuan.ui.components.HotReloadAction
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
+import com.chaners.guiyuan.ui.glass.GlassTopBarBand
+import com.chaners.guiyuan.ui.glass.GlassTopBarControls
+import com.chaners.guiyuan.ui.glass.GlassTopBarScroll
+import com.chaners.guiyuan.ui.glass.GlassTopBarTitle
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 
@@ -65,13 +69,21 @@ internal fun HomeScreenTopBar(
         }
     }
     GlassTopAppBar(
-        progressiveBlur = LocalTopBarProgressiveBlur.current,
-        isContentScrolled = frame.scrollState.canScrollBackward,
-        title = stringResource(R.string.home_title),
-        titleAlpha = LocalGlassRailProgress.current,
-        backdrop = frame.backdrop,
-        scrollBehavior = frame.scrollBehavior,
-        actions = buttons,
-        unclippedActions = true,
+        title = GlassTopBarTitle(
+            title = stringResource(R.string.home_title),
+            titleAlpha = LocalGlassRailProgress.current,
+        ),
+        scroll = GlassTopBarScroll(
+            isContentScrolled = frame.scrollState.canScrollBackward,
+            behavior = frame.scrollBehavior,
+        ),
+        band = GlassTopBarBand(
+            progressiveBlur = LocalTopBarProgressiveBlur.current,
+            backdrop = frame.backdrop,
+        ),
+        controls = GlassTopBarControls(
+            actions = buttons,
+            unclippedActions = true,
+        ),
     )
 }

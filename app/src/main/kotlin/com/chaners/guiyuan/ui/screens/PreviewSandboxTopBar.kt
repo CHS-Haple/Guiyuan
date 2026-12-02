@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
+import com.chaners.guiyuan.ui.glass.GlassTopBarBand
+import com.chaners.guiyuan.ui.glass.GlassTopBarControls
+import com.chaners.guiyuan.ui.glass.GlassTopBarScroll
+import com.chaners.guiyuan.ui.glass.GlassTopBarTitle
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Icon
@@ -57,16 +61,24 @@ internal fun PreviewSandboxTopBar(
     }
     Box(Modifier.onSizeChanged { onHeightChanged(it.height) }) {
         GlassTopAppBar(
-            progressiveBlur = LocalTopBarProgressiveBlur.current,
-            isContentScrolled = frame.scrollState.canScrollBackward,
-            title = stringResource(R.string.home_preview_sandbox_title),
-            backdrop = frame.backdrop,
-            scrollBehavior = frame.scrollBehavior,
-            bandOverhang = GlassTopAppBarDefaults.BandOverhang + frame.dockHeight,
-            navigationIcon = backAction,
-            actions = barActions,
-            unclippedNavigationIcon = true,
-            unclippedActions = true,
+            title = GlassTopBarTitle(
+                title = stringResource(R.string.home_preview_sandbox_title),
+            ),
+            scroll = GlassTopBarScroll(
+                isContentScrolled = frame.scrollState.canScrollBackward,
+                behavior = frame.scrollBehavior,
+            ),
+            band = GlassTopBarBand(
+                progressiveBlur = LocalTopBarProgressiveBlur.current,
+                backdrop = frame.backdrop,
+                overhang = GlassTopAppBarDefaults.BandOverhang + frame.dockHeight,
+            ),
+            controls = GlassTopBarControls(
+                navigationIcon = backAction,
+                actions = barActions,
+                unclippedNavigationIcon = true,
+                unclippedActions = true,
+            ),
         )
     }
 }

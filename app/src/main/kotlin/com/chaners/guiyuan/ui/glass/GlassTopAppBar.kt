@@ -14,6 +14,7 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
@@ -63,6 +64,7 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
@@ -125,38 +127,74 @@ internal data class GlassTopAppBarContext(
 
 internal val LocalGlassTopAppBarContext = compositionLocalOf<GlassTopAppBarContext?> { null }
 
-/**
- * A glass top bar with an explicit page-overlap state.
- *
- * @param title The compact title.
- * @param isContentScrolled Actual content overlap, such as `listState.canScrollBackward`.
- */
+/** Title presentation is independent of background and interactive slot ownership. */
+internal data class GlassTopBarTitle(
+    val title: String,
+    val largeTitle: String = title,
+    val titleAlpha: () -> Float = { 1f },
+    val compact: Boolean = false,
+    val expandable: Boolean = true,
+)
+
+internal data class GlassTopBarScroll(
+    val isContentScrolled: Boolean,
+    val behavior: ScrollBehavior? = null,
+)
+
+internal data class GlassTopBarBand(
+    val progressiveBlur: Boolean = false,
+    val backdrop: Backdrop? = null,
+    val overhang: Dp = GlassTopAppBarDefaults.BandOverhang,
+)
+
+internal data class GlassTopBarControls(
+    val navigationIcon: @Composable () -> Unit = {},
+    val actions: @Composable RowScope.() -> Unit = {},
+    val unclippedNavigationIcon: Boolean = false,
+    val unclippedActions: Boolean = false,
+)
+
+/** A glass top bar with explicit page-overlap state and native title layout. */
 @Composable
 internal fun GlassTopAppBar(
-    title: String,
-    isContentScrolled: Boolean,
+    title: GlassTopBarTitle,
+    scroll: GlassTopBarScroll,
+    band: GlassTopBarBand = GlassTopBarBand(),
+    controls: GlassTopBarControls = GlassTopBarControls(),
     contentModifier: Modifier = Modifier,
-    progressiveBlur: Boolean = false,
-    backdrop: Backdrop? = null,
-    largeTitle: String = title,
-    scrollBehavior: ScrollBehavior? = null,
-    bandOverhang: Dp = GlassTopAppBarDefaults.BandOverhang,
-    titleAlpha: () -> Float = { 1f },
-    compact: Boolean = false,
-    expandable: Boolean = true,
-    navigationIcon: @Composable () -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {},
-    unclippedNavigationIcon: Boolean = false,
-    unclippedActions: Boolean = false,
 ) {
-    val bandPalette = MiuixTheme.colorScheme.surface.let { surface ->
-        remember(surface) { TopAppBarBandPalette(surface) }
+    val motion = rememberTopBarMotion(title, scroll)
+    val backdrop = rememberTopBarBackdrop(band)
+    val context = rememberTopBarContext(backdrop, motion)
+    val geometry = remember { TopBarSlotGeometry() }
+
+    Box(modifier = Modifier.onGloballyPositioned { geometry.barOrigin = it.positionInRoot() }) {
+        if (backdrop.progressiveBackdrop != null && backdrop.rawBackdrop != null) {
+            ProgressiveTopBarBand(band, scroll, motion, backdrop)
+        } else {
+            FixedTopBarBand(band.overhang, motion.bandProgress)
+        }
+        CompositionLocalProvider(LocalGlassTopAppBarContext provides context) {
+            TopBarForeground(title, scroll, controls, contentModifier, geometry)
+        }
     }
-    val material = GlassTopAppBarDefaults.buttonMaterial()
-    val buttonSize = GlassTopAppBarDefaults.ButtonSize
-    val buttonShape = remember(buttonSize) { GlassShape(buttonSize / 2) }
-    val fill = GlassTopAppBarDefaults.buttonFill()
-    val stroke = GlassTopAppBarDefaults.buttonStroke()
+}
+
+private data class TopBarMotion(
+    val contentScrolled: Boolean,
+    val maskProgress: State<Float>,
+    val useCollapseProgress: Boolean,
+    val bandProgress: () -> Float,
+    val materialProgress: State<Float>,
+    val keepMaterial: Boolean,
+)
+
+@Composable
+private fun rememberTopBarMotion(title: GlassTopBarTitle, scroll: GlassTopBarScroll): TopBarMotion {
+    val isContentScrolled = scroll.isContentScrolled
+    val scrollBehavior = scroll.behavior
+    val compact = title.compact
+    val expandable = title.expandable
     val contentScrolled by remember(isContentScrolled, scrollBehavior) {
         derivedStateOf {
             isContentScrolled || (scrollBehavior?.state?.overscrollOffset ?: 0f) < -1f
@@ -183,6 +221,22 @@ internal fun GlassTopAppBar(
     val keepMaterial by remember(contentScrolled, materialProgress) {
         derivedStateOf { contentScrolled || materialProgress.value > 0f }
     }
+    return TopBarMotion(contentScrolled, maskProgress, useCollapseProgress, bandProgress, materialProgress, keepMaterial)
+}
+
+private data class TopBarBackdrop(
+    val rawBackdrop: Backdrop?,
+    val progressiveBackdrop: LayerBackdrop?,
+    val underlayMaterial: GlassMaterial?,
+    val hasButtonBackdropConsumers: Boolean,
+    val onButtonBackdropConsumerChange: ((Int) -> Unit)?,
+    val onBackgroundCoordinates: (LayoutCoordinates) -> Unit,
+)
+
+@Composable
+private fun rememberTopBarBackdrop(band: GlassTopBarBand): TopBarBackdrop {
+    val backdrop = band.backdrop
+    val progressiveBlur = band.progressiveBlur
     val rawBackdrop = backdrop?.takeIf { isRuntimeShaderSupported() }
     val underlayMaterial = actionBarUnderlayMaterial().takeIf { rawBackdrop != null }
     var backgroundCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -201,190 +255,264 @@ internal fun GlassTopAppBar(
     } else {
         null
     }
+    val onBackgroundCoordinates: (LayoutCoordinates) -> Unit = remember {
+        { backgroundCoordinates = it }
+    }
+    return TopBarBackdrop(
+        rawBackdrop = rawBackdrop,
+        progressiveBackdrop = progressiveBackdrop,
+        underlayMaterial = underlayMaterial,
+        hasButtonBackdropConsumers = hasButtonBackdropConsumers,
+        onButtonBackdropConsumerChange = onButtonBackdropConsumerChange.takeIf { progressiveBackdrop != null },
+        onBackgroundCoordinates = onBackgroundCoordinates,
+    )
+}
+
+@Composable
+private fun rememberTopBarContext(backdrop: TopBarBackdrop, motion: TopBarMotion): GlassTopAppBarContext {
+    val material = GlassTopAppBarDefaults.buttonMaterial()
+    val buttonSize = GlassTopAppBarDefaults.ButtonSize
+    val buttonShape = remember(buttonSize) { GlassShape(buttonSize / 2) }
+    val fill = GlassTopAppBarDefaults.buttonFill()
+    val stroke = GlassTopAppBarDefaults.buttonStroke()
+    val (contentScrolled, _, _, _, materialProgress, keepMaterial) = motion
+    val progressiveBackdrop = backdrop.progressiveBackdrop
+    val underlayMaterial = backdrop.underlayMaterial
+    val rawBackdrop = backdrop.rawBackdrop
     val buttonUnderlay = underlayMaterial.takeIf { progressiveBackdrop == null }
     val resolvedMaterial = remember(material, buttonUnderlay) { material.withUnderlayBlur(buttonUnderlay) }
     val buttonBackdrop = progressiveBackdrop ?: rawBackdrop
 
-    var barOrigin by remember { mutableStateOf(Offset.Zero) }
-    var navigationBounds by remember { mutableStateOf<Rect?>(null) }
-    var actionBounds by remember { mutableStateOf<Rect?>(null) }
-    var navigationSize by remember { mutableStateOf(IntSize.Zero) }
-    var actionSize by remember { mutableStateOf(IntSize.Zero) }
-    val density = LocalDensity.current
-    val navigationWidth = if (navigationSize.width > 0) with(density) { navigationSize.width.toDp() } else buttonSize
-    val navigationHeight = if (navigationSize.height > 0) with(density) { navigationSize.height.toDp() } else buttonSize
-    val actionWidth = if (actionSize.width > 0) with(density) { actionSize.width.toDp() } else buttonSize
-    val actionHeight = if (actionSize.height > 0) with(density) { actionSize.height.toDp() } else buttonSize
+    val consumerChangeCallback = backdrop.onButtonBackdropConsumerChange
+    return remember(
+        buttonBackdrop,
+        resolvedMaterial,
+        buttonUnderlay,
+        contentScrolled,
+        materialProgress,
+        keepMaterial,
+        buttonShape,
+        fill,
+        stroke,
+        consumerChangeCallback,
+    ) {
+        GlassTopAppBarContext(
+            buttonBackdrop = buttonBackdrop,
+            material = resolvedMaterial,
+            buttonUnderlayMaterial = buttonUnderlay,
+            floating = contentScrolled,
+            materialProgress = materialProgress,
+            keepMaterial = keepMaterial,
+            shape = buttonShape,
+            fill = fill,
+            stroke = stroke,
+            onButtonBackdropConsumerChange = consumerChangeCallback,
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.ProgressiveTopBarBand(
+    band: GlassTopBarBand,
+    scroll: GlassTopBarScroll,
+    motion: TopBarMotion,
+    backdrop: TopBarBackdrop,
+) {
+    val rawBackdrop = requireNotNull(backdrop.rawBackdrop)
+    val progressiveBackdrop = requireNotNull(backdrop.progressiveBackdrop)
+    val bandProgress = motion.bandProgress
+    val useCollapseProgress = motion.useCollapseProgress
+    val scrollBehavior = scroll.behavior
+    val maskProgress = motion.maskProgress
+    val keepMaterial = motion.keepMaterial
+    val hasButtonBackdropConsumers = backdrop.hasButtonBackdropConsumers
+    val topInsets = WindowInsets.systemBars
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val gradient = remember { ProgressiveBlur.Top.copy(curve = 0.6f) }
+    val scrimBrush = remember(surfaceColor) {
+        Brush.verticalGradient(
+            0f to surfaceColor.copy(alpha = 0.56f),
+            0.25f to surfaceColor.copy(alpha = 0.48f),
+            0.5f to surfaceColor.copy(alpha = 0.34f),
+            0.75f to surfaceColor.copy(alpha = 0.16f),
+            0.9f to surfaceColor.copy(alpha = 0.05f),
+            1f to Color.Transparent,
+        )
+    }
+    val bandActive by remember(useCollapseProgress, scrollBehavior, maskProgress) {
+        derivedStateOf {
+            bandProgress() > 0.001f
+        }
+    }
+    val backdropCaptureModifier = if (hasButtonBackdropConsumers && (keepMaterial || bandActive)) {
+        Modifier
+            .onGloballyPositioned(backdrop.onBackgroundCoordinates)
+            .layerBackdrop(progressiveBackdrop)
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .progressiveBandLayout(topInsets, useCollapseProgress, scrollBehavior, band.overhang)
+            .then(backdropCaptureModifier)
+            .graphicsLayer {
+                this.alpha = bandProgress()
+            }
+            .progressiveTextureBlur(
+                backdrop = rawBackdrop,
+                shape = RectangleShape,
+                gradient = gradient,
+                blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
+                enabled = bandActive,
+            )
+            .drawWithContent {
+                drawContent()
+                if (bandActive) {
+                    drawRect(brush = scrimBrush)
+                }
+            },
+    )
+}
+
+private fun Modifier.progressiveBandLayout(
+    topInsets: WindowInsets,
+    useCollapseProgress: Boolean,
+    scrollBehavior: ScrollBehavior?,
+    bandOverhang: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        // Track the actual native title layout, including compact and bottom-content rows.
+        // The upstream blur band uses the measured height plus its gradient overhang.
+        val fallbackCoveredHeight = maxOf(
+            constraints.maxHeight.toFloat(),
+            topInsets.getTop(this) + TopAppBarDefaults.CollapsedHeight.toPx(),
+        )
+        val state = if (useCollapseProgress) scrollBehavior?.state else null
+        val coveredHeight = topBarCoveredHeight(
+            measuredHeight = constraints.maxHeight.toFloat(),
+            fallbackHeight = fallbackCoveredHeight,
+            collapsedHeight = TopAppBarDefaults.CollapsedHeight.toPx(),
+            offsetLimit = state?.heightOffsetLimit,
+            offset = { state?.heightOffset ?: 0f },
+        )
+        val height = (coveredHeight + bandOverhang.toPx().fastCoerceAtLeast(0f)).fastRoundToInt()
+        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
+    }
+
+@Composable
+private fun BoxScope.FixedTopBarBand(bandOverhang: Dp, bandProgress: () -> Float) {
+    val bandPalette = MiuixTheme.colorScheme.surface.let { surface ->
+        remember(surface) { TopAppBarBandPalette(surface) }
+    }
+    val bandDensity = LocalDensity.current
+    val overhangPx = with(bandDensity) { bandOverhang.roundToPx().fastCoerceAtLeast(0).toFloat() }
+    val fadeHeight = overhangPx + with(bandDensity) { 36.dp.toPx() }
+    val fadeBrush = remember(bandPalette, fadeHeight) {
+        TopAppBarFixedFadeBrush(bandPalette, fadeHeight)
+    }
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .layout { measurable, constraints ->
+                val bandHeight = constraints.maxHeight + overhangPx.roundToInt()
+                val placeable = measurable.measure(constraints.copy(minHeight = bandHeight, maxHeight = bandHeight))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
+            }
+            .graphicsLayer {
+                this.alpha = bandProgress()
+                transformOrigin = TransformOrigin(0.5f, 0f)
+                scaleY = 1f
+            }
+            .drawBehind { drawRect(brush = fadeBrush) },
+    )
+}
+
+private class TopBarSlotGeometry {
+    var barOrigin by mutableStateOf(Offset.Zero)
+    var navigationBounds by mutableStateOf<Rect?>(null)
+    var actionBounds by mutableStateOf<Rect?>(null)
+    var navigationSize by mutableStateOf(IntSize.Zero)
+    var actionSize by mutableStateOf(IntSize.Zero)
+}
+
+@Composable
+private fun TopBarForeground(
+    title: GlassTopBarTitle,
+    scroll: GlassTopBarScroll,
+    controls: GlassTopBarControls,
+    contentModifier: Modifier,
+    geometry: TopBarSlotGeometry,
+) {
+    val (navigationIcon, actions, unclippedNavigationIcon, unclippedActions) = controls
     // The native title clips only title layers, but compact mode
     // still delegates to SmallTopAppBar, which clips protruding glass controls.
-    val overlayNavigation = unclippedNavigationIcon && compact
-    val overlayActions = unclippedActions && compact
-
-    Box(modifier = Modifier.onGloballyPositioned { barOrigin = it.positionInRoot() }) {
-        if (progressiveBackdrop != null && rawBackdrop != null) {
-            val topInsets = WindowInsets.systemBars
-            val surfaceColor = MiuixTheme.colorScheme.surface
-            val gradient = remember { ProgressiveBlur.Top.copy(curve = 0.6f) }
-            val scrimBrush = remember(surfaceColor) {
-                Brush.verticalGradient(
-                    0f to surfaceColor.copy(alpha = 0.56f),
-                    0.25f to surfaceColor.copy(alpha = 0.48f),
-                    0.5f to surfaceColor.copy(alpha = 0.34f),
-                    0.75f to surfaceColor.copy(alpha = 0.16f),
-                    0.9f to surfaceColor.copy(alpha = 0.05f),
-                    1f to Color.Transparent,
-                )
-            }
-            val bandActive by remember(useCollapseProgress, scrollBehavior, maskProgress) {
-                derivedStateOf {
-                    bandProgress() > 0.001f
-                }
-            }
-            val backdropCaptureModifier = if (hasButtonBackdropConsumers && (keepMaterial || bandActive)) {
-                Modifier
-                    .onGloballyPositioned { backgroundCoordinates = it }
-                    .layerBackdrop(progressiveBackdrop)
+    val overlayNavigation = unclippedNavigationIcon && title.compact
+    val overlayActions = unclippedActions && title.compact
+    // The published/native API keeps its legacy clip; PR423 provides native title blur.
+    UiNativeTitleBar(
+        title = title.title,
+        modifier = contentModifier,
+        largeTitle = title.largeTitle,
+        titleAlpha = title.titleAlpha,
+        compact = title.compact,
+        expandable = title.expandable,
+        scrollBehavior = scroll.behavior,
+        navigationIcon = {
+            if (overlayNavigation) {
+                TopBarSlotPlaceholder(geometry.navigationSize) { geometry.navigationBounds = it.boundsInRoot() }
             } else {
-                Modifier
+                navigationIcon()
             }
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .layout { measurable, constraints ->
-                        // Track the actual native title layout, including compact and bottom-content rows.
-                        // The upstream blur band uses the measured height plus its gradient overhang.
-                        val fallbackCoveredHeight = maxOf(
-                            constraints.maxHeight.toFloat(),
-                            topInsets.getTop(this) + TopAppBarDefaults.CollapsedHeight.toPx(),
-                        )
-                        val state = if (useCollapseProgress) scrollBehavior?.state else null
-                        val coveredHeight = topBarCoveredHeight(
-                            measuredHeight = constraints.maxHeight.toFloat(),
-                            fallbackHeight = fallbackCoveredHeight,
-                            collapsedHeight = TopAppBarDefaults.CollapsedHeight.toPx(),
-                            offsetLimit = state?.heightOffsetLimit,
-                            offset = { state?.heightOffset ?: 0f },
-                        )
-                        val height = (coveredHeight + bandOverhang.toPx().fastCoerceAtLeast(0f)).fastRoundToInt()
-                        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
-                    }
-                    .then(backdropCaptureModifier)
-                    .graphicsLayer {
-                        this.alpha = bandProgress()
-                    }
-                    .progressiveTextureBlur(
-                        backdrop = rawBackdrop,
-                        shape = RectangleShape,
-                        gradient = gradient,
-                        blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
-                        enabled = bandActive,
-                    )
-                    .drawWithContent {
-                        drawContent()
-                        if (bandActive) {
-                            drawRect(brush = scrimBrush)
-                        }
-                    },
-            )
-        } else {
-            val bandDensity = LocalDensity.current
-            val overhangPx = with(bandDensity) { bandOverhang.roundToPx().fastCoerceAtLeast(0).toFloat() }
-            val fadeHeight = overhangPx + with(bandDensity) { 36.dp.toPx() }
-            val fadeBrush = remember(bandPalette, fadeHeight) {
-                TopAppBarFixedFadeBrush(bandPalette, fadeHeight)
+        },
+        actions = {
+            if (overlayActions) {
+                TopBarSlotPlaceholder(geometry.actionSize) { geometry.actionBounds = it.boundsInRoot() }
+            } else {
+                actions()
             }
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .layout { measurable, constraints ->
-                        val bandHeight = constraints.maxHeight + overhangPx.roundToInt()
-                        val placeable = measurable.measure(constraints.copy(minHeight = bandHeight, maxHeight = bandHeight))
-                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
-                    }
-                    .graphicsLayer {
-                        this.alpha = bandProgress()
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                        scaleY = 1f
-                    }
-                    .drawBehind { drawRect(brush = fadeBrush) },
+        },
+    )
+    TopBarOverlayControls(geometry, controls, overlayNavigation, overlayActions)
+}
+
+@Composable
+private fun TopBarSlotPlaceholder(size: IntSize, onPositioned: (LayoutCoordinates) -> Unit) {
+    val density = LocalDensity.current
+    val buttonSize = GlassTopAppBarDefaults.ButtonSize
+    val width = if (size.width > 0) with(density) { size.width.toDp() } else buttonSize
+    val height = if (size.height > 0) with(density) { size.height.toDp() } else buttonSize
+    Box(Modifier.width(width).height(height).onGloballyPositioned(onPositioned))
+}
+
+@Composable
+private fun TopBarOverlayControls(
+    geometry: TopBarSlotGeometry,
+    controls: GlassTopBarControls,
+    overlayNavigation: Boolean,
+    overlayActions: Boolean,
+) {
+    // Published TopAppBar clips its whole layout. Retain native slot measurement,
+    // but draw each interactive glass button once above that outdated clip.
+    geometry.navigationBounds?.takeIf { overlayNavigation }?.let { bounds ->
+        Box(Modifier.onSizeChanged { geometry.navigationSize = it }.absoluteOffset {
+            IntOffset(
+                (bounds.left - geometry.barOrigin.x).roundToInt(),
+                (bounds.top - geometry.barOrigin.y).roundToInt(),
             )
+        }) {
+            controls.navigationIcon()
         }
-        val consumerChangeCallback = if (progressiveBackdrop != null) onButtonBackdropConsumerChange else null
-        val topBarContext = remember(
-            buttonBackdrop,
-            resolvedMaterial,
-            buttonUnderlay,
-            contentScrolled,
-            materialProgress,
-            keepMaterial,
-            buttonShape,
-            fill,
-            stroke,
-            consumerChangeCallback,
-        ) {
-            GlassTopAppBarContext(
-                buttonBackdrop = buttonBackdrop,
-                material = resolvedMaterial,
-                buttonUnderlayMaterial = buttonUnderlay,
-                floating = contentScrolled,
-                materialProgress = materialProgress,
-                keepMaterial = keepMaterial,
-                shape = buttonShape,
-                fill = fill,
-                stroke = stroke,
-                onButtonBackdropConsumerChange = consumerChangeCallback,
+    }
+    geometry.actionBounds?.takeIf { overlayActions }?.let { bounds ->
+        Row(Modifier.onSizeChanged { geometry.actionSize = it }.absoluteOffset {
+            IntOffset(
+                (bounds.left - geometry.barOrigin.x).roundToInt(),
+                (bounds.top - geometry.barOrigin.y).roundToInt(),
             )
-        }
-        CompositionLocalProvider(
-            LocalGlassTopAppBarContext provides topBarContext,
-        ) {
-            // The published/native API keeps its legacy clip; PR423 provides native title blur.
-            UiNativeTitleBar(
-                title = title,
-                modifier = contentModifier,
-                largeTitle = largeTitle,
-                titleAlpha = titleAlpha,
-                compact = compact,
-                expandable = expandable,
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    if (overlayNavigation) {
-                        Box(Modifier.width(navigationWidth).height(navigationHeight).onGloballyPositioned { navigationBounds = it.boundsInRoot() })
-                    } else {
-                        navigationIcon()
-                    }
-                },
-                actions = {
-                    if (overlayActions) {
-                        Box(Modifier.width(actionWidth).height(actionHeight).onGloballyPositioned { actionBounds = it.boundsInRoot() })
-                    } else {
-                        actions()
-                    }
-                },
-            )
-            // Published TopAppBar clips its whole layout. Retain native slot measurement,
-            // but draw each interactive glass button once above that outdated clip.
-            navigationBounds?.takeIf { overlayNavigation }?.let { bounds ->
-                Box(Modifier.onSizeChanged { navigationSize = it }.absoluteOffset {
-                    IntOffset(
-                        (bounds.left - barOrigin.x).roundToInt(),
-                        (bounds.top - barOrigin.y).roundToInt(),
-                    )
-                }) {
-                    navigationIcon()
-                }
-            }
-            actionBounds?.takeIf { overlayActions }?.let { bounds ->
-                Row(Modifier.onSizeChanged { actionSize = it }.absoluteOffset {
-                    IntOffset(
-                        (bounds.left - barOrigin.x).roundToInt(),
-                        (bounds.top - barOrigin.y).roundToInt(),
-                    )
-                }) {
-                    actions()
-                }
-            }
+        }) {
+            controls.actions(this)
         }
     }
 }

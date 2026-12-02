@@ -8,6 +8,10 @@ import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.components.UiTopBarNavigationIcon
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
+import com.chaners.guiyuan.ui.glass.GlassTopBarBand
+import com.chaners.guiyuan.ui.glass.GlassTopBarControls
+import com.chaners.guiyuan.ui.glass.GlassTopBarScroll
+import com.chaners.guiyuan.ui.glass.GlassTopBarTitle
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.TooltipBox
@@ -37,16 +41,24 @@ internal fun GuideStageTopBar(
     }
     // Match the in-app Settings title behavior.
     GlassTopAppBar(
-        progressiveBlur = LocalTopBarProgressiveBlur.current,
-        title = "",
-        isContentScrolled = frame.contentScrolled,
-        backdrop = frame.backdrop,
-        scrollBehavior = frame.scrollBehavior,
-        compact = true,
-        navigationIcon = navigation,
-        actions = refreshAction,
-        unclippedNavigationIcon = true,
-        unclippedActions = frame.step == 1,
+        title = GlassTopBarTitle(
+            title = "",
+            compact = true,
+        ),
+        scroll = GlassTopBarScroll(
+            isContentScrolled = frame.contentScrolled,
+            behavior = frame.scrollBehavior,
+        ),
+        band = GlassTopBarBand(
+            progressiveBlur = LocalTopBarProgressiveBlur.current,
+            backdrop = frame.backdrop,
+        ),
+        controls = GlassTopBarControls(
+            navigationIcon = navigation,
+            actions = refreshAction,
+            unclippedNavigationIcon = true,
+            unclippedActions = frame.step == 1,
+        ),
     )
 }
 

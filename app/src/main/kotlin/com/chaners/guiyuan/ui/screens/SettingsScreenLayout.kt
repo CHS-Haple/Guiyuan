@@ -39,6 +39,10 @@ import com.chaners.guiyuan.ui.layout.pageContentPadding
 import com.chaners.guiyuan.ui.layout.pageScrollEffects
 import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
+import com.chaners.guiyuan.ui.glass.GlassTopBarBand
+import com.chaners.guiyuan.ui.glass.GlassTopBarControls
+import com.chaners.guiyuan.ui.glass.GlassTopBarScroll
+import com.chaners.guiyuan.ui.glass.GlassTopBarTitle
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
@@ -88,26 +92,34 @@ internal fun SettingsPage(
         snackbarHost = snackbarHost,
         topBar = {
             GlassTopAppBar(
-                progressiveBlur = LocalTopBarProgressiveBlur.current,
-                isContentScrolled = scrollState?.canScrollBackward ?: (resolvedListState?.canScrollBackward == true),
-                title = title,
-                expandable = !keepCompactTitle,
-                backdrop = topBarBackdrop,
-                scrollBehavior = scrollBehavior,
-                titleAlpha = { titleAlpha * railProgress() },
-                navigationIcon = navigationIcon,
-                actions = {
-                    if (actions != null) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            actions()
+                title = GlassTopBarTitle(
+                    title = title,
+                    titleAlpha = { titleAlpha * railProgress() },
+                    expandable = !keepCompactTitle,
+                ),
+                scroll = GlassTopBarScroll(
+                    isContentScrolled = scrollState?.canScrollBackward ?: (resolvedListState?.canScrollBackward == true),
+                    behavior = scrollBehavior,
+                ),
+                band = GlassTopBarBand(
+                    progressiveBlur = LocalTopBarProgressiveBlur.current,
+                    backdrop = topBarBackdrop,
+                ),
+                controls = GlassTopBarControls(
+                    navigationIcon = navigationIcon,
+                    actions = {
+                        if (actions != null) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                actions()
+                            }
                         }
-                    }
-                },
-                unclippedNavigationIcon = true,
-                unclippedActions = actions != null,
+                    },
+                    unclippedNavigationIcon = true,
+                    unclippedActions = actions != null,
+                ),
             )
         },
     ) { paddingValues ->
