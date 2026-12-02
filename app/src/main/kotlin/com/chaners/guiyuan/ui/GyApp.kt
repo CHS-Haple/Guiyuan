@@ -218,7 +218,8 @@ private fun MainApp(
         ),
     ) {
         registerHomeRoute(presentation, previewSelection, navigation, actions)
-        registerAppearanceRoutes(presentation, sandbox, previewSelection, navigation, swipeBack, actions)
+        registerAppearanceRoute(presentation, navigation, swipeBack, actions)
+        registerPreviewSandboxRoute(presentation, sandbox, previewSelection, navigation, swipeBack)
         registerInformationRoutes(navigation, swipeBack, diagnostics)
         entry<AppRoute.Onboarding>(swipeDismiss = swipeBack) {
             OnboardingFlow(
@@ -258,10 +259,8 @@ private fun NavEntryBuilder.registerHomeRoute(
     }
 }
 
-private fun NavEntryBuilder.registerAppearanceRoutes(
+private fun NavEntryBuilder.registerAppearanceRoute(
     presentation: AppPresentation,
-    sandbox: AppSandbox,
-    previewSelection: MutableState<PreviewSandboxUiState>,
     navigation: MainNavigation,
     swipeBack: NavSwipeDirection,
     actions: AppSettingsActions,
@@ -276,6 +275,15 @@ private fun NavEntryBuilder.registerAppearanceRoutes(
             onBack = navigation::back,
         )
     }
+}
+
+private fun NavEntryBuilder.registerPreviewSandboxRoute(
+    presentation: AppPresentation,
+    sandbox: AppSandbox,
+    previewSelection: MutableState<PreviewSandboxUiState>,
+    navigation: MainNavigation,
+    swipeBack: NavSwipeDirection,
+) {
     entry<AppRoute.PreviewSandbox>(
         transition = NavTransitions.Expansion,
         swipeDismiss = swipeBack,
