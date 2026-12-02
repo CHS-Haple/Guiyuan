@@ -26,6 +26,12 @@ internal fun batteryArcSegments(
     )
 }
 
+// Restore a bounded amount of trailing font bearing removed by ink centering.
+internal fun batteryTopTrailingClearance(advance: Float, inkRight: Float, textSize: Float): Float {
+    if (!advance.isFinite() || !inkRight.isFinite() || !textSize.isFinite() || textSize <= 0f) return 0f
+    return (advance - inkRight).coerceIn(0f, textSize / 8f)
+}
+
 internal fun batteryTopBaseCenterY(
     preferredCenterY: Float,
     defaultOpticalRise: Float,
