@@ -19,6 +19,9 @@ import android.graphics.fonts.FontFamily
 import android.graphics.fonts.FontStyle
 import com.chaners.guiyuan.settings.FontWeightAxis
 import com.chaners.guiyuan.settings.NativeFontAxisPolicy
+import java.io.File
+import java.io.FileInputStream
+import java.nio.channels.FileChannel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -27,6 +30,19 @@ internal object NativeFontWeightProbe {
     private const val MAX_FONT_BYTES = 64 * 1024 * 1024
     // Cover the sandbox's network labels and the actual live label, not unused alphabets.
     private const val MOBILE_GLYPHS = "2345GAEHLT+"
+
+    // A file supplies only an axis hint; shaping still verifies the captured face.
+    fun fileAxis(path: String?, mode: FontWeightMode): FontWeightAxis? {
+        if (path == null || mode == FontWeightMode.TYPEFACE) return null
+        val axis = SysUiPresentationRuntime.optionalNativeRead {
+            val file = File(path)
+            if (!file.isFile || file.length() !in 1L..MAX_FONT_BYTES.toLong()) null
+            else FileInputStream(file).channel.use { channel ->
+                FontAxes.weight(channel.map(FileChannel.MapMode.READ_ONLY, 0L, channel.size()))
+            }
+        }
+        return FontWeightSupport.continuous(axis)?.axis
+    }
 
     fun mobileCoverage(label: String): String? = when {
         label.length > 24 -> null
@@ -64,7 +80,11 @@ internal object NativeFontWeightProbe {
         val family = if (custom != null) selection.family else FontFamilyChoice.SYSTEM
         // Forced matching skips general ranking. Only matching-family recovery is probed.
         val verified = coverage?.takeUnless { selection.mode == FontWeightMode.TYPEFACE }
-            ?.let { probe(face, it, hint.takeIf { custom == null }, selection.mode) }
+            ?.let {
+                SysUiPresentationRuntime.optionalNativeRead {
+                    verifyWeightSupport(face, it, hint.takeIf { custom == null }, selection.mode)
+                }
+            }
         val useMatching = selection.mode == FontWeightMode.TYPEFACE ||
             verified?.method == NativeWeightMethod.TYPEFACE ||
             (selection.mode == FontWeightMode.AUTO && verified == null)
@@ -123,9 +143,6 @@ internal object NativeFontWeightProbe {
         val effectiveWeights: Set<Float>,
         val nativeBold: Boolean = false,
     )
-
-    private fun probe(face: Typeface, coverage: String, hint: FontWeightAxis?, mode: FontWeightMode): NativeFontWeight? =
-        SysUiPresentationRuntime.optionalNativeRead { verifyWeightSupport(face, coverage, hint, mode) }
 
     private fun verifyWeightSupport(
         face: Typeface,

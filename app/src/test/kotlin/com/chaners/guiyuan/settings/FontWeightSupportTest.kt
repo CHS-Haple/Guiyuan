@@ -28,6 +28,8 @@ class FontWeightSupportTest {
         assertEquals(517, support.resolve(517))
         assertEquals(749, support.resolve(1000))
         assertNull(FontWeightSupport.continuous(FontWeightAxis(400.2f, 400.5f, 400.8f)))
+        assertNull(FontWeightSupport.continuous(FontWeightAxis(400f, 400.5f, 400.8f)))
+        assertEquals(400..401, FontWeightSupport.continuous(FontWeightAxis(400f, 400.5f, 401f))!!.range)
     }
 
     @Test
