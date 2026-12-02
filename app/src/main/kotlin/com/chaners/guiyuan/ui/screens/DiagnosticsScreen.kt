@@ -72,7 +72,6 @@ internal fun DiagnosticsScreen(
     }
     val risePx = with(LocalDensity.current) { 28.dp.toPx() }
     var loading by remember { mutableStateOf(true) }
-    var refreshFromPull by remember { mutableStateOf(false) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -120,7 +119,6 @@ internal fun DiagnosticsScreen(
             publishSnapshot(captured)
         } finally {
             loading = false
-            refreshFromPull = false
         }
     }
 
@@ -224,7 +222,6 @@ internal fun DiagnosticsScreen(
         levelFilter = levelFilter,
         categoryFilter = categoryFilter,
     )
-    val nativeRefreshing = loading && (refreshFromPull || filteredLog.filteredEntries.isNotEmpty())
     val captureStatus = diagnosticsCaptureStatus(
         snapshot = snapshot,
         selectedLevel = selectedLevel,
@@ -307,15 +304,10 @@ internal fun DiagnosticsScreen(
         // Keep the Root failure guide non-scrollable and free of decorative controls.
         userScrollEnabled = !captureStatus.showRootGuide,
         // Keep one native refresh host mounted even when capture changes the guide or list.
-        // The same loading state drives initial capture, retry, level changes and pull gestures.
+        // One native MIUIX refresh indicator for initial capture and all refresh entry points.
         pullToRefresh = SettingsPullToRefresh(
-            refreshing = nativeRefreshing,
-            onRefresh = {
-                if (!loading) {
-                    refreshFromPull = true
-                    reloadSnapshot()
-                }
-            },
+            refreshing = loading,
+            onRefresh = ::reloadSnapshot,
             texts = refreshTexts,
         ),
         overlay = {
@@ -333,7 +325,6 @@ internal fun DiagnosticsScreen(
                 filteredLog = filteredLog,
                 captureStatus = captureStatus,
                 loading = loading,
-                nativeRefreshing = nativeRefreshing,
                 expandedKey = expandedKey,
                 motion = DiagnosticsLogMotion(
                     rise = rise,

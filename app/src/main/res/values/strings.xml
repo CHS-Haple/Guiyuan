@@ -457,7 +457,7 @@
     <string name="diagnostics_unavailable_title">Could not load diagnostic logs</string>
     <string name="diagnostics_unavailable_hint">Check that Guiyuan is running, then retry.</string>
     <string name="diagnostics_retry_logs">Read logs again</string>
-    <string name="diagnostics_events_empty">No diagnostic logs yet</string>
+    <string name="diagnostics_events_empty">No key diagnostic events yet</string>
     <string name="section_diagnostic_report">Diagnostics &amp; reports</string>
     <string name="export_diagnostic_report">Export diagnostic report</string>
     <string name="export_diagnostic_report_summary">Save as a text file for records or issue feedback</string>

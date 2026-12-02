@@ -456,7 +456,7 @@
     <string name="diagnostics_unavailable_title">日志读取失败</string>
     <string name="diagnostics_unavailable_hint">请检查归元的运行状态，然后重试。</string>
     <string name="diagnostics_retry_logs">重新读取日志</string>
-    <string name="diagnostics_events_empty">暂无诊断日志</string>
+    <string name="diagnostics_events_empty">暂无关键诊断事件</string>
     <string name="section_diagnostic_report">诊断与报告</string>
     <string name="export_diagnostic_report">导出诊断报告</string>
     <string name="export_diagnostic_report_summary">保存为文本文件，便于记录或反馈问题</string>

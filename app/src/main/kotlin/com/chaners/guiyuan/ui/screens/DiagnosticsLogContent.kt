@@ -42,7 +42,6 @@ internal class DiagnosticsLogPresentation(
     val filteredLog: DiagnosticsFilteredLog,
     val captureStatus: DiagnosticsCaptureStatus,
     val loading: Boolean,
-    val nativeRefreshing: Boolean,
     val expandedKey: String?,
     val motion: DiagnosticsLogMotion,
 )
@@ -56,9 +55,9 @@ internal fun LazyListScope.diagnosticsLogItems(
     diagnosticsLogHeader(view)
     when {
         view.captureStatus.showRootGuide -> diagnosticsEmptyItems(view, onRetry)
-        view.loading && view.filteredLog.filteredEntries.isEmpty() && !view.nativeRefreshing -> {
-            item(key = "diagnostics-loading") {
-                LogEmptyLoading(modifier = Modifier.fillParentMaxSize())
+        view.loading && view.filteredLog.filteredEntries.isEmpty() -> {
+            item(key = "diagnostics-loading-message") {
+                LogEmptyLoadingMessage(modifier = Modifier.fillParentMaxSize())
             }
         }
         view.snapshot == null -> diagnosticsEmptyItems(view, onRetry)
