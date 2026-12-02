@@ -7,19 +7,24 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The accepted graph targets `0.9.5-9620ddba-SNAPSHOT` at
-  `9620ddbad3d8d23e25eb3bfc314545ba7bad595e`.
-  Upstream [Publish #46342427617](https://github.com/compose-miuix-ui/miuix/actions/runs/46342427617),
-  [full tests #46342427635](https://github.com/compose-miuix-ui/miuix/actions/runs/46342427635)
-  and example-app checks succeeded on the same revision. These are upstream
-  signals, not proof that Guiyuan's published Maven graph and source replacement
-  agree; both must independently pass on Guiyuan's exact work-branch SHA.
-  Relative to `0485ae81`, the new revision fixes Nav Expansion source tracking,
-  theme-switch source colours and Android RuntimeShader copy compatibility.
-  The public GlassNavigationBar geometry and animation remain unchanged.
-  No published Liquid navigation lens API has been introduced. The pre-migration
-  dev baseline is `bc1024d78a154f5167efff262ae5ed66264c481e`; a newer
-  upstream commit without matching publication is not interchangeable.
+- The pinned graph targets `0.9.5-0a4929ff-SNAPSHOT` at
+  `0a4929ffa1aa9eb9d9dffada638db7006034bb85`.
+  Upstream [Publish #46804979604](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979604),
+  [full tests #46804979697](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979697)
+  and [example app #46804979541](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979541)
+  succeeded on that exact revision. Both Guiyuan's source-matched build and
+  independent published Maven build must pass before integration.
+  Relative to `9620ddba`, the blur module aligns recording and shader texture
+  dimensions, corrects cascade downsampling at rounding boundaries, and
+  recalculates available backdrop padding for progressive and transformed
+  surfaces. Consume the fix through the whole pinned published graph; no
+  local blur implementation or public API adaptation is needed. Glass
+  navigation geometry and motion, local gesture ownership and the accepted
+  diagnostics refresh remain unchanged at source level. Focused device
+  validation must cover progressive top bars, Glass popups/sheets, and Glass
+  and Liquid navigation, including light/dark and clipped or transformed
+  backdrops. No published Liquid navigation lens API has been introduced.
+  A newer upstream commit without matching publication is not interchangeable.
 - Use published `miuix-icons-symbol-android` for MIUIX navigation and action
   glyphs. The former regular and Glass icon artifacts and namespaces are
   removed upstream. Render through `rememberSymbolPainter`, using
