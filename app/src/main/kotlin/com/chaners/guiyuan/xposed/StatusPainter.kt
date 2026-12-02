@@ -25,7 +25,7 @@ import com.chaners.guiyuan.settings.MOBILE_TYPE_BOTTOM_ZERO_REFERENCE
 import com.chaners.guiyuan.xposed.battery.batteryTopBaseCenterY
 import com.chaners.guiyuan.xposed.battery.batteryTopCenterY
 import com.chaners.guiyuan.xposed.battery.batteryTopOverflowPx
-import com.chaners.guiyuan.xposed.battery.batteryTopTrailingClearance
+import com.chaners.guiyuan.xposed.battery.batteryTopSideClearance
 import com.chaners.guiyuan.xposed.network.CenterIndicator
 import com.chaners.guiyuan.xposed.network.WifiOpticalReference
 import kotlin.math.ceil
@@ -1922,6 +1922,18 @@ internal class StatusPainter(
             else 0f
         val textOpticalWidth = textWidth
         val textOpticalHeight = textHeight
+        val leadingClearance = if (textWidth > 0f && textHeight > 0f) {
+            batteryTopSideClearance(batteryTopTextBounds.left.toFloat(), textSize)
+        } else 0f
+        val trailingClearance = if (textWidth > 0f && textHeight > 0f) {
+            batteryTopSideClearance(
+                bearing = batteryTextPaint.measureText(text) - batteryTopTextBounds.right,
+                textSize = textSize,
+            )
+        } else 0f
+        // The clearance envelope serves both the ring and an adjacent charging glyph.
+        // The actual ink rectangle remains the authority for drawing and CC target matching.
+        val textSlotWidth = leadingClearance + textOpticalWidth + trailingClearance
         val chargingIconResourceId =
             model.chargingIconResId
                 ?.takeIf { chargingSlotVisible && it != 0 }
@@ -1951,26 +1963,22 @@ internal class StatusPainter(
         val iconOnLeft = visual.topChargingIconOnLeft
         val iconGap =
             if (textVisible && chargingInkVisible) {
-                BATTERY_TOP_ICON_TEXT_GAP +
-                    if (iconOnLeft) 0f else batteryTopTrailingClearance(
-                        advance = batteryTextPaint.measureText(text),
-                        inkRight = batteryTopTextBounds.right.toFloat(),
-                        textSize = textSize,
-                    )
+                BATTERY_TOP_ICON_TEXT_GAP
             } else {
                 0f
             }
         val groupWidth =
-            textOpticalWidth +
+            textSlotWidth +
                 chargingOpticalWidth +
                 iconGap
         if (groupWidth <= 0f) return null
 
         val groupLeft = BATTERY_COMPONENT_CENTER_X - groupWidth / 2f
         val textInkLeft =
-            groupLeft + if (chargingInkVisible && iconOnLeft) chargingOpticalWidth + iconGap else 0f
+            groupLeft + leadingClearance +
+                if (chargingInkVisible && iconOnLeft) chargingOpticalWidth + iconGap else 0f
         val chargingInkLeft =
-            groupLeft + if (textVisible && !iconOnLeft) textOpticalWidth + iconGap else 0f
+            groupLeft + if (textVisible && !iconOnLeft) textSlotWidth + iconGap else 0f
         val chargingTopExtent =
             if (chargingInkVisible) {
                 chargingOpticalSize
