@@ -1,11 +1,86 @@
 package com.chaners.guiyuan.xposed
 
+import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 
 // Read-only exact-ROM reflection contracts. Native mutation, session ownership,
 // Hook installation and rollback remain entirely in SysUiPresentationOwner.
 internal object SysUiPresentationContracts {
+    internal class InstallationFields(
+        val ignoredSlotsField: Field,
+        val addIgnoredSlotsMethod: Method,
+        val setIgnoredSlotsMethod: Method,
+        val batteryHideField: Field,
+        val privacyStateField: Field,
+    )
+
+    // A complete five-method native Hook transaction is either installed or rolled back.
+    internal class PresentationHookMethods(
+        val onMeasure: Method,
+        val onLayout: Method,
+        val batterySetIsHide: Method,
+        val getIslandShowing: Method,
+        val nativePrivacyMethod: Method,
+    )
+
+    internal sealed interface InstallationResult {
+        class Ready(
+            val fields: InstallationFields,
+            val methods: PresentationHookMethods,
+        ) : InstallationResult
+
+        data class Failure(val reason: String) : InstallationResult
+    }
+
+    // Resolve the complete contract before the owner publishes any handle or field.
+    fun resolveInstallation(
+        classLoader: ClassLoader,
+        statusIconClassName: String,
+        batteryContainerClassName: String,
+    ): InstallationResult {
+        val containerClass = optionalNativeRead { Class.forName(statusIconClassName, false, classLoader) }
+            ?: return InstallationResult.Failure("status-icon-container-class-missing")
+        val field = optionalNativeRead { ignoredSlotsField(containerClass) }
+            ?: return InstallationResult.Failure("ignored-slots-field-missing")
+        val addIgnoredSlots = optionalNativeRead {
+            ignoredSlotsMethod(containerClass, "addIgnoredSlots")
+        } ?: return InstallationResult.Failure("add-ignored-slots-contract-missing")
+        val setIgnoredSlots = optionalNativeRead {
+            ignoredSlotsMethod(containerClass, "setIgnoredSlots")
+        } ?: return InstallationResult.Failure("set-ignored-slots-contract-missing")
+        val batteryContainerClass = optionalNativeRead { Class.forName(batteryContainerClassName, false, classLoader) }
+            ?: return InstallationResult.Failure("battery-container-class-missing")
+        val hideField = optionalNativeRead {
+            batteryHideField(batteryContainerClass)
+        } ?: return InstallationResult.Failure("battery-hide-field-missing")
+        val batterySetIsHide = optionalNativeRead {
+            batteryHideMethod(batteryContainerClass)
+        } ?: return InstallationResult.Failure("battery-hide-method-contract-missing")
+
+        // Exact-ROM privacy layout state is independent of native battery hiding.
+        val nativePrivacyField = optionalNativeRead {
+            privacyField(batteryContainerClass)
+        } ?: return InstallationResult.Failure("native-privacy-state-field-missing")
+        val nativePrivacyMethod = optionalNativeRead {
+            privacyMethod(batteryContainerClass, nativePrivacyField)
+        } ?: return InstallationResult.Failure("native-privacy-state-method-missing")
+
+        val onMeasure = optionalNativeRead { measureMethod(containerClass) }
+            ?: return InstallationResult.Failure("on-measure-contract-missing")
+        val onLayout = optionalNativeRead { layoutMethod(containerClass) }
+            ?: return InstallationResult.Failure("on-layout-contract-missing")
+
+        val getIslandShowing = optionalNativeRead {
+            islandShowingMethod(containerClass)
+        } ?: return InstallationResult.Failure("island-showing-contract-missing")
+
+        return InstallationResult.Ready(
+            InstallationFields(field, addIgnoredSlots, setIgnoredSlots, hideField, nativePrivacyField),
+            PresentationHookMethods(onMeasure, onLayout, batterySetIsHide, getIslandShowing, nativePrivacyMethod),
+        )
+    }
+
     fun ignoredSlotsField(containerClass: Class<*>): Field? =
         inheritedField(containerClass, "ignoredSlots") { type ->
             List::class.java.isAssignableFrom(type)

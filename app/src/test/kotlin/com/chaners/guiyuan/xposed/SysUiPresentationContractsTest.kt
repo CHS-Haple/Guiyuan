@@ -75,6 +75,32 @@ private class WrongBatteryHost {
 
 class SysUiPresentationContractsTest {
     @Test
+    fun completeInstallationContractResolvesWithoutPublishingRuntimeState() {
+        val result = SysUiPresentationContracts.resolveInstallation(
+            requireNotNull(TestSlotsHost::class.java.classLoader),
+            TestSlotsHost::class.java.name,
+            TestBatteryHost::class.java.name,
+        ) as SysUiPresentationContracts.InstallationResult.Ready
+        assertEquals("ignoredSlots", result.fields.ignoredSlotsField.name)
+        assertEquals("mPrivacyState", result.fields.privacyStateField.name)
+        assertEquals("onMeasure", result.methods.onMeasure.name)
+        assertEquals("setPrivacyState", result.methods.nativePrivacyMethod.name)
+    }
+
+    @Test
+    fun installationFailurePreservesNativeContractCheckOrder() {
+        val loader = requireNotNull(TestSlotsHost::class.java.classLoader)
+        fun failure(status: String, battery: String): String =
+            (SysUiPresentationContracts.resolveInstallation(loader, status, battery)
+                as SysUiPresentationContracts.InstallationResult.Failure).reason
+
+        assertEquals("status-icon-container-class-missing", failure("missing.StatusIcons", "missing.Battery"))
+        assertEquals("ignored-slots-field-missing", failure(WrongSlotsHost::class.java.name, "missing.Battery"))
+        assertEquals("battery-container-class-missing", failure(TestSlotsHost::class.java.name, "missing.Battery"))
+        assertEquals("battery-hide-field-missing", failure(TestSlotsHost::class.java.name, WrongBatteryHost::class.java.name))
+    }
+
+    @Test
     fun nativeSlotContractsMatchExactSignaturesAndInheritedField() {
         val source = TestSlotsHost::class.java
         assertEquals("ignoredSlots", SysUiPresentationContracts.ignoredSlotsField(source)?.name)
