@@ -1,24 +1,27 @@
 package com.chaners.guiyuan.xposed
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.text.PositionedGlyphs
-import android.graphics.text.TextRunShaper
 import com.chaners.guiyuan.settings.FontAxes
-import com.chaners.guiyuan.settings.FontFamilyNames
 import com.chaners.guiyuan.settings.FontWeightSupport
 import com.chaners.guiyuan.settings.FontWeightMode
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.FontFamilyChoice
-import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.graphics.fonts.FontStyle
 import com.chaners.guiyuan.settings.FontWeightAxis
-import com.chaners.guiyuan.settings.NativeFontAxisPolicy
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.commonAxis
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.effectiveWeight
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.familyNames
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.matches
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.preservesStyle
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.sameFace
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.shape
+import com.chaners.guiyuan.xposed.NativeFontGlyphEvidence.validRun
+import com.chaners.guiyuan.xposed.NativeFontInkEvidence.distinctInk
+import com.chaners.guiyuan.xposed.NativeFontInkEvidence.distinctWeights
 import java.io.File
 import java.io.FileInputStream
 import java.nio.channels.FileChannel
@@ -27,7 +30,6 @@ import kotlin.math.roundToInt
 
 // Only invoked at the existing native font report boundary, never during drawing.
 internal object NativeFontWeightProbe {
-    private const val MAX_FONT_BYTES = 64 * 1024 * 1024
     // Cover the sandbox's network labels and the actual live label, not unused alphabets.
     private const val MOBILE_GLYPHS = "2345GAEHLT+"
 
@@ -36,7 +38,7 @@ internal object NativeFontWeightProbe {
         if (path == null || mode == FontWeightMode.TYPEFACE) return null
         val axis = SysUiPresentationRuntime.optionalNativeRead {
             val file = File(path)
-            if (!file.isFile || file.length() !in 1L..MAX_FONT_BYTES.toLong()) null
+            if (!file.isFile || file.length() !in 1L..NATIVE_FONT_MAX_BYTES.toLong()) null
             else FileInputStream(file).channel.use { channel ->
                 FontAxes.weight(channel.map(FileChannel.MapMode.READ_ONLY, 0L, channel.size()))
             }
@@ -286,123 +288,5 @@ internal object NativeFontWeightProbe {
             if (effective.isFinite()) effectiveWeights.add(effective)
         }
         return Candidate(candidate, effectiveWeights, nativeBold)
-    }
-
-    private fun familyNames(font: Font, cache: MutableMap<Pair<Int, Int>, Set<String>>): Set<String> =
-        cache.getOrPut(font.sourceIdentifier to font.ttcIndex) {
-            val buffer = font.buffer.duplicate()
-            if (buffer.remaining() in 1..MAX_FONT_BYTES) FontFamilyNames.read(buffer, font.ttcIndex) else emptySet()
-        }
-
-    private fun sameFace(before: Font, after: Font): Boolean =
-        before.sourceIdentifier == after.sourceIdentifier && before.ttcIndex == after.ttcIndex
-
-    private fun validRun(original: PositionedGlyphs, candidate: PositionedGlyphs): Boolean =
-        original.glyphCount() == candidate.glyphCount() &&
-            candidate.advance.isFinite() && candidate.advance > 0f &&
-            (0 until candidate.glyphCount()).all { original.getGlyphId(it) != 0 && candidate.getGlyphId(it) != 0 }
-
-    private fun preservesStyle(
-        original: PositionedGlyphs,
-        candidate: PositionedGlyphs,
-        i: Int,
-        allowNativeBold: Boolean = false,
-    ): Boolean =
-        (allowNativeBold || !candidate.getFakeBold(i) || original.getFakeBold(i)) &&
-            original.getFakeItalic(i) == candidate.getFakeItalic(i) &&
-            effectiveItalic(original, i) == effectiveItalic(candidate, i) &&
-            nonWeightAxes(original.getFont(i).axes) == nonWeightAxes(candidate.getFont(i).axes)
-
-    private fun effectiveItalic(glyphs: PositionedGlyphs, index: Int): Float {
-        val override = glyphs.getItalicOverride(index)
-        val font = glyphs.getFont(index)
-        return if (override != PositionedGlyphs.NO_OVERRIDE) override
-        else font.axes?.firstOrNull { it.tag == "ital" }?.styleValue ?: font.style.slant.toFloat()
-    }
-
-    private fun effectiveWeight(glyphs: PositionedGlyphs, index: Int): Float {
-        val override = glyphs.getWeightOverride(index)
-        if (override != PositionedGlyphs.NO_OVERRIDE) return override
-        val font = glyphs.getFont(index)
-        return font.axes?.firstOrNull { it.tag == "wght" }?.styleValue ?: font.style.weight.toFloat()
-    }
-
-    private fun shape(text: String, paint: Paint): PositionedGlyphs =
-        TextRunShaper.shapeTextRun(text, 0, text.length, 0, text.length, 0f, 0f, false, paint)
-
-    // Every tested glyph must have the same usable raw range; do not borrow a fallback face's axis.
-    private fun commonAxis(glyphs: PositionedGlyphs): FontWeightAxis? {
-        if (glyphs.glyphCount() == 0) return null
-        val axes = mutableMapOf<Pair<Int, Int>, FontWeightAxis>()
-        for (index in 0 until glyphs.glyphCount()) {
-            if (glyphs.getGlyphId(index) == 0) return null
-            val font = glyphs.getFont(index)
-            val key = font.sourceIdentifier to font.ttcIndex
-            if (key in axes) continue
-            val buffer = font.buffer.duplicate()
-            if (buffer.remaining() !in 1..MAX_FONT_BYTES) return null
-            val axis = NativeFontAxisPolicy.checked(FontAxes.weight(buffer, font.ttcIndex)) ?: return null
-            axes[key] = axis
-        }
-        val low = axes.values.maxOfOrNull { it.min } ?: return null
-        val high = axes.values.minOfOrNull { it.max } ?: return null
-        if (low >= high) return null
-        val default = axes.values.first().default.coerceIn(low, high)
-        return FontWeightAxis(low, default, high)
-    }
-
-    private fun matches(original: PositionedGlyphs, candidate: PositionedGlyphs, weight: Int): Boolean {
-        if (!validRun(original, candidate)) return false
-        for (index in 0 until candidate.glyphCount()) {
-            if (!sameFace(original.getFont(index), candidate.getFont(index)) ||
-                original.getGlyphId(index) != candidate.getGlyphId(index) ||
-                !preservesStyle(original, candidate, index)
-            ) return false
-            val font = candidate.getFont(index)
-            val override = candidate.getWeightOverride(index)
-            val effective = if (override != PositionedGlyphs.NO_OVERRIDE) override
-            else font.axes?.firstOrNull { it.tag == "wght" }?.styleValue ?: return false
-            if (!effective.isFinite() || abs(effective - weight) > 0.5f) return false
-        }
-        return true
-    }
-
-    private fun nonWeightAxes(axes: Array<android.graphics.fonts.FontVariationAxis>?): Map<String, Float> =
-        axes.orEmpty().filter { it.tag != "wght" && it.tag != "ital" }.associate { it.tag to it.styleValue }
-
-    // Sample actual pixels; duplicate nominal matches must never appear as separate steps.
-    private fun distinctInk(paints: List<Paint>, text: String): Boolean =
-        distinctWeights(paints.withIndex().associate { it.index to it.value }, text).size == paints.size
-
-    private fun distinctWeights(paints: Map<Int, Paint>, text: String): List<Int> {
-        if (paints.isEmpty()) return emptyList()
-        val bounds = Rect()
-        val envelope = Rect()
-        for (paint in paints.values) {
-            paint.getTextBounds(text, 0, text.length, bounds)
-            if (!bounds.isEmpty) envelope.union(bounds)
-        }
-        val width = envelope.width() + 16
-        val height = envelope.height() + 16
-        if (envelope.isEmpty || width !in 16..2048 || height !in 16..256) return emptyList()
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        try {
-            val canvas = Canvas(bitmap)
-            val pixels = IntArray(width * height)
-            val samples = linkedMapOf<Int, ByteArray>()
-            for ((weight, paint) in paints) {
-                bitmap.eraseColor(Color.TRANSPARENT)
-                canvas.drawText(text, 8f - envelope.left, 8f - envelope.top, paint)
-                bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-                // All probes use the same ink color; exact alpha comparison is sufficient.
-                val ink = ByteArray(pixels.size) { (pixels[it] ushr 24).toByte() }
-                if (ink.any { it != 0.toByte() } && samples.values.none { it.contentEquals(ink) }) {
-                    samples[weight] = ink
-                }
-            }
-            return samples.keys.toList()
-        } finally {
-            bitmap.recycle()
-        }
     }
 }
