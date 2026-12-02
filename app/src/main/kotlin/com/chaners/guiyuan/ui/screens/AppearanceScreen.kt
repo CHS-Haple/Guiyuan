@@ -74,7 +74,7 @@ internal fun AppearanceScreen(
                 show = scaleState.dialogOpen.value,
                 model = IntegerInputModel(
                     title = stringResource(R.string.ui_scale_title),
-                    summary = "80% - 110%",
+                    summary = stringResource(R.string.percent_input_range, 80, 110),
                     value = appearance.uiScalePercent,
                     range = 80..110,
                     suffix = "%",

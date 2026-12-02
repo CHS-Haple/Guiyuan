@@ -58,13 +58,15 @@ internal fun IntegerInputDialog(
             GlassTextField(
                 value = input,
                 onValueChange = { text ->
-                    if (text.length <= range.last.toString().length && text.all(Char::isDigit)) {
+                    if (integerInputAccepts(text, range)) {
                         editedInput = text
                     }
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (range.first < 0) KeyboardType.Text else KeyboardType.Number,
+                ),
                 trailingIcon =
                     if (suffix != null) {
                         {
@@ -98,4 +100,15 @@ internal fun IntegerInputDialog(
             }
         }
     }
+}
+
+internal fun integerInputAccepts(text: String, range: IntRange): Boolean {
+    val negative = text.startsWith('-')
+    if (negative && range.first >= 0) return false
+    val digits = if (negative) text.drop(1) else text
+    val maxDigits = maxOf(
+        range.first.toString().removePrefix("-").length,
+        range.last.toString().removePrefix("-").length,
+    )
+    return digits.length <= maxDigits && digits.all(Char::isDigit)
 }

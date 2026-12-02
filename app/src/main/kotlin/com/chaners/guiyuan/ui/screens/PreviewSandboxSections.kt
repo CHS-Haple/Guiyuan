@@ -335,20 +335,18 @@ private fun previewSandboxBatteryRows(
                 .padding(bottom = 12.dp),
         insideMargin = PaddingValues(vertical = 8.dp),
     ) {
-        SliderPreference(
+        NumericSliderPreference(
             value = state.batteryPercent.toFloat(),
             onValueChange = { value ->
                 onBatteryPercentChange(value.roundToInt().coerceIn(0, 100))
             },
             title = stringResource(R.string.home_preview_battery_level_title),
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
-            valueText =
-                stringResource(
-                    R.string.home_preview_battery_percent,
-                    state.batteryPercent,
-                ),
             insideMargin = SandboxPreferenceInsideMargin,
-            valueRange = 0f..100f,
+            range = NumericSliderRange(
+                valueRange = 0f..100f,
+                unit = NumericSliderUnit.PERCENT,
+            ),
         )
         SandboxSegmentedField(
             field = SandboxField.BatteryMode,
