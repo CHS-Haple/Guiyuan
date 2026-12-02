@@ -89,7 +89,7 @@ private fun LogEmptyGuideBody(description: String, note: String?) {
         modifier = Modifier.fillMaxWidth(),
         style = MiuixTheme.textStyles.body1,
         color = MiuixTheme.colorScheme.onSurfaceSecondary,
-        textAlign = TextAlign.Start,
+        textAlign = if (note == null) TextAlign.Center else TextAlign.Start,
     )
     note?.let {
         Spacer(Modifier.height(16.dp))
