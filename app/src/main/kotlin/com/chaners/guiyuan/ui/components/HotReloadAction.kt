@@ -7,6 +7,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TooltipBox
+import com.chaners.guiyuan.ui.glass.GlassButtonInteraction
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import com.chaners.guiyuan.ui.glass.LocalGlassTopAppBarContext
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -32,8 +33,7 @@ internal fun HotReloadAction(
             GlassIconButton(
                 onClick = { if (enabled && !inProgress) onClick() },
                 backdrop = resolvedBackdrop,
-                enabled = enabled,
-                holdDownState = inProgress,
+                interaction = GlassButtonInteraction(enabled = enabled, holdDownState = inProgress),
             ) {
                 Icon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),

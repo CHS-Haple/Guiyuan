@@ -34,6 +34,7 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavPressLink
 import com.chaners.guiyuan.ui.components.liquid.LiquidFeedbackSpec
 import com.chaners.guiyuan.ui.components.liquid.liquidRailSurface
+import com.chaners.guiyuan.ui.glass.GlassButtonInteraction
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.basic.Icon
@@ -175,8 +176,7 @@ internal fun NavigationTrailingAction(
                 onClick = { if (enabled && !holdDown) onClick() },
                 backdrop = surface.backdrop,
                 size = surface.size,
-                enabled = enabled,
-                holdDownState = holdDown,
+                interaction = GlassButtonInteraction(enabled = enabled, holdDownState = holdDown),
             ) {
                 Icon(
                     painter = rememberSymbolPainter(icon, defaultSize = NavigationActionIconSize),

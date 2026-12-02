@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.runtime.Composable
+import com.chaners.guiyuan.ui.glass.GlassButtonInteraction
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 
 @Composable
@@ -13,9 +14,11 @@ internal fun DiagActionButton(
 ) {
     GlassIconButton(
         onClick = onClick,
-        onLongClick = onLongClick,
-        onLongClickLabel = longClickLabel,
-        enabled = enabled,
+        interaction = GlassButtonInteraction(
+            onLongClick = onLongClick,
+            onLongClickLabel = longClickLabel,
+            enabled = enabled,
+        ),
         content = content,
     )
 }

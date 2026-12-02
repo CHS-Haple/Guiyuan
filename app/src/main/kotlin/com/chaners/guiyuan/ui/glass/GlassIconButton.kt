@@ -42,6 +42,14 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 
+/** Interaction options belong to the button's existing single input owner. */
+internal data class GlassButtonInteraction(
+    val onLongClick: (() -> Unit)? = null,
+    val onLongClickLabel: String? = null,
+    val enabled: Boolean = true,
+    val holdDownState: Boolean = false,
+)
+
 /**
  * A round glass button for a bar's leading or trailing controls.
  *
@@ -52,8 +60,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
  * @param backdrop Optional [Backdrop] behind the glass. Inside [GlassTopAppBar] the button inherits
  *   the bar's backdrop and effective blur; elsewhere `null` gives the traditional fill.
  * @param modifier The modifier applied to the button.
- * @param enabled Whether the button receives interaction.
- * @param holdDownState Keeps press feedback while a long-running action is active.
+ * @param interaction Optional long-press, enabled and hold-down behavior.
  * @param size Diameter of the button.
  * @param content The icon inside.
  */
@@ -61,14 +68,12 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 internal fun GlassIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    onLongClickLabel: String? = null,
     backdrop: Backdrop? = null,
-    enabled: Boolean = true,
-    holdDownState: Boolean = false,
+    interaction: GlassButtonInteraction = GlassButtonInteraction(),
     size: Dp = GlassTopAppBarDefaults.ButtonSize,
     content: @Composable () -> Unit,
 ) {
+    val (onLongClick, onLongClickLabel, enabled, holdDownState) = interaction
     val topBarContext = LocalGlassTopAppBarContext.current
     val interactionSource = remember { MutableInteractionSource() }
     LaunchedEffect(interactionSource, holdDownState, enabled) {
