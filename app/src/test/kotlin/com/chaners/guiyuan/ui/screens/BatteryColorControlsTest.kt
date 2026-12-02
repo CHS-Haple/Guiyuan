@@ -39,6 +39,8 @@ class BatteryColorControlsTest {
         assertEquals(0xFF0068AC.toInt(), previous.copy(red = "0").colorAfterEdit(previous, seed))
         val projected = colorChannelText(0xFF34C759.toInt())
         assertNull(projected.colorAfterEdit(previous, 0xFF34C759.toInt()))
+        // A projection may be coalesced with the next RGB edit.
+        assertEquals(0xFF00C759.toInt(), projected.copy(red = "0").colorAfterEdit(previous, 0xFF34C759.toInt()))
         assertNull(colorChannelText(null).colorAfterEdit(previous, null))
     }
 
