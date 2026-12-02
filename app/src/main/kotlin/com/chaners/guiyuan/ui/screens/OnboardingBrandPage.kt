@@ -193,16 +193,14 @@ private fun ColumnScope.BrandGuideIdentity(
             Spacer(Modifier.height(12.dp))
             GuiyuanBrandText(
                 role = BrandTextRole.Name,
-                wave = motion.wave,
-                phase = motion.phase,
+                wave = BrandTextWave(motion.wave, motion.phase),
                 effectModifier = materials.glass.mark,
             )
             if (completed) {
                 Spacer(Modifier.height(36.dp))
                 GuiyuanBrandText(
                     role = BrandTextRole.Completion,
-                    wave = motion.wave,
-                    phase = motion.phase,
+                    wave = BrandTextWave(motion.wave, motion.phase),
                 )
             }
         }
