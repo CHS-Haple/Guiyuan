@@ -99,9 +99,6 @@ internal object SysUiNetworkSource {
     private const val WIFI_SEED_LOG_PREFIX = "networkPipeline wifi seed source="
     private const val SUB_ID_LOG_FIELD = "subId="
     private const val UNKNOWN_LOG_VALUE = "unknown"
-    private const val ROOT_ID_LOG_FIELD = " rootId="
-    private const val PARENT_CHAIN_LOG_FIELD = " parentChain="
-    private const val LAYOUT_LOG_FIELD = " layout="
     private const val MOBILE_BIND_HOOK_ID = "combinedstatus.network.mobile.bind"
     private const val MOBILE_SIGNAL_HOOK_ID = "combinedstatus.network.mobile.signal"
     private const val MOBILE_ACTIVITY_HOOK_ID = "combinedstatus.network.mobile.activity"
@@ -186,18 +183,14 @@ internal object SysUiNetworkSource {
         val field: Field? = null,
         val description: String,
     ) {
-        fun read(target: Any): Int? =
-            when {
-                method != null ->
-                    (method.invoke(target) as? Number)
-                        ?.toInt()
-                        ?.takeIf { it != 0 }
-                field != null ->
-                    (field.get(target) as? Number)
-                        ?.toInt()
-                        ?.takeIf { it != 0 }
+        fun read(target: Any): Int? {
+            val value = when {
+                method != null -> method.invoke(target)
+                field != null -> field.get(target)
                 else -> null
             }
+            return (value as? Number)?.toInt()?.takeIf { it != 0 }
+        }
     }
 
     private data class WifiSemanticValue(
@@ -965,20 +958,16 @@ internal object SysUiNetworkSource {
         buildList {
             wifiRoots.keys.forEach { root ->
                 add(
-                    "nativeSlot binding=wifi root=" + root.javaClass.simpleName +
-                        ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(root) +
-                        PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(root) +
-                        LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(root),
+                    "nativeSlot binding=wifi " + NetworkNativeEvidence.rootIdentity(root) +
+                        NetworkNativeEvidence.parentLayoutToken(root),
                 )
             }
             mobileRoots.forEach { (root, binding) ->
                 binding.subscriptionId?.let { subscriptionId ->
                     add(
                         "nativeSlot binding=mobile subId=" + subscriptionId +
-                            " root=" + root.javaClass.simpleName +
-                            ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(root) +
-                            PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(root) +
-                            LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(root),
+                            " " + NetworkNativeEvidence.rootIdentity(root) +
+                            NetworkNativeEvidence.parentLayoutToken(root),
                     )
                 }
             }
@@ -1063,11 +1052,9 @@ internal object SysUiNetworkSource {
             diagnosticEvent?.invoke(
                 "networkPipeline wifi bound " +
                     "stage=beforeProceed " +
-                    "root=" + root.javaClass.simpleName +
-                    ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(root) +
+                    NetworkNativeEvidence.rootIdentity(root) +
                     " vm=" + viewModel?.javaClass?.simpleName +
-                    PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(root) +
-                    LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(root),
+                    NetworkNativeEvidence.parentLayoutToken(root),
             )
         }
         readWifiSeed(
@@ -1633,13 +1620,11 @@ internal object SysUiNetworkSource {
             receipt.bindingLog = optionalNativeRead {
                 "networkPipeline mobile bound " +
                     "stage=beforeProceed " +
-                    "root=" + nativeRoot.javaClass.simpleName +
-                    ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(nativeRoot) +
+                    NetworkNativeEvidence.rootIdentity(nativeRoot) +
                     " locationVm=" + locationViewModel?.javaClass?.simpleName +
                     " subId=" + subscriptionId +
                     " iconVm=" + (iconViewModel?.javaClass?.simpleName ?: "none") +
-                    PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(nativeRoot) +
-                    LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(nativeRoot)
+                    NetworkNativeEvidence.parentLayoutToken(nativeRoot)
             }
         }
     }
