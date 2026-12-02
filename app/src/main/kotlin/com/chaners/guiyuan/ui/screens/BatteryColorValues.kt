@@ -71,15 +71,17 @@ internal data class ColorChannelText(
 ) {
     fun colorAfterEdit(previous: ColorChannelText, displayedColor: Int?): Int? {
         val projected = colorChannelText(displayedColor)
-        if (this == previous || this == projected) return null
         // A wheel projection and the next keystroke can share one observed snapshot.
-        if (hex != previous.hex && hex != projected.hex) return batteryColorFromHex(hex)
-        val rgbEdited = (red != previous.red && red != projected.red) ||
-            (green != previous.green && green != projected.green) ||
-            (blue != previous.blue && blue != projected.blue)
+        if (hex.isUserEdit(previous.hex, projected.hex)) return batteryColorFromHex(hex)
+        val rgbEdited = red.isUserEdit(previous.red, projected.red) ||
+            green.isUserEdit(previous.green, projected.green) ||
+            blue.isUserEdit(previous.blue, projected.blue)
         return if (rgbEdited) batteryColorFromRgb(red, green, blue) else null
     }
 }
+
+private fun String.isUserEdit(previous: String, projected: String): Boolean =
+    this != previous && this != projected
 
 internal fun colorChannelText(color: Int?): ColorChannelText {
     if (color == null) return ColorChannelText("", "", "", "")
