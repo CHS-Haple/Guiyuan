@@ -151,6 +151,8 @@ private class GuideAgreementSession {
 internal fun OnboardingFlow(
     config: OnboardingConfig,
     handlers: OnboardingHandlers,
+    active: Boolean = true,
+    completionModifier: Modifier = Modifier,
 ) {
     val swipeBackEnabled = config.swipeBackEnabled
     val agreementReviewOnly = config.agreementReviewOnly
@@ -187,7 +189,7 @@ internal fun OnboardingFlow(
     fun advanceFrom(source: GuidePage) {
         // A retained page can invoke an older callback after navigation changes.
         // Only the page currently on top may advance the guide.
-        if (pages.lastOrNull() != source) return
+        if (!active || pages.lastOrNull() != source) return
         val sourceStep = when (source) {
             GuidePage.Welcome -> 0
             is GuidePage.Stage -> source.number
@@ -219,6 +221,7 @@ internal fun OnboardingFlow(
     var rootAccess by remember { mutableStateOf<Boolean?>(null) }
     var rootRefresh by remember { mutableIntStateOf(0) }
     fun back() {
+        if (!active) return
         if (permissionHelp.show) {
             permissionHelp.dismiss()
             return
@@ -284,8 +287,9 @@ internal fun OnboardingFlow(
         entry<GuidePage.Complete>(swipeDismiss = swipeBackDirection) {
             GuiyuanBrandGuide(
                 completed = true,
+                contentModifier = completionModifier,
                 onNext = {
-                    if (pages.lastOrNull() == GuidePage.Complete) onComplete()
+                    if (active && pages.lastOrNull() == GuidePage.Complete) onComplete()
                 },
             )
         }
@@ -379,7 +383,7 @@ internal fun OnboardingFlow(
                     showSecondary = step == 1 && !sysUiInScope,
                     onContinue = {
                         // A retained covered page cannot move the current top page.
-                        if (pages.lastOrNull() == page) {
+                        if (active && pages.lastOrNull() == page) {
                             if (step == 1 && !sysUiInScope) {
                                 permissionWarning = PermissionWarningPhase.Visible
                             } else if (agreementReviewOnly && step == 2) {
