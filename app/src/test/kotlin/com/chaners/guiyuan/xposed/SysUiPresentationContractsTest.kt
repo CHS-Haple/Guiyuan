@@ -90,13 +90,14 @@ class SysUiPresentationContractsTest {
     @Test
     fun installationFailurePreservesNativeContractCheckOrder() {
         val loader = requireNotNull(TestSlotsHost::class.java.classLoader)
+        val missingBatteryClass = "missing.Battery"
         fun failure(status: String, battery: String): String =
             (SysUiPresentationContracts.resolveInstallation(loader, status, battery)
                 as SysUiPresentationContracts.InstallationResult.Failure).reason
 
-        assertEquals("status-icon-container-class-missing", failure("missing.StatusIcons", "missing.Battery"))
-        assertEquals("ignored-slots-field-missing", failure(WrongSlotsHost::class.java.name, "missing.Battery"))
-        assertEquals("battery-container-class-missing", failure(TestSlotsHost::class.java.name, "missing.Battery"))
+        assertEquals("status-icon-container-class-missing", failure("missing.StatusIcons", missingBatteryClass))
+        assertEquals("ignored-slots-field-missing", failure(WrongSlotsHost::class.java.name, missingBatteryClass))
+        assertEquals("battery-container-class-missing", failure(TestSlotsHost::class.java.name, missingBatteryClass))
         assertEquals("battery-hide-field-missing", failure(TestSlotsHost::class.java.name, WrongBatteryHost::class.java.name))
     }
 
