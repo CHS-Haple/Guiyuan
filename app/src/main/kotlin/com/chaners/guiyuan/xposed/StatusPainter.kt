@@ -25,6 +25,7 @@ import com.chaners.guiyuan.settings.MOBILE_TYPE_BOTTOM_ZERO_REFERENCE
 import com.chaners.guiyuan.xposed.battery.batteryTopBaseCenterY
 import com.chaners.guiyuan.xposed.battery.batteryTopCenterY
 import com.chaners.guiyuan.xposed.battery.batteryTopOverflowPx
+import com.chaners.guiyuan.xposed.battery.batteryTopTrailingClearance
 import com.chaners.guiyuan.xposed.network.CenterIndicator
 import com.chaners.guiyuan.xposed.network.WifiOpticalReference
 import kotlin.math.ceil
@@ -1947,9 +1948,15 @@ internal class StatusPainter(
         val chargingOpticalHeight = chargingOpticalSize?.height ?: 0f
         val chargingInkVisible =
             chargingOpticalWidth > 0f && chargingOpticalHeight > 0f
+        val iconOnLeft = visual.topChargingIconOnLeft
         val iconGap =
             if (textVisible && chargingInkVisible) {
-                BATTERY_TOP_ICON_TEXT_GAP
+                BATTERY_TOP_ICON_TEXT_GAP +
+                    if (iconOnLeft) 0f else batteryTopTrailingClearance(
+                        advance = batteryTextPaint.measureText(text),
+                        inkRight = batteryTopTextBounds.right.toFloat(),
+                        textSize = textSize,
+                    )
             } else {
                 0f
             }
@@ -1960,7 +1967,6 @@ internal class StatusPainter(
         if (groupWidth <= 0f) return null
 
         val groupLeft = BATTERY_COMPONENT_CENTER_X - groupWidth / 2f
-        val iconOnLeft = visual.topChargingIconOnLeft
         val textInkLeft =
             groupLeft + if (chargingInkVisible && iconOnLeft) chargingOpticalWidth + iconGap else 0f
         val chargingInkLeft =
