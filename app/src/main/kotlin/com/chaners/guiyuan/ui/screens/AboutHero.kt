@@ -192,4 +192,3 @@ private fun AboutHeroMark(
         )
     }
 }
-
