@@ -22,7 +22,6 @@ import com.chaners.guiyuan.xposed.network.NativeStatusObserver
 import com.chaners.guiyuan.xposed.network.SignalStrength
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
-import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -33,8 +32,7 @@ internal object CcTransitionOwner {
         try {
             block()
         } catch (error: Throwable) {
-            val cause = (error as? InvocationTargetException)?.targetException ?: error
-            if (cause is VirtualMachineError || cause is ThreadDeath) throw cause
+            SysUiFatal.rethrow(error)
             null
         }
 

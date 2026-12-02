@@ -4,7 +4,6 @@ import io.github.libxposed.api.XposedInterface.Chain
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModule
-import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal object FullAodTransitionSource {
@@ -68,8 +67,7 @@ internal object FullAodTransitionSource {
                                 chain.proceed()
                             } catch (error: Throwable) {
                                 // Keep the native exception unchanged even when reflection wraps it.
-                                val cause = (error as? InvocationTargetException)?.targetException ?: error
-                                if (cause !is VirtualMachineError && cause !is ThreadDeath) {
+                                if (SysUiFatal.cause(error) == null) {
                                     fallback("full-aod-native", error)
                                 }
                                 throw error
