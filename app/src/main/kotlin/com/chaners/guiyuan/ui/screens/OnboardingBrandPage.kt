@@ -56,6 +56,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.SinkFeedback
+import top.yukonga.miuix.kmp.utils.pressable
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
@@ -82,7 +84,11 @@ private data class BrandGuideMaterials(
 )
 
 @Composable
-internal fun GuiyuanBrandGuide(completed: Boolean, onNext: () -> Unit) {
+internal fun GuiyuanBrandGuide(
+    completed: Boolean,
+    onNext: () -> Unit,
+    contentModifier: Modifier = Modifier,
+) {
     // The MIUIX navigation entry lifecycle pauses covered pages below RESUMED.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumed by remember(lifecycle) {
@@ -110,7 +116,7 @@ internal fun GuiyuanBrandGuide(completed: Boolean, onNext: () -> Unit) {
             } else Modifier,
         )
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxSize().then(contentModifier).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BrandGuideIdentity(completed, resumed, motion, materials)
@@ -208,7 +214,10 @@ private fun ColumnScope.BrandGuideFinishAction(
     onNext: () -> Unit,
     materials: BrandGuideMaterials,
 ) {
-    Box(Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp)) {
+    Box(
+        Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp)
+            .pressable(interactionSource = null, indication = SinkFeedback(), delay = null),
+    ) {
         GuideBrandedActionBackdrop(
             modifier = Modifier.matchParentSize(),
             cornerRadius = 16.dp,
@@ -242,7 +251,10 @@ private fun ColumnScope.BrandGuideContinueAction(
     val arrowRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val continueLabel = stringResource(R.string.guide_continue)
     TooltipBox(text = continueLabel) {
-        Box(Modifier.size(70.dp)) {
+        Box(
+            Modifier.size(70.dp)
+                .pressable(interactionSource = null, indication = SinkFeedback(), delay = null),
+        ) {
             GuideBrandedActionBackdrop(
                 modifier = Modifier.matchParentSize(),
                 cornerRadius = 35.dp,
