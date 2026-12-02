@@ -149,6 +149,7 @@
     <string name="font_weight_method_settings">可变轴设置</string>
     <string name="font_weight_method_typeface">字体匹配</string>
     <string name="percent_value">%1$d%%</string>
+    <string name="integer_input_range">可调范围：%1$d - %2$d</string>
     <string name="percent_input_range">可调范围：%1$d%% - %2$d%%</string>
     <string name="integer_value">%1$d</string>
     <string name="restore_feature_defaults">恢复默认设置</string>
