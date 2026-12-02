@@ -7,23 +7,28 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The pinned graph targets `0.9.5-0a4929ff-SNAPSHOT` at
-  `0a4929ffa1aa9eb9d9dffada638db7006034bb85`.
-  Upstream [Publish #46804979604](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979604),
-  [full tests #46804979697](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979697)
-  and [example app #46804979541](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979541)
+- The pinned graph targets `0.9.5-66f39e7e-SNAPSHOT` at
+  `66f39e7e89a460d0df4d4b0ffd75c1c7d97c7a5c`.
+  Upstream [Publish #46928397059](https://github.com/compose-miuix-ui/miuix/actions/runs/46928397059),
+  [full tests #46928397043](https://github.com/compose-miuix-ui/miuix/actions/runs/46928397043)
+  and [example app #46928397100](https://github.com/compose-miuix-ui/miuix/actions/runs/46928397100)
   succeeded on that exact revision. Both Guiyuan's source-matched build and
   independent published Maven build must pass before integration.
-  Relative to `9620ddba`, the blur module aligns recording and shader texture
-  dimensions, corrects cascade downsampling at rounding boundaries, and
-  recalculates available backdrop padding for progressive and transformed
-  surfaces. Consume the fix through the whole pinned published graph; no
-  local blur implementation or public API adaptation is needed. Glass
-  navigation geometry and motion, local gesture ownership and the accepted
-  diagnostics refresh remain unchanged at source level. Focused device
-  validation must cover progressive top bars, Glass popups/sheets, and Glass
-  and Liquid navigation, including light/dark and clipped or transformed
-  backdrops. No published Liquid navigation lens API has been introduced.
+  Relative to `0a4929ff`, this graph upgrades Kotlin to 2.5.0 and Compose
+  Multiplatform to 1.13.0 (including Kotlin Archive publishing); Guiyuan
+  matches its Kotlin Compose and serialization plugins. AGP and Gradle remain
+  unchanged. The upstream Glass shader now consumes the clipped backdrop
+  texture origin and recorded size, including asymmetric padding. Consume
+  the fix through the complete pinned graph, not an app-local shader copy.
+  The navigation/search spring math changes to Kotlin TAU without a new
+  animation preset. The themed indication helper is internal; normal
+  components retain the theme-provided indication, and the app-specific
+  glass icon button retains its explicit material overlay. Pager removes
+  unused fling results without changing nested-scroll dispatch.
+  No equivalent public replacement for the retained local Liquid lens,
+  action-bar material or scroll-axis adapter was introduced. Device review
+  must cover clipped and transformed Glass backdrops, Glass/Liquid
+  navigation, search, OOBE transition, dialogs, light/dark, and gestures.
   A newer upstream commit without matching publication is not interchangeable.
 - Use published `miuix-icons-symbol-android` for MIUIX navigation and action
   glyphs. The former regular and Glass icon artifacts and namespaces are
