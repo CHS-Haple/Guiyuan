@@ -23,7 +23,6 @@ import com.chaners.guiyuan.ui.components.UiDialogButton
 import com.chaners.guiyuan.ui.components.dialogActionGap
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import com.chaners.guiyuan.ui.components.UiOverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -67,11 +66,7 @@ internal fun IntegerInputDialog(
             GlassTextField(
                 state = input,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                colors = GlassTextFieldDefaults.textFieldColors(
-                    borderColor = if (validValue == null) MiuixTheme.colorScheme.error
-                        else MiuixTheme.colorScheme.primary,
-                ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (range.first < 0) KeyboardType.Text else KeyboardType.Number,
                 ),
@@ -88,16 +83,8 @@ internal fun IntegerInputDialog(
                         null
                     },
             )
-            if (validValue == null) {
-                Text(
-                    text = stringResource(R.string.integer_input_invalid),
-                    color = MiuixTheme.colorScheme.error,
-                    style = MiuixTheme.textStyles.body2,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(dialogActionGap()),
             ) {
                 UiDialogButton(
