@@ -1,6 +1,5 @@
 package com.chaners.guiyuan.ui.screens
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,16 +30,21 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 // Shared with the normal Settings page and first-run OOBE. SettingsEntryPrefs
 // remains the only persistent entry writer; the framework owns scope grants.
-internal class AppSettingsEntryState(
-    val config: SettingsEntryCfg,
-    val busy: Boolean,
-    val pending: SettingsEntry?,
-    val failed: Boolean,
+/** Commands belong to the same SettingsEntryPrefs writer, not to the state snapshot. */
+internal class AppSettingsEntryActions(
     val selectEntry: (SettingsEntry) -> Unit,
     val selectIcon: (SettingsEntryIcon) -> Unit,
     val dismissPending: () -> Unit,
     val confirmPending: () -> Unit,
     val dismissFailed: () -> Unit,
+)
+
+internal class AppSettingsEntryState(
+    val config: SettingsEntryCfg,
+    val busy: Boolean,
+    val pending: SettingsEntry?,
+    val failed: Boolean,
+    val actions: AppSettingsEntryActions,
 )
 
 @Composable
@@ -70,46 +74,46 @@ internal fun rememberAppSettingsEntryState(runtimeBusy: Boolean): AppSettingsEnt
         if (!SettingsEntryPrefs.setIcon(context, value)) failed = true
     }
 
+    fun confirmPending() {
+        val selected = pending
+        pending = null
+        if (selected == null || busy) return
+        val previous = SettingsEntryPrefs.get(context)
+        applying = selected
+        val accepted = app.requestSettingsScope { approved ->
+            if (applying == selected) {
+                applying = null
+                // A newer setting takes precedence over a delayed scope grant.
+                if (!approved) failed = true
+                else if (SettingsEntryPrefs.get(context) == previous) saveEntry(selected)
+            }
+        }
+        if (!accepted) {
+            applying = null
+            failed = true
+        }
+    }
+
     return AppSettingsEntryState(
         config = config,
         busy = busy,
         pending = pending,
         failed = failed,
-        selectEntry = { selected ->
-            if (!busy && selected != config.entry) {
-                if (selected == SettingsEntry.Disabled || app.settingsInScope()) {
-                    saveEntry(selected)
-                } else {
-                    pending = selected
-                }
-            }
-        },
-        selectIcon = { icon -> if (!busy) saveIcon(icon) },
-        dismissPending = { pending = null },
-        confirmPending = {
-            val selected = pending
-            pending = null
-            if (selected != null && !busy) {
-                val previous = SettingsEntryPrefs.get(context)
-                applying = selected
-                val accepted = app.requestSettingsScope { approved ->
-                    if (applying == selected) {
-                        applying = null
-                        if (approved) {
-                            // A newer setting takes precedence over a delayed scope grant.
-                            if (SettingsEntryPrefs.get(context) == previous) saveEntry(selected)
-                        } else {
-                            failed = true
-                        }
+        actions = AppSettingsEntryActions(
+            selectEntry = { selected ->
+                if (!busy && selected != config.entry) {
+                    if (selected == SettingsEntry.Disabled || app.settingsInScope()) {
+                        saveEntry(selected)
+                    } else {
+                        pending = selected
                     }
                 }
-                if (!accepted) {
-                    applying = null
-                    failed = true
-                }
-            }
-        },
-        dismissFailed = { failed = false },
+            },
+            selectIcon = { icon -> if (!busy) saveIcon(icon) },
+            dismissPending = { pending = null },
+            confirmPending = ::confirmPending,
+            dismissFailed = { failed = false },
+        ),
     )
 }
 
@@ -140,7 +144,6 @@ internal fun AppLanguageRow(lang: AppLang, onLangChange: (AppLang) -> Unit) {
             SemanticLeadingIcon(iconRes = R.drawable.ic_material_symbol_language)
         },
         summary = stringResource(R.string.language_summary),
-        showValue = true,
         onSelectedIndexChange = { index ->
             AppLang.entries.getOrNull(index)?.let(onLangChange)
         },
@@ -182,9 +185,8 @@ internal fun AppSettingsEntryRows(entryState: AppSettingsEntryState) {
             if (entryState.config.entry == SettingsEntry.Disabled) R.string.settings_entry_summary
             else R.string.settings_entry_restart_hint,
         ),
-        showValue = true,
         onSelectedIndexChange = { index ->
-            SettingsEntry.entries.getOrNull(index)?.let(entryState.selectEntry)
+            SettingsEntry.entries.getOrNull(index)?.let(entryState.actions.selectEntry)
         },
     )
     AnimatedPreferenceGroup(visible = entryState.config.entry != SettingsEntry.Disabled) {
@@ -200,9 +202,8 @@ internal fun AppSettingsEntryRows(entryState: AppSettingsEntryState) {
             },
             enabled = !entryState.busy,
             summary = stringResource(R.string.settings_entry_icon_summary),
-            showValue = true,
             onSelectedIndexChange = { index ->
-                SettingsEntryIcon.entries.getOrNull(index)?.let(entryState.selectIcon)
+                SettingsEntryIcon.entries.getOrNull(index)?.let(entryState.actions.selectIcon)
             },
         )
     }
@@ -214,7 +215,7 @@ internal fun AppSettingsEntryDialogs(entryState: AppSettingsEntryState) {
         title = stringResource(R.string.settings_entry_scope_title),
         summary = stringResource(R.string.settings_entry_scope_summary),
         show = entryState.pending != null,
-        onDismissRequest = entryState.dismissPending,
+        onDismissRequest = entryState.actions.dismissPending,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -223,7 +224,7 @@ internal fun AppSettingsEntryDialogs(entryState: AppSettingsEntryState) {
             UiDialogButton(
                 text = stringResource(R.string.cancel),
                 modifier = Modifier.weight(1f),
-                onClick = entryState.dismissPending,
+                onClick = entryState.actions.dismissPending,
             )
             Spacer(Modifier.width(dialogActionGap()))
             UiDialogButton(
@@ -231,7 +232,7 @@ internal fun AppSettingsEntryDialogs(entryState: AppSettingsEntryState) {
                 modifier = Modifier.weight(1f),
                 role = GlassDialogButtonRole.Primary,
                 enabled = !entryState.busy,
-                onClick = entryState.confirmPending,
+                onClick = entryState.actions.confirmPending,
             )
         }
     }
@@ -239,12 +240,12 @@ internal fun AppSettingsEntryDialogs(entryState: AppSettingsEntryState) {
         title = stringResource(R.string.settings_entry_failed_title),
         summary = stringResource(R.string.settings_entry_failed_summary),
         show = entryState.failed,
-        onDismissRequest = entryState.dismissFailed,
+        onDismissRequest = entryState.actions.dismissFailed,
     ) {
         UiDialogButton(
             text = stringResource(R.string.confirm),
             modifier = Modifier.fillMaxWidth(),
-            onClick = entryState.dismissFailed,
+            onClick = entryState.actions.dismissFailed,
         )
     }
 }

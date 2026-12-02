@@ -240,44 +240,43 @@ class SceneBoundaryTest {
 
     @Test
     fun keyguardBoundaryLayoutPrecommitRequiresHiddenNativeStatusIcons() {
+        val eligible = ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
+            lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
+            nativeToLockScreenTarget = true,
+        )
+        val homeFallback = ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
+            lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
+            nativeToLockScreenTarget = true,
+            homeNativeAodFallbackActive = true,
+        )
         assertTrue(
             ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
-                settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
-                lastStableFamilyScene =
-                    ScenePolicy.StableKeyguardAodScene.AOD,
-                nativeToLockScreenTarget = true,
+                visualHandoffEligible = eligible,
                 statusIconsPresentationAlpha = 0f,
             ),
         )
         assertFalse(
             ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
-                settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
-                lastStableFamilyScene =
-                    ScenePolicy.StableKeyguardAodScene.AOD,
-                nativeToLockScreenTarget = true,
+                visualHandoffEligible = homeFallback,
                 statusIconsPresentationAlpha = 0f,
-                homeNativeAodFallbackActive = true,
             ),
         )
         assertFalse(
             ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
-                settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
-                lastStableFamilyScene =
-                    ScenePolicy.StableKeyguardAodScene.AOD,
-                nativeToLockScreenTarget = true,
+                visualHandoffEligible = eligible,
                 statusIconsPresentationAlpha = 1f,
             ),
         )
         assertFalse(
             ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
-                settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
-                lastStableFamilyScene =
-                    ScenePolicy.StableKeyguardAodScene.AOD,
-                nativeToLockScreenTarget = true,
+                visualHandoffEligible = eligible,
                 statusIconsPresentationAlpha = null,
             ),
         )
     }
+
 }
 
 class SceneHomeAodFallbackTest {

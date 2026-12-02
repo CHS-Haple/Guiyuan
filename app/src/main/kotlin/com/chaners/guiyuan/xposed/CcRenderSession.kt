@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed
 
 import android.graphics.Rect
+import com.chaners.guiyuan.xposed.RenderNativeEvidence.geometrySummary
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -514,42 +515,6 @@ internal object CcRenderSession {
         }
     }
 
-    private fun geometrySummary(view: View?): String {
-        if (view == null) return "none"
-        val location = IntArray(2)
-        val hasLocation =
-            SysUiPresentationRuntime.optionalNativeRead {
-                view.getLocationOnScreen(location)
-                true
-            } == true
-        return view.javaClass.simpleName +
-            "(v=" + view.visibility +
-            ",a=" + view.alpha +
-            ",l=" + view.left +
-            ",t=" + view.top +
-            ",w=" + view.width +
-            ",h=" + view.height +
-            ",tx=" + view.translationX +
-            ",ty=" + view.translationY +
-            ",sx=" + (if (hasLocation) location[0] else "na") +
-            ",sy=" + (if (hasLocation) location[1] else "na") +
-            ",parent=" + (view.parent?.javaClass?.simpleName ?: "none") +
-            ")"
-    }
-
-    internal fun resolveProjectionReady(
-        featureEnabled: Boolean,
-        sceneEligible: Boolean,
-        modelReady: Boolean,
-        tintReady: Boolean,
-        layoutReady: Boolean,
-        hostAttached: Boolean,
-        nativePresentationReady: Boolean,
-    ): Boolean =
-        ProjectionReadinessPolicy.structuralReady(
-            featureEnabled, modelReady, tintReady, layoutReady, hostAttached,
-        ) && sceneEligible && nativePresentationReady
-
     private class Session(
         native: CcNativeViews,
         private val sinks: Sinks,
@@ -1006,15 +971,17 @@ internal object CcRenderSession {
         }
 
         private fun projectionReady(): Boolean =
-            !retired && resolveProjectionReady(
-                featureEnabled = featureEnabled,
+            !retired && ProjectionReadinessPolicy.canProject(
+                structuralReady = ProjectionReadinessPolicy.structuralReady(
+                    featureEnabled = featureEnabled,
+                    modelReady = modelReady,
+                    tintReady = tintReady,
+                    layoutReady = layoutReady,
+                    hostAttached = host.get()?.isAttachedToWindow == true &&
+                        statusBarArea.get()?.isAttachedToWindow == true &&
+                        carrier.get()?.isAttachedToWindow == true,
+                ),
                 sceneEligible = sceneEligible,
-                modelReady = modelReady,
-                tintReady = tintReady,
-                layoutReady = layoutReady,
-                hostAttached = host.get()?.isAttachedToWindow == true &&
-                    statusBarArea.get()?.isAttachedToWindow == true &&
-                    carrier.get()?.isAttachedToWindow == true,
                 nativePresentationReady = nativePresentationReady,
             )
 

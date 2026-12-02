@@ -26,9 +26,7 @@ internal fun SharedPreferences.readVisualCfg(
     // Read the released style-specific fields only until the one-time migration.
     val oldCurved = size(CURVED_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT)
     val oldHorizontal = size(HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT)
-    val activeStyle = (if (dual) dualStyle else singleStyle)
-        .takeUnless { it == SignalDotArrangement.BOTH_SIDES } ?: singleStyle
-    val legacyOffset = if (activeStyle == SignalDotArrangement.HORIZONTAL) oldHorizontal else oldCurved
+    val legacyOffset = movableSignalDotOffset(dual, dualStyle, singleStyle, oldCurved, oldHorizontal)
     val dotOffset = size(MOBILE_SIGNAL_DOT_OFFSET_Y_KEY, legacyOffset)
 
     return VisualCfg(
@@ -70,6 +68,10 @@ internal fun SharedPreferences.readVisualCfg(
         noSimScale = size(NO_SIM_SIZE_SCALE_KEY, NO_SIM_SIZE_SCALE_DEFAULT),
         mobileTypeScale = size(MOBILE_TYPE_SIZE_SCALE_KEY, mobileTypeScaleDefault(layout)),
         mobileTypeWeight = weight(MOBILE_TYPE_WEIGHT_KEY, MOBILE_TYPE_WEIGHT_DEFAULT),
+        typography = FontSelection(
+            FontFamilyChoice.fromStored(getString(FONT_FAMILY_KEY, null)),
+            FontWeightMode.fromStored(getString(FONT_WEIGHT_MODE_KEY, null)),
+        ),
         batteryColorPreset = readBatteryColorPreset(),
         batteryColorModes = readBatteryColorModes(),
         batteryColorOverrides = readBatteryColorOverrides(),

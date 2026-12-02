@@ -384,12 +384,15 @@ class SearchBilingualTest {
     fun groupsAndSearchScopeShareOneRegistry() {
         val grouped = FeatureSearchIds.display +
             FeatureSearchIds.layout +
+            FeatureSearchIds.typography +
             FeatureSearchIds.network +
             FeatureSearchIds.battery +
             FeatureSearchIds.management
         assertTrue(grouped.isNotEmpty())
         assertTrue(grouped.contentEquals(FeatureSearchIds.all))
         assertTrue(grouped.toSet().size == grouped.size)
+        assertTrue(R.string.font_family_title in grouped)
+        assertTrue(R.string.font_weight_mode_title in grouped)
         assertTrue(R.string.battery_top_readout in grouped)
         assertTrue(R.string.config_restore_title in grouped)
         assertTrue(R.string.restore_feature_defaults in grouped)

@@ -4,7 +4,6 @@ import android.content.Context
 import kotlinx.coroutines.flow.Flow
 
 internal class VisualRepo(context: Context) {
-    private val context = context.applicationContext
     private val preferences =
         context.applicationContext.getSharedPreferences(
             COMBINED_STATUS_VISUAL_PREFS_NAME,
@@ -28,8 +27,12 @@ internal class VisualRepo(context: Context) {
         preferences.edit().putBoolean(activeProfileKey(key), enabled).apply()
     }
 
-    private fun writeProfileFloat(key: String, value: Float) {
-        preferences.edit().putFloat(activeProfileKey(key), value).apply()
+    private fun writeProfileFloat(
+        key: String,
+        value: Float,
+        layout: ContentLayout = preferences.readLayout(),
+    ) {
+        preferences.edit().putFloat(visualProfileKey(layout, key), value).apply()
     }
 
     private fun writeProfileInt(key: String, value: Int) {
@@ -91,15 +94,16 @@ internal class VisualRepo(context: Context) {
     }
 
     fun setMobileTypeBottomOffsetY(offset: Float) {
-        preferences.edit()
-            .putFloat(
-                activeProfileKey(MOBILE_TYPE_BOTTOM_OFFSET_Y_KEY),
-                offset.finiteIn(
-                    NETWORK_TOP_OFFSET_MIN,
-                    NETWORK_TOP_OFFSET_MAX,
-                    mobileTypeBottomOffsetDefault(preferences.readLayout()),
-                ),
-            ).apply()
+        val layout = preferences.readLayout()
+        writeProfileFloat(
+            MOBILE_TYPE_BOTTOM_OFFSET_Y_KEY,
+            offset.finiteIn(
+                NETWORK_TOP_OFFSET_MIN,
+                NETWORK_TOP_OFFSET_MAX,
+                mobileTypeBottomOffsetDefault(layout),
+            ),
+            layout,
+        )
     }
 
     fun setLayout(layout: ContentLayout) {
@@ -162,16 +166,11 @@ internal class VisualRepo(context: Context) {
     }
 
     fun setTopTextScale(scale: Float) {
-        val uiScale =
-            scale.finiteIn(
-                BATTERY_TOP_TEXT_UI_SCALE_MIN,
-                BATTERY_TOP_TEXT_UI_SCALE_MAX,
-                topTextUiScaleDefault(preferences.readLayout()),
-            )
+        val layout = preferences.readLayout()
         writeProfileFloat(
             BATTERY_TOP_TEXT_SCALE_KEY,
-            (uiScale * BATTERY_TOP_TEXT_UI_SCALE_REFERENCE)
-                .coerceIn(BATTERY_TOP_TEXT_SCALE_MIN, BATTERY_TOP_TEXT_SCALE_MAX),
+            topTextScaleRaw(scale, layout),
+            layout,
         )
     }
 
@@ -243,16 +242,16 @@ internal class VisualRepo(context: Context) {
     }
 
     fun setMobileTypeScale(scale: Float) {
-        preferences.edit()
-            .putFloat(
-                activeProfileKey(MOBILE_TYPE_SIZE_SCALE_KEY),
-                scale.finiteIn(
-                    MOBILE_TYPE_SIZE_SCALE_MIN,
-                    MOBILE_TYPE_SIZE_SCALE_MAX,
-                    mobileTypeScaleDefault(preferences.readLayout()),
-                ),
-            )
-            .apply()
+        val layout = preferences.readLayout()
+        writeProfileFloat(
+            MOBILE_TYPE_SIZE_SCALE_KEY,
+            scale.finiteIn(
+                MOBILE_TYPE_SIZE_SCALE_MIN,
+                MOBILE_TYPE_SIZE_SCALE_MAX,
+                mobileTypeScaleDefault(layout),
+            ),
+            layout,
+        )
     }
 
     fun setMobileTypeWeight(weight: Int) {
@@ -262,68 +261,34 @@ internal class VisualRepo(context: Context) {
         )
     }
 
-    fun backup(): VisualBackup {
-        val layout = preferences.readLayout()
-        return VisualBackup(
-            singleLayout = layout,
-            dualLayout = layout,
-            dualEnabled = preferences.dualSignalEnabled(),
-            dualInitialized = preferences.getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false),
-            profiles = listOf(false, true).flatMap { dual ->
-                ContentLayout.entries.map { layout ->
-                    preferences.readVisualCfg(dual = dual, layoutOverride = layout)
-                }
-            },
-        )
+    fun setFontFamily(family: FontFamilyChoice) {
+        preferences.edit().putString(FONT_FAMILY_KEY, family.name).apply()
     }
+
+    fun setFontWeightMode(mode: FontWeightMode) {
+        preferences.edit().putString(FONT_WEIGHT_MODE_KEY, mode.name).apply()
+    }
+
+    fun backup(): VisualBackup = preferences.readVisualBackup()
 
     fun backupSnapshot(): Map<String, Any?> = preferences.backupVisualSnapshot()
 
     fun rollbackBackup(snapshot: Map<String, Any?>): Boolean =
         preferences.rollbackBackupVisuals(snapshot)
 
-    fun restore(backup: VisualBackup, library: BatteryColorSchemeLibrary): Boolean {
-        val editor = preferences.editBackupVisuals()
-        backup.profiles.filter { it.dualSignal == backup.dualEnabled }
-            .forEach { editor.putVisualCfg(it) }
-        val active = backup.profiles.first { it.dualSignal == backup.dualEnabled }
-        editor.putBatteryColors(active)
-        editor.putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, active.fillFollowsRetract)
-            .putBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, active.ccTintTransition)
-        val applied = library.matchingKey(active) ?: library.activeSchemeKey
-        writeBatterySchemeLibrary(editor, library.copy(activeSchemeKey = applied))
-        val activeLayout = if (backup.dualEnabled) backup.dualLayout else backup.singleLayout
-        editor.putString(CONTENT_LAYOUT_KEY, activeLayout.persistedValue)
-        // Shared visual profiles require no separate dual-bank initialization.
-        // Even a valid legacy backup with dualInitialized=false must be ready
-        // for toggling dual mode and exporting a new backup.
-        editor.putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
-        editor.putBoolean(DUAL_SIGNAL_ENABLED_KEY, backup.dualEnabled)
-        editor.putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
-        editor.putInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 1)
-        editor.putInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
-        // Restored physical charging scales use the current reference.
-        return editor.commit()
-    }
+    fun restore(backup: VisualBackup, library: BatteryColorSchemeLibrary): Boolean =
+        preferences.restoreVisualBackup(backup, library)
 
     fun resetToDefaults() {
-        resetVisualPreferences(preferences, BatterySchemeRepo(context).current())
+        resetVisualPreferences(preferences, BatterySchemeRepo(preferences).current())
     }
 
     fun setTopChargingIconScale(scale: Float) {
-        val uiScale =
-            scale.finiteIn(
-                BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN,
-                BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
-                topChargingIconUiScaleDefault(preferences.readLayout()),
-            )
+        val layout = preferences.readLayout()
         writeProfileFloat(
             BATTERY_TOP_CHARGING_ICON_SCALE_KEY,
-            (uiScale * BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE)
-                .coerceIn(
-                    BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
-                    BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
-                ),
+            topChargingIconScaleRaw(scale, layout),
+            layout,
         )
     }
 }

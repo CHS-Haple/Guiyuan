@@ -15,6 +15,7 @@ import com.chaners.guiyuan.settings.NO_SIM_SIZE_SCALE_MIN as SETTINGS_NO_SIM_SIZ
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MAX as SETTINGS_WIFI_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MIN as SETTINGS_WIFI_SIZE_SCALE_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
+import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.finiteIn
 import kotlin.math.cos
 import kotlin.math.max
@@ -138,17 +139,8 @@ internal object NativeOpticalGeometry {
 
     // Offset viewport centers by native ink, rather than transparent padding,
     // to keep the displayed icon fixed as its size changes.
-    fun viewportCenterForInkAnchor(
-        anchorX: Float,
-        anchorY: Float,
-        drawWidth: Float,
-        drawHeight: Float,
-        opticalCenterX: Float,
-        inkCenterY: Float,
-    ): Pair<Float, Float> = Pair(
-        anchorX - (opticalCenterX - 0.5f) * drawWidth,
-        anchorY - (inkCenterY - 0.5f) * drawHeight,
-    )
+    fun viewportCenterForInkAnchor(anchor: Float, drawSize: Float, inkCenter: Float): Float =
+        anchor - (inkCenter - 0.5f) * drawSize
 }
 
 
@@ -193,32 +185,25 @@ internal object CenterGeometry {
         val combinedScale: Float,
     )
 
-    fun resolve(
-        wifiScale: Float,
-        mobileTypeScale: Float,
-        mobileTypeWeight: Int,
-        airplaneScale: Float = DEFAULT_AIRPLANE_SIZE_SCALE,
-        noSimScale: Float = DEFAULT_NO_SIM_SIZE_SCALE,
-        combinedScale: Float = COMBINED_SCALE_DEFAULT,
-    ): Resolved {
+    fun resolve(visual: VisualCfg): Resolved {
         val wifi =
-            wifiScale.finiteIn(
+            visual.wifiScale.finiteIn(
                 MIN_WIFI_SIZE_SCALE, MAX_WIFI_SIZE_SCALE, DEFAULT_WIFI_SIZE_SCALE,
             )
-        val airplane = airplaneScale.finiteIn(
+        val airplane = visual.airplaneScale.finiteIn(
             MIN_AIRPLANE_SIZE_SCALE, MAX_AIRPLANE_SIZE_SCALE, DEFAULT_AIRPLANE_SIZE_SCALE,
         )
         val noSim =
-            noSimScale.finiteIn(
+            visual.noSimScale.finiteIn(
                 MIN_NO_SIM_SIZE_SCALE, MAX_NO_SIM_SIZE_SCALE, DEFAULT_NO_SIM_SIZE_SCALE,
             )
-        val mobile = mobileTypeScale.finiteIn(
+        val mobile = visual.mobileTypeScale.finiteIn(
             MIN_MOBILE_TYPE_SIZE_SCALE, MAX_MOBILE_TYPE_SIZE_SCALE, DEFAULT_MOBILE_TYPE_SIZE_SCALE,
         )
         val weight =
-            mobileTypeWeight.coerceIn(MIN_MOBILE_TYPE_WEIGHT, MAX_MOBILE_TYPE_WEIGHT)
+            visual.mobileTypeWeight.coerceIn(MIN_MOBILE_TYPE_WEIGHT, MAX_MOBILE_TYPE_WEIGHT)
         val combined =
-            combinedScale.finiteIn(
+            visual.combinedScale.finiteIn(
                 COMBINED_SCALE_MIN, COMBINED_SCALE_MAX, COMBINED_SCALE_DEFAULT,
             )
         return Resolved(

@@ -16,6 +16,7 @@ import com.chaners.guiyuan.settings.COMBINED_SCALE_MIN
 import com.chaners.guiyuan.settings.ContentLayout
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.finiteIn
 import com.chaners.guiyuan.settings.topChargingIconUiScale
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
@@ -28,7 +29,6 @@ import com.chaners.guiyuan.xposed.network.CenterIndicator
 import com.chaners.guiyuan.xposed.network.WifiOpticalReference
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -40,10 +40,12 @@ internal class StatusPainter(
     private val preview: Boolean = false,
 ) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var previewFonts: PreviewTypography? = null
     // Keep 5G font axes separate from other Canvas text.
     private val mobileTypePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var mobileTextSource: Typeface? = null
     private var mobileWeightMethod = NativeWeightMethod.platformDefault
+    private var mobileMatchingFace: Typeface? = null
     private val mobileTextSamples = BoundedAccessCache<Int, Paint>(128)
     private var airplaneDrawableResolved = false
     private var cachedAirplaneResourceId: Int = 0
@@ -68,6 +70,7 @@ internal class StatusPainter(
     private val batteryTextSamples = BoundedAccessCache<Int, Paint>(128)
     private var batteryTextSource: Typeface = Typeface.DEFAULT
     private var batteryWeightMethod = NativeWeightMethod.platformDefault
+    private var batteryMatchingFace: Typeface? = null
     private val batteryTopTextBounds = Rect()
     private val mobileTypeMainBounds = Rect()
     private val mobileTypeSuffixBounds = Rect()
@@ -112,6 +115,12 @@ internal class StatusPainter(
                 }
             }
         }
+
+    fun updatePreviewTypography(selection: FontSelection) {
+        if (preview) {
+            previewFonts = PreviewTypography.resolve(selection, context.resources.configuration.hashCode())
+        }
+    }
 
     fun clearNativeResources() {
         nativeConfigHash = context.resources.configuration.hashCode()
@@ -1180,14 +1189,7 @@ internal class StatusPainter(
         if (cachedCenterVisual === visual) {
             cachedCenterGeometry?.let { return it }
         }
-        return CenterGeometry.resolve(
-            wifiScale = visual.wifiScale,
-            mobileTypeScale = visual.mobileTypeScale,
-            airplaneScale = visual.airplaneScale,
-            noSimScale = visual.noSimScale,
-            mobileTypeWeight = visual.mobileTypeWeight,
-            combinedScale = visual.combinedScale,
-        ).also { resolved ->
+        return CenterGeometry.resolve(visual).also { resolved ->
             cachedCenterVisual = visual
             cachedCenterGeometry = resolved
         }
@@ -1522,6 +1524,10 @@ internal class StatusPainter(
     ): BatteryTopArcPolicy.Gap {
         // Preserve disconnected visible shapes (notably Wi-Fi arcs) instead of
         // reserving the empty corners of their union rectangle.
+        val ring = BatteryTopArcPolicy.RingCircle(
+            batteryRing.centerX(), batteryRing.centerY(), batteryRing.width() / 2f,
+        )
+        val clearance = BatteryTopArcPolicy.ringCenterlineClearance(ringStroke, visualClearance)
         val gaps =
             avoidance.components
                 .ifEmpty { listOf(avoidance.bounds) }
@@ -1530,11 +1536,8 @@ internal class StatusPainter(
                         content = BatteryTopArcPolicy.ContentBounds(
                             component.left, component.top, component.right, component.bottom,
                         ),
-                        ring = BatteryTopArcPolicy.RingCircle(
-                            batteryRing.centerX(), batteryRing.centerY(), batteryRing.width() / 2f,
-                        ),
-                        ringStroke = ringStroke,
-                        visualClearance = visualClearance,
+                        ring = ring,
+                        clearance = clearance,
                         startDegrees = startDegrees,
                         maxSweep = maxSweep,
                     )
@@ -2383,20 +2386,20 @@ internal class StatusPainter(
         source: Typeface,
         weight: Int?,
         samples: MutableMap<Int, Paint>,
-        step: Int,
         method: NativeWeightMethod,
+        matchingFace: Typeface?,
     ): Paint {
-        val sample = weight?.let {
-            val valid = it.coerceIn(1, 1000)
-            ((valid + step / 2) / step * step).coerceIn(1, 1000)
-        }
+        val sample = weight?.coerceIn(1, 1000)
         // Key 0 retains the captured face without setting an unverified axis.
         return samples.getOrPut(sample ?: 0) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = source
                 // A rejected variation keeps the captured source face unchanged.
                 if (sample != null) {
-                    val applied = runCatching { method.apply(this, sample) }
+                    val applied = runCatching {
+                        if (matchingFace != null) typeface = matchingFace
+                        method.apply(this, sample)
+                    }
                         .getOrElse { error ->
                             rethrowRenderFatal(error)
                             false
@@ -2417,25 +2420,20 @@ internal class StatusPainter(
         progress: Float,
         textSize: Float,
     ) {
-        val nativeFont = if (preview) null else SysUiBatterySource.currentNumberFont()
+        val nativeFont = if (preview) previewFonts?.battery else SysUiBatterySource.currentNumberFont()?.font
         val source = nativeFont?.face ?: Typeface.DEFAULT
-        val method = nativeFont?.weight?.method ?: NativeWeightMethod.platformDefault
-        if (batteryTextSource != source || batteryWeightMethod != method) {
+        val fontWeight = nativeFont?.weight
+        val method = fontWeight?.method ?: NativeWeightMethod.platformDefault
+        val matchingFace = fontWeight?.matchingFace
+        if (batteryTextSource != source || batteryWeightMethod != method || batteryMatchingFace != matchingFace) {
             batteryTextSource = source
             batteryWeightMethod = method
+            batteryMatchingFace = matchingFace
             batteryTextSamples.clear()
         }
         val native = progress >= 1f && targetStyle?.typeface != null
-        val sampledWeight = if (native) null else if (nativeFont == null) {
-            weight.coerceIn(200, 1000)
-        } else {
-            nativeFont.weight?.axis?.let { axis ->
-                weight.coerceIn(ceil(axis.min.toDouble()).toInt(), floor(axis.max.toDouble()).toInt())
-            }
-        }
-        batteryTextPaint.set(
-            weightedPaint(source, sampledWeight, batteryTextSamples, step = if (nativeFont == null) 10 else 1, method = method),
-        )
+        val sampledWeight = if (native) null else fontWeight?.support?.resolve(weight)
+        batteryTextPaint.set(weightedPaint(source, sampledWeight, batteryTextSamples, method, matchingFace))
         val styleProgress =
             targetStyle?.let { TransitionTypographyPolicy.styleProgress(progress) } ?: 0f
         batteryTextPaint.isFakeBoldText =
@@ -2951,14 +2949,8 @@ internal class StatusPainter(
         val drawWidth = geometry.drawWidth
         val drawHeight = geometry.drawHeight
         val (viewportCenterX, viewportCenterY) =
-            if (opticalInkCentered) NativeOpticalGeometry.viewportCenterForInkAnchor(
-                anchorX = centerX,
-                anchorY = centerY,
-                drawWidth = drawWidth,
-                drawHeight = drawHeight,
-                opticalCenterX = (asset.opticalBounds.left + asset.opticalBounds.right) / 2f,
-                inkCenterY = asset.inkCenterY,
-            ) else Pair(centerX, centerY)
+            if (opticalInkCentered) geometry.viewportCenterForInkAnchor(centerX, centerY)
+            else Pair(centerX, centerY)
 
         val drawable = asset.drawable
         val styledStroke = nativeStrokePath(resource, strokeWeight)
@@ -3284,19 +3276,14 @@ internal class StatusPainter(
             )
         val suffixTextSize = baseSuffixSize + (mainTextSize - baseSuffixSize) * suffixMorph
 
-        // Preview shares the battery number's system font family. Live 5G still
-        // uses the Typeface captured from its verified SystemUI drawable.
-        val previewFace = Typeface.DEFAULT.takeIf { preview && indicator.typeface == null }
+        // App preview resolves the same selection in its own process. Live rendering
+        // consumes the verified SystemUI face and capability, including sandbox leases.
+        val previewFont = previewFonts?.mobile.takeIf { preview && indicator.typeface == null }
+        val weight = indicator.weight ?: previewFont?.weight
         configureMobileTypeTextStyle(
-            nativeFace = indicator.typeface ?: previewFace,
-            weight =
-                if (indicator.typeface == null) geometry.mobileTypeWeight
-                else indicator.weight?.axis?.let { axis ->
-                    geometry.mobileTypeWeight.coerceIn(
-                        ceil(axis.min.toDouble()).toInt(), floor(axis.max.toDouble()).toInt(),
-                    )
-                },
-            method = indicator.weight?.method ?: NativeWeightMethod.platformDefault,
+            nativeFace = indicator.typeface ?: previewFont?.face,
+            weight = weight?.support?.resolve(geometry.mobileTypeWeight),
+            fontWeight = weight,
             targetStyle = targetStyle,
             progress = transitionProgress,
             textSize = mainTextSize,
@@ -3446,9 +3433,11 @@ internal class StatusPainter(
         val key =
             MobileInkKey(
                 face = mobileTypePaint.typeface,
-                variation =
-                    if (mobileWeightMethod == NativeWeightMethod.OVERRIDE) mobileTypePaint.fontVariationOverride
-                    else mobileTypePaint.fontVariationSettings,
+                variation = when (mobileWeightMethod) {
+                    NativeWeightMethod.OVERRIDE -> mobileTypePaint.fontVariationOverride
+                    NativeWeightMethod.VARIATION_SETTINGS -> mobileTypePaint.fontVariationSettings
+                    NativeWeightMethod.TYPEFACE -> null
+                },
                 text = text,
                 size = mobileTypePaint.textSize,
                 scaleX = mobileTypePaint.textScaleX,
@@ -3475,20 +3464,23 @@ internal class StatusPainter(
     private fun configureMobileTypeTextStyle(
         nativeFace: Typeface?,
         weight: Int?,
-        method: NativeWeightMethod,
+        fontWeight: NativeFontWeight?,
         targetStyle: TransitionTextStyle?,
         progress: Float,
         textSize: Float,
     ) {
         val source = nativeFace ?: Typeface.DEFAULT
-        if (mobileTextSource != source || mobileWeightMethod != method) {
+        val method = fontWeight?.method ?: NativeWeightMethod.platformDefault
+        val matchingFace = fontWeight?.matchingFace
+        if (mobileTextSource != source || mobileWeightMethod != method || mobileMatchingFace != matchingFace) {
             mobileTextSource = source
             mobileWeightMethod = method
+            mobileMatchingFace = matchingFace
             mobileTextSamples.clear()
             mobileInkSamples.clear()
         }
         val native = progress >= 1f && targetStyle?.typeface != null
-        mobileTypePaint.set(weightedPaint(source, weight.takeUnless { native }, mobileTextSamples, step = 1, method = method))
+        mobileTypePaint.set(weightedPaint(source, weight.takeUnless { native }, mobileTextSamples, method, matchingFace))
         val styleProgress =
             targetStyle?.let { TransitionTypographyPolicy.styleProgress(progress) } ?: 0f
         mobileTypePaint.isFakeBoldText =
@@ -3823,26 +3815,17 @@ internal class StatusPainter(
             if (dotRadius <= 0f) continue
             val source = layout.sourceCenters[index]
             val target = layout.targetCenters[index]
-            val centerX =
-                if (!centered && style == SignalDotArrangement.BOTH_SIDES) {
-                    MobileSignalMorphPolicy.bothSidesDotX(
-                        source.x, anchor.x, first.x, target.x, dotTrim, move, spread,
-                    )
-                } else {
-                    MobileSignalMorphPolicy.dotCoordinate(
-                        source.x, anchor.x, first.x, target.x, dotTrim, move, spread,
-                    )
-                }
-            val centerY =
-                if (!centered && style == SignalDotArrangement.BOTH_SIDES) {
-                    MobileSignalMorphPolicy.dotCoordinate(
-                        source.y, anchor.y, first.y, target.y, dotTrim, move, barProgress,
-                    )
-                } else {
-                    MobileSignalMorphPolicy.dotCoordinate(
-                        source.y, anchor.y, first.y, target.y, dotTrim, move, spread,
-                    )
-                }
+            val splitMotion = !centered && style == SignalDotArrangement.BOTH_SIDES
+            val centerX = MobileSignalMorphPolicy.moveDot(
+                MobileSignalMorphPolicy.packDot(
+                    source.x, anchor.x, dotTrim, holdUntilInvisible = splitMotion,
+                ),
+                first.x, target.x, move, spread,
+            )
+            val centerY = MobileSignalMorphPolicy.moveDot(
+                MobileSignalMorphPolicy.packDot(source.y, anchor.y, dotTrim),
+                first.y, target.y, move, if (splitMotion) barProgress else spread,
+            )
             val targetBarHeight =
                 MobileSignalTargetGeometry.targetBarHeight(
                     index = index,
@@ -3963,26 +3946,16 @@ internal class StatusPainter(
                 if (targetDots) (targetTop + targetBottom) / 2f
                 else targetBottom - diameter / 2f
 
-            val rowCenterX =
-                if (bothSidesStagedMotion) {
-                    MobileSignalMorphPolicy.bothSidesDotX(
-                        source.x, anchor.x, firstX, targetBarCenterX, dotTrim, move, spread,
-                    )
-                } else {
-                    MobileSignalMorphPolicy.dotCoordinate(
-                        source.x, anchor.x, firstX, targetBarCenterX, dotTrim, move, spread,
-                    )
-                }
-            val rowCenterY =
-                if (bothSidesStagedMotion) {
-                    MobileSignalMorphPolicy.dotCoordinate(
-                        source.y, anchor.y, firstY, targetBottomCenterY, dotTrim, move, barProgress,
-                    )
-                } else {
-                    MobileSignalMorphPolicy.dotCoordinate(
-                        source.y, anchor.y, firstY, targetBottomCenterY, dotTrim, move, spread,
-                    )
-                }
+            val rowCenterX = MobileSignalMorphPolicy.moveDot(
+                MobileSignalMorphPolicy.packDot(
+                    source.x, anchor.x, dotTrim, holdUntilInvisible = bothSidesStagedMotion,
+                ),
+                firstX, targetBarCenterX, move, spread,
+            )
+            val rowCenterY = MobileSignalMorphPolicy.moveDot(
+                MobileSignalMorphPolicy.packDot(source.y, anchor.y, dotTrim),
+                firstY, targetBottomCenterY, move, if (bothSidesStagedMotion) barProgress else spread,
+            )
             val startLeft = rowCenterX - dotRadius
             val startRight = rowCenterX + dotRadius
             val startTop = rowCenterY - dotRadius
@@ -4214,15 +4187,7 @@ internal class StatusPainter(
             maxWidth = width,
             maxHeight = height,
         ) ?: return null
-        val ink = geometry.asset
-        val (viewportX, viewportY) = NativeOpticalGeometry.viewportCenterForInkAnchor(
-            anchorX = centerX,
-            anchorY = centerY,
-            drawWidth = geometry.drawWidth,
-            drawHeight = geometry.drawHeight,
-            opticalCenterX = (ink.opticalBounds.left + ink.opticalBounds.right) / 2f,
-            inkCenterY = ink.inkCenterY,
-        )
+        val (viewportX, viewportY) = geometry.viewportCenterForInkAnchor(centerX, centerY)
         val deltaX = viewportX - centerX
         val deltaY = viewportY - centerY
         return geometry.opticalBounds.let { bounds ->
@@ -4247,8 +4212,9 @@ internal class StatusPainter(
             ring = BatteryTopArcPolicy.RingCircle(
                 batteryRing.centerX(), batteryRing.centerY(), batteryRing.width() / 2f,
             ),
-            ringStroke = outerGeometry.ringStroke,
-            visualClearance = BATTERY_BOTTOM_RING_VISUAL_CLEARANCE,
+            clearance = BatteryTopArcPolicy.ringCenterlineClearance(
+                outerGeometry.ringStroke, BATTERY_BOTTOM_RING_VISUAL_CLEARANCE,
+            ),
             startDegrees = 0f,
             maxSweep = 180f,
         )
@@ -4582,6 +4548,14 @@ internal class StatusPainter(
         val drawLeft: Float,
         val drawTop: Float,
     ) {
+        // Drawing and optical bounds must use the same resource-specific ink anchor.
+        fun viewportCenterForInkAnchor(anchorX: Float, anchorY: Float): Pair<Float, Float> = Pair(
+            NativeOpticalGeometry.viewportCenterForInkAnchor(
+                anchorX, drawWidth, (asset.opticalBounds.left + asset.opticalBounds.right) / 2f,
+            ),
+            NativeOpticalGeometry.viewportCenterForInkAnchor(anchorY, drawHeight, asset.inkCenterY),
+        )
+
         fun opticalComponents(): List<TransitionBounds> =
             asset.opticalComponents.map { component ->
                 TransitionBounds(

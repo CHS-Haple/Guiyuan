@@ -5,30 +5,43 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.provider.Settings
+import com.chaners.guiyuan.settings.NativeFontReportCodec.actualFamily
+import com.chaners.guiyuan.settings.NativeFontReportCodec.intentReport
+import com.chaners.guiyuan.settings.NativeFontReportCodec.putReport
+import com.chaners.guiyuan.settings.NativeFontReportCodec.readReport
+import com.chaners.guiyuan.settings.NativeFontReportCodec.writeReport
 import java.lang.reflect.InvocationTargetException
 import kotlinx.coroutines.flow.Flow
 
-// A read-only report from verified SystemUI source, never a control surface.
+// Read-only adjustment domain, paired with the selection that produced it.
 internal object NativeFontAxis {
     const val ACTION = "com.chaners.guiyuan.NATIVE_FONT_AXIS"
     const val SYSTEM_UI = "com.android.systemui"
     const val RECEIVER = "com.chaners.guiyuan.settings.NativeFontAxisReceiver"
-    const val MIN = "min"
-    const val DEFAULT = "default"
-    const val MAX = "max"
-    const val BAT_MIN = "battery_min"
-    const val BAT_DEFAULT = "battery_default"
-    const val BAT_MAX = "battery_max"
     const val REQUEST_KEY = "native_font_axis_request"
     private const val PREFS = "native_font_axis"
     private const val BOOT = "boot_count"
-    private const val REPORTED = "reported"
-
+    private const val SELECTION_MODE = "selection_mode"
+    private const val SELECTION_FAMILY = "selection_family"
+    private const val BATTERY_PREFIX = "battery_"
     internal sealed interface State {
         data object Pending : State
         data object Unavailable : State
+        data object Requested : State
         data class Variable(val axis: FontWeightAxis) : State
+        data class Discrete(val weights: List<Int>) : State
     }
+
+    internal data class Report(
+        val state: State = State.Pending,
+        val method: FontWeightMode? = null,
+        val family: FontFamilyChoice? = null,
+    )
+
+    internal data class Reports(
+        val mobile: Report = Report(),
+        val battery: Report = Report(),
+    )
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -43,68 +56,48 @@ internal object NativeFontAxis {
             Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
         }.onFailure(::rethrowFatal).getOrDefault(-1)
 
-    private fun read(
-        context: Context,
-        prefs: SharedPreferences,
-        min: String,
-        default: String,
-        max: String,
-    ): State = runCatching {
-        val boot = bootCount(context)
-        if (boot < 0 || prefs.getInt(BOOT, -1) != boot) {
-            State.Pending
-        } else {
-            NativeFontAxisPolicy.state(
-                reported = prefs.getBoolean(REPORTED, false),
-                axis = FontWeightAxis(
-                    min = prefs.getFloat(min, Float.NaN),
-                    default = prefs.getFloat(default, Float.NaN),
-                    max = prefs.getFloat(max, Float.NaN),
-                ),
-            )
-        }
-    }.onFailure(::rethrowFatal).getOrDefault(State.Pending)
-
-    fun observe(context: Context): Flow<State> =
-        observe(context, MIN, DEFAULT, MAX)
-
-    fun observeBattery(context: Context): Flow<State> =
-        observe(context, BAT_MIN, BAT_DEFAULT, BAT_MAX)
-
-    private fun observe(
-        context: Context,
-        min: String,
-        default: String,
-        max: String,
-    ): Flow<State> {
+    fun observe(context: Context, selection: FontSelection): Flow<Reports> {
         val app = context.applicationContext
         val source = prefs(app)
         return observePreferenceChanges(
             preferences = source,
-            matchesKey = { key ->
-                key == min || key == default || key == max ||
-                    key == BOOT || key == REPORTED
+            matchesKey = { true },
+            snapshot = {
+                runCatching { readReports(source.all, bootCount(app), selection) }
+                    .onFailure(::rethrowFatal).getOrDefault(Reports())
             },
-            snapshot = { read(app, source, min, default, max) },
         )
     }
 
-    fun save(context: Context, mobile: FontWeightAxis?, battery: FontWeightAxis?) {
-        val boot = bootCount(context)
-        val editor = prefs(context).edit()
-        fun write(axis: FontWeightAxis?, min: String, default: String, max: String) {
-            if (axis == null || boot < 0) {
-                editor.remove(min).remove(default).remove(max)
-            } else {
-                editor.putFloat(min, axis.min)
-                    .putFloat(default, axis.default)
-                    .putFloat(max, axis.max)
+    // Both capabilities and their selection identity come from one preference snapshot.
+    internal fun readReports(values: Map<String, *>, boot: Int, selection: FontSelection): Reports {
+        if (boot < 0 || values[BOOT] != boot ||
+            values[SELECTION_MODE] != selection.mode.name ||
+            values[SELECTION_FAMILY] != selection.family.name
+        ) return Reports()
+        return Reports(readReport(values, ""), readReport(values, BATTERY_PREFIX))
+    }
+
+    fun putReports(intent: Intent, selection: FontSelection, mobile: Report, battery: Report): Intent =
+        intent.putExtra(SELECTION_MODE, selection.mode.name)
+            .putExtra(SELECTION_FAMILY, selection.family.name)
+            .also {
+                putReport(it, "", mobile)
+                putReport(it, BATTERY_PREFIX, battery)
             }
+
+    fun save(context: Context, intent: Intent) {
+        val boot = bootCount(context)
+        val mode = FontWeightMode.entries.firstOrNull { it.name == intent.getStringExtra(SELECTION_MODE) } ?: return
+        val family = actualFamily(intent.getStringExtra(SELECTION_FAMILY)) ?: return
+        val editor = prefs(context).edit()
+        if (boot < 0) {
+            editor.clear().apply()
+            return
         }
-        write(mobile, MIN, DEFAULT, MAX)
-        write(battery, BAT_MIN, BAT_DEFAULT, BAT_MAX)
-        if (boot < 0) editor.remove(BOOT).remove(REPORTED)
-        else editor.putInt(BOOT, boot).putBoolean(REPORTED, true)
+        editor.putInt(BOOT, boot).putString(SELECTION_MODE, mode.name).putString(SELECTION_FAMILY, family.name)
+        writeReport(editor, "", intentReport(intent, ""))
+        writeReport(editor, BATTERY_PREFIX, intentReport(intent, BATTERY_PREFIX))
         editor.apply()
     }
 }
@@ -112,26 +105,10 @@ internal object NativeFontAxis {
 class NativeFontAxisReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != NativeFontAxis.ACTION) return
-        // SystemUI may have its own UID; match the OS-resolved package owner.
         val systemUiUid = runCatching {
             context.packageManager.getPackageUid(NativeFontAxis.SYSTEM_UI, 0)
         }.onFailure(NativeFontAxis::rethrowFatal).getOrNull()
         if (!NativeFontAxisPolicy.isSystemUiSender(sentFromUid, sentFromPackage, systemUiUid)) return
-
-        fun axis(min: String, default: String, max: String): FontWeightAxis? =
-            if (intent.hasExtra(min) && intent.hasExtra(default) && intent.hasExtra(max)) {
-                NativeFontAxisPolicy.checked(
-                    FontWeightAxis(
-                        intent.getFloatExtra(min, Float.NaN),
-                        intent.getFloatExtra(default, Float.NaN),
-                        intent.getFloatExtra(max, Float.NaN),
-                    ),
-                )
-            } else null
-        NativeFontAxis.save(
-            context,
-            mobile = axis(NativeFontAxis.MIN, NativeFontAxis.DEFAULT, NativeFontAxis.MAX),
-            battery = axis(NativeFontAxis.BAT_MIN, NativeFontAxis.BAT_DEFAULT, NativeFontAxis.BAT_MAX),
-        )
+        NativeFontAxis.save(context, intent)
     }
 }

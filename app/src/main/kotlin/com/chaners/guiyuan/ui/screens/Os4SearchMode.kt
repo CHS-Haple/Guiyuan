@@ -26,7 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.State
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import com.chaners.guiyuan.ui.glass.popupShadowOutsets
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +52,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.ui.icons.Os4GlassClose
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -61,6 +60,9 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.sqrt
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 // Map one second of spring motion onto the 400ms search transition.
 internal val SearchModeEasing: Easing = run {
@@ -129,14 +131,12 @@ internal fun rememberOs4TitleReveal(
 @Composable
 internal fun Os4SearchMode(
     motion: Os4SearchMotion,
-    expanded: Boolean,
-    query: String,
+    search: PageSearch,
     backdrop: Backdrop?,
     materialProgress: State<Float>,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val expanded = search.active
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         isBackEnabled = expanded,
@@ -146,7 +146,7 @@ internal fun Os4SearchMode(
     val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
     val statusInset = WindowInsets.statusBars.getTop(density)
-    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassShadows.Regular) } }
+    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassSearchOverlayDefaults.shadow()) } }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -175,10 +175,7 @@ internal fun Os4SearchMode(
         ) {
             Box(Modifier.weight(1f)) {
                 Os4SearchField(
-                    query = query,
-                    onQueryChange = onQueryChange,
-                    onSearch = onSearch,
-                    active = expanded,
+                    search = search,
                     backdrop = backdrop,
                     materialProgress = materialProgress,
                 )
@@ -211,11 +208,11 @@ private fun BoxScope.Os4SearchCancelAction(
     Box(
         modifier = Modifier
             .align(Alignment.CenterEnd)
-            .os4CancelTransform(motion, cancelOutsets, direction),
+            .os4CancelTransform(motion, cancelOutsets, direction, backdrop != null),
     ) {
         TooltipBox(text = label) {
             Os4SearchSurface(
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(GlassSearchOverlayDefaults.BarHeight),
                 backdrop = backdrop,
                 materialProgress = materialProgress,
                 pressed = cancelPressed,
@@ -233,7 +230,7 @@ private fun BoxScope.Os4SearchCancelAction(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Os4GlassClose,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
                         contentDescription = label,
                         modifier = Modifier.size(28.dp),
                         tint = MiuixTheme.colorScheme.onSurface,
@@ -247,7 +244,7 @@ private fun BoxScope.Os4SearchCancelAction(
 @Composable
 private fun rememberOs4CancelOutsets(): LayerOutsets {
     val density = LocalDensity.current
-    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassShadows.Regular) } }
+    val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassSearchOverlayDefaults.shadow()) } }
     return remember(density, shadowOutsets) {
         // Match PR423's three-radius allowance for its Cancel blur.
         val halo = with(density) { (CANCEL_BLUR_PX * 3f).toDp() }
@@ -264,6 +261,7 @@ private fun Modifier.os4CancelTransform(
     motion: Os4SearchMotion,
     cancelOutsets: LayerOutsets,
     direction: LayoutDirection,
+    blurEnabled: Boolean,
 ): Modifier = graphicsLayer {
 
     outsets = cancelOutsets
@@ -272,7 +270,7 @@ private fun Modifier.os4CancelTransform(
     scaleY = scale
     alpha = motion.cancelAlpha
     val blur = CANCEL_BLUR_PX * (1f - motion.cancelAlpha.coerceIn(0f, 1f))
-    renderEffect = if (blur > 0.5f) {
+    renderEffect = if (blurEnabled && blur > 0.5f) {
         BlurEffect(blur, blur, TileMode.Decal)
     } else null
     translationX = 66.dp.toPx() * (1f - scale) *

@@ -72,11 +72,14 @@ internal fun diagnosticsCaptureStatus(
     val detailedConfirmed = remember(snapshot) { snapshot?.isRuntimeDetailConfirmed() == true }
     val showRootGuide = !hasCapturedSessionLines && collectionFailed
     val detailStatus =
-        if (selectedLevel == DiagLevel.Detailed) {
+        if (selectedLevel == DiagLevel.Detailed &&
+            (!loading || snapshot?.level == DiagLevel.Detailed)
+        ) {
+            // Refreshing does not invalidate the last captured diagnostic status.
+            // The native indicator already communicates that a new capture is in flight.
             stringResource(
                 when {
                     !BuildConfig.RUNTIME_DIAGNOSTICS -> R.string.diagnostics_detail_unavailable
-                    loading -> R.string.diagnostics_detail_pending
                     snapshot?.level == DiagLevel.Detailed && detailedConfirmed ->
                         R.string.diagnostics_detail_confirmed
                     else -> R.string.diagnostics_detail_unconfirmed
@@ -85,7 +88,7 @@ internal fun diagnosticsCaptureStatus(
         } else {
             null
         }
-    val detailActive = detailStatus != null && !loading &&
+    val detailActive = detailStatus != null &&
         snapshot?.level == DiagLevel.Detailed && detailedConfirmed && BuildConfig.RUNTIME_DIAGNOSTICS
     val integrityNotice =
         listOfNotNull(

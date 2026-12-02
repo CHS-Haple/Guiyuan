@@ -12,15 +12,17 @@ class PresentationNativeGeometryTest {
         laidOutWidth: Int = nativeWidth,
         attached: Boolean = true,
         layoutRequested: Boolean = false,
-        exclusiveParent: Boolean = true,
-        endAnchored: Boolean = true,
     ) = FakeCarrierNativeGeometryPolicy.isSettled(
-        nativeWidthPx = nativeWidth,
-        laidOutWidthPx = laidOutWidth,
-        attached = attached,
-        layoutRequested = layoutRequested,
-        exclusiveParent = exclusiveParent,
-        endAnchored = endAnchored,
+        nativeMeasurementReady = FakeCarrierNativeGeometryPolicy.nativeMeasurementSettled(
+            nativeWidthPx = nativeWidth,
+            laidOutWidthPx = laidOutWidth,
+            attached = attached,
+            layoutRequested = layoutRequested,
+        ),
+        // The fixture keeps the verified native owner invariant;
+        // tests of owner identity exercise the second stage explicitly.
+        exclusiveParent = true,
+        endAnchored = true,
     )
 
     @Test
@@ -96,7 +98,11 @@ class PresentationNativeGeometryTest {
     fun unsupportedOrUnfinishedNativeHostIsNotAdopted() {
         assertFalse(settled(nativeWidth = 0))
         assertFalse(settled(nativeWidth = 587, attached = false))
-        assertFalse(settled(nativeWidth = 587, exclusiveParent = false))
-        assertFalse(settled(nativeWidth = 587, endAnchored = false))
+        assertFalse(FakeCarrierNativeGeometryPolicy.isSettled(
+            nativeMeasurementReady = true, exclusiveParent = false, endAnchored = true,
+        ))
+        assertFalse(FakeCarrierNativeGeometryPolicy.isSettled(
+            nativeMeasurementReady = true, exclusiveParent = true, endAnchored = false,
+        ))
     }
 }

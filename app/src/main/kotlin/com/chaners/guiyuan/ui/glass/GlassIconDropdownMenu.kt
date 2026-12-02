@@ -5,7 +5,6 @@ package com.chaners.guiyuan.ui.glass
 
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.glass.GlassPopupVisuals
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 
 import top.yukonga.miuix.kmp.glass.GlassMotion
@@ -51,12 +50,10 @@ import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
  * Place this component in the same root [BoxScope] as the anchor. Entries with children open a
  * submenu with a back header and divider. Selection is caller-controlled; entry updates also
  * apply to an open submenu.
- * The secondary backdrop combines [secondaryBackdrop] with a recording of the primary popup,
+ * The secondary backdrop combines the scene backdrop with a recording of the primary popup,
  * excluding the secondary itself. Keep the supplied scene backdrop outside both popup layers.
  * [onDismissFinished] fires when both primary and secondary exit transitions have completed.
  */
-// The caller modifier belongs to the primary panel, not its full-page recording layer.
-@Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 fun BoxScope.GlassIconDropdownMenu(
     show: Boolean,
@@ -65,14 +62,11 @@ fun BoxScope.GlassIconDropdownMenu(
     anchorContent: @Composable () -> Unit,
     entries: List<DropdownEntry>,
     backdrop: Backdrop?,
-    modifier: Modifier = Modifier,
-    secondaryBackdrop: Backdrop? = backdrop,
-    sizing: GlassPopupSizing = GlassPopupSizing(),
     horizontalAlignment: Alignment.Horizontal = Alignment.End,
-    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
     collapseOnSelection: Boolean = entries.size <= 1,
     onDismissFinished: (() -> Unit)? = null,
 ) {
+    val sizing = GlassPopupSizing()
     val density = LocalDensity.current
     var submenu by remember { mutableStateOf(false) }
     // Primary leaf rows and submenu leaves share the same commit/dismiss order.
@@ -120,8 +114,8 @@ fun BoxScope.GlassIconDropdownMenu(
     }
 
     val primaryBackdrop = rememberLayerBackdrop()
-    val layeredBackdrop = remember(secondaryBackdrop, primaryBackdrop) {
-        secondaryBackdrop?.let { scene ->
+    val layeredBackdrop = remember(backdrop, primaryBackdrop) {
+        backdrop?.let { scene ->
             object : Backdrop {
                 override val isCoordinatesDependent = true
                 override val offsetResidualX: Float get() = scene.offsetResidualX
@@ -157,11 +151,8 @@ fun BoxScope.GlassIconDropdownMenu(
             anchor = anchor,
             backdrop = backdrop,
             anchorContent = anchorContent,
-            modifier = modifier,
             stacked = submenuShown,
-            sizing = sizing,
             horizontalAlignment = horizontalAlignment,
-            visuals = visuals,
             onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
         ) {
             groups.forEachIndexed { groupIndex, entry ->
@@ -247,7 +238,6 @@ fun BoxScope.GlassIconDropdownMenu(
                 backdrop = layeredBackdrop,
                 materialAnchor = anchor,
                 sizing = sizing.copy(minWidth = primaryWidth),
-                visuals = visuals,
                 onDismissFinished = {
                     submenuPresent = false
                     submenuPathState.value = null

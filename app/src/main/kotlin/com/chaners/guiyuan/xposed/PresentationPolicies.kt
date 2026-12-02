@@ -24,6 +24,12 @@ internal object ProjectionReadinessPolicy {
             tintReady &&
             layoutReady &&
             hostAttached
+
+    fun canProject(
+        structuralReady: Boolean,
+        sceneEligible: Boolean,
+        nativePresentationReady: Boolean,
+    ): Boolean = structuralReady && sceneEligible && nativePresentationReady
 }
 
 internal object SteadyPeerMirrorPolicy {
@@ -96,17 +102,21 @@ internal object FakeCarrierNativeGeometryPolicy {
     fun leaseWidth(nativeWidthPx: Int, parentContentWidthPx: Int, clearMargins: Boolean): Int? =
         parentContentWidthPx.takeIf { clearMargins && nativeWidthPx > 0 && it > nativeWidthPx }
 
-    fun isSettled(
+    // Native dimensions can settle independently of the parent/end-anchor contract.
+    fun nativeMeasurementSettled(
         nativeWidthPx: Int,
         laidOutWidthPx: Int,
         attached: Boolean,
         layoutRequested: Boolean,
+    ): Boolean =
+        nativeWidthPx > 0 && nativeWidthPx == laidOutWidthPx &&
+            attached && !layoutRequested
+
+    fun isSettled(
+        nativeMeasurementReady: Boolean,
         exclusiveParent: Boolean,
         endAnchored: Boolean,
-    ): Boolean =
-        nativeWidthPx > 0 &&
-            nativeWidthPx == laidOutWidthPx &&
-            attached && !layoutRequested && exclusiveParent && endAnchored
+    ): Boolean = nativeMeasurementReady && exclusiveParent && endAnchored
 }
 
 internal object EndReservationPolicy {

@@ -6,6 +6,28 @@ import com.chaners.guiyuan.xposed.ScenePolicy.StableKeyguardAodScene
 
 // Stateless eligibility and AOD boundary decisions; ScenePolicy owns the main projection.
 internal object SceneCcPolicy {
+    // Prove the actual keyguard source before considering a native CC lease.
+    fun keyguardCcLeaseSourceEligible(
+        sourceScene: SourceScene,
+        featureEnabled: Boolean,
+        keyguardEnabled: Boolean,
+        hostAttached: Boolean,
+    ): Boolean =
+        sourceScene == SourceScene.KEYGUARD &&
+            featureEnabled && keyguardEnabled && hostAttached
+
+    // Native panel progress and AOD boundary evidence remain independent lease gates.
+    fun shouldRetainKeyguardCcLease(
+        leaseActive: Boolean,
+        sourceEligible: Boolean,
+        aodBlocked: Boolean,
+        incomingBoundaryPresentationReady: Boolean = false,
+        nativeFraction: Float,
+    ): Boolean =
+        leaseActive && sourceEligible &&
+            (!aodBlocked || incomingBoundaryPresentationReady) &&
+            nativeFraction > 0f
+
     fun shouldAcquireKeyguardCcLease(
         sourceScene: SourceScene,
         keyguardPresentationReady: Boolean,
@@ -211,36 +233,16 @@ internal object SceneAodBoundaryPolicy {
         homePresentationOwned: Boolean,
         aodEnabled: Boolean,
     ): KeyguardAodProjection? {
-        if (steadySourceScene == SourceScene.HOME) {
-            return if (
-                lastStableFamilyScene == StableKeyguardAodScene.UNKNOWN &&
-                homePresentationOwned &&
-                aodEnabled
-            ) {
-                // Home -> AOD is the only transition without a prior stable
-                // Keyguard/AOD child. A latched AOD/Keyguard origin instead
-                // means we are leaving that family for Home and must not
-                // reverse-prearm AOD during the outgoing animation.
-                KeyguardAodProjection.AOD
-            } else {
-                KeyguardAodProjection.NATIVE
-            }
+        // Only an unlatched family can use Home ownership as prearm evidence.
+        // A latched family means the outgoing animation must not reverse-prearm.
+        val canPrearm = lastStableFamilyScene == StableKeyguardAodScene.UNKNOWN &&
+            homePresentationOwned && aodEnabled
+        return when (steadySourceScene) {
+            SourceScene.HOME -> if (canPrearm) KeyguardAodProjection.AOD else KeyguardAodProjection.NATIVE
+            // Home -> AOD can briefly expose KEYGUARD ancestry before the native callback catches up.
+            SourceScene.KEYGUARD -> if (canPrearm) KeyguardAodProjection.AOD else null
+            SourceScene.UNKNOWN -> null
         }
-
-        if (
-            steadySourceScene == SourceScene.KEYGUARD &&
-            lastStableFamilyScene == StableKeyguardAodScene.UNKNOWN &&
-            homePresentationOwned &&
-            aodEnabled
-        ) {
-            // Home -> AOD can briefly expose KEYGUARD ancestry before the AOD
-            // callback catches up. Only an UNKNOWN family origin may use Home
-            // ownership as prearm evidence. A latched AOD/Keyguard origin is
-            // stronger and must not be overridden by stale Home ownership.
-            return KeyguardAodProjection.AOD
-        }
-
-        return null
     }
 
     // Native status-icon alpha is the visual endpoint, not battery AOD alpha.
@@ -255,12 +257,9 @@ internal object SceneAodBoundaryPolicy {
         // layer in both directions. Alpha 1 belongs to the Keyguard endpoint;
         // alpha 0 belongs to the AOD endpoint. Battery AOD alpha is a separate
         // native animation and is not a whole-combined-scene lifetime signal.
-        val alpha = keyguardStatusIconsAlpha
-        if (
-            keyguardEnabled &&
-            !aodEnabled &&
-            steadySourceScene == SourceScene.KEYGUARD &&
-            alpha != null &&
+        if (steadySourceScene != SourceScene.KEYGUARD) return null
+        val alpha = keyguardStatusIconsAlpha ?: return null
+        if (keyguardEnabled && !aodEnabled &&
             lastStableFamilyScene != StableKeyguardAodScene.UNKNOWN
         ) {
             return if (alpha > 0f) {
@@ -269,12 +268,7 @@ internal object SceneAodBoundaryPolicy {
                 KeyguardAodProjection.NATIVE
             }
         }
-        if (
-            !keyguardEnabled &&
-            aodEnabled &&
-            steadySourceScene == SourceScene.KEYGUARD &&
-            alpha != null
-        ) {
+        if (!keyguardEnabled && aodEnabled) {
             when (lastStableFamilyScene) {
                 StableKeyguardAodScene.AOD ->
                     if (alpha > 0f) return KeyguardAodProjection.NATIVE

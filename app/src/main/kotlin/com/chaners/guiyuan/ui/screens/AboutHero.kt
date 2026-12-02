@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,7 +63,6 @@ internal fun rememberBrandLogoBlend(): List<BlendColorEntry> {
 }
 
 
-private val AboutHeroMarkSize = 100.dp
 private val AboutHeroTopGap = 92.dp
 
 internal class AboutHeroWave(val pressMotion: MarkPressMotion) {
@@ -125,11 +123,10 @@ internal fun AboutHeroRipple(
     Box(
         modifier = Modifier.fillMaxWidth()
             .padding(top = topPadding + AboutHeroTopGap)
-            .height(AboutHeroMarkSize),
+            .height(IdentityMarkSize),
         contentAlignment = Alignment.Center,
     ) {
         IdentityMarkWave(
-            markSize = AboutHeroMarkSize,
             wave = ripple.animation,
             wavePhase = ripple.phase,
             effectModifier = blur,
@@ -152,11 +149,10 @@ internal fun AboutHero(
     measurements: AboutHeroMeasurements,
 ) {
     val density = LocalDensity.current
-    val markSize = AboutHeroMarkSize
+    val markSize = IdentityMarkSize
     val diameter = with(density) { markSize.toPx() }
     val accent = MiuixTheme.colorScheme.primary
-    val dark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-    val glint = if (dark) lerp(accent, Color.Black, 0.35f) else lerp(accent, Color.White, 0.70f)
+    val glint = brandWaveGlintColor(MiuixTheme.colorScheme.surface, accent)
     val wave = HeroWave(ripple.animation, ripple.phase, diameter, diameter / 2f, ripple.pressMotion)
     val material = HeroMaterial(glint, accent, blur)
     Column(
@@ -186,7 +182,7 @@ private fun AboutHeroMark(
     onRelease: (Float) -> Unit,
     onBottom: (Float) -> Unit,
 ) {
-    val size = AboutHeroMarkSize
+    val size = IdentityMarkSize
     val active = motion.active && motion.iconProgress < 1f
     Box(
         modifier = Modifier
@@ -202,7 +198,6 @@ private fun AboutHeroMark(
         contentAlignment = Alignment.Center,
     ) {
         GuiyuanAnimatedIdentityMark(
-            markSize = size,
             wave = wave.animation,
             wavePhase = wave.phase,
             onWaveRelease = onRelease,

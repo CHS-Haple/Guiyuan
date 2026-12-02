@@ -7,21 +7,42 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The migration candidate source and Maven graph target
-  `0.9.5-bc1024d7-SNAPSHOT` at
-  `bc1024d78a154f5167efff262ae5ed66264c481e`. This revision is
-  **not yet accepted**: validate upstream publication and Guiyuan's independent
-  published-Maven and source-substituted CI before advancing protected branches.
-  The previously accepted signed B1975 source used
-  `0.9.5-588d029f-SNAPSHOT` at
-  `588d029f2b0747a0a8710db0858ed0957d78b122`
-  ([publication](https://github.com/compose-miuix-ui/miuix/actions/runs/45748501062)).
-  The candidate changes blur shader handoff and sharp-band decay, lowers the
-  progressive blur radius from 80dp to 32dp and default overhang from 32dp to
-  10dp, and anchors the progressive ramp to measured `bottomContent`.
-  Example-only changes are reviewed but need no duplicate runtime code.
-  Local title clipping and action controls remain Guiyuan-owned until the
-  public API covers those differences.
+- The pinned graph targets `0.9.5-0a4929ff-SNAPSHOT` at
+  `0a4929ffa1aa9eb9d9dffada638db7006034bb85`.
+  Upstream [Publish #46804979604](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979604),
+  [full tests #46804979697](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979697)
+  and [example app #46804979541](https://github.com/compose-miuix-ui/miuix/actions/runs/46804979541)
+  succeeded on that exact revision. Both Guiyuan's source-matched build and
+  independent published Maven build must pass before integration.
+  Relative to `9620ddba`, the blur module aligns recording and shader texture
+  dimensions, corrects cascade downsampling at rounding boundaries, and
+  recalculates available backdrop padding for progressive and transformed
+  surfaces. Consume the fix through the whole pinned published graph; no
+  local blur implementation or public API adaptation is needed. Glass
+  navigation geometry and motion, local gesture ownership and the accepted
+  diagnostics refresh remain unchanged at source level. Focused device
+  validation must cover progressive top bars, Glass popups/sheets, and Glass
+  and Liquid navigation, including light/dark and clipped or transformed
+  backdrops. No published Liquid navigation lens API has been introduced.
+  A newer upstream commit without matching publication is not interchangeable.
+- Use published `miuix-icons-symbol-android` for MIUIX navigation and action
+  glyphs. The former regular and Glass icon artifacts and namespaces are
+  removed upstream. Render through `rememberSymbolPainter`, using
+  `toImageVector` only for APIs that require a vector; the old local Glass
+  aliases, fixed-canvas test and Rail toggle vector copies are retired.
+  Embedded Material Symbols used for semantic settings-row icons are separate.
+- Consume the public backdrop underlay API for capture-only backgrounds, keeping
+  the same surface/host owner. Public shape mask classification is used in the
+  retained action-bar pipeline; its local RenderEffect caches are removed so
+  the upstream node can recreate effects on resource invalidation. Progressive
+  blur uses upstream's current curve and scrim without the old extra tint.
+  Popup constraints are measured against the same window/host safe area used
+  for placement. Predictive Back rebound follows the visible gesture fraction.
+  Constant shadow alpha uses the public upstream shadow modifier.
+- The public top-bar defaults are used directly. The remaining app-specific
+  underlay, deferred-alpha shadow, unclipped title/action slots, held and
+  long-press interactions, local popup host exit and Rail/Liquid ownership
+  are retained because their matching upstream hooks are internal or absent.
 - `app/src/main/kotlin/com/chaners/guiyuan/ui/glass/` contains an adapted,
   app-compiled subset of the upstream
   [MIUIX Glass implementation](https://github.com/compose-miuix-ui/miuix/pull/423).
@@ -56,11 +77,12 @@ stroke and shadow definitions directly; local Material type/factory bridges
 and stroke aliases have been retired.
 The app renders strokes, rim, masks and shadows via Material; the accepted
 #479 fused edge pass runs only when shading, positive stroke width and additive
-blend mode allow it. Refraction now embeds upstream `MaterialAgsl` silhouette
-and rim fragments and delegates shape uniforms to `setSilhouetteUniforms`;
-no local copy of either shared implementation remains. App-specific backdrop
-refraction/color blending and popup/Back lifecycles stay locally owned. Do not
-copy shared shaders into the app or add a second Material model.
+blend mode allow it. Refraction is owned by the published MIUIX implementation.
+The app-local action-bar underlay pipeline has no shading/refraction caller;
+its unused refraction shader and uniform bindings are retired. It retains
+only the colour-blend shader for the app-specific two-layer underlay, with
+published Material stroke and mask drawing. Popup/Back lifecycles stay locally
+owned. Do not copy shared shaders into the app or add a second Material model.
 
 ## Live app-specific boundaries
 
@@ -83,7 +105,9 @@ copy shared shaders into the app or add a second Material model.
   sample. Glass icon canvas and displayed navigation icon size differ.
 - Battery Colors preserves its outer/inner card hierarchy in Glass sheets,
   using upstream `GlassCard` translucent fill and 20 dp corner without custom
-  alpha. Retain regular glass button and popup shadow behavior.
+  alpha. Card-embedded actions retain native IconButton; progressive Sheet
+  header actions inherit upstream material and shadow. Preserve existing
+  popup and floating-action shadow behavior.
 - Prefer native MIUIX progress, material, shape and motion; do not introduce
   ad-hoc geometry, z-order, shader, seam or delayed-animation workarounds.
   Reproduce an actual deviation before changing native ownership.
@@ -107,14 +131,14 @@ horizontal, diagonal and RTL gestures; when the upstream component fixes axis
 arbitration, delete the adapter's pointer overlay without modifying its callers.
 The standard basic contour TabRow, intentional 2D color picker, and the pager
 header indicator are different gesture owners and are not patched speculatively.
-Navigation destinations and `GlassNavigationBarDefaults` now also use the upstream public types; local navigation/rail still owns only Guiyuan-specific gestures, geometry and hit-area extension.
+Navigation destinations and `GlassNavigationBarDefaults` use public upstream types. The live Glass bottom bar now calls upstream `GlassNavigationBar` directly, so the published library owns its drag/selection, visuals, action and show/hide motion; Guiyuan attaches only its optional system-gesture-safe bottom tap strip. The local `GlassNavigationPreviewBar` renderer is retained solely for the noninteractive Mini Navigation preview's placeholder label bars, which the published API does not expose. The separate Glass Rail retains its Guiyuan-specific layout and interaction ownership.
 The identical `GlassNavigationRailDefaults` object is likewise taken from upstream; app-specific rail state remains local because it uses a private morph clock and supports a trailing action absent from the public upstream Rail API.
 The public glass surface and constant-alpha shadow modifiers now resolve to MIUIX's published API; only app-specific action-bar underlay and state-driven shadow helpers remain local.
 Integer and custom-scheme create/rename dialogs use published `GlassTextField` directly. Scheme names use its native placeholder mode; card-embedded HEX/RGB fields in the battery color Glass sheet use the same glass input defaults with persistent channel labels. Keep existing input validation and keyboard behavior.
-Local Glass rendering keeps Guiyuan's action-bar underlay but now caches
-the colour-blend RenderEffects and edge/rim/mask brushes using the upstream
-material/blur APIs; it lets the backdrop node reuse effects when only the
-foreground stroke changes. Local button press feedback uses the upstream
+Local Glass rendering retains Guiyuan's action-bar underlay and reusable
+edge/rim/mask brush caches from the upstream Material APIs. Colour-blend
+RenderEffects are rebuilt by the upstream blur node on state/resource
+invalidation rather than cached independently by the app-local pipeline. Local button press feedback uses the upstream
 `MiuixIndication`, with explicit Guiyuan long-press, disabled and held-state
 bridges. The transformed popup anchor tracks attached Compose coordinates via
 upstream-style Modifier Nodes and releases them on detach; obsolete local
@@ -124,8 +148,8 @@ touch-extension and pointer selection owner.
 
 The remaining app-local Glass files preserve the accepted navigation/rail,
 noninteractive preview and touch exclusion, controlled search, popup anchor
-and Back lifecycle, long-press/held-state button, title slots and custom
-refraction/material ownership where upstream does not expose an equivalent
+and Back lifecycle, long-press/held-state button, title slots and action-bar
+underlay colour blending where upstream does not expose an equivalent
 public entrypoint. These are app-specific adapters, not a second complete MIUIX
 module implementation.
 The work-branch trial links the published `miuix-glass-android` module and
@@ -135,7 +159,7 @@ same-package JVM class collisions but does not itself prove public API parity,
 correct upstream runtime behavior, or safe removal of app-owned interaction
 and lifecycle implementations. Do not modify upstream source in CI.
 
-For later upstream alignment, preserve adapted backdrop/refraction and
+For later upstream alignment, preserve adapted backdrop/underlay and
 popup, Back/scrim and navigation ownership. Validate both source-matched and
 published-Maven builds; for rendering changes review relevant navigation choices,
 capability fallbacks, light/dark rims, alpha transitions, title clipping and
@@ -188,7 +212,7 @@ ShaderBrushCache for deferred alpha. Upstream's public stroke-provider
 overloads remain in the library; the app-specific action-bar underlay does
 not acquire another duplicate without a real caller.
 
-The separate experimental MIUIX effect PR #321 is still open at
+The separate experimental MIUIX effect PR #321 was closed unmerged on 2026-11-28 at
 `73bdd49b4ea965dc7822e276b0a6ce29a5564f54`; all seven
 `app/src/main/kotlin/top/yukonga/miuix/kmp/effect/bg/` files were compared
 against that exact PR source. Four match byte-for-byte. The Background and
@@ -198,12 +222,10 @@ restart/cancellation fix. The library remains unpublished and must not
 be replaced with a nonexistent Maven dependency. See
 `third_party/miuix-effect/README.md`.
 
-Regular Glass icons already resolve through upstream
-`miuix-glass-icons-android` via `MiuixIcons.Glass.Regular`, rather than
-locally maintained vector paths. No alternate vendor resource pack was
-found in the live app source set. Non-public rail, popup and native-title
-behavior remains adapted because it has no behavior-equivalent published
-entrypoint.
+MIUIX icons now resolve through the published variable Symbol module. Native
+settings-row Material Symbols remain separate. Non-public Rail, popup and
+native-title behavior stays adapted only where no behavior-equivalent public
+entrypoint is available.
 
 ## Upstream alignment and optional API decisions
 
@@ -247,8 +269,9 @@ entrypoint.
   consumed through upstream dependencies; the app's regular glass icon
   accessors use unrelated names. Example desktop packaging, example icon
   lists and baseline-profile changes are not app source migrations.
-  Experimental effect PR #321 and resume PR #461 are not in the pinned
-  published revision and are not copied into the app.
+  Experimental effect PR #321 is not published. The pinned graph already
+  includes the upstream graphics-resource recreation fix #461; do not copy
+  the platform-specific recovery into Guiyuan.
 
 - **Adopt 03d15786 overlay lifecycle:** native Dialog, Sheet, and dropdown
   touch release and exit motion come from the matched dependency graph.
@@ -261,15 +284,18 @@ entrypoint.
   existing submenu, Back, query, material and capability-fallback owners.
   No extra timer, input lock or animation is introduced. The nullable
   dropdown completion callback does not remove any caller-owned retirement
-  obligation. The separate resume and effect proposals remain deferred.
+  obligation. The effect proposal remains unpublished; resume recovery is
+  consumed from the pinned dependency.
 
 - **Adopt a09d4f32 Sheet header and material defaults:** consume the new public
   `GlassBottomSheet` header padding inside each actual scroll container.
   The battery overview places its existing dot rail in `headerBottomContent`,
   shares the pager and keyed page scroll states for the native header's
   `scrollOffset`, and retains the deck until upstream dismissal completes.
-  The detail and agreement sheets keep one scroll container each. Use the
-  public header-inheriting GlassIconButton for detail Back; retain local
+  The detail and agreement sheets keep one scroll container each. The detail
+  sheet enables the progressive header and shares its actual request-scoped
+  ScrollState with the header and scrollbar. Its public GlassIconButton
+  inherits the header's backdrop and floating material; retain local
   top-bar context only where its internal motion, touch or hold contracts
   remain necessary. No second blur engine, custom alpha or new preference.
   The updated top-bar BandOverhang and GlassCard, GlassTextField and
@@ -283,8 +309,18 @@ entrypoint.
   The shared GlassBottomSheet wrapper explicitly selects a
   non-overlay default, now matching the pinned upstream default. The battery overview and long-form Terms/Privacy
   readers explicitly opt into progressive blur and apply header padding
-  to their scroll content and native scrollbar. The battery detail editor
-  uses the normal non-overlay header and its supplied zero header padding.
+  to their scroll content and native scrollbar. The long battery detail
+  editor also uses that progressive header contract, sharing the live editor
+  scroll offset rather than accumulating another scroll position. The pinned
+  `0485ae81` half-sheet example uses ordinary IconButton for fixed headers;
+  the progressive example uses GlassIconButton with inherited material.
+  All three current Sheet call sites contain long or potentially scrollable
+  content and opt into the header contract. `UiOverlayBottomSheet` gates it
+  with the existing top-bar progressive-blur preference and supplies that
+  same effective mode to its action slot. With the option off, the fixed
+  header uses ordinary IconButton; card menus keep their existing native
+  anchor, and no new preference or shadow override is introduced. Agreement
+  sheets share their document-scoped ScrollState with the header and scrollbar.
   No additional local Sheet effect is needed. The new GlassScrollableTabRow
   is an independent scrolling pill row, not a replacement for fixed
   segmented tabs. No current caller warrants migration; the segmented
@@ -316,3 +352,22 @@ navigation action slot with reload enabled/held state, touch-exclusion and
 liquid press linkage. No additional relevant, behavior-equivalent published
 replacement was identified in this review. Revisit these boundaries when the
 upstream API or the actual caller requirements change.
+
+## Public permission transform and conformance boundaries
+
+OOBE permission explanations use the published `GlassTransformPopup` and
+`glassPopupAnchor`/`glassPopupAnchorContent`, with the Scaffold popup host
+above the scroll viewport. Retain the three anchors across native exit motion
+and block guide swipe dismissal while help is open; keep its description
+read-only and the permission actions independent. The toolbar and battery
+scheme menus still need their local host-completion contract because the
+public primary transform does not expose anchor-hidden state or a completion
+callback. The `text_fields` Material W300 asset is an intentional prior
+visual choice (#1154), not an unreviewed default-weight migration.
+
+Search keeps its controlled query and top-bar underlay boundary, but uses
+published search dimensions and the native muted-colour selection. Liquid
+bottom navigation uses content-driven minimum height and deferred measured
+lens/capture layers, with upstream tab insets, instead of allowing a backdrop
+child to expand the Scaffold. The public regular Glass bar owns its own
+layout. No upstream Liquid lens API exists in this revision.

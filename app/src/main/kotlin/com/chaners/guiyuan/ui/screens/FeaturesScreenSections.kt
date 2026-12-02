@@ -47,25 +47,37 @@ internal data class FeaturesSectionActions(
     val reset: () -> Unit,
 )
 
+// Shared search semantics for both section inclusion and its visible child controls.
+internal fun PageSearch.matchesBothSidesActivity(): Boolean = filtering && any(
+    R.string.both_sides_activity_title,
+    R.string.both_sides_idle_activity_title,
+    R.string.both_sides_activity_size,
+    R.string.both_sides_activity_vertical_offset,
+)
+
+internal fun PageSearch.matchesBothSidesCharging(): Boolean = filtering && any(
+    R.string.both_sides_charging_title,
+    R.string.both_sides_charging_vertical_offset,
+)
+
 private data class FeatureSectionsMatching(
     val display: Boolean,
     val layout: Boolean,
+    val typography: Boolean,
     val network: Boolean,
     val battery: Boolean,
     val management: Boolean,
     val bothSidesCharging: Boolean,
 ) {
-    val hasResults: Boolean get() = display || layout || network || battery || management
+    val hasResults: Boolean get() = display || layout || typography || network || battery || management
 }
 
 private fun PageSearch.matchFeatureSections(showChargingIcon: Boolean): FeatureSectionsMatching {
-    val charging = filtering && any(
-        R.string.both_sides_charging_title,
-        R.string.both_sides_charging_vertical_offset,
-    )
+    val charging = matchesBothSidesCharging()
     return FeatureSectionsMatching(
         display = anyFrom(FeatureSearchIds.display),
         layout = anyFrom(FeatureSearchIds.layout),
+        typography = anyFrom(FeatureSearchIds.typography),
         network = anyFrom(FeatureSearchIds.network),
         battery = anyFrom(FeatureSearchIds.battery) || (charging && !showChargingIcon),
         management = anyFrom(FeatureSearchIds.management),
@@ -104,6 +116,9 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
             enabled = featureCfg.enabled,
             bothSidesChargingSearch = matches.bothSidesCharging,
         )
+    }
+    if (matches.typography) {
+        featureTypographySection(search, visual, visualRepo, featureCfg.enabled)
     }
     if (matches.network) {
         featureNetworkSection(

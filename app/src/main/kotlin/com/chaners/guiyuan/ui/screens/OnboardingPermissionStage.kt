@@ -38,33 +38,25 @@ internal data class GuideRootSnapshot(
     val rootAccess: Boolean?,
 )
 
-internal data class GuidePermissionActions(
-    val expandedPermission: Int,
-    val onToggleExpanded: (Int) -> Unit,
-    val onRequestScope: () -> Unit,
-)
-
 @Composable
 internal fun ColumnScope.GuidePermissionStage(
     status: GuideFrameworkSnapshot,
     root: GuideRootSnapshot,
-    actions: GuidePermissionActions,
+    help: GuidePermissionHelp,
+    onRequestScope: () -> Unit,
 ) {
-    GuideFrameworkPermission(status, actions)
-    GuideScopePermission(status, actions)
-    GuideRootPermission(status, root, actions)
+    GuideFrameworkPermission(status, help)
+    GuideScopePermission(status, help, onRequestScope)
+    GuideRootPermission(status, root, help)
 }
 
 @Composable
-private fun ColumnScope.GuideFrameworkPermission(
-    status: GuideFrameworkSnapshot,
-    actions: GuidePermissionActions,
-) {
+private fun ColumnScope.GuideFrameworkPermission(status: GuideFrameworkSnapshot, help: GuidePermissionHelp) {
     val framework = status.framework
     val connected = framework as? XposedStatus.Connected
-    val expandedPermission = actions.expandedPermission
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 GuidePermissionItem(
+                                    help = help,
                                     display = GuidePermissionDisplay(
                                         iconRes = R.drawable.ic_material_symbol_extension,
                                         title = stringResource(R.string.guide_framework),
@@ -82,10 +74,6 @@ private fun ColumnScope.GuideFrameworkPermission(
                                             else -> null
                                         },
                                     ),
-                                    disclosure = GuidePermissionDisclosure(
-                                        expanded = expandedPermission == 1,
-                                        onToggleDetails = { actions.onToggleExpanded(1) },
-                                    ),
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
@@ -95,16 +83,17 @@ private fun ColumnScope.GuideFrameworkPermission(
 @Composable
 private fun ColumnScope.GuideScopePermission(
     status: GuideFrameworkSnapshot,
-    actions: GuidePermissionActions,
+    help: GuidePermissionHelp,
+    onRequestScope: () -> Unit,
 ) {
     val framework = status.framework
     val connected = framework as? XposedStatus.Connected
     val sysUiInScope = status.sysUiInScope
     val canRequestScope = status.canRequestScope
     val scopeBusy = status.scopeBusy
-    val expandedPermission = actions.expandedPermission
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 GuidePermissionItem(
+                                    help = help,
                                     display = GuidePermissionDisplay(
                                         iconRes = R.drawable.ic_material_symbol_target,
                                         title = stringResource(R.string.guide_sysui_scope),
@@ -127,10 +116,6 @@ private fun ColumnScope.GuideScopePermission(
                                             else -> stringResource(R.string.guide_scope_help_request)
                                         },
                                     ),
-                                    disclosure = GuidePermissionDisclosure(
-                                        expanded = expandedPermission == 2,
-                                        onToggleDetails = { actions.onToggleExpanded(2) },
-                                    ),
                                 )
                                 if (!sysUiInScope) {
                                     TextButton(
@@ -139,7 +124,7 @@ private fun ColumnScope.GuideScopePermission(
                                             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                                         colors = ButtonDefaults.textButtonColorsPrimary(),
                                         enabled = canRequestScope,
-                                        onClick = actions.onRequestScope,
+                                        onClick = onRequestScope,
                                     )
                                 }
                             }
@@ -150,16 +135,16 @@ private fun ColumnScope.GuideScopePermission(
 private fun ColumnScope.GuideRootPermission(
     status: GuideFrameworkSnapshot,
     root: GuideRootSnapshot,
-    actions: GuidePermissionActions,
+    help: GuidePermissionHelp,
 ) {
     val rootChecking = root.rootChecking
     val rootAccess = root.rootAccess
     val scopeBusy = status.scopeBusy
     val scopeRequestFailed = status.scopeRequestFailed
-    val expandedPermission = actions.expandedPermission
                             SmallTitle(text = stringResource(R.string.guide_permission_later))
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 GuidePermissionItem(
+                                    help = help,
                                     display = GuidePermissionDisplay(
                                         iconRes = R.drawable.ic_material_symbol_admin_panel_settings,
                                         title = stringResource(R.string.guide_root_title),
@@ -172,10 +157,6 @@ private fun ColumnScope.GuideRootPermission(
                                         purpose = stringResource(R.string.guide_root_purpose),
                                         checked = rootAccess == true,
                                         guidance = if (rootAccess == false) stringResource(R.string.guide_root_help) else null,
-                                    ),
-                                    disclosure = GuidePermissionDisclosure(
-                                        expanded = expandedPermission == 3,
-                                        onToggleDetails = { actions.onToggleExpanded(3) },
                                     ),
                                 )
                             }

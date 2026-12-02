@@ -129,6 +129,12 @@ internal fun migrateSharedLayoutVisualsIfNeeded(
 
 // Migrations must finish before the app mirrors its first runtime snapshot.
 internal fun migrateVisualPrefsIfNeeded(preferences: SharedPreferences) {
+    // A temporary engineering choice is not a production preference.
+    if (preferences.contains(LEGACY_FONT_WEIGHT_TEST_MODE_KEY)) {
+        check(preferences.edit().remove(LEGACY_FONT_WEIGHT_TEST_MODE_KEY).commit()) {
+            "Could not retire temporary font weight preference"
+        }
+    }
     val migratingDotStyles = preferences.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4
     val migratingSharedLayout = preferences.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0) < 1
     if (migratingDotStyles && migratingSharedLayout) {
@@ -158,14 +164,9 @@ internal fun migrateMobileSignalDotOffsetIfNeeded(
     val editor = sharedEditor ?: prefs.edit()
     ContentLayout.entries.forEach { layout ->
         val visual = prefs.readVisualCfg(dual = currentDual, layoutOverride = layout)
-        val effectiveOffset = if (currentDual && visual.dualRowDotArrangement == SignalDotArrangement.BOTH_SIDES) {
-            visual.singleRowDotOffsetY
-        } else {
-            visual.activeSignalDotOffsetY
-        }
         editor.putFloat(
             visualProfileKey(layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY),
-            effectiveOffset.normalizedNetworkOffset(),
+            visual.storedSignalDotOffsetY.normalizedNetworkOffset(),
         ).remove(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY))
             .remove(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY))
     }
@@ -184,10 +185,7 @@ internal fun resetVisualPreferences(
     // A reset creates a current-schema store. Without these markers, the
     // next startup may misinterpret newly saved shared values as legacy
     // single-bank preferences and discard them when dual mode is enabled.
-    editor.putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
-        .putInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 1)
-        .putInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
-        .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
+    editor.putCurrentVisualSchema()
     writeBatterySchemeLibrary(
         editor,
         schemes.copy(activeSchemeKey = BATTERY_COLOR_SCHEME_HYPEROS_KEY),

@@ -3,6 +3,7 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_MAX
@@ -12,6 +13,8 @@ import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
 import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MIN
+import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MAX
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 
@@ -41,18 +44,20 @@ internal fun rememberFeaturesScreenResources(): FeaturesScreenResources {
     val feature by featureRepo.settings.collectAsState(initial = featureRepo.current())
     val visualRepo = remember(context) { VisualRepo(context) }
     val visual by visualRepo.settings.collectAsState(initial = visualRepo.current())
-    val fontAxis by remember(context) { NativeFontAxis.observe(context) }
-        .collectAsState(initial = NativeFontAxis.State.Pending)
-    val batteryAxis by remember(context) { NativeFontAxis.observeBattery(context) }
-        .collectAsState(initial = NativeFontAxis.State.Pending)
+    val selection = visual.typography
+    val reports = key(selection) {
+        remember(context, selection) { NativeFontAxis.observe(context, selection) }
+            .collectAsState(initial = NativeFontAxis.Reports()).value
+    }
     val mobileWeight = featureWeightUi(
-        fontAxis, 200..1000, NativeWeightRow.MOBILE_TYPE, feature.enabled,
+        reports.mobile, MOBILE_TYPE_WEIGHT_MIN..MOBILE_TYPE_WEIGHT_MAX, NativeWeightRow.MOBILE_TYPE, feature.enabled, selection,
     )
     val batteryWeight = featureWeightUi(
-        batteryAxis,
+        reports.battery,
         BATTERY_TOP_TEXT_WEIGHT_MIN..BATTERY_TOP_TEXT_WEIGHT_MAX,
         NativeWeightRow.BATTERY,
         feature.enabled,
+        selection,
     )
     val schemeRepo = remember(context) { BatterySchemeRepo(context) }
     val schemes by schemeRepo.library.collectAsState(initial = schemeRepo.current())

@@ -27,22 +27,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.ui.icons.Os4GlassSearch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SearchClearButton
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /** Search field geometry follows PR #423's GlassSearchOverlay; surface belongs to the parent bar. */
 @Composable
 internal fun Os4SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    active: Boolean,
+    search: PageSearch,
     backdrop: Backdrop?,
     materialProgress: State<Float>,
 ) {
+    val query = search.query
+    val active = search.active
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -60,16 +62,16 @@ internal fun Os4SearchField(
 
     BasicTextField(
         value = query,
-        onValueChange = onQueryChange,
+        onValueChange = search::update,
         enabled = active,
         singleLine = true,
         textStyle = MiuixTheme.textStyles.body1.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(GlassSearchOverlayDefaults.BarHeight)
             .focusRequester(focusRequester),
         decorationBox = { field ->
             Os4SearchSurface(
@@ -80,7 +82,7 @@ internal fun Os4SearchField(
                 SearchDecoration(
                     query = query,
                     onClear = {
-                        onQueryChange("")
+                        search.update("")
                         focusRequester.requestFocus()
                     },
                     field = field,
@@ -97,6 +99,7 @@ private fun SearchDecoration(
     field: @Composable () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
+    val mutedColor = if (MiuixTheme.isDynamicColor) colors.onSurfaceVariantSummary else colors.disabledOnSurface
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -105,17 +108,17 @@ private fun SearchDecoration(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            Os4GlassSearch,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
             contentDescription = null,
             modifier = Modifier.size(28.dp),
-            tint = colors.disabledOnSurface,
+            tint = mutedColor,
         )
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
                 Text(
                     text = stringResource(R.string.feature_search),
                     style = MiuixTheme.textStyles.body1,
-                    color = colors.disabledOnSurface,
+                    color = mutedColor,
                 )
             }
             field()

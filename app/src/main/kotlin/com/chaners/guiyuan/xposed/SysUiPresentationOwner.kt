@@ -309,68 +309,30 @@ internal object SysUiPresentationOwner {
             return "partial-hook-state"
         }
 
-        val containerClass = optionalNativeRead { Class.forName(STATUS_ICON_CONTAINER, false, classLoader) }
-            ?: return "status-icon-container-class-missing"
-        val field = optionalNativeRead { SysUiPresentationContracts.ignoredSlotsField(containerClass) }
-            ?: return "ignored-slots-field-missing"
-        val addIgnoredSlots = optionalNativeRead {
-            SysUiPresentationContracts.ignoredSlotsMethod(containerClass, "addIgnoredSlots")
-        } ?: return "add-ignored-slots-contract-missing"
-        val setIgnoredSlots = optionalNativeRead {
-            SysUiPresentationContracts.ignoredSlotsMethod(containerClass, "setIgnoredSlots")
-        } ?: return "set-ignored-slots-contract-missing"
-        val batteryContainerClass = optionalNativeRead { Class.forName(BATTERY_CONTAINER, false, classLoader) }
-            ?: return "battery-container-class-missing"
-        val hideField = optionalNativeRead {
-            SysUiPresentationContracts.batteryHideField(batteryContainerClass)
-        } ?: return "battery-hide-field-missing"
-        val batterySetIsHide = optionalNativeRead {
-            SysUiPresentationContracts.batteryHideMethod(batteryContainerClass)
-        } ?: return "battery-hide-method-contract-missing"
-
-        // Exact-ROM privacy layout state is independent of native battery hiding.
-        val nativePrivacyField = optionalNativeRead {
-            SysUiPresentationContracts.privacyField(batteryContainerClass)
-        } ?: return "native-privacy-state-field-missing"
-        val nativePrivacyMethod = optionalNativeRead {
-            SysUiPresentationContracts.privacyMethod(batteryContainerClass, nativePrivacyField)
-        } ?: return "native-privacy-state-method-missing"
-
-        val onMeasure = optionalNativeRead { SysUiPresentationContracts.measureMethod(containerClass) }
-            ?: return "on-measure-contract-missing"
-        val onLayout = optionalNativeRead { SysUiPresentationContracts.layoutMethod(containerClass) }
-            ?: return "on-layout-contract-missing"
-
-        val getIslandShowing = optionalNativeRead {
-            SysUiPresentationContracts.islandShowingMethod(containerClass)
-        } ?: return "island-showing-contract-missing"
+        val contract = when (val resolved = SysUiPresentationContracts.resolveInstallation(
+            classLoader, STATUS_ICON_CONTAINER, BATTERY_CONTAINER,
+        )) {
+            is SysUiPresentationContracts.InstallationResult.Failure -> return resolved.reason
+            is SysUiPresentationContracts.InstallationResult.Ready -> resolved
+        }
 
         eventSink = guardedDiagnostic(onEvent)
         failNativeSink = onFailNative
-        ignoredSlotsField = field
-        addIgnoredSlotsMethod = addIgnoredSlots
-        setIgnoredSlotsMethod = setIgnoredSlots
-        batteryHideField = hideField
-        privacyStateField = nativePrivacyField
+        ignoredSlotsField = contract.fields.ignoredSlotsField
+        addIgnoredSlotsMethod = contract.fields.addIgnoredSlotsMethod
+        setIgnoredSlotsMethod = contract.fields.setIgnoredSlotsMethod
+        batteryHideField = contract.fields.batteryHideField
+        privacyStateField = contract.fields.privacyStateField
 
         return registerPresentationHooks(
             module,
-            PresentationHookMethods(onMeasure, onLayout, batterySetIsHide, getIslandShowing, nativePrivacyMethod),
+            contract.methods,
         )
     }
 
-    // A complete five-method native Hook transaction is either installed or rolled back.
-    private class PresentationHookMethods(
-        val onMeasure: java.lang.reflect.Method,
-        val onLayout: java.lang.reflect.Method,
-        val batterySetIsHide: java.lang.reflect.Method,
-        val getIslandShowing: java.lang.reflect.Method,
-        val nativePrivacyMethod: java.lang.reflect.Method,
-    )
-
     private fun registerPresentationHooks(
         module: XposedModule,
-        methods: PresentationHookMethods,
+        methods: SysUiPresentationContracts.PresentationHookMethods,
     ): String? {
         val installed = ArrayList<HookHandle>(HOOK_COUNT)
         fun register(
@@ -2425,12 +2387,13 @@ internal object SysUiPresentationOwner {
                     baseCarrierWidthPx = stableCarrierWidthPx,
                     isRtl = hostView.layoutDirection == View.LAYOUT_DIRECTION_RTL,
                 ) ?: run { onFailNative(surfaceName + "-layout-unavailable"); return false }
+            val visualScale = VisualPrefsOwner.current().combinedScale
             val compactSlotWidthPx =
                 CompactReservationPolicy.resolveCenteredVisualWidth(
                     baseSlotWidthPx = resolved.visualWidth,
-                    userScale = VisualPrefsOwner.current().combinedScale,
+                    userScale = visualScale,
                 )
-            val requestedReservationDelta =
+            val reservationDelta =
                 EndReservationPolicy.resolvePaddingEndDelta(
                     nativeHide = nativeHide || homePrivacyOccupiesEnd,
                     actualBatteryWidthPx = actualBatteryWidthPx,
@@ -2438,7 +2401,6 @@ internal object SysUiPresentationOwner {
                 )
             // Native status-icon onMeasure/onLayout owns peer underflow.
             // Lease only the current projected occupancy via paddingEnd.
-            val reservationDelta = requestedReservationDelta
             val target =
                 PaddingState(
                     baseline.start,
@@ -2465,9 +2427,9 @@ internal object SysUiPresentationOwner {
                             " stableCarrierWidth=" + stableCarrierWidthPx +
                             " actualBatteryWidth=" + actualBatteryWidthPx +
                             " compactSlotWidth=" + compactSlotWidthPx +
-                            " visualScale=" + VisualPrefsOwner.current().combinedScale +
+                            " visualScale=" + visualScale +
                             " requestedSlotWidth=" + compactSlotWidthPx +
-                            " requestedPaddingEndDelta=" + requestedReservationDelta +
+                            " requestedPaddingEndDelta=" + reservationDelta +
                             " paddingEndDelta=" + reservationDelta +
                             " basePaddingEnd=" + baseline.end +
                             LOG_APPLIED_PADDING_END + target.end +
@@ -2598,10 +2560,12 @@ internal object SysUiPresentationOwner {
             val parent = nativeHost.parent as? ViewGroup ?: return false
             val width = nativeHost.layoutParams?.width ?: return false
             return FakeCarrierNativeGeometryPolicy.isSettled(
-                nativeWidthPx = width,
-                laidOutWidthPx = nativeHost.width,
-                attached = nativeHost.isAttachedToWindow,
-                layoutRequested = nativeHost.isLayoutRequested,
+                nativeMeasurementReady = FakeCarrierNativeGeometryPolicy.nativeMeasurementSettled(
+                    nativeWidthPx = width,
+                    laidOutWidthPx = nativeHost.width,
+                    attached = nativeHost.isAttachedToWindow,
+                    layoutRequested = nativeHost.isLayoutRequested,
+                ),
                 exclusiveParent = parent.childCount == 1 && parent.getChildAt(0) === nativeHost,
                 endAnchored = isFakeCarrierEndAnchored(nativeHost, parent),
             )

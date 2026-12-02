@@ -3,8 +3,6 @@ package com.chaners.guiyuan.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,15 +16,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.ui.icons.Os4GlassShare
-import com.chaners.guiyuan.settings.DiagLevel
 import com.chaners.guiyuan.settings.DiagSettings
 import com.chaners.guiyuan.settings.DiagRepo
 import com.chaners.guiyuan.system.DiagLogReader
@@ -38,9 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavRole
@@ -79,7 +72,6 @@ internal fun DiagnosticsScreen(
     }
     val risePx = with(LocalDensity.current) { 28.dp.toPx() }
     var loading by remember { mutableStateOf(true) }
-    var refreshing by remember { mutableStateOf(false) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,7 +91,6 @@ internal fun DiagnosticsScreen(
     val clearedMsg = stringResource(R.string.diagnostics_history_cleared)
     val clearFailedMsg = stringResource(R.string.diagnostics_history_clear_failed)
     val refreshFailedMsg = stringResource(R.string.diagnostics_history_refresh_failed)
-    val exportTitle = stringResource(R.string.export_diagnostic_report)
     val menuTitle = stringResource(R.string.diagnostics_more_actions)
     val filterTitle = stringResource(R.string.diagnostics_filter)
     val refreshTexts =
@@ -114,24 +105,33 @@ internal fun DiagnosticsScreen(
         snapshotFlow { navScope.role == NavRole.Top && !navScope.isRunning }.first { it }
     }
 
+    // One publication path for both screen refresh and an explicit fresh report.
+    fun publishSnapshot(captured: DiagSnapshot) {
+        snapshot = captured
+        onSnapshot(captured)
+        expandedKey = null
+    }
+
     suspend fun captureSnapshot() {
         try {
             val captured = DiagSnapshot.capture(context.applicationContext)
             awaitNavIdle()
-            snapshot = captured
-            onSnapshot(captured)
-            expandedKey = null
+            publishSnapshot(captured)
         } finally {
             loading = false
-            refreshing = false
         }
     }
 
-    fun reloadSnapshot(showRefreshIndicator: Boolean = false) {
+    suspend fun refreshSnapshot() {
+        if (runCatchingUiOperation { captureSnapshot() }.isFailure) {
+            snackbarHostState.showSnackbar(refreshFailedMsg)
+        }
+    }
+
+    fun reloadSnapshot() {
         if (loading) return
         loading = true
-        if (showRefreshIndicator) refreshing = true
-        scope.launch { captureSnapshot() }
+        scope.launch { refreshSnapshot() }
     }
 
     fun withReport(onReady: suspend (String) -> Unit) {
@@ -139,20 +139,19 @@ internal fun DiagnosticsScreen(
         reportBusy = true
         scope.launch {
             try {
-                // Share/export must capture the current SystemUI session, not the
-                // screen snapshot taken when Diagnostics was opened.
-                val captured = DiagSnapshot.capture(context.applicationContext)
-                snapshot = captured
-                onSnapshot(captured)
-                expandedKey = null
-                val report = withContext(Dispatchers.Default) {
-                    DiagReport.build(captured)
+                runCatchingUiOperation {
+                    // Share/export must capture the current SystemUI session, not the
+                    // screen snapshot taken when Diagnostics was opened.
+                    val captured = DiagSnapshot.capture(context.applicationContext)
+                    publishSnapshot(captured)
+                    val report = withContext(Dispatchers.Default) {
+                        DiagReport.build(captured)
+                    }
+                    onReady(report)
+                }.onFailure { error ->
+                    if (error !is Exception) throw error
+                    snackbarHostState.showSnackbar(refreshFailedMsg)
                 }
-                onReady(report)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                snackbarHostState.showSnackbar(refreshFailedMsg)
             } finally {
                 reportBusy = false
             }
@@ -163,20 +162,24 @@ internal fun DiagnosticsScreen(
         if (clearingHistory || loading) return
         scope.launch {
             clearingHistory = true
-            val cleared = runCatching {
-                DiagLogReader.clearHistory(context.applicationContext)
-            }.getOrDefault(false)
-            clearConfirmOpen = false
-            val feedback =
+            val feedback = try {
+                val cleared = runCatchingUiOperation {
+                    DiagLogReader.clearHistory(context.applicationContext)
+                }.getOrDefault(false)
+                clearConfirmOpen = false
                 if (cleared) {
                     loading = true
-                    val refreshed = runCatching { captureSnapshot() }.isSuccess
+                    val refreshed = runCatchingUiOperation { captureSnapshot() }.isSuccess
                     listState.scrollToItem(0)
                     if (refreshed) clearedMsg else refreshFailedMsg
                 } else {
                     clearFailedMsg
                 }
-            clearingHistory = false
+            } finally {
+                // Always release the local operation owner, including on cancellation.
+                clearingHistory = false
+            }
+            // Preserve the original order: dismiss the busy state before Snackbar suspends.
             snackbarHostState.showSnackbar(feedback)
         }
     }
@@ -204,7 +207,7 @@ internal fun DiagnosticsScreen(
     LaunchedEffect(Unit) {
         // Wait for the native page transition before starting root log capture.
         awaitNavIdle()
-        captureSnapshot()
+        refreshSnapshot()
     }
 
     val reportEnabled =
@@ -228,8 +231,6 @@ internal fun DiagnosticsScreen(
         title = stringResource(R.string.diagnostics_title),
         onBack = onBack,
         keepCompactTitle = captureStatus.showRootGuide,
-        titlePadding = TopAppBarDefaults.TitlePadding,
-        glassActions = true,
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
         navigationActions = {
             LogFilterMenu(
@@ -253,27 +254,21 @@ internal fun DiagnosticsScreen(
             )
         },
         actions = {
-            DiagActionButton(
-                onClick = {
+            DiagnosticsReportAction(
+                onExport = {
                     exportOpen = true
                     exportLauncher.launch(DiagFiles.fileName())
                 },
-                onLongClick = {
+                onShare = {
                     withReport { report ->
                         if (!shareDiagnosticReport(context, report, shareTitle)) {
                             snackbarHostState.showSnackbar(shareFailMsg)
                         }
                     }
                 },
-                longClickLabel = shareTitle,
+                shareTitle = shareTitle,
                 enabled = reportEnabled,
-            ) {
-                Icon(
-                    imageVector = Os4GlassShare,
-                    contentDescription = exportTitle,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
+            )
             DiagMenu(
                 title = menuTitle,
                 status = DiagMenuStatus(
@@ -307,19 +302,14 @@ internal fun DiagnosticsScreen(
         listState = listState,
         // Use MIUIX's auto-fading scrollbar for the potentially long diagnostic log.
         // Keep the Root failure guide non-scrollable and free of decorative controls.
-        showLazyScrollbar = true,
         userScrollEnabled = !captureStatus.showRootGuide,
-        // The Root failure guide has a retry action; no pull gesture in this state.
-        pullToRefresh =
-            if (captureStatus.showRootGuide) {
-                null
-            } else {
-                SettingsPullToRefresh(
-                    refreshing = refreshing,
-                    onRefresh = { reloadSnapshot(showRefreshIndicator = true) },
-                    texts = refreshTexts,
-                )
-            },
+        // Keep one native refresh host mounted even when capture changes the guide or list.
+        // One native MIUIX refresh indicator for initial capture and all refresh entry points.
+        pullToRefresh = SettingsPullToRefresh(
+            refreshing = loading,
+            onRefresh = ::reloadSnapshot,
+            texts = refreshTexts,
+        ),
         overlay = {
             DiagnosticsClearHistoryDialog(
                 show = clearConfirmOpen,
@@ -344,7 +334,7 @@ internal fun DiagnosticsScreen(
             ),
             context = context,
             onToggle = { rowKey -> expandedKey = if (expandedKey == rowKey) null else rowKey },
-            onRetry = { reloadSnapshot(showRefreshIndicator = true) },
+            onRetry = ::reloadSnapshot,
         )
     }
 

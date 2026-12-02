@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,7 +17,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import com.chaners.guiyuan.settings.OnboardingPrefs
 import com.chaners.guiyuan.settings.AppLang
 import com.chaners.guiyuan.settings.Appearance
-import com.chaners.guiyuan.settings.PaletteSource
 import com.chaners.guiyuan.settings.ThemeMode
 import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.ui.navigation.AppRoute
@@ -82,15 +82,8 @@ internal fun GyApp(
     sandbox: AppSandbox,
     actions: AppSettingsActions,
 ) {
-    val (sandboxActive, onPreviewThemeChange, onSandboxToggle, onSandboxUpdate, onSandboxStop) = sandbox
     val (onHotReload, themeActions, visualActions, onSwipeBackChange, onLangChange, onIconHiddenChange) = actions
-    GyTheme(
-        themeMode = appearance.theme,
-        dynamicColorEnabled = appearance.dynamicColor,
-        colorSpec = appearance.colorSpec.takeIf { appearance.customPalette },
-        paletteStyle = appearance.paletteStyle,
-        presetSeed = appearance.paletteSeedPreset.takeIf { appearance.paletteSource == PaletteSource.PRESET },
-    ) {
+    GyTheme(appearance) {
         val hostActivity = LocalContext.current as? android.app.Activity
         val context = LocalContext.current.applicationContext
         val agreementReviewOnly = remember(context) { OnboardingPrefs.needsAgreementReview(context) }
@@ -121,20 +114,24 @@ internal fun GyApp(
 
         // Only a changed preview updates an active lease; start() owns its first snapshot.
         LaunchedEffect(previewState) {
-            if (sandboxActive) onSandboxUpdate(previewState)
+            if (sandbox.sandboxActive) sandbox.onSandboxUpdate(previewState)
         }
 
         val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
+        // NavDisplay can retain an outgoing route's composition during a rapid pop/push.
+        // Every accepted Appearance push is a new preview entrance, regardless of reuse.
+        var appearancePreviewVisit by remember { mutableIntStateOf(0) }
         val currentRoute = backStack.lastOrNull()
         DisposableEffect(currentRoute) {
             onDispose {
-                if (currentRoute == AppRoute.PreviewSandbox) onSandboxStop()
+                if (currentRoute == AppRoute.PreviewSandbox) sandbox.onSandboxStop()
             }
         }
         val swipeBackDirection = appSwipeDismissDirection(appearance.swipeBack, LocalLayoutDirection.current)
 
         fun navigate(route: AppRoute) {
             if (route !in backStack) {
+                if (route == AppRoute.Appearance) appearancePreviewVisit++
                 backStack.add(route)
             }
         }
@@ -159,7 +156,10 @@ internal fun GyApp(
         ) {
             entry<AppRoute.Home> {
                 MainHub(
-                    inputs = MainHubInputs(appearance, dark, lang, iconHidden, previewState),
+                    inputs = MainHubInputs(
+                        appearance, dark, lang, iconHidden, previewState,
+                        foreground = currentRoute == AppRoute.Home,
+                    ),
                     callbacks = MainHubCallbacks(
                         onHotReload = onHotReload,
                         onLangChange = onLangChange,
@@ -173,6 +173,7 @@ internal fun GyApp(
                 AppearanceScreen(
                     appearance = appearance,
                     dark = dark,
+                    previewVisitId = appearancePreviewVisit,
                     themeActions = themeActions,
                     visualActions = visualActions,
                     onBack = ::navigateBack,
@@ -182,36 +183,13 @@ internal fun GyApp(
                 transition = NavTransitions.Expansion,
                 swipeDismiss = swipeBackDirection,
             ) {
-                var sandboxDark by remember { mutableStateOf<Boolean?>(null) }
-                val previewDark = sandboxDark ?: dark
-                DisposableEffect(previewDark) {
-                    onPreviewThemeChange(previewDark)
-                    onDispose { onPreviewThemeChange(null) }
-                }
-                GyTheme(
-                    themeMode = if (previewDark) ThemeMode.Dark else ThemeMode.Light,
-                    dynamicColorEnabled = appearance.dynamicColor,
-                    colorSpec = appearance.colorSpec.takeIf { appearance.customPalette },
-                    paletteStyle = appearance.paletteStyle,
-                    presetSeed = appearance.paletteSeedPreset.takeIf { appearance.paletteSource == PaletteSource.PRESET },
-                ) {
-                    PreviewSandboxScreen(
-                        display = PreviewSandboxDisplay(previewState, sandboxActive, previewDark),
-                        actions = previewSandboxActions(
-                            ui = PreviewSandboxUiActions(
-                                onParasiteChange = { enabled, snapshot ->
-                                    onSandboxToggle(enabled, snapshot)
-                                },
-                                onToggleTheme = { sandboxDark = !previewDark },
-                                onBack = {
-                                    onSandboxStop()
-                                    navigateBack()
-                                },
-                            ),
-                            selection = previewSelection,
-                        ),
-                    )
-                }
+                PreviewSandboxRoute(
+                    appearance = appearance,
+                    display = PreviewSandboxDisplay(previewState, sandbox.sandboxActive, dark),
+                    sandbox = sandbox,
+                    selection = previewSelection,
+                    onBack = ::navigateBack,
+                )
             }
             entry<AppRoute.About>(swipeDismiss = swipeBackDirection) {
                 AboutScreen(
@@ -253,6 +231,42 @@ internal fun GyApp(
                 )
             }
         }
+    }
+}
+
+/** The navigation entry owns its temporary theme override; the activity owns the live lease. */
+@Composable
+private fun PreviewSandboxRoute(
+    appearance: Appearance,
+    display: PreviewSandboxDisplay,
+    sandbox: AppSandbox,
+    selection: MutableState<PreviewSandboxUiState>,
+    onBack: () -> Unit,
+) {
+    var sandboxDark by remember { mutableStateOf<Boolean?>(null) }
+    val previewDark = sandboxDark ?: display.dark
+    DisposableEffect(previewDark) {
+        sandbox.onPreviewThemeChange(previewDark)
+        onDispose { sandbox.onPreviewThemeChange(null) }
+    }
+    GyTheme(
+        appearance = appearance,
+        themeMode = if (previewDark) ThemeMode.Dark else ThemeMode.Light,
+    ) {
+        PreviewSandboxScreen(
+            display = display.copy(dark = previewDark),
+            actions = previewSandboxActions(
+                ui = PreviewSandboxUiActions(
+                    onParasiteChange = sandbox.onSandboxToggle,
+                    onToggleTheme = { sandboxDark = !previewDark },
+                    onBack = {
+                        sandbox.onSandboxStop()
+                        onBack()
+                    },
+                ),
+                selection = selection,
+            ),
+        )
     }
 }
 

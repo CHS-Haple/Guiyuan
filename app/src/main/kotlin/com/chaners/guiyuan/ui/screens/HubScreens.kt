@@ -39,22 +39,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.ui.TopLevelPageSearch
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.LocalGlassRailProgress
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
-import com.chaners.guiyuan.ui.icons.Os4GlassSearch
 import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
 import com.chaners.guiyuan.ui.components.topBarBackdropSource
 import com.chaners.guiyuan.ui.layout.pageContentPadding
+import com.chaners.guiyuan.ui.layout.pageScrollEffects
+import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
@@ -62,11 +60,14 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassMotion
-import com.chaners.guiyuan.ui.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.material.GlassShadows
 import com.chaners.guiyuan.ui.glass.popupShadowOutsets
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 internal fun AnimatedPreferenceGroup(
@@ -87,11 +88,12 @@ internal fun AnimatedPreferenceGroup(
 internal fun HubPage(
     title: String,
     bottomContentPadding: Dp,
-    search: PageSearch? = null,
-    searchInNavigationBar: Boolean = false,
+    pageSearch: TopLevelPageSearch? = null,
     overlay: @Composable () -> Unit = {},
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
+    val search = pageSearch?.state
+    val searchInNavigationBar = pageSearch?.inNavigationBar == true
     // Browsing and filtered results must not overwrite each other's scroll position.
     val browsingState = rememberLazyListState()
     val resultsState = rememberLazyListState()
@@ -107,12 +109,8 @@ internal fun HubPage(
     val browsingScroll = MiuixScrollBehavior()
     val resultsScroll = MiuixScrollBehavior()
     val scrollBehavior = if (filtering) resultsScroll else browsingScroll
-    val glassOverscroll = canScroll
-    val onOverscrollChanged: (Float) -> Unit = remember(scrollBehavior) {
-        { offset -> scrollBehavior.state.overscrollOffset = offset }
-    }
+    val onOverscrollChanged = rememberPageOverscrollCallback(scrollBehavior)
     val topBarBackdrop = rememberTopBarBackdrop()
-    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(filtering, search?.query) {
         if (filtering) {
             resultsState.requestScrollToItem(0)
@@ -156,7 +154,7 @@ internal fun HubPage(
                 ) {
                     GlassIconButton(onClick = { if (ready) { revealTitleOnExit = false; search.open() } }) {
                         Icon(
-                            Os4GlassSearch,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                             contentDescription = label,
                         )
                     }
@@ -165,23 +163,18 @@ internal fun HubPage(
         }
     }
     val searchContent: @Composable () -> Unit = {
-        if (search != null) {
-            if (searchMotion.mounted) {
-                Os4SearchMode(
-                    motion = searchMotion,
-                    expanded = search.active,
-                    query = search.query,
-                    backdrop = topBarBackdrop,
-                    materialProgress = searchMaterial,
-                    onQueryChange = search::update,
-                    onSearch = { keyboardController?.hide() },
-                    onClose = {
-                        // close() clears the query immediately; record which title was covered.
-                        revealTitleOnExit = search.filtering || browsingScroll.state.collapsedFraction >= 1f
-                        search.close()
-                    },
-                )
-            }
+        if (search != null && searchMotion.mounted) {
+            Os4SearchMode(
+                motion = searchMotion,
+                search = search,
+                backdrop = topBarBackdrop,
+                materialProgress = searchMaterial,
+                onClose = {
+                    // close() clears the query immediately; record which title was covered.
+                    revealTitleOnExit = search.filtering || browsingScroll.state.collapsedFraction >= 1f
+                    search.close()
+                },
+            )
         }
     }
     CompositionLocalProvider(LocalGlassBackdrop provides topBarBackdrop) {
@@ -214,8 +207,8 @@ internal fun HubPage(
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
                             .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(horizontal = GlassTopAppBarDefaults.HorizontalPadding)
-                            .padding(top = 4.dp)
+                            .padding(horizontal = GlassSearchOverlayDefaults.HorizontalPadding)
+                            .padding(top = GlassSearchOverlayDefaults.VerticalPadding)
                             .offset {
                                 val clearance = with(density) {
                                     (GlassNavigationRailDefaults.CollapsedTop +
@@ -243,13 +236,11 @@ internal fun HubPage(
             )
             LazyColumn(
                 state = listState,
-                overscrollEffect = if (glassOverscroll) null else rememberOverscrollEffect(),
+                overscrollEffect = if (canScroll) null else rememberOverscrollEffect(),
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .then(if (canScroll) Modifier.scrollEndHaptic() else Modifier)
-                        .then(if (glassOverscroll) Modifier.overScrollVertical(onOffsetChanged = onOverscrollChanged) else Modifier)
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        .pageScrollEffects(scrollBehavior, canScroll, canScroll, onOverscrollChanged),
                 contentPadding = contentPadding,
                 content = content,
             )

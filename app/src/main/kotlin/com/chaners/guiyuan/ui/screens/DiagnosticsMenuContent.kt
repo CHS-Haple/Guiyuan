@@ -2,42 +2,30 @@ package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.ui.icons.Os4GlassFilter
-import com.chaners.guiyuan.ui.icons.Os4GlassMore
 import com.chaners.guiyuan.settings.DiagLevel
 import top.yukonga.miuix.kmp.basic.Badge
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.menu.WindowIconCascadingDropdownMenu
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 internal const val LEVEL_INFO = 1 shl 0
 internal const val LEVEL_WARN = 1 shl 1
@@ -181,7 +169,7 @@ internal fun LogFilterMenu(
             },
         ) {
             Icon(
-                imageVector = Os4GlassFilter,
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
                 contentDescription = title,
                 modifier = Modifier.size(28.dp),
             )
@@ -223,31 +211,21 @@ private fun DiagToolbarMenu(
     }
 }
 
+@StringRes
+private fun DiagLevel.labelRes(): Int =
+    if (this == DiagLevel.Detailed) R.string.diagnostics_mode_detailed else R.string.diagnostics_mode_basic
+
 @Composable
 private fun diagLevelEntry(
     diagnosticsLevel: DiagLevel,
     canChangeLevel: Boolean,
     onDiagLevelChange: (DiagLevel) -> Unit,
 ): DropdownEntry {
-    val currentLevelLabel =
-        stringResource(
-            if (diagnosticsLevel == DiagLevel.Detailed) {
-                R.string.diagnostics_mode_detailed
-            } else {
-                R.string.diagnostics_mode_basic
-            },
-        )
+    val currentLevelLabel = stringResource(diagnosticsLevel.labelRes())
     val levelItems =
         DiagLevel.entries.map { level ->
             DropdownItem(
-                text =
-                    stringResource(
-                        if (level == DiagLevel.Detailed) {
-                            R.string.diagnostics_mode_detailed
-                        } else {
-                            R.string.diagnostics_mode_basic
-                        },
-                    ),
+                text = stringResource(level.labelRes()),
                 selected = diagnosticsLevel == level,
                 enabled = canChangeLevel,
                 onClick = { onDiagLevelChange(level) },
@@ -324,7 +302,7 @@ internal fun DiagMenu(
 
     val icon: @Composable () -> Unit = {
         Icon(
-            imageVector = Os4GlassMore,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
             contentDescription = title,
             modifier = Modifier.size(28.dp),
         )
@@ -332,93 +310,24 @@ internal fun DiagMenu(
     DiagToolbarMenu(title = title, entries = entries, content = icon)
 }
 
+/** Rendering only; the screen owns report capture, export and share lifecycles. */
 @Composable
-internal fun LogEmptyGuide(
-    title: String,
-    description: String,
-    note: String?,
-    icon: ImageVector,
-    busy: Boolean,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
+internal fun DiagnosticsReportAction(
+    enabled: Boolean,
+    shareTitle: String,
+    onExport: () -> Unit,
+    onShare: () -> Unit,
 ) {
-    Box(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 28.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            LogEmptyGuideHeader(icon, title)
-            LogEmptyGuideBody(description, note)
-            LogEmptyRetryAction(busy = busy, onRetry = onRetry)
-        }
-    }
-}
-
-@Composable
-private fun LogEmptyGuideHeader(icon: ImageVector, title: String) {
-    Box(
-        modifier = Modifier.size(72.dp).background(
-            color = MiuixTheme.colorScheme.surfaceContainerHighest,
-            shape = CircleShape,
-        ),
-        contentAlignment = Alignment.Center,
+    DiagActionButton(
+        onClick = onExport,
+        onLongClick = onShare,
+        longClickLabel = shareTitle,
+        enabled = enabled,
     ) {
         Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(40.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceContainerHighest,
-        )
-    }
-    Spacer(Modifier.height(24.dp))
-    Text(
-        text = title,
-        style = MiuixTheme.textStyles.title3.copy(fontWeight = FontWeight.SemiBold),
-        color = MiuixTheme.colorScheme.onSurfaceContainer,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun LogEmptyGuideBody(description: String, note: String?) {
-    Spacer(Modifier.height(20.dp))
-    Text(
-        text = description,
-        modifier = Modifier.fillMaxWidth(),
-        style = MiuixTheme.textStyles.body1,
-        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-        textAlign = TextAlign.Start,
-    )
-    note?.let {
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = it,
-            modifier = Modifier.fillMaxWidth(),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            textAlign = TextAlign.Start,
-        )
-    }
-}
-
-@Composable
-private fun LogEmptyRetryAction(
-    busy: Boolean,
-    onRetry: () -> Unit,
-) {
-    Spacer(Modifier.height(32.dp))
-    Button(
-        onClick = onRetry,
-        enabled = !busy,
-        modifier = Modifier.widthIn(min = 176.dp),
-        colors = ButtonDefaults.buttonColorsPrimary(),
-    ) {
-        Text(
-            text = stringResource(R.string.diagnostics_retry_logs),
-            style = MiuixTheme.textStyles.button,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
+            contentDescription = stringResource(R.string.export_diagnostic_report),
+            modifier = Modifier.size(28.dp),
         )
     }
 }

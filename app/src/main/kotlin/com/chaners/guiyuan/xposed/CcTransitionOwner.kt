@@ -22,7 +22,6 @@ import com.chaners.guiyuan.xposed.network.NativeStatusObserver
 import com.chaners.guiyuan.xposed.network.SignalStrength
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
-import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -33,8 +32,7 @@ internal object CcTransitionOwner {
         try {
             block()
         } catch (error: Throwable) {
-            val cause = (error as? InvocationTargetException)?.targetException ?: error
-            if (cause is VirtualMachineError || cause is ThreadDeath) throw cause
+            SysUiFatal.rethrow(error)
             null
         }
 
@@ -757,17 +755,17 @@ internal object CcTransitionOwner {
             val group = sample(fakeStatusIcons, root) ?: return true
             if (fakeStatusIcons.width <= 0) return true
             val scaleX = group[2] / fakeStatusIcons.width
-            val target = CcTransitionSpatialPolicy.nativePeerTranslationX(
+            val travel = CcTransitionSpatialPolicy.nativePeerTravelX(
                 baselineX = peerMotionBaseTranslationX,
                 appliedX = live,
                 fakePeerRootX = fake[0],
                 finalPeerRootX = final[0],
                 localToRootScaleX = scaleX,
-                progress = progress,
             ) ?: return true
-            lastNativePeerTargetTravelX =
-                (final[0] - fake[0] +
-                    (live - peerMotionBaseTranslationX) * scaleX) / scaleX
+            val target = CcTransitionSpatialPolicy.nativePeerTranslationX(
+                peerMotionBaseTranslationX, travel, progress,
+            ) ?: return true
+            lastNativePeerTargetTravelX = travel
             if (kotlin.math.abs(target - live) > 0.25f) {
                 fakeStatusIcons.translationX = target
             }
@@ -1460,7 +1458,6 @@ internal object CcTransitionOwner {
                                                 groupTravelX = dualRowTravel[0],
                                                 groupTravelY = dualRowTravel[1],
                                                 progress = motionProgress,
-                                                scalePolicy = rowSpec.scalePolicy,
                                             )
                                         }
                                     }
@@ -1632,7 +1629,6 @@ internal object CcTransitionOwner {
                                         ),
                                 groupTravelY = dualRowTravel[1],
                                 progress = motionProgress,
-                                scalePolicy = spec.scalePolicy,
                             )
 
                         matchedTargetGeometry != null -> {
@@ -2363,16 +2359,8 @@ internal object CcTransitionOwner {
             progress: Float,
             carrierFrames: CarrierFrames?,
         ): FloatArray =
-            carrierFrames?.let { frames ->
-                CcCarrierGeometryPolicy.interpolateCarriedSourceToRootTargetExact(
-                    source = source,
-                    target = target,
-                    sourceCarrier = frames.source,
-                    currentCarrier = frames.current,
-                    progress = progress,
-                )
-            } ?: CcTransitionMorphPolicy.interpolateGeometry(
-                source = source,
+            CcTransitionMorphPolicy.interpolateGeometry(
+                source = if (carrierFrames != null) carriedSourceGeometry(source, carrierFrames) else source,
                 target = target,
                 progress = CcTransitionPolicy.geometryProgress(progress),
             )
@@ -2384,17 +2372,8 @@ internal object CcTransitionOwner {
             scalePolicy: StatusPainter.TransitionScalePolicy,
             carrierFrames: CarrierFrames?,
         ): FloatArray =
-            carrierFrames?.let { frames ->
-                CcTransitionPolicy.interpolateCarriedSourceToRootTarget(
-                    source = source,
-                    target = target,
-                    sourceCarrier = frames.source,
-                    currentCarrier = frames.current,
-                    progress = progress,
-                    scalePolicy = scalePolicy,
-                )
-            } ?: CcTransitionMorphPolicy.interpolateSimilarityGeometry(
-                source = source,
+            CcTransitionMorphPolicy.interpolateSimilarityGeometry(
+                source = if (carrierFrames != null) carriedSourceGeometry(source, carrierFrames) else source,
                 target = target,
                 progress = CcTransitionPolicy.geometryProgress(progress),
                 scalePolicy = scalePolicy,
@@ -3885,37 +3864,29 @@ internal object CcTransitionOwner {
                 ?: NativeStatusSlots.findResourceView(battery, "battery_icon_container")
         }
 
-        private fun readViewField(
-            target: Any,
-            fieldName: String,
-        ): View? =
+        // One subclass-first native field lookup, with typed readers retaining their own failure gate.
+        private fun nativeField(target: Any, fieldName: String): Field? =
             generateSequence(target.javaClass) { clazz -> clazz.superclass }
                 .mapNotNull { clazz ->
                     clazz.declaredFields.firstOrNull { field -> field.name == fieldName }
                 }
                 .firstOrNull()
-                ?.let { field ->
-                    readOrNull {
-                        field.isAccessible = true
-                        field.get(target) as? View
-                    }
-                }
 
-        private fun readIntField(
-            target: Any,
-            fieldName: String,
-        ): Int? =
-            generateSequence(target.javaClass) { clazz -> clazz.superclass }
-                .mapNotNull { clazz ->
-                    clazz.declaredFields.firstOrNull { field -> field.name == fieldName }
+        private fun readViewField(target: Any, fieldName: String): View? =
+            nativeField(target, fieldName)?.let { field ->
+                readOrNull {
+                    field.isAccessible = true
+                    field.get(target) as? View
                 }
-                .firstOrNull()
-                ?.let { field ->
-                    readOrNull {
-                        field.isAccessible = true
-                        field.getInt(target)
-                    }
+            }
+
+        private fun readIntField(target: Any, fieldName: String): Int? =
+            nativeField(target, fieldName)?.let { field ->
+                readOrNull {
+                    field.isAccessible = true
+                    field.getInt(target)
                 }
+            }
 
         private fun resolveSingleIconOpticalTarget(root: View): ImageView? {
             val candidates = ArrayList<ImageView>(2)

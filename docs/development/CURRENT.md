@@ -76,13 +76,15 @@ execution ownership is in [architecture](../architecture/README.md).
   from drawing and transition geometry. Use measured native font geometry for
   optical clearance; do not invent permanent pixel, shader or alpha patches
   to mask unverified behavior. The observed mobile-type and battery-number
-  fonts are validated independently: expose only a verified variable-font
-  `wght` range; otherwise retain the captured native face and disable weight
-  adjustment without disabling independent font-size controls. Choose the
-  available Android variation method at the native report boundary, preserving
-  native fallback and the font's actual axis bounds. Maintainer acceptance of
-  the signed B1982 integration is specific to the tested device, not every
-  third-party font or ROM.
+  fonts are resolved independently at the native report boundary. Automatic
+  matching is the default; explicit font family and weight method are shared
+  visual preferences, including backup and reset. Variation methods expose
+  verified axis ranges or verified discrete values. Typeface matching exposes
+  bounded requests (100–1000), not a promise of distinct weights, and may
+  recover a same-source variable family after bounded glyph/style/ink checks.
+  The captured face remains the fallback and native transition endpoint.
+  Font-size controls stay independent. Device acceptance remains specific
+  to the tested font, ROM and signed build; see PR #2024 for candidate evidence.
 - **Hot Reload (API 102):** transfer neutral V10 data, retire old callbacks,
   Views and listeners on the SystemUI main thread before accepting generation
   retirement, and revalidate the live host before reacquiring. Old V9 callback
@@ -105,7 +107,13 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-- The pinned MIUIX `bc1024d7` graph retains the verified native and Glass sheet motion,
+The accepted MIUIX graph is specified in `gradle.properties`. It uses the
+published Symbol API, backdrop underlay and mask APIs, and native progressive
+blur and popup bounds. Focused acceptance evidence remains distinct from
+source-only integration changes.
+
+- The pinned MIUIX `bc1024d7` graph retains the verified native and Glass
+  sheet motion,
   Slider/ColorPicker interaction, Squircle rendering, top-bar state and the
   navigation runtime through the matched dependency graph. Search uses
   the public `SearchClearButton`; transformed menus share one settled placement
@@ -134,10 +142,12 @@ reference, not this public repository.
   The public GlassBottomSheet header
   consumes actual current-page scroll offset in the battery scheme deck;
   content padding follows the measured header, with the existing dot rail
-  in the fixed header slot. The detail Back button inherits upstream header
-  context and the agreement/colour editor scroll containers consume the
-  supplied padding. Dynamic glass fills and modal/overscroll fixes follow
-  upstream defaults.
+  in the fixed header slot. The colour detail editor also opts into the
+  progressive header, sharing its request-scoped ScrollState with the header
+  and scrollbar; the Back action inherits the upstream scroll-linked material.
+  The agreement/colour editor scroll containers consume the supplied padding.
+  Agreement sheets also expose their document-scoped ScrollState to the header.
+  Dynamic glass fills and modal/overscroll fixes follow upstream defaults.
 
 - The `dev` MIUIX source/dependency graph includes `miuix-material` and
   uses app-local Glass adapters. Do not adopt upstream changes or
@@ -147,9 +157,10 @@ reference, not this public repository.
   MIUIX APIs. Source-matched and published-Maven builds remain independent.
 - Glass shape, material, style, shadow and stroke presets reuse the pinned
   upstream Material API. The #479 fused rim/stroke pass is enabled only under
-  its upstream shading, width and additive-blend conditions; Guiyuan retains
-  the adapted backdrop/refraction and its own popup, button and Back lifecycle
-  boundaries.
+  its upstream shading, width and additive-blend conditions. Published MIUIX
+  owns refraction; the local action-bar pipeline retains only the required
+  underlay colour blending, and Guiyuan owns its popup, button and Back
+  lifecycle boundaries.
 - Dynamic color follows the pinned ThemeController and style-first example:
   system palette delegates to MIUIX; custom style uses the existing wallpaper
   seed, exposes every ThemePaletteStyle, and displays the effective fixed
@@ -174,20 +185,27 @@ reference, not this public repository.
   only where they represent actual features.
 - Progressive top-bar material and menu/popup ownership follow the pinned
   implementation, retaining native title slots and popup Back lifecycle.
-  The progressive-blur switch applies to app bars, including onboarding.
+  The progressive-blur switch applies to app bars and eligible Sheet headers,
+  including onboarding. All three Sheet callers opt in because their content
+  scrolls; the wrapper gates header layout and action material with the same
+  preference. Fixed headers use native ordinary actions. The card More
+  remains ordinary regardless of the setting.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
   and preserves the scheme/editor hierarchy. Its custom-scheme More control
   uses upstream `basic.IconButton` without the floating glass shadow.
-  Separate Glass back controls retain the source-matched `Regular` shadow.
+  Progressive Sheet header Glass actions inherit the scroll-linked material
+  and shadow; fixed non-overlay Sheet headers use ordinary actions as in the
+  pinned upstream half-sheet example.
 - Single-interface migration and battery color controls received focused
   B1952 device acceptance in [#1866](https://github.com/CHS-Haple/Guiyuan/pull/1866);
   the integrated source tree matched that candidate and dev CI passed. This
   does not by itself certify later overlay motion changes.
-- Scroll ownership follows the public MIUIX scrollbar APIs: bounded
-  heterogeneous preference pages use measured ScrollState, while genuinely
-  lazy log lists retain their lazy state and estimated indicator size. Shared
+- Scroll ownership follows the public MIUIX scrollbar APIs: measured columns
+  use ScrollState; lazy log lists use the native estimated indicator. Hub
+  browsing and search lists with heterogeneous card heights retain the
+  measurement-only stable adapter, while MIUIX owns drawing and interaction. Shared
   page tracks follow Scaffold's live content padding, as in pinned MIUIX
   examples, without custom large-title height correction. Battery scheme decks
   expose one active-page
@@ -201,6 +219,15 @@ reference, not this public repository.
   [#1206](https://github.com/CHS-Haple/Guiyuan/issues/1206#issuecomment-7148377108).
   Lazy indicator estimation and pager transitions remain bounded risks, not
   reasons to add unverified smoothing or timing compensation.
+- OOBE permission help uses the public GlassTransformPopup at the Scaffold
+  popup host, with one persistent anchor per permission and one selected
+  explanation. The native transform owns bounds, material, Back and exit;
+  no inline expansion or separate tooltip animation. Required-document cards
+  follow native ArrowPreference arrow geometry while keeping their click label.
+  Controlled search follows the upstream public dimensions and muted-colour
+  contract. Liquid bar content determines its measured height (54 dp minimum);
+  the lens and capture layers only occupy those actual bounds. The independent
+  action remains 54 dp; existing Liquid optics and input ownership are retained.
   Exhaustive RTL, extreme font scale, GPU resume, keyboard/cutout geometry,
   predictive Back and every Framework/ROM combination remain unverified.
 

@@ -170,11 +170,7 @@ private fun rememberBrandGuideMaterials(): BrandGuideMaterials {
         colors = BlurColors(blendColors = blend),
         contentBlendMode = BlendMode.DstIn,
     )
-    val glint = if (surface.luminance() < 0.5f) {
-        lerp(accent, Color.Black, 0.35f)
-    } else {
-        lerp(accent, Color.White, 0.70f)
-    }
+    val glint = brandWaveGlintColor(surface, accent)
     return BrandGuideMaterials(
         colors = BrandGuideColors(fallback, palette, glint, accent),
         glass = BrandGuideGlass(enabled, backdrop, mark, action),
@@ -188,14 +184,13 @@ private fun ColumnScope.BrandGuideIdentity(
     motion: BrandGuideMotion,
     materials: BrandGuideMaterials,
 ) {
-    val diameter = with(LocalDensity.current) { 100.dp.toPx() }
+    val diameter = with(LocalDensity.current) { IdentityMarkSize.toPx() }
     Box(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             GuiyuanAnimatedIdentityMark(
-                markSize = 100.dp,
                 wave = motion.wave,
                 wavePhase = motion.phase,
                 onWaveRelease = { motion.phase = it },

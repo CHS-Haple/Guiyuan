@@ -17,7 +17,7 @@ BATTERY_EVIDENCE_PATH = BATTERY_SOURCE_PATH.with_name("SysUiBatteryEvidence.kt")
 KEYGUARD_AOD_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "SysUiKeyguardAodSource.kt"
 FULL_AOD_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "FullAodTransitionSource.kt"
 KEYGUARD_ICON_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "KeyguardIconTransitionSource.kt"
-CC_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "SysUiCcSource.kt"
+CC_CONTRACT_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "CcNativeContract.kt"
 OBSERVER_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "network" / "NativeStatusObserver.kt"
 
 HEX_LENGTHS = {"md5": 32, "sha1": 40, "sha256": 64}
@@ -319,21 +319,21 @@ lifecycle_hook_specs = (
     ),
     (
         "controlCenterVisibility",
-        CC_SOURCE_PATH,
+        CC_CONTRACT_PATH,
         "CONTROL_CENTER_CLASS",
         "CONTROL_CENTER_VISIBLE_METHOD",
         "(Z)V",
     ),
     (
         "controlCenterExpansion",
-        CC_SOURCE_PATH,
+        CC_CONTRACT_PATH,
         "CONTROL_CENTER_HEADER_CALLBACK_CLASS",
         "CONTROL_CENTER_EXPANSION_METHOD",
         "(F)V",
     ),
     (
         "controlCenterAppearance",
-        CC_SOURCE_PATH,
+        CC_CONTRACT_PATH,
         "CONTROL_CENTER_HEADER_CALLBACK_CLASS",
         "CONTROL_CENTER_APPEARANCE_METHOD",
         "(ZZ)V",

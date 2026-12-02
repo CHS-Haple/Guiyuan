@@ -22,24 +22,6 @@ internal enum class SourceScene {
 
 internal object ScenePolicy {
 
-    fun shouldRetainKeyguardCcLease(
-        leaseActive: Boolean,
-        sourceScene: SourceScene,
-        featureEnabled: Boolean,
-        keyguardEnabled: Boolean,
-        hostAttached: Boolean,
-        aodBlocked: Boolean,
-        incomingBoundaryPresentationReady: Boolean = false,
-        nativeFraction: Float,
-    ): Boolean =
-        leaseActive &&
-            sourceScene == SourceScene.KEYGUARD &&
-            featureEnabled &&
-            keyguardEnabled &&
-            hostAttached &&
-            (!aodBlocked || incomingBoundaryPresentationReady) &&
-            nativeFraction > 0f
-
     enum class KeyguardAodProjection {
         NATIVE,
         KEYGUARD,
@@ -152,26 +134,16 @@ internal object ScenePolicy {
             lastStableFamilyScene == StableKeyguardAodScene.AOD &&
             nativeToLockScreenTarget == true
 
+    // The caller first proves the scene handoff; this stage checks only native geometry.
     fun shouldPrecommitKeyguardBoundaryLayout(
-        settings: FeatureCfg,
-        lastStableFamilyScene: StableKeyguardAodScene,
-        nativeToLockScreenTarget: Boolean?,
+        visualHandoffEligible: Boolean,
         statusIconsPresentationAlpha: Float?,
         nativeAodLayout: Boolean = false,
-        homeNativeAodFallbackActive: Boolean = false,
     ): Boolean =
-        shouldUseKeyguardBoundaryVisualHandoff(
-            settings = settings,
-            lastStableFamilyScene = lastStableFamilyScene,
-            nativeToLockScreenTarget = nativeToLockScreenTarget,
-            homeNativeAodFallbackActive = homeNativeAodFallbackActive,
-        ) &&
-            // When the native battery still has AOD geometry, claim the
-            // existing reservation before revealing the Keyguard replacement.
-            (
-                statusIconsPresentationAlpha == 0f ||
-                    (statusIconsPresentationAlpha == 1f && nativeAodLayout)
-            )
+        visualHandoffEligible &&
+            // Claim the existing reservation before revealing Keyguard only at a native boundary.
+            (statusIconsPresentationAlpha == 0f ||
+                (statusIconsPresentationAlpha == 1f && nativeAodLayout))
 
     fun shouldConsumeHomeNativeAodFallbackOnAodState(
         candidateActive: Boolean,
@@ -199,24 +171,25 @@ internal object ScenePolicy {
             homePresentationOwnedAtFullAodStart &&
             nativeToLockScreenTarget == false
 
-    fun shouldHoldKeyguardForAodBattery(
+    // Native AOD target facts determine eligibility, not the overlay's own lease.
+    fun keyguardAodBatteryEligible(
         settings: FeatureCfg,
         sourceScene: SourceScene,
         nativeToLockScreenTarget: Boolean?,
         batteryInAodMode: Boolean,
+    ): Boolean =
+        settings.enabled && settings.keyguard && !settings.aod &&
+            sourceScene == SourceScene.KEYGUARD &&
+            nativeToLockScreenTarget == false &&
+            !batteryInAodMode
+
+    fun shouldHoldKeyguardForAodBattery(
+        eligible: Boolean,
         nativeHandoffActive: Boolean,
         keyguardClaimed: Boolean,
         animatedBatteryMode: Boolean,
     ): Boolean =
-        settings.enabled &&
-            settings.keyguard &&
-            !settings.aod &&
-            sourceScene == SourceScene.KEYGUARD &&
-            nativeToLockScreenTarget == false &&
-            !batteryInAodMode &&
-            nativeHandoffActive &&
-            keyguardClaimed &&
-            animatedBatteryMode
+        eligible && nativeHandoffActive && keyguardClaimed && animatedBatteryMode
 
     internal fun resolveAnimatingKeyguardAodProjection(
         input: KeyguardAodProjectionInputs,

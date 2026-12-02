@@ -4,6 +4,17 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.COLLECTOR_CLASS_ID_FIELD_NAME
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.EmitterHooks
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.InstallStageException
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.WifiSeedContract
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.atStage
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.resolveEmitterMethod
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.resolveMobileHooks
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.resolveWifiHooks
+import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.WifiSemanticValue
+import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.decodeWifiSemantic
+import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.effectiveAppliedWifiSemantic
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
 import com.chaners.guiyuan.xposed.NativeParticipantAccess
 import com.chaners.guiyuan.xposed.NativeStatusSlots
@@ -48,12 +59,6 @@ internal object SysUiNetworkSource {
         "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder\$bind\$1\$1\$4\$1"
     const val WIFI_LOCATION_VIEW_MODEL_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWifiViewModel"
-    private const val WIFI_ICON_VISIBLE_CLASS_NAME =
-        "com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon\$Visible"
-    private const val ICON_RESOURCE_CLASS_NAME =
-        "com.android.systemui.common.shared.model.Icon\$Resource"
-    private const val WIFI_ICON_HIDDEN_CLASS_NAME =
-        "com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon\$Hidden"
     const val HOME_WIFI_VIEW_MODEL_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.HomeWifiViewModel"
     private const val HOME_WIFI_VIEW_CLASS_NAME =
@@ -94,14 +99,10 @@ internal object SysUiNetworkSource {
     private const val WIFI_BIND_HOOK_ID = "combinedstatus.network.wifi.bind"
     private const val WIFI_ICON_HOOK_ID = "combinedstatus.network.wifi.icon"
     private const val WIFI_ACTIVITY_HOOK_ID = "combinedstatus.network.wifi.activity"
-    private const val COLLECTOR_CLASS_ID_FIELD_NAME = "\$r8\$classId"
     private const val WIFI_ICON_COLLECTOR_CLASS_ID = 1
     private const val WIFI_SEED_LOG_PREFIX = "networkPipeline wifi seed source="
     private const val SUB_ID_LOG_FIELD = "subId="
     private const val UNKNOWN_LOG_VALUE = "unknown"
-    private const val ROOT_ID_LOG_FIELD = " rootId="
-    private const val PARENT_CHAIN_LOG_FIELD = " parentChain="
-    private const val LAYOUT_LOG_FIELD = " layout="
     private const val MOBILE_BIND_HOOK_ID = "combinedstatus.network.mobile.bind"
     private const val MOBILE_SIGNAL_HOOK_ID = "combinedstatus.network.mobile.signal"
     private const val MOBILE_ACTIVITY_HOOK_ID = "combinedstatus.network.mobile.activity"
@@ -175,43 +176,6 @@ internal object SysUiNetworkSource {
         val failure: InstallFailure?,
     )
 
-    private data class WifiSeedContract(
-        val wifiIconGetter: Method?,
-        val wifiVisibleIconField: Field,
-        val iconResourceIdAccessor: IconResourceIdAccessor,
-    )
-
-    private data class IconResourceIdAccessor(
-        val method: Method? = null,
-        val field: Field? = null,
-        val description: String,
-    ) {
-        fun read(target: Any): Int? =
-            when {
-                method != null ->
-                    (method.invoke(target) as? Number)
-                        ?.toInt()
-                        ?.takeIf { it != 0 }
-                field != null ->
-                    (field.get(target) as? Number)
-                        ?.toInt()
-                        ?.takeIf { it != 0 }
-                else -> null
-            }
-    }
-
-    private data class WifiSemanticValue(
-        val state: StatusStateStore.WifiState?,
-        val resourceId: Int?,
-        val resourceName: String?,
-        val valueType: String,
-    )
-
-    private class InstallStageException(
-        val stage: String,
-        cause: Throwable,
-    ) : RuntimeException(cause)
-
     @Suppress("TooGenericExceptionCaught")
     fun install(
         module: XposedModule,
@@ -263,184 +227,6 @@ internal object SysUiNetworkSource {
         )
     }
 
-    private class EmitterHooks(
-        val emitMethod: Method,
-        val imageField: Field,
-        val classIdField: Field,
-    )
-
-    private class WifiHooks(
-        val wifiBindMethod: Method,
-        val wifiIconEmitMethod: Method,
-        val wifiIconImageField: Field,
-        val wifiIconClassIdField: Field,
-        val seedContract: WifiSeedContract,
-    )
-
-    private fun resolveWifiHooks(classLoader: ClassLoader): WifiHooks {
-        val wifiBinderClass =
-            atStage("wifi.resolve.binderClass") {
-                Class.forName(WIFI_BINDER_CLASS_NAME, false, classLoader)
-            }
-        val wifiLocationVmClass =
-            atStage("wifi.resolve.locationViewModelClass") {
-                Class.forName(WIFI_LOCATION_VIEW_MODEL_CLASS_NAME, false, classLoader)
-            }
-        val wifiBindMethod =
-            atStage("wifi.resolve.bindMethod") {
-                wifiBinderClass.getDeclaredMethod(
-                    WIFI_BIND_METHOD_NAME,
-                    ViewGroup::class.java,
-                    wifiLocationVmClass,
-                )
-            }
-        val wifiVisibleClass =
-            atStage("wifi.resolve.visibleClass") {
-                Class.forName(WIFI_ICON_VISIBLE_CLASS_NAME, false, classLoader)
-            }
-        val iconResourceClass =
-            atStage("wifi.resolve.iconResourceClass") {
-                Class.forName(ICON_RESOURCE_CLASS_NAME, false, classLoader)
-            }
-        val wifiVisibleIconField =
-            atStage("wifi.resolve.visibleIconField") {
-                wifiVisibleClass
-                    .getDeclaredField("icon")
-                    .apply { isAccessible = true }
-            }
-        val iconResourceIdAccessor =
-            atStage("wifi.resolve.iconResourceIdAccessor") {
-                resolveIconResourceIdAccessor(iconResourceClass)
-            }
-        val emitter = resolveWifiEmitter(classLoader)
-        val wifiIconGetter =
-            wifiLocationVmClass.methods
-                .firstOrNull { method ->
-                    method.name == "getWifiIcon" &&
-                        method.parameterCount == 0
-                }
-                ?.apply { isAccessible = true }
-        val seedContract =
-            WifiSeedContract(
-                wifiIconGetter = wifiIconGetter,
-                wifiVisibleIconField = wifiVisibleIconField,
-                iconResourceIdAccessor = iconResourceIdAccessor,
-            )
-        return WifiHooks(
-            wifiBindMethod = wifiBindMethod,
-            wifiIconEmitMethod = emitter.emitMethod,
-            wifiIconImageField = emitter.imageField,
-            wifiIconClassIdField = emitter.classIdField,
-            seedContract = seedContract,
-        )
-    }
-
-    // Source and emitter contracts resolve independently; preserve stage labels.
-    private fun resolveWifiEmitter(classLoader: ClassLoader): EmitterHooks {
-        val wifiIconEmitterClass =
-            atStage("wifi.resolve.iconEmitterClass") {
-                Class.forName(WIFI_ICON_EMITTER_CLASS_NAME, false, classLoader)
-            }
-        val wifiIconEmitMethod =
-            atStage("wifi.resolve.iconEmitMethod") {
-                resolveEmitterMethod(
-                    emitterClass = wifiIconEmitterClass,
-                    methodName = WIFI_ICON_EMIT_METHOD_NAME,
-                )
-            }
-        val wifiIconImageField =
-            atStage("wifi.resolve.iconViewField") {
-                wifiIconEmitterClass
-                    .getDeclaredField("\$iconView")
-                    .apply { isAccessible = true }
-            }
-        val wifiIconClassIdField =
-            atStage("wifi.resolve.classIdField") {
-                wifiIconEmitterClass
-                    .getDeclaredField(COLLECTOR_CLASS_ID_FIELD_NAME)
-                    .apply { isAccessible = true }
-            }
-        return EmitterHooks(wifiIconEmitMethod, wifiIconImageField, wifiIconClassIdField)
-    }
-
-    private class MobileHooks(
-        val mobileBindMethod: Method,
-        val mobileSignalEmitMethod: Method,
-        val mobileImageField: Field,
-        val mobileClassIdField: Field,
-        val subscriptionIdMethod: Method,
-    )
-
-    private fun resolveMobileHooks(classLoader: ClassLoader): MobileHooks {
-        val mobileBinderClass =
-            atStage("mobile.resolve.binderClass") {
-                Class.forName(MOBILE_BINDER_CLASS_NAME, false, classLoader)
-            }
-        val mobileLocationVmClass =
-            atStage("mobile.resolve.locationViewModelClass") {
-                Class.forName(MOBILE_LOCATION_VIEW_MODEL_CLASS_NAME, false, classLoader)
-            }
-        val mobileIconVmClass =
-            atStage("mobile.resolve.iconViewModelClass") {
-                Class.forName(MOBILE_ICON_VIEW_MODEL_CLASS_NAME, false, classLoader)
-            }
-        val mobileLoggerClass =
-            atStage("mobile.resolve.loggerClass") {
-                Class.forName(MOBILE_VIEW_LOGGER_CLASS_NAME, false, classLoader)
-            }
-        val mobileBindMethod =
-            atStage("mobile.resolve.bindMethod") {
-                mobileBinderClass.getDeclaredMethod(
-                    MOBILE_BIND_METHOD_NAME,
-                    ViewGroup::class.java,
-                    mobileLocationVmClass,
-                    mobileIconVmClass,
-                    mobileLoggerClass,
-                )
-            }
-        val emitter = resolveMobileEmitter(classLoader)
-        val subscriptionIdMethod =
-            atStage("mobile.resolve.subscriptionIdMethod") {
-                mobileLocationVmClass
-                    .getDeclaredMethod("getSubscriptionId")
-                    .apply { isAccessible = true }
-            }
-        return MobileHooks(
-            mobileBindMethod = mobileBindMethod,
-            mobileSignalEmitMethod = emitter.emitMethod,
-            mobileImageField = emitter.imageField,
-            mobileClassIdField = emitter.classIdField,
-            subscriptionIdMethod = subscriptionIdMethod,
-        )
-    }
-
-    private fun resolveMobileEmitter(classLoader: ClassLoader): EmitterHooks {
-        val mobileSignalEmitterClass =
-            atStage("mobile.resolve.signalEmitterClass") {
-                Class.forName(MOBILE_SIGNAL_EMITTER_CLASS_NAME, false, classLoader)
-            }
-        val mobileSignalEmitMethod =
-            atStage("mobile.resolve.signalEmitMethod") {
-                resolveEmitterMethod(
-                    emitterClass = mobileSignalEmitterClass,
-                    methodName = MOBILE_SIGNAL_EMIT_METHOD_NAME,
-                )
-            }
-        val mobileImageField =
-            atStage("mobile.resolve.imageField") {
-                mobileSignalEmitterClass
-                    .getDeclaredField("\$mobile")
-                    .apply { isAccessible = true }
-            }
-        val mobileClassIdField =
-            atStage("mobile.resolve.classIdField") {
-                mobileSignalEmitterClass
-                    .getDeclaredField(COLLECTOR_CLASS_ID_FIELD_NAME)
-                    .apply { isAccessible = true }
-            }
-        return EmitterHooks(mobileSignalEmitMethod, mobileImageField, mobileClassIdField)
-    }
-
     @Suppress("TooGenericExceptionCaught")
     private fun installWifi(
         module: XposedModule,
@@ -472,13 +258,12 @@ internal object SysUiNetworkSource {
             created +=
                 atStage("wifi.hook.iconEmit") {
                     module
-                        .hook(hooks.wifiIconEmitMethod)
+                        .hook(hooks.emitter.emitMethod)
                         .setId(WIFI_ICON_HOOK_ID)
                         .intercept(
                             wifiIconHooker(
                                 active = active,
-                                wifiImageField = hooks.wifiIconImageField,
-                                wifiClassIdField = hooks.wifiIconClassIdField,
+                                emitterHooks = hooks.emitter,
                                 seedContract = hooks.seedContract,
                                 sinks = sinks,
                                 diagnostics = diagnostics,
@@ -560,13 +345,12 @@ internal object SysUiNetworkSource {
             created +=
                 atStage("mobile.hook.signalEmit") {
                     module
-                        .hook(hooks.mobileSignalEmitMethod)
+                        .hook(hooks.emitter.emitMethod)
                         .setId(MOBILE_SIGNAL_HOOK_ID)
                         .intercept(
                             mobileSignalHooker(
                                 active = active,
-                                mobileImageField = hooks.mobileImageField,
-                                mobileClassIdField = hooks.mobileClassIdField,
+                                emitterHooks = hooks.emitter,
                                 sinks = sinks,
                                 diagnostics = diagnostics,
                             ),
@@ -611,6 +395,7 @@ internal object SysUiNetworkSource {
                     isAccessible = true
                 }
         }
+        val visibility = MobileVisibilityContract(nativeBindingField, nativeShouldVisibleMethod)
         // Both native activity collectors are required for the verified OS4
         // replacement. If either cannot be hooked, roll back the mobile
         // branch rather than announcing an incomplete native state owner.
@@ -624,8 +409,7 @@ internal object SysUiNetworkSource {
                     mobileActivityResourceHooker(
                         active = active,
                         activityField = activityField,
-                        nativeBindingField = nativeBindingField,
-                        nativeShouldVisibleMethod = nativeShouldVisibleMethod,
+                        visibility = visibility,
                         sinks = sinks,
                         diagnostics = diagnostics,
                     ),
@@ -640,16 +424,16 @@ internal object SysUiNetworkSource {
             )
             val imageField = collector.getDeclaredField("\$satellite").apply { isAccessible = true }
             val classIdField = collector.getDeclaredField(COLLECTOR_CLASS_ID_FIELD_NAME).apply { isAccessible = true }
-            val method = resolveEmitterMethod(collector, MOBILE_SIGNAL_EMIT_METHOD_NAME)
-            module.hook(method)
+            val emitter = EmitterHooks(
+                resolveEmitterMethod(collector, MOBILE_SIGNAL_EMIT_METHOD_NAME), imageField, classIdField,
+            )
+            module.hook(emitter.emitMethod)
                 .setId(MOBILE_ACTIVITY_VISIBILITY_HOOK_ID)
                 .intercept(
                     mobileActivityVisibilityHooker(
                         active = active,
-                        imageField = imageField,
-                        classIdField = classIdField,
-                        nativeBindingField = nativeBindingField,
-                        nativeShouldVisibleMethod = nativeShouldVisibleMethod,
+                        emitter = emitter,
+                        visibility = visibility,
                         sinks = sinks,
                         diagnostics = diagnostics,
                     ),
@@ -706,8 +490,7 @@ internal object SysUiNetworkSource {
     private fun mobileActivityResourceHooker(
         active: AtomicBoolean,
         activityField: Field,
-        nativeBindingField: Field,
-        nativeShouldVisibleMethod: Method,
+        visibility: MobileVisibilityContract,
         sinks: Sinks,
         diagnostics: Diagnostics,
     ): Hooker {
@@ -725,9 +508,7 @@ internal object SysUiNetworkSource {
                             if (onEvent != null && isDetailedDiagnosticsEnabled()) {
                                 optionalNativeRead { NetworkNativeEvidence.nativeActivityObservation(image, result) }
                             } else null
-                        val rootVisible = nativeMobileRootVisible(
-                            binding.root, nativeBindingField, nativeShouldVisibleMethod,
-                        )
+                        val rootVisible = visibility.read(binding.root)
                         // A hidden Home scene or CombinedStatus's native
                         // visual mask can make isShown=false even when
                         // the OEM binding and child both allow the icon.
@@ -772,10 +553,8 @@ internal object SysUiNetworkSource {
     @Suppress("TooGenericExceptionCaught")
     private fun mobileActivityVisibilityHooker(
         active: AtomicBoolean,
-        imageField: Field,
-        classIdField: Field,
-        nativeBindingField: Field,
-        nativeShouldVisibleMethod: Method,
+        emitter: EmitterHooks,
+        visibility: MobileVisibilityContract,
         sinks: Sinks,
         diagnostics: Diagnostics,
     ): Hooker {
@@ -785,19 +564,17 @@ internal object SysUiNetworkSource {
             val result = chain.proceed()
             if (
                 active.get() &&
-                optionalNativeRead { classIdField.getInt(chain.thisObject) } ==
+                optionalNativeRead { emitter.classIdField.getInt(chain.thisObject) } ==
                 MOBILE_ACTIVITY_VISIBILITY_CLASS_ID
             ) {
                 // The OEM has already applied the Flow's Pair to its
                 // View. Read its authoritative Home binding and child
                 // visibility instead of casting a host Kotlin Pair
                 // through the module's ClassLoader.
-                val image = optionalNativeRead { imageField.get(chain.thisObject) as? ImageView }
+                val image = optionalNativeRead { emitter.imageField.get(chain.thisObject) as? ImageView }
                 val binding = image?.let(::findNativeHomeMobileBinding)
                 val rootVisible = binding?.let { owner ->
-                    nativeMobileRootVisible(
-                        owner.root, nativeBindingField, nativeShouldVisibleMethod,
-                    )
+                    visibility.read(owner.root)
                 }
                 val childVisible = image?.visibility == View.VISIBLE
                 val effectiveVisible = nativeMobileActivityShown(
@@ -835,49 +612,23 @@ internal object SysUiNetworkSource {
         }
     }
 
-    // Read the exact OEM visibility value from the current root after native proceed.
-    private fun nativeMobileRootVisible(
-        root: ViewGroup,
-        bindingField: Field,
-        visibilityMethod: Method,
-    ): Boolean? =
-        optionalNativeRead {
-            bindingField.get(root)?.let { binding ->
-                visibilityMethod.invoke(binding) as? Boolean
+    // Both activity collectors read the same verified native root contract after proceed.
+    private class MobileVisibilityContract(
+        private val bindingField: Field,
+        private val visibilityMethod: Method,
+    ) {
+        fun read(root: ViewGroup): Boolean? =
+            optionalNativeRead {
+                bindingField.get(root)?.let { binding ->
+                    visibilityMethod.invoke(binding) as? Boolean
+                }
             }
-        }
+    }
 
     private fun nativeMobileActivityResourceId(image: ImageView): Int? =
         (image.tag as? Number)?.toInt()?.takeIf { id ->
             id > 0 && image.drawable != null
         }
-
-    private fun resolveEmitterMethod(
-        emitterClass: Class<*>,
-        methodName: String,
-    ): Method {
-        val candidates =
-            emitterClass.declaredMethods.filter { method ->
-                method.name == methodName &&
-                    method.parameterCount == 2 &&
-                    method.parameterTypes.firstOrNull() == Any::class.java
-            }
-
-        val method =
-            when (candidates.size) {
-                1 -> candidates.single()
-                0 -> throw NoSuchMethodException(
-                    emitterClass.name + "#" + methodName + "(Object, <continuation>)",
-                )
-                else -> throw NoSuchMethodException(
-                    emitterClass.name + "#" + methodName +
-                        " is ambiguous candidates=" +
-                        candidates.joinToString(",") { candidate -> candidate.toGenericString() },
-                )
-            }
-
-        return method.apply { isAccessible = true }
-    }
 
     @Synchronized
     fun resetEventState() {
@@ -981,36 +732,19 @@ internal object SysUiNetworkSource {
         buildList {
             wifiRoots.keys.forEach { root ->
                 add(
-                    "nativeSlot binding=wifi root=" + root.javaClass.simpleName +
-                        ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(root) +
-                        PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(root) +
-                        LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(root),
+                    "nativeSlot binding=wifi " + NetworkNativeEvidence.rootIdentity(root) +
+                        NetworkNativeEvidence.parentLayoutToken(root),
                 )
             }
             mobileRoots.forEach { (root, binding) ->
                 binding.subscriptionId?.let { subscriptionId ->
                     add(
                         "nativeSlot binding=mobile subId=" + subscriptionId +
-                            " root=" + root.javaClass.simpleName +
-                            ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(root) +
-                            PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(root) +
-                            LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(root),
+                            " " + NetworkNativeEvidence.rootIdentity(root) +
+                            NetworkNativeEvidence.parentLayoutToken(root),
                     )
                 }
             }
-        }
-
-    // Capture any nonfatal install error with its stage; fatal errors propagate.
-    @Suppress("TooGenericExceptionCaught")
-    private inline fun <T> atStage(
-        stage: String,
-        block: () -> T,
-    ): T =
-        try {
-            block()
-        } catch (error: Throwable) {
-            rethrowFatal(error)
-            throw InstallStageException(stage, error)
         }
 
     private fun installFailure(
@@ -1079,11 +813,9 @@ internal object SysUiNetworkSource {
             diagnosticEvent?.invoke(
                 "networkPipeline wifi bound " +
                     "stage=beforeProceed " +
-                    "root=" + root.javaClass.simpleName +
-                    ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(root) +
+                    NetworkNativeEvidence.rootIdentity(root) +
                     " vm=" + viewModel?.javaClass?.simpleName +
-                    PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(root) +
-                    LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(root),
+                    NetworkNativeEvidence.parentLayoutToken(root),
             )
         }
         readWifiSeed(
@@ -1307,119 +1039,10 @@ internal object SysUiNetworkSource {
         SysUiPresentationRuntime.emitPassiveDiagnostic { onEvent?.invoke(message) }
     }
 
-    private fun resolveIconResourceIdAccessor(
-        iconResourceClass: Class<*>,
-    ): IconResourceIdAccessor {
-        listOf("getResId", "getRes").forEach { name ->
-            val method =
-                iconResourceClass.methods
-                    .firstOrNull { candidate ->
-                        candidate.name == name &&
-                            candidate.parameterCount == 0 &&
-                            (
-                                candidate.returnType == Int::class.javaPrimitiveType ||
-                                    Number::class.java.isAssignableFrom(candidate.returnType)
-                            )
-                    }
-            if (method != null) {
-                method.isAccessible = true
-                return IconResourceIdAccessor(
-                    method = method,
-                    description = "method:" + method.name,
-                )
-            }
-        }
-
-        listOf("resId", "res").forEach { name ->
-            val field =
-                optionalNativeRead {
-                    iconResourceClass.getDeclaredField(name)
-                }
-            if (
-                field != null &&
-                (
-                    field.type == Int::class.javaPrimitiveType ||
-                        Number::class.java.isAssignableFrom(field.type)
-                )
-            ) {
-                field.isAccessible = true
-                return IconResourceIdAccessor(
-                    field = field,
-                    description = "field:" + field.name,
-                )
-            }
-        }
-
-        throw NoSuchFieldException(
-            "No supported resource-id accessor in " + iconResourceClass.name +
-                " methods=" +
-                iconResourceClass.methods
-                    .filter { it.parameterCount == 0 }
-                    .joinToString(",") { it.name + ":" + it.returnType.simpleName } +
-                " fields=" +
-                iconResourceClass.declaredFields
-                    .joinToString(",") { it.name + ":" + it.type.simpleName },
-        )
-    }
-
-    private fun decodeWifiSemantic(
-        value: Any?,
-        sourceView: View,
-        wifiVisibleIconField: Field,
-        iconResourceIdAccessor: IconResourceIdAccessor,
-    ): WifiSemanticValue {
-        val valueType = value?.javaClass?.name
-        if (valueType == WIFI_ICON_HIDDEN_CLASS_NAME) {
-            return WifiSemanticValue(
-                state = StatusStateStore.WifiState.Hidden,
-                resourceId = null,
-                resourceName = null,
-                valueType = value.javaClass.simpleName,
-            )
-        }
-
-        if (valueType != WIFI_ICON_VISIBLE_CLASS_NAME) {
-            return WifiSemanticValue(
-                state = null,
-                resourceId = null,
-                resourceName = null,
-                valueType = value?.javaClass?.simpleName ?: "null",
-            )
-        }
-
-        val modelResId =
-            optionalNativeRead {
-                val icon = wifiVisibleIconField.get(value)
-                if (icon?.javaClass?.name == ICON_RESOURCE_CLASS_NAME) {
-                    iconResourceIdAccessor.read(icon)
-                } else {
-                    null
-                }
-            }
-        val modelResourceName =
-            modelResId?.let { id -> NetworkNativeEvidence.resourceName(sourceView, id) }
-
-        return WifiSemanticValue(
-            state =
-                StatusStateStore.WifiState.Visible(
-                    iconResId = modelResId,
-                    signal = SysUiSignalParser.wifi(modelResourceName),
-                    internetValidated =
-                        SysUiSignalParser.wifiInternetValidated(
-                            modelResourceName,
-                        ),
-                ),
-            resourceId = modelResId,
-            resourceName = modelResourceName,
-            valueType = value.javaClass.simpleName,
-        )
-    }
-
     @Suppress("TooGenericExceptionCaught")
     private fun wifiIconHooker(
         active: AtomicBoolean,
-        wifiImageField: Field,
-        wifiClassIdField: Field,
+        emitterHooks: EmitterHooks,
         seedContract: WifiSeedContract,
         sinks: Sinks,
         diagnostics: Diagnostics,
@@ -1448,7 +1071,7 @@ internal object SysUiNetworkSource {
             }
         val classId =
             optionalNativeRead {
-                wifiClassIdField.getInt(emitter)
+                emitterHooks.classIdField.getInt(emitter)
             } ?: -1
 
         if (classId != WIFI_ICON_COLLECTOR_CLASS_ID) {
@@ -1457,7 +1080,7 @@ internal object SysUiNetworkSource {
 
         val image =
             optionalNativeRead {
-                wifiImageField.get(emitter) as? ImageView
+                emitterHooks.imageField.get(emitter) as? ImageView
             }
         val semantic =
             image
@@ -1476,29 +1099,6 @@ internal object SysUiNetworkSource {
         publishAppliedWifiIcon(image, semantic, classId, sinks, diagnostics)
         result
     }
-
-    /** Only a verified changed native hotspot tag can override Hidden semantics. */
-    private fun effectiveAppliedWifiSemantic(
-        semantic: WifiSemanticValue,
-        taggedResId: Int?,
-        taggedResource: String?,
-        hotspotAppliedFallback: Boolean,
-    ): WifiSemanticValue =
-        if (hotspotAppliedFallback) {
-            WifiSemanticValue(
-                state =
-                    StatusStateStore.WifiState.Visible(
-                        iconResId = taggedResId,
-                        signal = SysUiSignalParser.wifi(taggedResource),
-                        internetValidated = SysUiSignalParser.wifiInternetValidated(taggedResource),
-                    ),
-                resourceId = taggedResId,
-                resourceName = taggedResource,
-                valueType = semantic.valueType + "+AppliedHotspot",
-            )
-        } else {
-            semantic
-        }
 
     /** Diagnostic-only values; never a second semantic event or native writer. */
     private class WifiAppliedDiagnostic(
@@ -1650,13 +1250,11 @@ internal object SysUiNetworkSource {
             receipt.bindingLog = optionalNativeRead {
                 "networkPipeline mobile bound " +
                     "stage=beforeProceed " +
-                    "root=" + nativeRoot.javaClass.simpleName +
-                    ROOT_ID_LOG_FIELD + NativeStatusIdentity.resourceId(nativeRoot) +
+                    NetworkNativeEvidence.rootIdentity(nativeRoot) +
                     " locationVm=" + locationViewModel?.javaClass?.simpleName +
                     " subId=" + subscriptionId +
                     " iconVm=" + (iconViewModel?.javaClass?.simpleName ?: "none") +
-                    PARENT_CHAIN_LOG_FIELD + NetworkNativeEvidence.parentChain(nativeRoot) +
-                    LAYOUT_LOG_FIELD + NetworkNativeEvidence.layoutToken(nativeRoot)
+                    NetworkNativeEvidence.parentLayoutToken(nativeRoot)
             }
         }
     }
@@ -1811,8 +1409,7 @@ internal object SysUiNetworkSource {
     @Suppress("TooGenericExceptionCaught")
     private fun mobileSignalHooker(
         active: AtomicBoolean,
-        mobileImageField: Field,
-        mobileClassIdField: Field,
+        emitterHooks: EmitterHooks,
         sinks: Sinks,
         diagnostics: Diagnostics,
     ): Hooker = Hooker { chain ->
@@ -1829,10 +1426,10 @@ internal object SysUiNetworkSource {
                 return@Hooker result
             }
         val image = optionalNativeRead {
-            mobileImageField.get(emitter) as? ImageView
+            emitterHooks.imageField.get(emitter) as? ImageView
         }
         val classId = optionalNativeRead {
-            mobileClassIdField.getInt(emitter)
+            emitterHooks.classIdField.getInt(emitter)
         } ?: -1
         val value =
             try {

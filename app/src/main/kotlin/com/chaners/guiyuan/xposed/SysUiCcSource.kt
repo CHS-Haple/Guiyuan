@@ -2,32 +2,16 @@ package com.chaners.guiyuan.xposed
 
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.xposed.CcNativeContract.AnchorContract
+import com.chaners.guiyuan.xposed.CcNativeContract.CcHookMethods
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
-import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
-import java.lang.reflect.Field
-import java.lang.reflect.Method
 
 internal object SysUiCcSource {
     const val HOOK_COUNT = 4
-
-    private const val CONTROL_CENTER_CLASS =
-        "com.miui.systemui.controlcenter.container.ControlCenterExpandControllerDelegate"
-    private const val CONTROL_CENTER_EXPANSION_METHOD = "onExpansionChanged"
-    private const val CONTROL_CENTER_APPEARANCE_METHOD = "onAppearanceChanged"
-    private const val CONTROL_CENTER_VISIBLE_METHOD = "onVisibleChanged"
-    private const val CONTROL_CENTER_HEADER_CALLBACK_CLASS =
-        "com.android.systemui.controlcenter.shade.ControlCenterHeaderExpandController\$controlCenterCallback\$1"
-    private const val CONTROL_CENTER_HEADER_CLASS =
-        "com.android.systemui.controlcenter.shade.ControlCenterHeaderExpandController"
-    private const val COMBINED_HEADER_CLASS =
-        "com.android.systemui.controlcenter.shade.CombinedHeaderController"
-    private const val CONTROL_CENTER_FAKE_STATUS_BAR_CLASS =
-        "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
-    private const val DAGGER_LAZY_CLASS = "dagger.Lazy"
 
     private const val CONTROL_CENTER_EXPANSION_HOOK_ID =
         "combinedstatus.panel.control-center.expansion"
@@ -52,68 +36,6 @@ internal object SysUiCcSource {
         val onFakePresentationAttached: ((ViewGroup) -> Unit)? = null,
         val onRuntimeFailure: ((Throwable) -> Unit)? = null,
     )
-
-    /** Exact native method selection only; no listener, HookHandle or runtime state stored here. */
-    private class CcHookMethods(
-        val ccClass: Class<*>,
-        val visibleMethod: Method,
-        val fakeAttachedMethod: Method,
-        val expansionMethod: Method,
-        val appearanceMethod: Method,
-    ) {
-        companion object {
-            fun resolve(classLoader: ClassLoader): CcHookMethods {
-                val ccClass =
-                    Class.forName(CONTROL_CENTER_CLASS, false, classLoader)
-                val visibleMethod =
-                    ccClass
-                        .getDeclaredMethod(
-                            CONTROL_CENTER_VISIBLE_METHOD,
-                            Boolean::class.javaPrimitiveType,
-                        )
-                        .apply { isAccessible = true }
-                val fakeStatusBarClass =
-                    Class.forName(
-                        CONTROL_CENTER_FAKE_STATUS_BAR_CLASS,
-                        false,
-                        classLoader,
-                    )
-                val fakeAttachedMethod =
-                    fakeStatusBarClass.declaredMethods
-                        .firstOrNull { method ->
-                            method.name == "onAttachedToWindow" &&
-                                method.parameterCount == 0
-                        }
-                        ?.apply { isAccessible = true }
-                        ?: error("control-center-fake-attached-method-missing")
-                val headerCallbackClass =
-                    Class.forName(
-                        CONTROL_CENTER_HEADER_CALLBACK_CLASS,
-                        false,
-                        classLoader,
-                    )
-                val expansionMethod =
-                    headerCallbackClass
-                        .getDeclaredMethod(
-                            CONTROL_CENTER_EXPANSION_METHOD,
-                            Float::class.javaPrimitiveType,
-                        )
-                        .apply { isAccessible = true }
-                val appearanceMethod =
-                    headerCallbackClass
-                        .getDeclaredMethod(
-                            CONTROL_CENTER_APPEARANCE_METHOD,
-                            Boolean::class.javaPrimitiveType,
-                            Boolean::class.javaPrimitiveType,
-                        )
-                        .apply { isAccessible = true }
-
-                return CcHookMethods(
-                    ccClass, visibleMethod, fakeAttachedMethod, expansionMethod, appearanceMethod,
-                )
-            }
-        }
-    }
 
     @Suppress("TooGenericExceptionCaught")
     fun install(
@@ -509,139 +431,6 @@ internal object SysUiCcSource {
         val fakeRoot: ViewGroup,
         val finalRoot: ViewGroup,
     )
-
-    private class AnchorContract(
-        private val callbackClass: Class<*>,
-        private val callbacksField: Field,
-        private val callbackOuterField: Field,
-        private val addBatteryIslandField: Field,
-        private val realSystemIconsField: Field,
-        private val headerControllerField: Field,
-        private val lazyGetMethod: Method,
-        private val fakeStatusBarField: Field,
-        private val statusBarField: Field,
-    ) {
-        fun resolveHeader(delegate: Any): Any? {
-            val callbacks =
-                optionalNativeRead { callbacksField.get(delegate) as? Iterable<*> }
-                    ?: return null
-            val callback =
-                callbacks.firstOrNull { candidate ->
-                    candidate != null && callbackClass.isInstance(candidate)
-                } ?: return null
-            return optionalNativeRead { callbackOuterField.get(callback) }
-        }
-
-        fun realSystemIcons(header: Any): ViewGroup? =
-            optionalNativeRead { realSystemIconsField.get(header) as? ViewGroup }
-
-        fun fakePresentationRoot(header: Any): ViewGroup? =
-            fakeStatusBar(header)
-
-        fun transitionEndpoints(
-            header: Any,
-        ): TransitionEndpoints? {
-            // Use the same native combined-header witness for both endpoints.
-            val combined = combinedHeader(header) ?: return null
-            val fakeRoot =
-                optionalNativeRead { fakeStatusBarField.get(combined) as? ViewGroup }
-                    ?: return null
-            val finalRoot =
-                optionalNativeRead { statusBarField.get(combined) as? ViewGroup }
-                    ?: return null
-            return TransitionEndpoints(
-                fakeRoot = fakeRoot,
-                finalRoot = finalRoot,
-            )
-        }
-
-        fun batteryIslandActive(header: Any): Boolean? =
-            readBoolean(addBatteryIslandField, header)
-
-        fun headerFromCallback(callback: Any?): Any? =
-            callback
-                ?.let { candidate ->
-                    optionalNativeRead { callbackOuterField.get(candidate) }
-                }
-
-        private fun combinedHeader(header: Any): Any? {
-            val lazy =
-                optionalNativeRead { headerControllerField.get(header) }
-                    ?: return null
-            return optionalNativeRead { lazyGetMethod.invoke(lazy) }
-        }
-
-        private fun fakeStatusBar(header: Any): ViewGroup? {
-            val combinedHeader = combinedHeader(header) ?: return null
-            return optionalNativeRead {
-                fakeStatusBarField.get(combinedHeader) as? ViewGroup
-            }
-        }
-
-        private fun readBoolean(field: Field, target: Any): Boolean? =
-            optionalNativeRead { field.getBoolean(target) }
-
-        companion object {
-            fun resolve(
-                classLoader: ClassLoader,
-                delegateClass: Class<*>,
-            ): AnchorContract? =
-                optionalNativeRead {
-                    val callbackClass =
-                        Class.forName(
-                            CONTROL_CENTER_HEADER_CALLBACK_CLASS,
-                            false,
-                            classLoader,
-                        )
-                    val headerClass =
-                        Class.forName(
-                            CONTROL_CENTER_HEADER_CLASS,
-                            false,
-                            classLoader,
-                        )
-                    val combinedHeaderClass =
-                        Class.forName(
-                            COMBINED_HEADER_CLASS,
-                            false,
-                            classLoader,
-                        )
-                    val lazyClass =
-                        Class.forName(
-                            DAGGER_LAZY_CLASS,
-                            false,
-                            classLoader,
-                        )
-                    AnchorContract(
-                        callbackClass = callbackClass,
-                        callbacksField =
-                            delegateClass.getDeclaredField("callbacks").accessible(),
-                        callbackOuterField =
-                            callbackClass.getDeclaredField("this\$0").accessible(),
-                        addBatteryIslandField =
-                            headerClass.getDeclaredField("isAddBatteryIsland").accessible(),
-                        realSystemIconsField =
-                            headerClass.getDeclaredField("realSystemIcons").accessible(),
-                        headerControllerField =
-                            headerClass.getDeclaredField("headerController").accessible(),
-                        lazyGetMethod =
-                            lazyClass.getDeclaredMethod("get").apply {
-                                isAccessible = true
-                            },
-                        fakeStatusBarField =
-                            combinedHeaderClass
-                                .getDeclaredField("controlCenterFakeStatusBar")
-                                .accessible(),
-                        statusBarField =
-                            combinedHeaderClass
-                                .getDeclaredField("controlCenterStatusBar")
-                                .accessible(),
-                    )
-                }
-        }
-    }
-
-    private fun Field.accessible(): Field =
-        apply { isAccessible = true }
 
     internal object DiagnosticPolicy {
         fun shouldReport(

@@ -20,12 +20,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
@@ -56,12 +53,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.verticalScrollBar
@@ -76,6 +71,11 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShadow
+import top.yukonga.miuix.kmp.material.GlassShadows
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import top.yukonga.miuix.kmp.glass.glassShadow
+import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
 
 /** Final popup bounds and vertical anchor alignment. */
 @Immutable
@@ -115,48 +115,19 @@ internal fun placeGlassPopup(
     return GlassPopupPlacement(Rect(left, top, left + size.width, top + size.height), alignTop)
 }
 
-/** Safe area of the window in window coordinates, excluding the display cutout and system bars. */
-@Composable
-internal fun rememberGlassWindowBounds(): IntRect {
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val displayCutout = WindowInsets.displayCutout
-    val statusBars = WindowInsets.statusBars
-    val navigationBars = WindowInsets.navigationBars
-    val captionBar = WindowInsets.captionBar
-    val containerSize = LocalWindowInfo.current.containerSize
-    return remember(layoutDirection, density, displayCutout, statusBars, navigationBars, captionBar, containerSize) {
-        with(density) {
-            IntRect(
-                left = displayCutout.getLeft(this, layoutDirection),
-                top = statusBars.getTop(this),
-                right = containerSize.width - displayCutout.getRight(this, layoutDirection),
-                bottom = containerSize.height - navigationBars.getBottom(this) - captionBar.getBottom(this),
-            )
-        }
-    }
-}
-
 /**
- * Shared glass popup surface with outside-tap dismissal and fixed-size content during transitions.
+ * Shared scrollable glass popup surface with outside-tap dismissal and fixed-size content during transitions.
  *
  * @param onDismissRequest Called when a tap outside should close the menu.
- * @param backdrop The [Backdrop] behind the glass. `null` uses [GlassPopupVisuals.containerColor]
- *   while retaining the configured bloom stroke and shadow.
- * @param modifier The modifier applied to the panel.
  * @param sizing Panel size limits and window margin.
- * @param visuals Panel surface appearance.
- * @param surface Optional background layers, drawn behind the rows inside the panel silhouette.
- * @param contentPadding Padding around the rows.
+ * @param surface Background layers, drawn behind the rows inside the panel silhouette.
  * @param panelLayer Layer properties applied to the whole panel.
  * @param overlay Drawn over the panel and its rows, inside the silhouette.
  * @param frame Current panel bounds and corner radius, given the final panel size and the window
  *   safe area. Bounds use window coordinates; the surface maps them into its own host.
- * @param contentLayer Row layer properties, given the final panel size and current window bounds.
- * @param reveal Optional opening clip, such as [popupClipReveal].
+ * @param contentLayer Row layer properties, given the final panel size.
  * @param onMeasured Called with the final panel size on each measurement.
  * @param interactive Whether the panel's rows can receive input and accessibility actions.
- * @param scrollable Whether rows scroll within the safe-area-constrained viewport.
  * @param content The rows.
  */
 // The full-page dismiss layer and positioned panel must be siblings in the popup host.
@@ -164,33 +135,30 @@ internal fun rememberGlassWindowBounds(): IntRect {
 @Composable
 internal fun GlassPopupSurface(
     onDismissRequest: () -> Unit,
-    backdrop: Backdrop?,
     sizing: GlassPopupSizing,
-    visuals: GlassPopupVisuals,
-    contentPadding: PaddingValues,
     panelLayer: GraphicsLayerScope.() -> Unit,
     overlay: DrawScope.() -> Unit,
     frame: Density.(end: Size, windowBounds: Rect) -> GlassPopupFrame,
-    contentLayer: GraphicsLayerScope.(end: Size, rect: Rect) -> Unit,
-    modifier: Modifier = Modifier,
-    reveal: Modifier = Modifier,
-    shadowAlpha: () -> Float = { visuals.alpha },
-    surface: (@Composable BoxScope.(GlassShape) -> Unit)? = null,
+    contentLayer: GraphicsLayerScope.(end: Size) -> Unit,
+    surface: @Composable BoxScope.(GlassShape) -> Unit,
     onMeasured: ((Size) -> Unit)? = null,
     interactive: Boolean = true,
-    scrollable: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val contentPadding = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical)
+    // MIUIX GlassPopupDefaults.visuals() defaults to this fixed
+    // shadow and full opacity. Do not resolve a second popup glass material
+    // just to draw its panel shadow; backgrounds remain caller-owned.
+    val panelShadow = GlassShadows.Regular
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
-    val windowBounds = rememberGlassWindowBounds()
-    val windowRect = remember(windowBounds) {
-        Rect(
-            windowBounds.left.toFloat(),
-            windowBounds.top.toFloat(),
-            windowBounds.right.toFloat(),
-            windowBounds.bottom.toFloat(),
-        )
+    val systemBars = WindowInsets.systemBars
+    val displayCutout = WindowInsets.displayCutout
+    val frameInsets = LocalWindowComponentFrame.current?.insets
+    val safeInsets = remember(systemBars, displayCutout, frameInsets) {
+        val base = systemBars.union(displayCutout)
+        if (frameInsets != null) base.union(frameInsets) else base
     }
+    val windowInfo = LocalWindowInfo.current
     // Window-coordinate placement must be shifted into this host's space, like ListPopupLayout.
     val hostOrigin = remember { mutableStateOf(Offset.Zero) }
     Box(
@@ -216,8 +184,8 @@ internal fun GlassPopupSurface(
     )
 
     val density = LocalDensity.current
-    val shadowOutsets = remember(visuals.shadow, density) {
-        with(density) { popupShadowOutsets(visuals.shadow) }
+    val shadowOutsets = remember(panelShadow, density) {
+        with(density) { popupShadowOutsets(panelShadow) }
     }
     val measured = remember { MeasuredPanel() }
     // Intrinsics depend on popup content and constraints, not the current animation frame.
@@ -230,7 +198,7 @@ internal fun GlassPopupSurface(
 
     Layout(
         // Outside the placement modifier so it reports the host origin, not the panel offset.
-        modifier = modifier
+        modifier = Modifier
             .onGloballyPositioned { hostOrigin.value = it.positionInWindow() }
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
@@ -246,8 +214,7 @@ internal fun GlassPopupSurface(
                 // Include shadow pixels in the offscreen buffer used when alpha is below one.
                 outsets = shadowOutsets
             }
-            .then(reveal)
-            .glassShadow(shape, visuals.shadow, shadowAlpha)
+            .glassShadow(shape, panelShadow)
             .clip(shape)
             .drawWithContent {
                 drawContent()
@@ -262,63 +229,57 @@ internal fun GlassPopupSurface(
             ),
         content = {
             Box {
-                if (surface != null) {
-                    surface(shape)
-                } else {
-                    GlassPopupBackground(backdrop, shape, visuals)
-                }
+                surface(shape)
             }
+            val scrollState = rememberScrollState()
             GlassPopupColumn(
                 modifier = Modifier
-                    .then(
-                        if (scrollable) {
-                            val scrollState = rememberScrollState()
-                            Modifier
-                                .verticalScrollBar(
-                                    state = scrollState,
-                                    trackPadding = PaddingValues(vertical = 16.dp),
-                                    isFadeEnabled = false,
-                                    interactive = false,
-                                )
-                                .verticalScroll(scrollState)
-                        } else {
-                            Modifier
-                        },
+                    .verticalScrollBar(
+                        state = scrollState,
+                        trackPadding = PaddingValues(vertical = 16.dp),
+                        isFadeEnabled = false,
+                        interactive = false,
                     )
+                    .verticalScroll(scrollState)
                     .padding(contentPadding),
                 content = content,
             )
         },
     ) { measurables, constraints ->
-        val safeInset = if (scrollable) sizing.safeMargin.roundToPx() * 2 else 0
-        val widest = sizing.maxWidth.roundToPx().coerceAtMost((constraints.maxWidth - safeInset).coerceAtLeast(0))
+        // Measure and place within the same host/window safe area.
+        val containerSize = windowInfo.containerSize
+        val windowWidth = containerSize.width.coerceAtLeast(0)
+        val windowHeight = containerSize.height.coerceAtLeast(0)
+        val safeLeft = safeInsets.getLeft(this, layoutDirection).coerceIn(0, windowWidth)
+        val safeTop = safeInsets.getTop(this).coerceIn(0, windowHeight)
+        val safeRight = (windowWidth - safeInsets.getRight(this, layoutDirection)).coerceIn(safeLeft, windowWidth)
+        val safeBottom = (windowHeight - safeInsets.getBottom(this)).coerceIn(safeTop, windowHeight)
+        val origin = hostOrigin.value
+        val left = maxOf(safeLeft.toFloat(), origin.x)
+        val top = maxOf(safeTop.toFloat(), origin.y)
+        val placementBounds = Rect(
+            left = left,
+            top = top,
+            right = minOf(safeRight.toFloat(), origin.x + constraints.maxWidth).coerceAtLeast(left),
+            bottom = minOf(safeBottom.toFloat(), origin.y + constraints.maxHeight).coerceAtLeast(top),
+        )
+        val margins = sizing.safeMargin.toPx() * 2f
+        val availableWidth = (placementBounds.width - margins).toInt().coerceAtLeast(0)
+        val availableHeight = (placementBounds.height - margins).toInt().coerceAtLeast(0)
+        val widest = sizing.maxWidth.roundToPx().coerceAtMost(availableWidth)
         val narrowest = sizing.minWidth.roundToPx().coerceAtMost(widest)
-        val tallest = sizing.maxHeight.roundToPx().coerceAtMost((constraints.maxHeight - safeInset).coerceAtLeast(0))
+        val tallest = sizing.maxHeight.roundToPx().coerceAtMost(availableHeight)
         val width = intrinsics.width(contentToken, widest, tallest, measurables.size) {
             measurables[1].maxIntrinsicWidth(tallest)
         }.coerceIn(narrowest, widest)
-        val viewportHeight = if (scrollable) {
-            intrinsics.height(contentToken, width, tallest, measurables.size) {
-                measurables[1].minIntrinsicHeight(width)
-            }.coerceAtMost(tallest)
-        } else {
-            tallest
-        }
+        val viewportHeight = intrinsics.height(contentToken, width, tallest, measurables.size) {
+            measurables[1].minIntrinsicHeight(width)
+        }.coerceAtMost(tallest)
         val foreground = measurables[1].measure(
             Constraints(minWidth = width, maxWidth = width, minHeight = 0, maxHeight = viewportHeight),
         )
         measured.end = Size(foreground.width.toFloat(), foreground.height.toFloat())
         onMeasured?.invoke(measured.end)
-        // Stay inside the in-page host too; wide layouts clip the pane around it.
-        val origin = hostOrigin.value
-        val hostRight = origin.x + constraints.maxWidth
-        val hostBottom = origin.y + constraints.maxHeight
-        val placementBounds = Rect(
-            left = maxOf(windowRect.left, origin.x),
-            top = maxOf(windowRect.top, origin.y),
-            right = minOf(windowRect.right, hostRight).coerceAtLeast(windowRect.left),
-            bottom = minOf(windowRect.bottom, hostBottom).coerceAtLeast(windowRect.top),
-        )
         val current = frame(measured.end, placementBounds)
         measured.rect = current.rect
         measured.cornerRadius = current.cornerRadius
@@ -332,7 +293,7 @@ internal fun GlassPopupSurface(
             background.place(0, 0)
             foreground.placeWithLayer(0, 0) {
                 transformOrigin = TransformOrigin(0f, 0f)
-                contentLayer(measured.end, measured.rect)
+                contentLayer(measured.end)
                 // Use this frame's bounds, including the scroll viewport, without rounding its motion.
                 translationX = localLeft - localLeft.fastRoundToInt()
                 translationY = localTop - localTop.fastRoundToInt()
@@ -361,7 +322,6 @@ internal fun BoxScope.GlassPopupBackground(
                 Modifier.glassOnActionBar(
                     backdrop = backdrop,
                     shape = shape,
-                    style = visuals.style,
                     alpha = visuals.alpha,
                     material = visuals.material,
                     underlayMaterial = underlayMaterial,

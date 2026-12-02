@@ -51,6 +51,7 @@ internal object ConfigBackupGuards {
             sameMode.all { cfg ->
                 cfg.fillFollowsRetract == first.fillFollowsRetract &&
                     cfg.ccTintTransition == first.ccTintTransition &&
+                    cfg.typography == first.typography &&
                     cfg.batteryColorPreset == first.batteryColorPreset &&
                     cfg.batteryColorModes == first.batteryColorModes &&
                     cfg.batteryColorOverrides == first.batteryColorOverrides

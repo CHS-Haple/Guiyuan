@@ -7,7 +7,6 @@ import top.yukonga.miuix.kmp.glass.GlassPopupFrame
 
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.glass.GlassPopupVisuals
 
 import top.yukonga.miuix.kmp.glass.GlassMotion
 
@@ -26,11 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.first
@@ -48,13 +45,8 @@ import top.yukonga.miuix.kmp.blur.Backdrop
  *   Freeze them before setting the primary [GlassTransformPopup]'s `stacked` flag.
  * @param backdrop Background sampled by the menu. Include the primary popup but exclude this
  *   submenu. `null` uses the anchor's backdrop.
- * @param modifier Modifier applied to the panel.
- * @param materialAnchor The primary popup's button anchor. Passing the same anchor shares its
- *   expanded popup appearance across both levels.
+ * @param materialAnchor The primary popup's button anchor, shared across both levels.
  * @param sizing Panel limits. Set `minWidth` to the primary panel's measured width.
- * @param visuals Surface appearance, used when no primary popup appearance is available.
- * @param cornerRadius Rounded clip radius throughout the transition.
- * @param contentPadding Insets around the menu rows, also included around the collapsed row.
  * @param onDismissFinished Called when the collapse animation has finished.
  * @param content Header row followed by secondary choices. The header should request collapse.
  */
@@ -64,15 +56,12 @@ fun BoxScope.GlassSecondaryPopup(
     onDismissRequest: () -> Unit,
     anchorBounds: Rect,
     backdrop: Backdrop?,
-    modifier: Modifier = Modifier,
-    materialAnchor: GlassPopupAnchor? = null,
+    materialAnchor: GlassPopupAnchor,
     sizing: GlassPopupSizing = GlassPopupSizing(),
-    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val contentPadding = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical)
     val state = remember { MutableTransitionState(false) }
     state.targetState = show
     val transition = rememberTransition(state, label = "glassSecondaryPopup")
@@ -81,43 +70,15 @@ fun BoxScope.GlassSecondaryPopup(
         label = "glassSecondaryBounds",
     ) { if (it) 1f else 0f }
     val active = show || state.currentState || !state.isIdle
-    val backProgress = rememberGlassPopupBackProgress(
-        show = show,
-        active = active,
-        enabled = show,
-        retainWhenInactive = false,
-        resetSpec = GlassMotion.secondaryPopup(true),
-        onDismissRequest = onDismissRequest,
-    )
-    DisposableEffect(materialAnchor, backProgress) {
-        materialAnchor?.secondaryBackProgressState = backProgress
-        onDispose {
-            if (materialAnchor?.secondaryBackProgressState === backProgress) {
-                materialAnchor.secondaryBackProgressState = null
-            }
-        }
-    }
-    val onFinished by rememberUpdatedState(onDismissFinished)
-    var hasOpened by remember { mutableStateOf(false) }
-    LaunchedEffect(show) {
-        if (show) {
-            hasOpened = true
-        } else if (hasOpened) {
-            snapshotFlow { state.isIdle }.first { it }
-            hasOpened = false
-            onFinished?.invoke()
-        }
-    }
+    val backProgress = rememberSecondaryPopupBackProgress(show, active, onDismissRequest, materialAnchor)
+    ObserveSecondaryPopupFinish(show, state, onDismissFinished)
     if (!active) return
     val direction = LocalLayoutDirection.current
-    val source = materialAnchor?.surface
-    val resolvedVisuals = materialAnchor?.popupVisuals ?: visuals
+    val source = materialAnchor.surface
+    val resolvedVisuals = materialAnchor.popupVisuals ?: GlassPopupDefaults.visuals()
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
-        backdrop = backdrop ?: source?.backdrop,
         sizing = sizing,
-        visuals = resolvedVisuals,
-        contentPadding = contentPadding,
         panelLayer = {},
         overlay = {},
         frame = { end, windowBounds ->
@@ -130,15 +91,60 @@ fun BoxScope.GlassSecondaryPopup(
                     contentPadding.calculateBottomPadding().toPx(),
                     popupFractionWithBack(progress.value, backProgress.value),
                 ),
-                cornerRadius,
+                GlassPopupDefaults.CornerRadius,
             )
         },
-        contentLayer = { _, _ -> },
-        modifier = modifier,
+        contentLayer = {},
+        surface = { shape -> GlassPopupBackground(backdrop ?: source?.backdrop, shape, resolvedVisuals) },
         interactive = show,
-        scrollable = true,
         content = content,
     )
+}
+
+/** Shares the one predictive Back owner with its primary anchor until detachment. */
+@Composable
+private fun rememberSecondaryPopupBackProgress(
+    show: Boolean,
+    active: Boolean,
+    onDismissRequest: () -> Unit,
+    materialAnchor: GlassPopupAnchor,
+): androidx.compose.runtime.State<Float> {
+    val backProgress = rememberGlassPopupBackProgress(
+        show = show,
+        active = active,
+        enabled = show,
+        resetSpec = GlassMotion.secondaryPopup(true),
+        onDismissRequest = onDismissRequest,
+    )
+    DisposableEffect(materialAnchor, backProgress) {
+        materialAnchor.secondaryBackProgressState = backProgress
+        onDispose {
+            if (materialAnchor.secondaryBackProgressState === backProgress) {
+                materialAnchor.secondaryBackProgressState = null
+            }
+        }
+    }
+    return backProgress
+}
+
+// One effect owner for completion; the panel may remain composed during its exit.
+@Composable
+private fun ObserveSecondaryPopupFinish(
+    show: Boolean,
+    state: MutableTransitionState<Boolean>,
+    onDismissFinished: (() -> Unit)?,
+) {
+    val onFinished by rememberUpdatedState(onDismissFinished)
+    var hasOpened by remember { mutableStateOf(false) }
+    LaunchedEffect(show) {
+        if (show) {
+            hasOpened = true
+        } else if (hasOpened) {
+            snapshotFlow { state.isIdle }.first { it }
+            hasOpened = false
+            onFinished?.invoke()
+        }
+    }
 }
 
 /** Start-edge alignment, then a shift upward to fit the window's safe area. */

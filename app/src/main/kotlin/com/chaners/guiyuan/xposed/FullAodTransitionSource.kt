@@ -4,7 +4,6 @@ import io.github.libxposed.api.XposedInterface.Chain
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModule
-import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal object FullAodTransitionSource {
@@ -20,13 +19,12 @@ internal object FullAodTransitionSource {
     fun install(
         module: XposedModule,
         classLoader: ClassLoader,
-        onTransitionStarted: () -> Unit,
-        onTransitionCommitted: () -> Unit,
+        keyguardSinks: SysUiPresentationRuntime.KeyguardSinks,
+        // Do not substitute keyguardSinks.onRuntimeFailure: this hook reports
+        // through the presentation runtime's distinct failure authority.
         onRuntimeFailure: (String, Throwable) -> Unit,
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
-        val onEvent = diagnostics.onEvent
-        val isDetailedDiagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
         val controllerClass = Class.forName(CONTROLLER_CLASS, false, classLoader)
         val method =
             SysUiPresentationRuntime.requireUniqueHookMethod(
@@ -59,7 +57,7 @@ internal object FullAodTransitionSource {
                         // actual status-icon visual lifecycle event.
                         var startFailure: Throwable? = null
                         try {
-                            onTransitionStarted()
+                            keyguardSinks.onFullAodStarted()
                         } catch (error: Throwable) {
                             SysUiPresentationRuntime.throwIfFatal(error)
                             startFailure = error
@@ -69,8 +67,7 @@ internal object FullAodTransitionSource {
                                 chain.proceed()
                             } catch (error: Throwable) {
                                 // Keep the native exception unchanged even when reflection wraps it.
-                                val cause = (error as? InvocationTargetException)?.targetException ?: error
-                                if (cause !is VirtualMachineError && cause !is ThreadDeath) {
+                                if (SysUiFatal.cause(error) == null) {
                                     fallback("full-aod-native", error)
                                 }
                                 throw error
@@ -82,13 +79,13 @@ internal object FullAodTransitionSource {
                         } else {
                             try {
                                 // Native mToLockScreen is readable after proceed.
-                                onTransitionCommitted()
+                                keyguardSinks.onFullAodCommitted()
                             } catch (error: Throwable) {
                                 fallback("full-aod-commit", error)
                             }
                         }
                         reportOptionalDiagnostic(
-                            chain, onEvent, isDetailedDiagnosticsEnabled, warned,
+                            chain, diagnostics, warned,
                         )
                         result
                     },
@@ -99,12 +96,12 @@ internal object FullAodTransitionSource {
     // A Chain is used synchronously within the current hook callback, never retained.
     private fun reportOptionalDiagnostic(
         chain: Chain,
-        onEvent: ((String) -> Unit)?,
-        isDetailedDiagnosticsEnabled: () -> Boolean,
+        diagnostics: HookDiagnostics,
         warned: AtomicBoolean,
     ) {
         SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[FullAod]") {
-            if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+            val onEvent = diagnostics.onEvent
+            if (onEvent != null && diagnostics.isDetailedDiagnosticsEnabled()) {
                 val rawArg0 = chain.getArg(0) as? Boolean
                 val rawArg1 = chain.getArg(1) as? Boolean
                 onEvent(

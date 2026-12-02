@@ -52,59 +52,73 @@ class SceneControlCenterTest {
     }
 
     @Test
-    fun keyguardControlCenterLeaseRejectsEveryIndependentInvalidBoundary() {
+    fun keyguardControlCenterLeaseRequiresActiveLease() {
         val base =
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = false,
                 nativeFraction = 0.5f,
             )
         assertTrue(base)
 
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = false,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
+                aodBlocked = false,
+                nativeFraction = 0.5f,
+            ),
+        )
+    }
+
+    @Test
+    fun keyguardControlCenterLeaseRejectsInvalidSource() {
+        assertFalse(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
+                leaseActive = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = false,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = false,
                 nativeFraction = 0.5f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = false,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = false,
+                    hostAttached = true,
+                ),
                 aodBlocked = false,
                 nativeFraction = 0.5f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = false,
-                hostAttached = true,
-                aodBlocked = false,
-                nativeFraction = 0.5f,
-            ),
-        )
-        assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
-                leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = false,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = false,
+                ),
                 aodBlocked = false,
                 nativeFraction = 0.5f,
             ),
@@ -204,24 +218,28 @@ class SceneControlCenterTest {
     @Test
     fun keyguardControlCenterLeaseMaySpanIncomingBoundaryBeforeStableFamily() {
         assertTrue(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = true,
                 incomingBoundaryPresentationReady = true,
                 nativeFraction = 0.2f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = true,
                 incomingBoundaryPresentationReady = false,
                 nativeFraction = 0.2f,
@@ -250,45 +268,53 @@ class SceneControlCenterTest {
     @Test
     fun keyguardCcLeaseRetainsOnlyWhileNativeOwnerIsEligible() {
         assertTrue(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = false,
                 nativeFraction = 1f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.HOME,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.HOME,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = false,
                 nativeFraction = 1f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = true,
                 nativeFraction = 1f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceScene = SourceScene.KEYGUARD,
-                featureEnabled = true,
-                keyguardEnabled = true,
-                hostAttached = true,
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
+                    sourceScene = SourceScene.KEYGUARD,
+                    featureEnabled = true,
+                    keyguardEnabled = true,
+                    hostAttached = true,
+                ),
                 aodBlocked = false,
                 nativeFraction = 0f,
             ),

@@ -7,13 +7,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,15 +18,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.DiagSnapshot
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /** Existing list-rise, pixel translation and placement share one animation lifecycle. */
 internal class DiagnosticsLogMotion(
@@ -56,30 +55,14 @@ internal fun LazyListScope.diagnosticsLogItems(
 ) {
     diagnosticsLogHeader(view)
     when {
-        view.snapshot == null -> diagnosticsLoadingItem(view)
+        view.captureStatus.showRootGuide -> diagnosticsEmptyItems(view, onRetry)
+        // A refresh never substitutes a second loading state for the real content.
+        // Until the first snapshot exists, the native refresh indicator is sufficient.
+        view.snapshot == null -> {
+            if (!view.loading) diagnosticsEmptyItems(view, onRetry)
+        }
         view.filteredLog.filteredEntries.isNotEmpty() -> diagnosticsHistoryItems(view, context, onToggle)
         else -> diagnosticsEmptyItems(view, onRetry)
-    }
-}
-
-private fun LazyListScope.diagnosticsLoadingItem(view: DiagnosticsLogPresentation) {
-    item(key = "diagnostics-loading") {
-        if (view.loading) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 72.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CircularProgressIndicator()
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.diagnostics_loading),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                )
-            }
-        } else {
-            LogStateCard(text = stringResource(R.string.diagnostics_events_empty))
-        }
     }
 }
 
@@ -135,51 +118,67 @@ private fun LazyListScope.diagnosticsEmptyItems(
     onRetry: () -> Unit,
 ) {
     when {
-        view.captureStatus.showRootGuide -> {
-        item(key = "diagnostics-root-unavailable") {
-            LogEmptyGuide(
+        view.snapshot == null -> diagnosticsGuideItem("diagnostics-unavailable", view.loading, onRetry) {
+            LogEmptyGuideContent(
+                title = stringResource(R.string.diagnostics_unavailable_title),
+                description = stringResource(R.string.diagnostics_unavailable_hint),
+                note = null,
+                icon = remember { MiuixIcons.Symbol.Info.toImageVector() },
+            )
+        }
+        view.captureStatus.showRootGuide -> diagnosticsGuideItem("diagnostics-root-unavailable", view.loading, onRetry) {
+            LogEmptyGuideContent(
                 title = stringResource(R.string.diagnostics_root_unavailable_title),
                 description = stringResource(R.string.diagnostics_root_unavailable_message),
                 note = listOfNotNull(
                     stringResource(R.string.diagnostics_root_unavailable_export),
                     view.captureStatus.integrityNotice.takeIf(String::isNotEmpty),
                 ).joinToString("\n"),
-                icon = MiuixIcons.Medium.Report,
-                busy = view.loading,
-                onRetry = onRetry,
-                modifier = Modifier.fillParentMaxSize(),
+                icon = remember { MiuixIcons.Symbol.Report.toImageVector(weight = SymbolWeights.Medium) },
             )
         }
-        }
-        view.filteredLog.entries.isEmpty() && view.filteredLog.filterActive -> {
-            item(key = "diagnostics-state-filter-empty") {
-                LogStateCard(text = stringResource(R.string.diagnostics_filter_empty))
+        view.filteredLog.entries.isEmpty() && !view.filteredLog.filterActive -> {
+            diagnosticsGuideItem("diagnostics-no-events", view.loading, onRetry) {
+                LogEmptyGuideContent(
+                    title = stringResource(R.string.diagnostics_events_empty),
+                    description = stringResource(
+                        if (view.snapshot?.log?.clearedAt != null) {
+                            R.string.diagnostics_history_empty
+                        } else {
+                            R.string.diagnostics_no_events_hint
+                        },
+                    ),
+                    note = null,
+                    icon = remember { MiuixIcons.Symbol.Info.toImageVector() },
+                )
             }
-        }
-        view.filteredLog.entries.isEmpty() -> {
-        item(key = "diagnostics-no-events") {
-            LogEmptyGuide(
-                title = stringResource(R.string.diagnostics_events_empty),
-                description = stringResource(
-                    if (view.snapshot?.log?.clearedAt != null) {
-                        R.string.diagnostics_history_empty
-                    } else {
-                        R.string.diagnostics_no_events_hint
-                    },
-                ),
-                note = null,
-                icon = MiuixIcons.Info,
-                busy = view.loading,
-                onRetry = onRetry,
-                modifier = Modifier.fillParentMaxSize(),
-            )
-        }
         }
         else -> {
-            item(key = "diagnostics-state-empty") {
+            val key = if (view.filteredLog.entries.isEmpty()) {
+                "diagnostics-state-filter-empty"
+            } else {
+                "diagnostics-state-empty"
+            }
+            item(key = key) {
                 LogStateCard(text = stringResource(R.string.diagnostics_filter_empty))
             }
         }
+    }
+}
+
+private fun LazyListScope.diagnosticsGuideItem(
+    key: String,
+    busy: Boolean,
+    onRetry: () -> Unit,
+    content: @Composable () -> LogEmptyGuideContent,
+) {
+    item(key = key) {
+        LogEmptyGuide(
+            content = content(),
+            busy = busy,
+            onRetry = onRetry,
+            modifier = Modifier.fillParentMaxSize(),
+        )
     }
 }
 

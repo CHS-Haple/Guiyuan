@@ -7,6 +7,35 @@ import org.junit.Test
 
 class VisualRemoteMirrorTest {
     @Test
+    fun fontSelectionMirrorsAndEntersBackup() {
+        val local = VisualTestPreferences()
+        val selection = FontSelection(FontFamilyChoice.MONOSPACE, FontWeightMode.TYPEFACE)
+        local.edit().putVisualCfg(VisualCfg(typography = selection)).apply()
+        assertEquals(selection, local.readVisualCfg().typography)
+        val remote = VisualTestPreferences()
+        remote.edit().putVisualCfg(local.readVisualCfg()).apply()
+        assertEquals(selection, remote.readVisualCfg().typography)
+        assertEquals(true, isVisualPreferenceKey(FONT_WEIGHT_MODE_KEY))
+        assertEquals(true, isBackupVisualKey(FONT_WEIGHT_MODE_KEY))
+        assertEquals(true, isBackupVisualKey(FONT_FAMILY_KEY))
+        for (profile in local.readVisualBackup().profiles) {
+            assertEquals(selection, profile.typography)
+        }
+    }
+
+    @Test
+    fun temporaryMethodDoesNotBecomeAProductionChoice() {
+        val prefs = VisualTestPreferences()
+        prefs.edit().putString(LEGACY_FONT_WEIGHT_TEST_MODE_KEY, FontWeightMode.TYPEFACE.name).apply()
+        assertEquals(FontWeightMode.AUTO, prefs.readVisualCfg().typography.mode)
+        migrateVisualPrefsIfNeeded(prefs)
+        assertFalse(prefs.contains(LEGACY_FONT_WEIGHT_TEST_MODE_KEY))
+        prefs.edit().putString(FONT_WEIGHT_MODE_KEY, FontWeightMode.VARIATION_SETTINGS.name).apply()
+        migrateVisualPrefsIfNeeded(prefs)
+        assertEquals(FontWeightMode.VARIATION_SETTINGS, prefs.readVisualCfg().typography.mode)
+    }
+
+    @Test
     fun oldRemoteDualBankRemainsReadableUntilTheSharedMirrorIsPublished() {
         val prefs = VisualTestPreferences()
         val layout = ContentLayout.NETWORK_CENTER

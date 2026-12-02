@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed
 
 import android.graphics.Rect
+import com.chaners.guiyuan.xposed.RenderNativeEvidence.visualChainSummary
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -27,47 +28,44 @@ internal object KeyguardRenderSession {
         }
     }
 
+    // Match Home and CC: one callback route per attaching renderer generation.
+    internal class Sinks(
+        val onEvent: (String) -> Unit,
+        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
+        val onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+    )
+
     @Synchronized
     fun attach(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         sceneEligible: Boolean,
-        onEvent: (String) -> Unit,
-        isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+        sinks: Sinks,
     ): String? =
         attachFamily(
             resolved = resolved,
             scene = Scene.KEYGUARD,
             sceneEligible = sceneEligible,
-            onEvent = onEvent,
-            isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
-            onPresentationReadinessChanged = onPresentationReadinessChanged,
+            sinks = sinks,
         )
 
     @Synchronized
     fun attachAod(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         sceneEligible: Boolean,
-        onEvent: (String) -> Unit,
-        isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+        sinks: Sinks,
     ): String? =
         attachFamily(
             resolved = resolved,
             scene = Scene.AOD,
             sceneEligible = sceneEligible,
-            onEvent = onEvent,
-            isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
-            onPresentationReadinessChanged = onPresentationReadinessChanged,
+            sinks = sinks,
         )
 
     private fun attachFamily(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         scene: Scene,
         sceneEligible: Boolean,
-        onEvent: (String) -> Unit,
-        isDetailedDiagnosticsEnabled: () -> Boolean,
-        onPresentationReadinessChanged: ((Boolean) -> Unit)?,
+        sinks: Sinks,
     ): String? {
         val settings = FeaturePrefsOwner.current()
         if (!sceneEligible) {
@@ -88,7 +86,7 @@ internal object KeyguardRenderSession {
             existing.retarget(
                 scene = scene,
                 featureEnabled = featureEnabled,
-                onPresentationReadinessChanged = onPresentationReadinessChanged,
+                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
             )
             existing.update(StatusStateStore.snapshot())
             return null
@@ -101,11 +99,11 @@ internal object KeyguardRenderSession {
         val session =
             Session(
                 resolved = resolved,
-                onEvent = onEvent,
-                isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
+                onEvent = sinks.onEvent,
+                isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
                 scene = scene,
                 initialFeatureEnabled = featureEnabled,
-                onPresentationReadinessChanged = onPresentationReadinessChanged,
+                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
             )
         current = session
         session.start()
@@ -190,67 +188,12 @@ internal object KeyguardRenderSession {
     ): Boolean =
         featureEnabled && if (sceneIsAod) aodEnabled else keyguardEnabled
 
-    private fun readViewField(
-        owner: Any,
-        name: String,
-    ): View? {
-        var type: Class<*>? = owner.javaClass
-        while (type != null) {
-            val current = type
-            val field =
-                SysUiPresentationRuntime.optionalNativeRead {
-                    current.getDeclaredField(name).apply { isAccessible = true }
-                }
-            if (field != null) {
-                return SysUiPresentationRuntime.optionalNativeRead { field.get(owner) as? View }
-            }
-            type = current.superclass
-        }
-        return null
-    }
-
-    private fun visualChainSummary(view: View?): String {
-        if (view == null) return "none"
-        var current: View? = view
-        var effectiveAlpha = 1f
-        var allVisible = true
-        val chain = ArrayList<String>(6)
-        var depth = 0
-        while (current != null && depth < 8) {
-            effectiveAlpha *= current.alpha
-            allVisible = allVisible && current.visibility == View.VISIBLE
-            chain +=
-                current.javaClass.simpleName +
-                    "(v=" + current.visibility +
-                    ",a=" + current.alpha +
-                    ",shown=" + current.isShown + ")"
-            current = current.parent as? View
-            depth += 1
-        }
-        return "effectiveAlpha=" + effectiveAlpha +
-            ",allVisible=" + allVisible +
-            ",leafShown=" + view.isShown +
-            ",chain=" + chain.joinToString(">")
-    }
-
     internal fun resolveOverlayVisible(
         featureEnabled: Boolean,
         nativeHandoffActive: Boolean,
         sceneEligible: Boolean,
     ): Boolean =
         featureEnabled && !nativeHandoffActive && sceneEligible
-
-    internal fun resolveOwnerReady(
-        featureEnabled: Boolean,
-        modelReady: Boolean,
-        tintReady: Boolean,
-        layoutReady: Boolean,
-        hostAttached: Boolean,
-        sceneEligible: Boolean,
-    ): Boolean =
-        ProjectionReadinessPolicy.structuralReady(
-            featureEnabled, modelReady, tintReady, layoutReady, hostAttached,
-        ) && sceneEligible
 
     private enum class Scene(
         val logPrefix: String,
@@ -298,20 +241,22 @@ internal object KeyguardRenderSession {
         private val renderView =
             RenderView(
                 resolved.host.context,
-                onShownChanged = ::observeAodVisibility,
-                onDrawn = { view ->
-                    observeAodVisibility(view)
-                    if (aodDraw == AodDraw.WAITING && view.isShown) {
-                        aodDraw = AodDraw.DRAWN
-                        emitEvent {
-                            "keyguardAodWitness source=renderView.onDraw" +
-                                " shown=true statusIconsAlpha=" +
-                                statusIcons.get()?.alpha +
-                                HOST_VISUAL_LOG_PREFIX + visualChainSummary(host.get()) + "}" +
-                                NATIVE_CC_LOG_PREFIX + SysUiCcSource.nativeVisualState()
+                callbacks = RenderView.Callbacks(
+                    onShownChanged = ::observeAodVisibility,
+                    onDrawn = { view ->
+                        observeAodVisibility(view)
+                        if (aodDraw == AodDraw.WAITING && view.isShown) {
+                            aodDraw = AodDraw.DRAWN
+                            emitEvent {
+                                "keyguardAodWitness source=renderView.onDraw" +
+                                    " shown=true statusIconsAlpha=" +
+                                    statusIcons.get()?.alpha +
+                                    HOST_VISUAL_LOG_PREFIX + visualChainSummary(host.get()) + "}" +
+                                    NATIVE_CC_LOG_PREFIX + SysUiCcSource.nativeVisualState()
+                            }
                         }
-                    }
-                },
+                    },
+                ),
             )
         private val renderController = RenderController(renderView)
         private val anchorRect = Rect()
@@ -576,7 +521,7 @@ internal object KeyguardRenderSession {
                     " contentVisual={" +
                     visualChainSummary(
                         host.get()?.let { owner ->
-                            readViewField(owner, "mKeyguardStatusBarContent")
+                            SysUiKeyguardHostResolver.readView(owner, "mKeyguardStatusBarContent")
                         },
                     ) + "}" +
                     " systemIconsVisual={" + visualChainSummary(systemIcons.get()) + "}"
@@ -684,11 +629,7 @@ internal object KeyguardRenderSession {
                     scene.logPrefix + " attached carrier=MiuiStatusBatteryContainer.child " +
                         "carrierAuthority=battery_icon_container " +
                         "motion=keyguard-system-icons-inherited " +
-                        "bounds=" + anchorRect.left + "," + anchorRect.top + "-" +
-                        anchorRect.right + "," + anchorRect.bottom +
-                        " logicalSize=" + anchorRect.width() + "x" + anchorRect.height() +
-                        " physicalSize=" + renderView.width + "x" + renderView.height +
-                        " topOverflowPx=" + renderView.currentLogicalViewportTopInsetPx()
+                        RenderNativeEvidence.anchorSummary(anchorRect, renderView)
                 }
             }
             dispatchPresentationReadiness("layout")
@@ -750,13 +691,12 @@ internal object KeyguardRenderSession {
             force: Boolean = false,
         ) {
             val ready =
-                resolveOwnerReady(
+                ProjectionReadinessPolicy.structuralReady(
                     featureEnabled = featureEnabled,
                     modelReady = modelReady,
                     tintReady = tintReady,
                     layoutReady = layoutReady,
                     hostAttached = systemIcons.get()?.isAttachedToWindow == true,
-                    sceneEligible = true,
                 )
             if (!force && ready == lastPresentationReady) return
             lastPresentationReady = ready

@@ -13,13 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import top.yukonga.miuix.kmp.material.GlassShadows
@@ -27,21 +28,20 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 /**
  * Lays out a glass navigation capsule and an independent trailing action.
  *
- * The action's measured width and [spacing] are reserved before measuring [content], so both fit
+ * The action's measured width and native spacing are reserved before measuring [content], so both fit
  * within the same constraints and are centered as a group. A null [trailingAction] reserves no
  * space after its exit animation completes. Width, spacing, scale and opacity animate together.
  * Placement follows the current layout direction.
  *
  * @param modifier Modifier applied to the combined layout.
- * @param spacing Space between the capsule and the action.
  * @param trailingAction Optional independent action, such as an icon button.
  * @param content Navigation capsule, excluding outer margins and system bar insets.
  */
 @Composable
 internal fun GlassNavigationBarLayout(
     modifier: Modifier = Modifier,
-    spacing: Dp = GlassNavigationBarDefaults.ActionSpacing,
     trailingAction: (@Composable () -> Unit)? = null,
+    interactionEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -58,7 +58,9 @@ internal fun GlassNavigationBarLayout(
             Box(propagateMinConstraints = true) { content() }
             if (presentedAction != null) {
                 Box(
-                    Modifier.focusProperties { canFocus = trailingAction != null }.graphicsLayer {
+                    Modifier.focusProperties {
+                        canFocus = trailingAction != null && interactionEnabled
+                    }.graphicsLayer {
                         // Preserve the icon button shadow outside the offscreen alpha layer.
                         outsets = shadowOutsets
                         val fraction = actionProgress.value.coerceIn(0f, 1f)
@@ -66,17 +68,24 @@ internal fun GlassNavigationBarLayout(
                         scaleY = fraction
                         alpha = fraction
                     }.then(
-                        if (trailingAction == null) {
-                            Modifier.blockVisualOnlyInput()
-                        } else {
-                            Modifier
+                        when {
+                            trailingAction == null -> Modifier.blockVisualOnlyInput()
+                            // Mirror upstream GlassNavigationBar: keep the action measured
+                            // to preserve geometry, but do not place it or expose semantics
+                            // after the group's hide spring has completed.
+                            !interactionEnabled -> Modifier.clearAndSetSemantics { }
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, placeable.height) { }
+                                }
+                            else -> Modifier
                         },
                     ),
                 ) { presentedAction() }
             }
         },
     ) { measurables, constraints ->
-        measureGlassNavigationGroup(measurables, constraints, spacing, actionProgress.value.coerceIn(0f, 1f))
+        measureGlassNavigationGroup(measurables, constraints, actionProgress.value.coerceIn(0f, 1f))
     }
 }
 
@@ -84,13 +93,12 @@ internal fun GlassNavigationBarLayout(
 private fun MeasureScope.measureGlassNavigationGroup(
     measurables: List<Measurable>,
     constraints: Constraints,
-    spacing: Dp,
     fraction: Float,
 ): MeasureResult {
     val action = measurables.getOrNull(1)?.measure(constraints.copy(minWidth = 0, minHeight = 0))
     val actionWidth = ((action?.width ?: 0) * fraction).toInt()
     val gap = if (action != null) {
-        (spacing.toPx() * fraction).toInt().coerceIn(0, (constraints.maxWidth - actionWidth).coerceAtLeast(0))
+        (GlassNavigationBarDefaults.ActionSpacing.toPx() * fraction).toInt().coerceIn(0, (constraints.maxWidth - actionWidth).coerceAtLeast(0))
     } else {
         0
     }

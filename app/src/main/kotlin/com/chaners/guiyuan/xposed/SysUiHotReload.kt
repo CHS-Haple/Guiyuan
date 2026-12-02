@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource
+import com.chaners.guiyuan.xposed.network.SignalStrength
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
@@ -41,6 +42,20 @@ internal object SysUiHotReload {
     ): Boolean =
         wifi !is StatusStateStore.WifiState.Visible || boundWifiRoots > 0
 
+    // A live native mobile root is not proof that the next generation has received
+    // an authoritative level; unlike Wi-Fi, mobile has no verified restore seed.
+    internal fun mobileTransferReady(
+        snapshot: StatusStateStore.Snapshot,
+        nativeHomeSubscriptions: List<Int>,
+    ): Boolean =
+        snapshot.airplaneMode == true ||
+            nativeHomeSubscriptions.all { id ->
+                when (snapshot.mobile[id]?.signal) {
+                    is SignalStrength.Level, SignalStrength.Unavailable -> true
+                    else -> false
+                }
+            }
+
     fun prepare(
         param: HotReloadingParam,
     ): PrepareResult {
@@ -58,47 +73,38 @@ internal object SysUiHotReload {
         val snapshot = StatusStateStore.snapshot()
         val stableTint = HomeRenderSession.currentTintState()
         val bindingCounts = SysUiNetworkSource.hotReloadBindingCounts()
+        fun unavailable(reason: String) = PrepareResult.Unavailable(
+            reason = reason,
+            wifiRoots = bindingCounts.first,
+            mobileRoots = bindingCounts.second,
+        )
         if (!networkTransferReady(snapshot.wifi, bindingCounts.first)) {
-            return PrepareResult.Unavailable(
-                reason = "visible-wifi-binding-missing",
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            return unavailable("visible-wifi-binding-missing")
         }
 
-        // V10 retires native CC layout before the new module can adopt it.
-        val controlCenterCompactReady = false
+        val nativeMobileSubscriptions =
+            SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
+        if (!mobileTransferReady(snapshot, nativeMobileSubscriptions)) {
+            return unavailable("native-mobile-signal-transfer-missing")
+        }
 
         val transfer =
             HotReloadTransfer.capture(
                 host = host,
                 state = StatusStateStore.exportHotReloadState(),
                 bindings = SysUiNetworkSource.exportHotReloadBindings(),
-                // Legacy transfer slot remains null for compatibility. Notification
-                // Shade now follows the native system_icons carrier lifecycle.
-                notificationShadeHomeEligible = null,
                 controlCenterHomeEligible =
                     SysUiCcSource.currentHomeEligibility(),
-                appliedTint = stableTint?.appliedTint,
-                statusIconTint = stableTint?.statusIconTint,
+                tint = stableTint,
                 controlCenterFakeHost =
                     CcRenderSession.hotReloadHost(),
-                controlCenterCompactReady = controlCenterCompactReady,
-            ) ?: return PrepareResult.Unavailable(
-                reason = "state-transfer-capture-failed",
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            ) ?: return unavailable("state-transfer-capture-failed")
 
         runCatching {
             param.setSavedInstanceState(transfer)
         }.getOrElse { error ->
             rethrowFatal(error)
-            return PrepareResult.Unavailable(
-                reason = error.message ?: error.javaClass.simpleName,
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            return unavailable(error.message ?: error.javaClass.simpleName)
         }
 
         return PrepareResult.Ready(
@@ -106,7 +112,8 @@ internal object SysUiHotReload {
             wifiRoots = bindingCounts.first,
             mobileRoots = bindingCounts.second,
             tintTransferred = stableTint != null,
-            controlCenterCompactReady = controlCenterCompactReady,
+            // V10 retires native CC layout before the new module can adopt it.
+            controlCenterCompactReady = false,
         )
     }
 
@@ -182,20 +189,10 @@ internal object SysUiHotReload {
         val reflow = {
             if (view.isAttachedToWindow) {
                 val battery =
-                    (0 until view.childCount)
-                        .map(view::getChildAt)
-                        .firstOrNull {
-                            it.javaClass.name ==
-                                "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-                        } as? ViewGroup
+                    view.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
                 val icons =
                     battery?.let { parent ->
-                        (0 until parent.childCount)
-                            .map(parent::getChildAt)
-                            .firstOrNull {
-                                it.javaClass.name ==
-                                    "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-                            }
+                        parent.directNativeChild(NativeStatusInventory.MIUI_STATUS_ICON_CONTAINER_CLASS_NAME)
                     }
                 (icons ?: view).requestLayout()
             }

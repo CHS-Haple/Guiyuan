@@ -12,6 +12,7 @@ internal data class MainHubInputs(
     val lang: AppLang,
     val iconHidden: Boolean,
     val previewState: PreviewSandboxUiState,
+    val foreground: Boolean,
 )
 
 internal data class MainHubCallbacks(

@@ -51,11 +51,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.chaners.guiyuan.ui.components.liquid.rememberCombinedBackdrop
-import top.yukonga.miuix.kmp.material.EdgeStroke
-import top.yukonga.miuix.kmp.material.GlassMaterial
-import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.material.GlassStyle
 import androidx.compose.ui.util.fastRoundToInt
 
 /** Single selected-page owner and the interaction contract, independent of surface animation. */
@@ -68,7 +64,6 @@ internal class RailPanelSelection(
 internal class RailPanelContext(
     val selection: RailPanelSelection,
     val state: GlassNavigationRailState,
-    val showToggle: Boolean,
     val toggleContentDescription: String,
     val scrollState: ScrollState,
 )
@@ -125,19 +120,10 @@ internal class RailLiquidPaint(
     val indicator: @Composable (Backdrop?, Boolean) -> Modifier,
 )
 
-internal class RailPanelMaterial(
-    val glass: GlassMaterial?,
-    val replacement: RailLiquidPaint?,
-)
-
-/** A single glass surface body and its physical appearance. */
+/** The native rail samples this backdrop; Liquid may substitute its paint. */
 internal class RailPanelSurface(
     val backdrop: Backdrop?,
-    val style: GlassStyle,
-    val alpha: Float,
-    val material: RailPanelMaterial,
-    val stroke: EdgeStroke?,
-    val shadow: GlassShadow?,
+    val replacement: RailLiquidPaint?,
 )
 
 /** Colors and typography shared between rail rows and their indicator. */
@@ -148,14 +134,58 @@ internal class RailPanelColors(
     val labelStyle: TextStyle,
 )
 
+/** Retain the native tint/typography; only the selected lens substitutes Liquid optics. */
+private fun RailPanelColors.withLiquidIndicator(
+    liquidPaint: RailLiquidPaint?,
+    selectedBackdrop: Backdrop?,
+): RailPanelColors {
+    if (selectedBackdrop == null || liquidPaint == null) return this
+    return RailPanelColors(
+        selectedColor = selectedColor,
+        unselectedColor = unselectedColor,
+        indicator = GlassIndicatorAppearance(
+            color = indicator.color,
+            pressedColor = indicator.pressedColor,
+            scaleOnPress = indicator.scaleOnPress,
+            liquidPaint = { pressed -> liquidPaint.indicator(selectedBackdrop, pressed) },
+        ),
+        labelStyle = labelStyle,
+    )
+}
+
 /** One interaction/scroll owner retained throughout the rail morph. */
-private class RailPanelPointer(
+internal class RailPanelPointer(
     val interaction: NavigationRailInteraction,
     val expanded: androidx.compose.runtime.State<Boolean>,
     val headerBottom: androidx.compose.runtime.State<() -> Float>,
     val onSelect: androidx.compose.runtime.State<(Int) -> Unit>,
     val scrollEnabled: Boolean,
 )
+
+/** Owns the existing rail interaction, width reconciliation and spring settling. */
+@Composable
+private fun rememberRailPanelInteraction(
+    geometry: RailPanelGeometry,
+    selection: RailPanelSelection,
+): NavigationRailInteraction {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val widths = remember(geometry.tabWidths, density) {
+        with(density) { geometry.tabWidths.map { it.roundToPx().toFloat() } }
+    }
+    val startPx = with(density) { geometry.contentStart.roundToPx().toFloat() }
+    val endPx = with(density) { RailCollapsedEndPadding.toPx() }
+    val interaction = remember(widths.size, startPx, endPx, scope) {
+        NavigationRailInteraction(widths, startPx, endPx, selection.selectedIndex, scope)
+    }
+    val selectedIndex = selection.selectedIndex
+    val pressed = interaction.pressedIndex >= 0
+    LaunchedEffect(interaction, widths, selectedIndex, pressed, interaction.releaseGeneration) {
+        interaction.updateWidths(widths)
+        if (!pressed) interaction.settle(selectedIndex)
+    }
+    return interaction
+}
 
 /** One permanent surface; layout and gesture children are composables with distinct ownership. */
 @Composable
@@ -171,25 +201,10 @@ internal fun GlassNavigationRailPanel(
         val corner = RailMorphCorner { state.progress }
         GlassShape(corner, corner, corner, corner)
     }
-    val liquidPaint = surface.material.replacement
-    // One native interaction state serves both the panel's press expansion and
-    // the selected lens. Do not create a second pointer or feedback writer.
-    val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
-    val widths = remember(geometry.tabWidths, density) {
-        with(density) { geometry.tabWidths.map { it.roundToPx().toFloat() } }
-    }
-    val startPx = with(density) { geometry.contentStart.roundToPx().toFloat() }
-    val endPx = with(density) { RailCollapsedEndPadding.toPx() }
-    val interaction = remember(widths.size, startPx, endPx, scope) {
-        NavigationRailInteraction(widths, startPx, endPx, context.selection.selectedIndex, scope)
-    }
-    val selectedIndex = context.selection.selectedIndex
+    val liquidPaint = surface.replacement
+    // The existing rail state and its springs retain one lifecycle owner.
+    val interaction = rememberRailPanelInteraction(geometry, context.selection)
     val pressed = interaction.pressedIndex >= 0
-    LaunchedEffect(interaction, widths, selectedIndex, pressed, interaction.releaseGeneration) {
-        interaction.updateWidths(widths)
-        if (!pressed) interaction.settle(selectedIndex)
-    }
     // The panel is the sole writer of this press animation. The sibling search
     // action reads its value to match the scaled panel's physical edge.
     LaunchedEffect(motion.liquid.press, liquidPaint != null, pressed) {
@@ -206,19 +221,7 @@ internal fun GlassNavigationRailPanel(
     val selectedBackdrop = if (materialBackdrop != null && surface.backdrop != null) {
         rememberCombinedBackdrop(surface.backdrop, materialBackdrop)
     } else null
-    val paintColors = if (selectedBackdrop != null && liquidPaint != null) {
-        RailPanelColors(
-            selectedColor = colors.selectedColor,
-            unselectedColor = colors.unselectedColor,
-            indicator = GlassIndicatorAppearance(
-                color = colors.indicator.color,
-                pressedColor = colors.indicator.pressedColor,
-                scaleOnPress = colors.indicator.scaleOnPress,
-                liquidPaint = { pressed -> liquidPaint.indicator(selectedBackdrop, pressed) },
-            ),
-            labelStyle = colors.labelStyle,
-        )
-    } else colors
+    val paintColors = colors.withLiquidIndicator(liquidPaint, selectedBackdrop)
     Box(
         modifier = Modifier.railPanelSurfaceModifier(state, geometry, motion, surface, shape),
     ) {
@@ -237,11 +240,11 @@ internal fun GlassNavigationRailPanel(
             RailLiquidIndicator(context, geometry, motion, paintColors, interaction)
             Box(Modifier.matchParentSize().clip(shape)) {
                 RailPanelContents(context, geometry, motion, paintColors, interaction)
-                if (context.showToggle) RailPanelToggle(context, paintColors)
+                RailPanelToggle(context, paintColors)
             }
         } else {
             RailPanelContents(context, geometry, motion, paintColors, interaction)
-            if (context.showToggle) RailPanelToggle(context, paintColors)
+            RailPanelToggle(context, paintColors)
         }
     }
 }
@@ -300,11 +303,8 @@ private fun RailPanelScroll(
                 .height(contentHeight)
                 .selectableGroup()
                 .navigationRailGestures(
-                    interaction = pointer.interaction,
+                    pointer = pointer,
                     layoutDirection = LocalLayoutDirection.current,
-                    expanded = pointer.expanded,
-                    headerBottom = pointer.headerBottom,
-                    onSelect = pointer.onSelect,
                     liquid = colors.indicator.liquidPaint != null,
                     verticalScrollAvailable = verticalScrollAvailable,
                 ),
@@ -407,7 +407,6 @@ private fun RailPanelToggle(
             onClick = { state.expanded = !expanded },
             expanded = expanded,
             size = if (expanded) RailToggleBoxSize else RailCollapsedRowHeight,
-            iconSize = RailIconSize,
             tint = colors.unselectedColor,
             contentDescription = context.toggleContentDescription,
         )

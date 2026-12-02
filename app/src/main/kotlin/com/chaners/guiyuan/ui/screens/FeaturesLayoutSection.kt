@@ -24,18 +24,13 @@ internal fun LazyListScope.featureLayoutSection(
     bothSidesChargingSearch: Boolean,
 ) {
     val searching = search.filtering
-    val bothSidesActivitySearch = searching && search.any(
-        R.string.both_sides_activity_title,
-        R.string.both_sides_idle_activity_title,
-        R.string.both_sides_activity_size,
-        R.string.both_sides_activity_vertical_offset,
-    )
+    val bothSidesActivitySearch = search.matchesBothSidesActivity()
     val bothSidesSearch = bothSidesActivitySearch || bothSidesChargingSearch
     if (searching) {
         Section(R.string.section_layout_size, key = "features-layout-choices") {
             featureLayoutChoices(search, visual, visualRepo, enabled, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
-            featureLayoutBothSides(search, visual, visualRepo, enabled, bothSidesActivitySearch, bothSidesChargingSearch)
+            featureLayoutBothSides(search, visual, visualRepo, enabled)
             featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
             featureOuterWeight(search, visual, visualRepo, enabled)
         }
@@ -54,7 +49,7 @@ internal fun LazyListScope.featureLayoutSection(
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
         },
         PreferenceCardItem("both-sides") {
-            featureLayoutBothSides(search, visual, visualRepo, enabled, bothSidesActivitySearch, bothSidesChargingSearch)
+            featureLayoutBothSides(search, visual, visualRepo, enabled)
         },
         PreferenceCardItem("geometry") {
             featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
@@ -111,7 +106,6 @@ private fun ColumnScope.featureLayoutSelection(
                     ContentLayout.MOBILE_CENTER -> R.string.content_layout_mobile_center_summary
                 },
             ),
-            showValue = true,
             enabled = enabled,
             onSelectedIndexChange = { index ->
                 layoutChoices.getOrNull(index)?.first?.let(visualRepo::setLayout)
@@ -186,7 +180,6 @@ private fun ColumnScope.featureSingleRowSignalDots(
             summary = stringResource(R.string.outer_signal_dots_only_summary),
             items = signalDotArrangements,
             selectedIndex = visual.singleRowDotArrangement.ordinal,
-            showValue = true,
             enabled = enabled,
             startAction = {
                 SemanticLeadingIcon(
@@ -218,7 +211,6 @@ private fun ColumnScope.featureDualRowSignalDots(
                 summary = stringResource(R.string.outer_signal_dots_only_summary),
                 items = options.labels,
                 selectedIndex = visual.dualRowDotArrangement.ordinal,
-                showValue = true,
                 enabled = enabled,
                 startAction = {
                     SemanticLeadingIcon(
@@ -305,7 +297,6 @@ private fun ColumnScope.featureLowerOpening(
                 summary = stringResource(R.string.battery_lower_opening_summary),
                 items = lowerOpeningOptions,
                 selectedIndex = if (visual.fixedLowerOpening) 1 else 0,
-                showValue = true,
                 enabled = enabled,
                 startAction = {
                     SemanticLeadingIcon(

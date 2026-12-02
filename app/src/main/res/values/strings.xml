@@ -11,7 +11,7 @@
     <string name="features_title">Features</string>
     <string name="section_display_transition">Display &amp; transitions</string>
     <string name="section_layout_size">Layout &amp; size</string>
-    <string name="section_network">Network &amp; signal dots</string>
+    <string name="section_network">Network</string>
     <string name="dual_signal_title">Dual-SIM signal dots</string>
     <string name="dual_signal_summary">Show dual-SIM signal dots when both SIM cards are detected</string>
     <string name="single_row_signal_dot_arrangement_title">Single-SIM signal dot arrangement</string>
@@ -42,7 +42,7 @@
     <string name="battery_lower_opening_summary">For curved and horizontal dots: follow their position or keep a fixed opening</string>
     <string name="battery_lower_opening_follow">Follow dots</string>
     <string name="battery_lower_opening_fixed">Fixed opening</string>
-    <string name="section_battery">Battery &amp; charging</string>
+    <string name="section_battery">Battery</string>
     <string name="section_management">Configuration management</string>
     <string name="content_layout_title">Content layout</string>
     <string name="content_layout_summary">Each of the three layouts remembers its settings</string>
@@ -121,9 +121,30 @@
     <string name="no_sim_size">No SIM size</string>
     <string name="mobile_type_size">Mobile type size</string>
     <string name="mobile_type_weight">Mobile type font weight</string>
-    <string name="font_weight_range">Current font adjustable range: %1$d - %2$d</string>
-    <string name="font_weight_pending">SystemUI font verification is pending. Adjustment is unavailable.</string>
-    <string name="font_weight_unverified">This font has no verifiable variable-weight axis. Adjustment is unavailable.</string>
+    <string name="font_weight_range">Adjustable range: %1$d - %2$d</string>
+    <string name="font_weight_requested_range">Adjustable range: %1$d - %2$d. Appearance varies by font.</string>
+    <string name="font_weight_pending">Checking adjustable weights…</string>
+    <string name="font_weight_unverified">Weight adjustment is unavailable for this font and method.</string>
+    <string name="font_weight_discrete">Available weights: %1$d choices</string>
+    <string name="font_weight_family_fallback_summary">%1$s\n%2$s</string>
+    <string name="section_typography">Fonts</string>
+    <string name="font_family_title">Font family</string>
+    <string name="font_family_summary">Applies to battery numbers and mobile network type.</string>
+    <string name="font_family_system">Follow system</string>
+    <string name="font_family_sans">System sans serif</string>
+    <string name="font_family_condensed">System condensed</string>
+    <string name="font_family_serif">System serif</string>
+    <string name="font_family_monospace">System monospace</string>
+    <string name="font_family_mi_pro">Mi Pro</string>
+    <string name="font_family_mi_sans">MiSans</string>
+    <string name="font_family_missing_option">%1$s (unavailable)</string>
+    <string name="font_family_fallback">Selected font unavailable. Using the system font.</string>
+    <string name="font_weight_mode_title">Font weight method</string>
+    <string name="font_weight_mode_summary">Automatically match the current font or choose a method manually.</string>
+    <string name="font_weight_method_auto">Automatic</string>
+    <string name="font_weight_method_override">Variation Override</string>
+    <string name="font_weight_method_settings">Variation Settings</string>
+    <string name="font_weight_method_typeface">Typeface matching</string>
     <string name="percent_value">%1$d%%</string>
     <string name="integer_value">%1$d</string>
     <string name="restore_feature_defaults">Restore defaults</string>
@@ -432,9 +453,11 @@
     <string name="diagnostics_root_unavailable_title">Unable to read runtime logs</string>
     <string name="diagnostics_root_unavailable_message">Reading runtime logs requires Root access. Check Guiyuan permissions in your Root manager.</string>
     <string name="diagnostics_root_unavailable_export">You can still export a basic report without Root, but it will not include runtime logs.</string>
-    <string name="diagnostics_no_events_hint">No key events are available in this capture. Pull down to refresh.</string>
+    <string name="diagnostics_no_events_hint">No key events were found in this capture.</string>
+    <string name="diagnostics_unavailable_title">Could not load diagnostic logs</string>
+    <string name="diagnostics_unavailable_hint">Check that Guiyuan is running, then retry.</string>
     <string name="diagnostics_retry_logs">Read logs again</string>
-    <string name="diagnostics_events_empty">No key diagnostic events in the current runtime session</string>
+    <string name="diagnostics_events_empty">No key diagnostic events yet</string>
     <string name="section_diagnostic_report">Diagnostics &amp; reports</string>
     <string name="export_diagnostic_report">Export diagnostic report</string>
     <string name="export_diagnostic_report_summary">Save as a text file for records or issue feedback</string>
@@ -559,7 +582,7 @@
     <string name="feature_search_clear">Clear search text</string>
     <string name="feature_search_empty">No matching features</string>
     <string name="top_bar_progressive_blur">Progressive top bar blur</string>
-    <string name="top_bar_progressive_blur_summary">Gradually blur the top bar background while scrolling</string>
+    <string name="top_bar_progressive_blur_summary">Gradually blur page and sheet headers while scrolling</string>
 
     <!-- First-run guide and offline privacy policy -->
     <string name="guide_progress">%1$d / %2$d</string>

@@ -9,6 +9,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.PI
 import kotlin.math.abs
@@ -54,6 +56,14 @@ private fun flowRadius(progress: Float, angle: Float, diameter: Float, phase: Fl
     return radius + shift * cos(angle - (phase - 0.55f * progress))
 }
 
+/** Keep the original theme-aware glint across both About and first-run brand surfaces. */
+internal fun brandWaveGlintColor(surface: Color, accent: Color): Color =
+    if (surface.luminance() < 0.5f) {
+        lerp(accent, Color.Black, 0.35f)
+    } else {
+        lerp(accent, Color.White, 0.70f)
+    }
+
 // Two-tone refraction stays inside the text strokes and follows the same displaced front.
 internal fun Modifier.waveGlint(
     wave: Animatable<Float, AnimationVector1D>,
@@ -64,43 +74,34 @@ internal fun Modifier.waveGlint(
     accent: Color,
 ): Modifier = drawWithContent {
     drawContent()
+    fun drawGlint(progress: Float, strength: Float) {
+        if (progress <= 0f || progress >= 1f) return
+        val radius = waveRadius(progress, diameter)
+        val feather = waveFeather(progress, diameter)
+        val edge = radius + feather
+        // Use the ripple's moving circle, not an unrelated diagonal sweep.
+        val drift = waveDrift(progress, diameter, phase)
+        val front = Offset(size.width / 2f + drift.x, size.height / 2f - distance + drift.y)
+        val intensity = strength * sin((PI * progress).toFloat()).coerceAtLeast(0f)
+        drawRect(
+            brush = Brush.radialGradient(
+                0f to Color.Transparent,
+                ((radius - feather) / edge) to Color.Transparent,
+                ((radius - 0.55f * feather) / edge) to accent.copy(alpha = intensity * 0.22f),
+                (radius / edge) to glint.copy(alpha = intensity),
+                ((radius + 0.55f * feather) / edge) to accent.copy(alpha = intensity * 0.32f),
+                1f to Color.Transparent,
+                center = front,
+                radius = edge,
+            ),
+            blendMode = BlendMode.SrcAtop,
+        )
+    }
     if (wave.isRunning && distance > 0f) {
         val progress = wave.value
-        drawGlint(progress, distance, diameter, phase, glint, accent, 0.95f)
-        drawGlint((progress - 0.2f) / 0.8f, distance, diameter, phase, glint, accent, 0.50f)
+        drawGlint(progress, 0.95f)
+        drawGlint((progress - 0.2f) / 0.8f, 0.50f)
     }
-}
-
-private fun DrawScope.drawGlint(
-    progress: Float,
-    distance: Float,
-    diameter: Float,
-    phase: Float,
-    glint: Color,
-    accent: Color,
-    strength: Float,
-) {
-    if (progress <= 0f || progress >= 1f) return
-    val radius = waveRadius(progress, diameter)
-    val feather = waveFeather(progress, diameter)
-    val edge = radius + feather
-    // Use the ripple's moving circle, not an unrelated diagonal sweep.
-    val drift = waveDrift(progress, diameter, phase)
-    val front = Offset(size.width / 2f + drift.x, size.height / 2f - distance + drift.y)
-    val intensity = strength * sin((PI * progress).toFloat()).coerceAtLeast(0f)
-    drawRect(
-        brush = Brush.radialGradient(
-            0f to Color.Transparent,
-            ((radius - feather) / edge) to Color.Transparent,
-            ((radius - 0.55f * feather) / edge) to accent.copy(alpha = intensity * 0.22f),
-            (radius / edge) to glint.copy(alpha = intensity),
-            ((radius + 0.55f * feather) / edge) to accent.copy(alpha = intensity * 0.32f),
-            1f to Color.Transparent,
-            center = front,
-            radius = edge,
-        ),
-        blendMode = BlendMode.SrcAtop,
-    )
 }
 
 internal fun waveLift(progress: Float, distance: Float, diameter: Float, phase: Float): Float {
