@@ -73,22 +73,19 @@ internal object SysUiHotReload {
         val snapshot = StatusStateStore.snapshot()
         val stableTint = HomeRenderSession.currentTintState()
         val bindingCounts = SysUiNetworkSource.hotReloadBindingCounts()
+        fun unavailable(reason: String) = PrepareResult.Unavailable(
+            reason = reason,
+            wifiRoots = bindingCounts.first,
+            mobileRoots = bindingCounts.second,
+        )
         if (!networkTransferReady(snapshot.wifi, bindingCounts.first)) {
-            return PrepareResult.Unavailable(
-                reason = "visible-wifi-binding-missing",
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            return unavailable("visible-wifi-binding-missing")
         }
 
         val nativeMobileSubscriptions =
             SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
         if (!mobileTransferReady(snapshot, nativeMobileSubscriptions)) {
-            return PrepareResult.Unavailable(
-                reason = "native-mobile-signal-transfer-missing",
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            return unavailable("native-mobile-signal-transfer-missing")
         }
 
         val transfer =
@@ -101,21 +98,13 @@ internal object SysUiHotReload {
                 tint = stableTint,
                 controlCenterFakeHost =
                     CcRenderSession.hotReloadHost(),
-            ) ?: return PrepareResult.Unavailable(
-                reason = "state-transfer-capture-failed",
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            ) ?: return unavailable("state-transfer-capture-failed")
 
         runCatching {
             param.setSavedInstanceState(transfer)
         }.getOrElse { error ->
             rethrowFatal(error)
-            return PrepareResult.Unavailable(
-                reason = error.message ?: error.javaClass.simpleName,
-                wifiRoots = bindingCounts.first,
-                mobileRoots = bindingCounts.second,
-            )
+            return unavailable(error.message ?: error.javaClass.simpleName)
         }
 
         return PrepareResult.Ready(
