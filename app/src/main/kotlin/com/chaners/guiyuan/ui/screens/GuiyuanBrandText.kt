@@ -71,8 +71,8 @@ internal fun GuiyuanBrandText(
                 alpha = 1f - collapseProgress
                 compositingStrategy = if (wave.isRunning) CompositingStrategy.Offscreen
                 else CompositingStrategy.Auto
-                scaleX = collapseScale * (1f + lift * if (isName) 0.055f else 0.045f)
-                scaleY = collapseScale * (1f + lift * if (isName) 0.035f else 0.025f)
+                scaleX = collapseScale * (1f + lift * (if (isName) 0.055f else 0.045f))
+                scaleY = collapseScale * (1f + lift * (if (isName) 0.035f else 0.025f))
                 translationY = -lift * (if (isName) 7.dp else 5.dp).toPx()
             }
             .waveGlint(wave, distance, diameter, phase, glint, accent)
