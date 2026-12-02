@@ -30,7 +30,7 @@ import com.chaners.guiyuan.ui.components.UiOverlayDialog
 // Keep the persisted Unicode code-point limit without owning the IME selection.
 internal val BatterySchemeNameInputTransformation = InputTransformation {
     val limited = limitCustomSchemeName(asCharSequence().toString())
-    if (limited.length < length) delete(limited.length, length)
+    if (limited.length < length) replace(limited.length, length, "")
 }
 
 @Composable
