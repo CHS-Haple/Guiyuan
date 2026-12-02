@@ -41,6 +41,12 @@ internal data class BrandTextWave(
     val phase: Float,
 )
 
+/** About-only collapse geometry; guide text has neither collapse nor bottom reporting. */
+internal data class BrandTextCollapse(
+    val progress: Float,
+    val onBottom: (Float) -> Unit,
+)
+
 @Composable
 private fun BrandTextRole.label(): String = when (this) {
     BrandTextRole.Name -> stringResource(R.string.product_name)
@@ -63,12 +69,11 @@ internal fun GuiyuanBrandText(
     wave: BrandTextWave,
     modifier: Modifier = Modifier,
     effectModifier: Modifier = Modifier,
-    collapseProgress: Float = 0f,
-    onBottom: ((Float) -> Unit)? = null,
+    collapse: BrandTextCollapse? = null,
 ) {
     Text(
         text = role.label(),
-        modifier = modifier.brandTextMotion(role, wave, collapseProgress, onBottom)
+        modifier = modifier.brandTextMotion(role, wave, collapse)
             .then(effectModifier),
         style = role.typography(),
         textAlign = TextAlign.Center,
@@ -81,21 +86,21 @@ internal fun GuiyuanBrandText(
 private fun Modifier.brandTextMotion(
     role: BrandTextRole,
     wave: BrandTextWave,
-    collapseProgress: Float,
-    onBottom: ((Float) -> Unit)?,
+    collapse: BrandTextCollapse?,
 ): Modifier {
     val diameter = with(LocalDensity.current) { IdentityMarkSize.toPx() }
     val accent = MiuixTheme.colorScheme.primary
     val glint = brandWaveGlintColor(MiuixTheme.colorScheme.surface, accent)
     var distance by remember { mutableFloatStateOf(0f) }
     return onGloballyPositioned { coords ->
-        onBottom?.invoke(coords.positionInWindow().y + coords.size.height)
+        collapse?.onBottom?.invoke(coords.positionInWindow().y + coords.size.height)
         val measured = coords.positionInParent().y + coords.size.height / 2f - diameter / 2f
         if (distance != measured) distance = measured
     }.graphicsLayer {
         val lift = waveLift(wave.animation.value, distance, diameter, wave.phase)
-        val collapseScale = 1f - collapseProgress * 0.05f
-        alpha = 1f - collapseProgress
+        val progress = collapse?.progress ?: 0f
+        val collapseScale = 1f - progress * 0.05f
+        alpha = 1f - progress
         compositingStrategy = if (wave.animation.isRunning) CompositingStrategy.Offscreen
         else CompositingStrategy.Auto
         scaleX = collapseScale * (1f + lift * role.liftScaleX)
