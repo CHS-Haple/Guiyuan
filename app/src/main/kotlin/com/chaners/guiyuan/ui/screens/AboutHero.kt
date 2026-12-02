@@ -140,8 +140,7 @@ internal fun AboutHero(
         )
         GuiyuanBrandText(
             role = BrandTextRole.Name,
-            wave = ripple.animation,
-            phase = ripple.phase,
+            wave = BrandTextWave(ripple.animation, ripple.phase),
             modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
             effectModifier = blur,
             collapseProgress = motion.nameProgress,
@@ -149,8 +148,7 @@ internal fun AboutHero(
         )
         GuiyuanBrandText(
             role = BrandTextRole.Version,
-            wave = ripple.animation,
-            phase = ripple.phase,
+            wave = BrandTextWave(ripple.animation, ripple.phase),
             modifier = Modifier.fillMaxWidth(),
             collapseProgress = motion.versionProgress,
             onBottom = measurements.onVersionBottom,
