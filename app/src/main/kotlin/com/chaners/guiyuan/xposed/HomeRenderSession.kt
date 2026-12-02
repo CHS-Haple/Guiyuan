@@ -710,11 +710,7 @@ internal object HomeRenderSession {
                         "carrier=MiuiNotificationStatusContainer.overlay " +
                         "widthAuthority=battery_icon_container " +
                         "motion=system-ui-inherited " +
-                        "bounds=" + anchorRect.left + "," + anchorRect.top + "-" +
-                        anchorRect.right + "," + anchorRect.bottom +
-                        " logicalSize=" + anchorRect.width() + "x" + anchorRect.height() +
-                        " physicalSize=" + probeView.width + "x" + probeView.height +
-                        " topOverflowPx=" + probeView.currentLogicalViewportTopInsetPx() +
+                        RenderNativeEvidence.anchorSummary(anchorRect, probeView) +
                         " opacity=" + RENDER_OPACITY
                 }
             }
