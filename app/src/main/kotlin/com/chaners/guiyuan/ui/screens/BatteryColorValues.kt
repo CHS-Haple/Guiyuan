@@ -70,9 +70,14 @@ internal data class ColorChannelText(
     val blue: String,
 ) {
     fun colorAfterEdit(previous: ColorChannelText, displayedColor: Int?): Int? {
-        if (this == previous || this == colorChannelText(displayedColor)) return null
-        return if (hex != previous.hex) batteryColorFromHex(hex)
-        else batteryColorFromRgb(red, green, blue)
+        val projected = colorChannelText(displayedColor)
+        if (this == previous || this == projected) return null
+        // A wheel projection and the next keystroke can share one observed snapshot.
+        if (hex != previous.hex && hex != projected.hex) return batteryColorFromHex(hex)
+        val rgbEdited = (red != previous.red && red != projected.red) ||
+            (green != previous.green && green != projected.green) ||
+            (blue != previous.blue && blue != projected.blue)
+        return if (rgbEdited) batteryColorFromRgb(red, green, blue) else null
     }
 }
 
