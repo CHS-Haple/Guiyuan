@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed
 
 import android.graphics.Rect
+import com.chaners.guiyuan.xposed.RenderNativeEvidence.visualChainSummary
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -186,30 +187,6 @@ internal object KeyguardRenderSession {
         sceneIsAod: Boolean,
     ): Boolean =
         featureEnabled && if (sceneIsAod) aodEnabled else keyguardEnabled
-
-    private fun visualChainSummary(view: View?): String {
-        if (view == null) return "none"
-        var current: View? = view
-        var effectiveAlpha = 1f
-        var allVisible = true
-        val chain = ArrayList<String>(6)
-        var depth = 0
-        while (current != null && depth < 8) {
-            effectiveAlpha *= current.alpha
-            allVisible = allVisible && current.visibility == View.VISIBLE
-            chain +=
-                current.javaClass.simpleName +
-                    "(v=" + current.visibility +
-                    ",a=" + current.alpha +
-                    ",shown=" + current.isShown + ")"
-            current = current.parent as? View
-            depth += 1
-        }
-        return "effectiveAlpha=" + effectiveAlpha +
-            ",allVisible=" + allVisible +
-            ",leafShown=" + view.isShown +
-            ",chain=" + chain.joinToString(">")
-    }
 
     internal fun resolveOverlayVisible(
         featureEnabled: Boolean,
@@ -652,11 +629,7 @@ internal object KeyguardRenderSession {
                     scene.logPrefix + " attached carrier=MiuiStatusBatteryContainer.child " +
                         "carrierAuthority=battery_icon_container " +
                         "motion=keyguard-system-icons-inherited " +
-                        "bounds=" + anchorRect.left + "," + anchorRect.top + "-" +
-                        anchorRect.right + "," + anchorRect.bottom +
-                        " logicalSize=" + anchorRect.width() + "x" + anchorRect.height() +
-                        " physicalSize=" + renderView.width + "x" + renderView.height +
-                        " topOverflowPx=" + renderView.currentLogicalViewportTopInsetPx()
+                        RenderNativeEvidence.anchorSummary(anchorRect, renderView)
                 }
             }
             dispatchPresentationReadiness("layout")
