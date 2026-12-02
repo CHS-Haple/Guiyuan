@@ -125,6 +125,16 @@ class SysUiPresentationRuntimeTest {
         SysUiFatal.rethrow(InvocationTargetException(NoSuchMethodException("optional")))
     }
 
+    @Test
+    fun fatalClassificationCanPreserveTheOriginalNativeExceptionForTheCaller() {
+        val fatal = OutOfMemoryError("native")
+        val wrapped = InvocationTargetException(fatal)
+        assertSame(fatal, SysUiFatal.cause(wrapped))
+        assertSame(fatal, SysUiFatal.cause(fatal))
+        assertNull(SysUiFatal.cause(InvocationTargetException(NoSuchMethodException("optional"))))
+        assertNull(SysUiFatal.cause(InvocationTargetException(wrapped)))
+    }
+
 }
 
 // Distinguish installation transactions from optional native read and diagnostic contracts.

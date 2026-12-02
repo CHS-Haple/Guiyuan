@@ -1,6 +1,5 @@
 package com.chaners.guiyuan.xposed
 
-import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -12,11 +11,6 @@ internal class MainThreadRetire(
     private val waitMs: Long = 5_000L,
 ) {
     private enum class Phase { Queued, Running, Cancelled }
-
-    private fun fatalCause(error: Throwable): Throwable? {
-        val cause = (error as? InvocationTargetException)?.targetException ?: error
-        return cause.takeIf { it is VirtualMachineError || it is ThreadDeath }
-    }
 
     @Suppress("TooGenericExceptionCaught")
     fun run(cleanup: () -> Unit): Boolean {
@@ -40,7 +34,7 @@ internal class MainThreadRetire(
             try {
                 post(task)
             } catch (error: Throwable) {
-                dispatchFatal = fatalCause(error)
+                dispatchFatal = SysUiFatal.cause(error)
                 false
             }
         fun cancelQueued(): Boolean {
@@ -82,7 +76,7 @@ internal class MainThreadRetire(
             }
             dispatchFatal?.let { throw it }
             failure?.let { error ->
-                fatalCause(error)?.let { throw it }
+                SysUiFatal.cause(error)?.let { throw it }
                 throw IllegalStateException("old-generation-retirement-failed", error)
             }
             return true
