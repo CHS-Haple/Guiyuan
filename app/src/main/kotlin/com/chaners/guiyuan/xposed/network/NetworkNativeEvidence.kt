@@ -31,6 +31,12 @@ internal object NetworkNativeEvidence {
             " nativeResult=" + (hookResult?.javaClass?.simpleName ?: "null")
     }
 
+    fun rootIdentity(view: View): String =
+        "root=" + view.javaClass.simpleName + " rootId=" + NativeStatusIdentity.resourceId(view)
+
+    fun parentLayoutToken(view: View): String =
+        " parentChain=" + parentChain(view) + " layout=" + layoutToken(view)
+
     fun parentChain(view: View): String =
         buildList {
             var current: View? = view
