@@ -52,7 +52,7 @@ class SceneControlCenterTest {
     }
 
     @Test
-    fun keyguardControlCenterLeaseRejectsEveryIndependentInvalidBoundary() {
+    fun keyguardControlCenterLeaseRequiresActiveLease() {
         val base =
             ScenePolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
@@ -80,6 +80,10 @@ class SceneControlCenterTest {
                 nativeFraction = 0.5f,
             ),
         )
+    }
+
+    @Test
+    fun keyguardControlCenterLeaseRejectsInvalidSource() {
         assertFalse(
             ScenePolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
