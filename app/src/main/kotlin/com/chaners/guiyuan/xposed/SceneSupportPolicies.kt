@@ -6,6 +6,28 @@ import com.chaners.guiyuan.xposed.ScenePolicy.StableKeyguardAodScene
 
 // Stateless eligibility and AOD boundary decisions; ScenePolicy owns the main projection.
 internal object SceneCcPolicy {
+    // Prove the actual keyguard source before considering a native CC lease.
+    fun keyguardCcLeaseSourceEligible(
+        sourceScene: SourceScene,
+        featureEnabled: Boolean,
+        keyguardEnabled: Boolean,
+        hostAttached: Boolean,
+    ): Boolean =
+        sourceScene == SourceScene.KEYGUARD &&
+            featureEnabled && keyguardEnabled && hostAttached
+
+    // Native panel progress and AOD boundary evidence remain independent lease gates.
+    fun shouldRetainKeyguardCcLease(
+        leaseActive: Boolean,
+        sourceEligible: Boolean,
+        aodBlocked: Boolean,
+        incomingBoundaryPresentationReady: Boolean = false,
+        nativeFraction: Float,
+    ): Boolean =
+        leaseActive && sourceEligible &&
+            (!aodBlocked || incomingBoundaryPresentationReady) &&
+            nativeFraction > 0f
+
     fun shouldAcquireKeyguardCcLease(
         sourceScene: SourceScene,
         keyguardPresentationReady: Boolean,

@@ -1486,13 +1486,13 @@ class GyModule : XposedModule() {
                 ?: true
         val incomingBoundaryReady =
             incomingKeyguardReadyForCc()
-        val sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+        val sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
             sourceScene = controlCenterSourceScene,
             featureEnabled = settings.enabled && !failNativeGate.suspended,
             keyguardEnabled = settings.keyguard,
             hostAttached = resolved.host.systemIcons.isAttachedToWindow,
         )
-        return ScenePolicy.shouldRetainKeyguardCcLease(
+        return SceneCcPolicy.shouldRetainKeyguardCcLease(
             leaseActive = keyguardCcLeaseActive,
             sourceEligible = sourceEligible,
             aodBlocked = aodBlocked,

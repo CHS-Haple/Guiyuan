@@ -22,28 +22,6 @@ internal enum class SourceScene {
 
 internal object ScenePolicy {
 
-    // Prove the actual keyguard source before considering a native CC lease.
-    fun keyguardCcLeaseSourceEligible(
-        sourceScene: SourceScene,
-        featureEnabled: Boolean,
-        keyguardEnabled: Boolean,
-        hostAttached: Boolean,
-    ): Boolean =
-        sourceScene == SourceScene.KEYGUARD &&
-            featureEnabled && keyguardEnabled && hostAttached
-
-    // Native panel progress and AOD boundary evidence remain independent lease gates.
-    fun shouldRetainKeyguardCcLease(
-        leaseActive: Boolean,
-        sourceEligible: Boolean,
-        aodBlocked: Boolean,
-        incomingBoundaryPresentationReady: Boolean = false,
-        nativeFraction: Float,
-    ): Boolean =
-        leaseActive && sourceEligible &&
-            (!aodBlocked || incomingBoundaryPresentationReady) &&
-            nativeFraction > 0f
-
     enum class KeyguardAodProjection {
         NATIVE,
         KEYGUARD,

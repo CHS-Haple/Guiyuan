@@ -54,9 +54,9 @@ class SceneControlCenterTest {
     @Test
     fun keyguardControlCenterLeaseRequiresActiveLease() {
         val base =
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -68,9 +68,9 @@ class SceneControlCenterTest {
         assertTrue(base)
 
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = false,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -85,9 +85,9 @@ class SceneControlCenterTest {
     @Test
     fun keyguardControlCenterLeaseRejectsInvalidSource() {
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = false,
                     keyguardEnabled = true,
@@ -98,9 +98,9 @@ class SceneControlCenterTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = false,
@@ -111,9 +111,9 @@ class SceneControlCenterTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -218,9 +218,9 @@ class SceneControlCenterTest {
     @Test
     fun keyguardControlCenterLeaseMaySpanIncomingBoundaryBeforeStableFamily() {
         assertTrue(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -232,9 +232,9 @@ class SceneControlCenterTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -268,9 +268,9 @@ class SceneControlCenterTest {
     @Test
     fun keyguardCcLeaseRetainsOnlyWhileNativeOwnerIsEligible() {
         assertTrue(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -281,9 +281,9 @@ class SceneControlCenterTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.HOME,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -294,9 +294,9 @@ class SceneControlCenterTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
@@ -307,9 +307,9 @@ class SceneControlCenterTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldRetainKeyguardCcLease(
+            SceneCcPolicy.shouldRetainKeyguardCcLease(
                 leaseActive = true,
-                sourceEligible = ScenePolicy.keyguardCcLeaseSourceEligible(
+                sourceEligible = SceneCcPolicy.keyguardCcLeaseSourceEligible(
                     sourceScene = SourceScene.KEYGUARD,
                     featureEnabled = true,
                     keyguardEnabled = true,
