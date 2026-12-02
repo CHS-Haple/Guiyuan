@@ -110,14 +110,7 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
     ).putFloat(
         visualProfileKey(layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY),
         // Released backups may contain distinct values; retain their selected style.
-        if ((if (cfg.dualSignal) cfg.dualRowDotArrangement else cfg.singleRowDotArrangement) == SignalDotArrangement.HORIZONTAL) {
-            cfg.horizontalSignalDotOffsetY
-        } else if (cfg.dualSignal && cfg.dualRowDotArrangement == SignalDotArrangement.BOTH_SIDES &&
-            cfg.singleRowDotArrangement == SignalDotArrangement.HORIZONTAL) {
-            cfg.horizontalSignalDotOffsetY
-        } else {
-            cfg.curvedSignalDotOffsetY
-        },
+        cfg.storedSignalDotOffsetY,
     ).remove(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY))
         .remove(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY))
         .putFloat(

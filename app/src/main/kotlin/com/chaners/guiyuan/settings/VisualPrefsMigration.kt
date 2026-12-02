@@ -164,14 +164,9 @@ internal fun migrateMobileSignalDotOffsetIfNeeded(
     val editor = sharedEditor ?: prefs.edit()
     ContentLayout.entries.forEach { layout ->
         val visual = prefs.readVisualCfg(dual = currentDual, layoutOverride = layout)
-        val effectiveOffset = if (currentDual && visual.dualRowDotArrangement == SignalDotArrangement.BOTH_SIDES) {
-            visual.singleRowDotOffsetY
-        } else {
-            visual.activeSignalDotOffsetY
-        }
         editor.putFloat(
             visualProfileKey(layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY),
-            effectiveOffset.normalizedNetworkOffset(),
+            visual.storedSignalDotOffsetY.normalizedNetworkOffset(),
         ).remove(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY))
             .remove(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY))
     }
