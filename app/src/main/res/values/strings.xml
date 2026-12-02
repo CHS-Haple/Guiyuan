@@ -150,6 +150,7 @@
     <string name="font_weight_method_settings">Variation Settings</string>
     <string name="font_weight_method_typeface">Typeface matching</string>
     <string name="percent_value">%1$d%%</string>
+    <string name="percent_input_range">Adjustable range: %1$d%% - %2$d%%</string>
     <string name="integer_value">%1$d</string>
     <string name="restore_feature_defaults">Restore defaults</string>
     <string name="restore_feature_defaults_summary">Reset feature settings</string>
