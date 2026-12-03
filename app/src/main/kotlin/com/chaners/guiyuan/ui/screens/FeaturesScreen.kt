@@ -34,17 +34,20 @@ internal fun FeaturesScreen(
                 resources.settings.visual, resources.settings.visualRepo,
             ),
             resources = FeaturesSectionResources(
-                resources.battery.mobileWeight, resources.battery.batteryWeight, resources.battery.schemes,
+                resources.battery.mobileWeight, resources.battery.batteryWeight,
+                resources.battery.wifiStandardWeight, resources.battery.schemes,
             ),
             ui = FeaturesSectionUi(
                 mobileWeightOpen = toggles.mobileWeight.value,
                 batteryWeightOpen = toggles.batteryWeight.value,
+                wifiStandardWeightOpen = toggles.wifiStandardWeight.value,
                 colorSheetOpen = toggles.colors.value,
                 ioBusy = backup.state.busy,
             ),
             actions = FeaturesSectionActions(
                 openMobileWeight = { toggles.mobileWeight.value = true },
                 openBatteryWeight = { toggles.batteryWeight.value = true },
+                openWifiStandardWeight = { toggles.wifiStandardWeight.value = true },
                 openColorSheet = { toggles.colors.value = true },
                 export = backup.onExport,
                 import = backup.onImport,

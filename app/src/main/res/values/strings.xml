@@ -126,6 +126,8 @@
     <string name="wifi_standard_follow_system">Follow system</string>
     <string name="wifi_standard_always">Always show</string>
     <string name="wifi_standard_size">Wi-Fi standard size</string>
+    <string name="wifi_standard_weight">Wi-Fi standard weight</string>
+    <string name="wifi_standard_weight_native">System default</string>
     <string name="home_preview_wifi_standard_title">Wi-Fi standard</string>
     <string name="home_preview_wifi_standard_unknown">Unknown</string>
     <string name="home_preview_wifi_standard_disabled">Enable Wi-Fi standard display in Features</string>

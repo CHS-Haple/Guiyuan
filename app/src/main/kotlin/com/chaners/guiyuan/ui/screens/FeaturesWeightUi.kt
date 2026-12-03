@@ -21,6 +21,7 @@ internal data class FeatureWeightUi(
     val valueRange: ClosedFloatingPointRange<Float>,
     val points: List<Float>?,
     val rangeText: String,
+    val nativeDefault: Int? = null,
 ) {
     val adjustableRange: IntRange? get() = support?.range
 }
@@ -53,6 +54,7 @@ internal fun featureWeightUi(
     return FeatureWeightUi(
         row = row,
         enabled = enabled,
+        nativeDefault = report.nativeWeight,
         support = support,
         valueRange = range.first.toFloat()..range.last.toFloat(),
         points = points,
@@ -86,6 +88,7 @@ internal enum class NativeWeightRow(
 ) {
     BATTERY(R.string.battery_top_text_weight, R.drawable.ic_material_symbol_battery_5_bar),
     MOBILE_TYPE(R.string.mobile_type_weight, R.drawable.ic_material_symbol_5g),
+    WIFI_STANDARD(R.string.wifi_standard_weight, R.drawable.ic_guiyuan_wifi_standard),
 }
 
 @Composable
@@ -97,33 +100,45 @@ internal fun NativeWeightSlider(
     onOpenDialog: () -> Unit,
 ) {
     val discrete = weight.support as? FontWeightSupport.Discrete
-    val twoChoices = discrete?.weights?.size == 2
-    val effectiveValue = weight.support?.resolve(value) ?: value.coerceIn(
+    val native = weight.nativeDefault
+    val requested = if (value == 0 && native != null) native else value
+    val effectiveValue = weight.support?.resolve(requested) ?: requested.coerceIn(
         weight.valueRange.start.roundToInt(), weight.valueRange.endInclusive.roundToInt(),
     )
-    // MIUIX steps are evenly spaced; indices also represent nonuniform font weights.
-    val sliderRange = discrete?.let { 0f..it.weights.lastIndex.toFloat() } ?: weight.valueRange
+    val discreteValues = discrete?.weights?.let { values ->
+        if (native == null) values else (values + native).distinct().sorted()
+    }
+    val selected = if (value == 0 && native != null && discreteValues != null) native else effectiveValue
+    val twoChoices = discreteValues?.size == 2
+    val sliderRange = discreteValues?.let { 0f..it.lastIndex.toFloat() } ?: weight.valueRange
+    val change: (Int) -> Unit = { onValueChange(if (native != null && it == native) 0 else it) }
     SliderPreference(
-        value = discrete?.weights?.indexOf(effectiveValue)?.toFloat() ?: effectiveValue.toFloat(),
+        value = discreteValues?.indexOf(selected)?.toFloat() ?: effectiveValue.toFloat(),
         onValueChange = { position ->
-            if (discrete != null) {
+            if (discreteValues != null) {
                 val index = if (twoChoices && position == 0.5f) 0 else position.roundToInt()
-                discrete.weights.getOrNull(index)?.let(onValueChange)
+                discreteValues.getOrNull(index)?.let(change)
             } else {
-                onValueChange(position.roundToInt())
+                change(position.roundToInt())
             }
         },
         title = stringResource(weight.row.titleRes),
         summary = weight.rangeText,
         startAction = {
-            SemanticLeadingIcon(weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight)
+            SemanticLeadingIcon(
+                weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight,
+                detailAtTop = weight.row == NativeWeightRow.WIFI_STANDARD,
+            )
         },
-        valueText = stringResource(R.string.integer_value, effectiveValue),
+        valueText = if (weight.row == NativeWeightRow.WIFI_STANDARD && value == 0)
+            stringResource(R.string.wifi_standard_weight_native) else stringResource(R.string.integer_value, selected),
         valueRange = sliderRange,
-        steps = discrete?.let { it.weights.size - 2 } ?: 0,
+        steps = discreteValues?.let { it.size - 2 } ?: 0,
         showKeyPoints = discrete != null,
         // MIUIX has no zero-interior-step mode. Endpoint magnets cover both halves.
-        keyPoints = if (twoChoices) listOf(0f, 1f) else weight.points,
+        keyPoints = if (twoChoices) listOf(0f, 1f) else weight.points?.let { points ->
+            if (native == null || native.toFloat() !in sliderRange) points else (points + native.toFloat()).distinct().sorted()
+        },
         magnetThreshold = if (twoChoices) 0.51f else weight.adjustableRange?.let(::weightSnapThreshold) ?: 0f,
         hapticEffect = SliderDefaults.SliderHapticEffect.Step,
         holdDownState = dialogOpen && discrete == null,

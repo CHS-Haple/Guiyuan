@@ -28,12 +28,14 @@ internal data class FeaturesSectionSettings(
 internal data class FeaturesSectionResources(
     val mobileWeight: FeatureWeightUi,
     val batteryWeight: FeatureWeightUi,
+    val wifiStandardWeight: FeatureWeightUi,
     val schemes: BatteryColorSchemeLibrary,
 )
 
 internal data class FeaturesSectionUi(
     val mobileWeightOpen: Boolean,
     val batteryWeightOpen: Boolean,
+    val wifiStandardWeightOpen: Boolean,
     val colorSheetOpen: Boolean,
     val ioBusy: Boolean,
 )
@@ -41,6 +43,7 @@ internal data class FeaturesSectionUi(
 internal data class FeaturesSectionActions(
     val openMobileWeight: () -> Unit,
     val openBatteryWeight: () -> Unit,
+    val openWifiStandardWeight: () -> Unit,
     val openColorSheet: () -> Unit,
     val export: () -> Unit,
     val import: () -> Unit,
@@ -127,9 +130,11 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
                 visual = visual,
                 enabled = featureCfg.enabled,
                 weight = resources.mobileWeight,
+                standardWeight = resources.wifiStandardWeight,
             ),
             visualRepo = visualRepo,
             weightDialog = NetworkWeightDialog(ui.mobileWeightOpen, actions.openMobileWeight),
+            standardWeightDialog = NetworkWeightDialog(ui.wifiStandardWeightOpen, actions.openWifiStandardWeight),
         )
     }
 }

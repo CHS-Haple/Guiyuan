@@ -13,6 +13,8 @@ import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
 import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.settings.FontSelection
+import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MIN
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MAX
 import com.chaners.guiyuan.settings.VisualCfg
@@ -30,6 +32,7 @@ internal data class FeaturesBatteryResources(
     val schemes: BatteryColorSchemeLibrary,
     val mobileWeight: FeatureWeightUi,
     val batteryWeight: FeatureWeightUi,
+    val wifiStandardWeight: FeatureWeightUi,
 )
 
 internal data class FeaturesScreenResources(
@@ -59,10 +62,14 @@ internal fun rememberFeaturesScreenResources(): FeaturesScreenResources {
         feature.enabled,
         selection,
     )
+    val wifiStandardWeight = featureWeightUi(
+        reports.wifiStandard, 1..1000, NativeWeightRow.WIFI_STANDARD,
+        feature.enabled && visual.wifiStandardMode != WifiStandardMode.OFF, FontSelection(),
+    )
     val schemeRepo = remember(context) { BatterySchemeRepo(context) }
     val schemes by schemeRepo.library.collectAsState(initial = schemeRepo.current())
     return FeaturesScreenResources(
         settings = FeaturesSettingsResources(featureRepo, feature, visualRepo, visual),
-        battery = FeaturesBatteryResources(schemeRepo, schemes, mobileWeight, batteryWeight),
+        battery = FeaturesBatteryResources(schemeRepo, schemes, mobileWeight, batteryWeight, wifiStandardWeight),
     )
 }

@@ -37,6 +37,7 @@ internal data class NetworkFeatureState(
     val visual: VisualCfg,
     val enabled: Boolean,
     val weight: FeatureWeightUi,
+    val standardWeight: FeatureWeightUi,
 )
 
 internal data class NetworkWeightDialog(
@@ -49,19 +50,22 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
     state: NetworkFeatureState,
     visualRepo: VisualRepo,
     weightDialog: NetworkWeightDialog,
+    standardWeightDialog: NetworkWeightDialog,
 ) {
     val visual = state.visual
     val enabled = state.enabled
     val weight = state.weight
     GroupedPreferenceSection(R.string.section_network, "features-network", buildList {
-        networkWifiAirplaneControls(search, visual, visualRepo, enabled)
+        networkWifiControls(search, visual, visualRepo, enabled)
+        networkWifiStandardControls(search, state, visualRepo, standardWeightDialog)
+        networkAirplaneControls(search, visual, visualRepo, enabled)
         networkSimTypeControls(search, visual, visualRepo, enabled)
         networkMobileWeight(search, visual, visualRepo, weight, weightDialog)
         networkFollowBatteryColor(search, visual, visualRepo, enabled)
     })
 }
 
-private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
+private fun MutableList<PreferenceCardItem>.networkWifiControls(
     search: PageSearch,
     visual: VisualCfg,
     visualRepo: VisualRepo,
@@ -84,10 +88,20 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
             enabled = enabled,
         )
     })
+}
+
+private fun MutableList<PreferenceCardItem>.networkWifiStandardControls(
+    search: PageSearch,
+    state: NetworkFeatureState,
+    visualRepo: VisualRepo,
+    dialog: NetworkWeightDialog,
+) {
+    val (visual, enabled, _, standardWeight) = state
     val standardVisible = visual.wifiStandardMode != WifiStandardMode.OFF
+    val childMatches = search.any(R.string.wifi_standard_size, R.string.wifi_standard_weight)
     val showStandardParent = search.matches(R.string.wifi_standard_display) ||
-        (search.filtering && !standardVisible && search.matches(R.string.wifi_standard_size))
-    if (showStandardParent || (standardVisible && search.matches(R.string.wifi_standard_size))) {
+        (search.filtering && !standardVisible && childMatches)
+    if (showStandardParent || (standardVisible && childMatches)) {
         add(PreferenceCardItem("wifi_standard_display") {
             if (showStandardParent) {
         UiDropdownPreference(
@@ -116,9 +130,26 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
                         enabled = enabled && standardVisible,
                     )
                 }
+                if (search.matches(R.string.wifi_standard_weight)) {
+                    NativeWeightSlider(
+                        value = visual.wifiStandardWeight,
+                        onValueChange = visualRepo::setWifiStandardWeight,
+                        weight = standardWeight,
+                        dialogOpen = dialog.open,
+                        onOpenDialog = dialog.onOpen,
+                    )
+                }
             }
         })
     }
+}
+
+private fun MutableList<PreferenceCardItem>.networkAirplaneControls(
+    search: PageSearch,
+    visual: VisualCfg,
+    visualRepo: VisualRepo,
+    enabled: Boolean,
+) {
     if (search.matches(R.string.airplane_size)) add(PreferenceCardItem("airplane_size") {
         NetworkSizeSlider(
             value = visual.airplaneScale,
