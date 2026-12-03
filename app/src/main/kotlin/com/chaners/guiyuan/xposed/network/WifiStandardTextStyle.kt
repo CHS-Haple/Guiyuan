@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.xposed.NativeStatusSlots
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 
@@ -23,15 +24,20 @@ internal data class WifiStandardTextStyle(
     val variation: String?,
     val typography: WifiStandardTypography,
 ) {
-    fun applyTo(paint: Paint, textSize: Float) {
+    fun withSelection(selection: FontSelection): WifiStandardTextStyle =
+        if (typography.selection == selection) this else copy(
+            typography = WifiStandardTypography.resolve(typeface, variation, typography.configuration, selection),
+        )
+
+    fun applyTo(paint: Paint, textSize: Float, selectedFace: Typeface? = null) {
         paint.reset()
         paint.isAntiAlias = true
-        paint.typeface = typeface
-        if (!variation.isNullOrBlank()) paint.setFontVariationSettings(variation)
+        paint.typeface = selectedFace ?: typeface
+        if (selectedFace == null && !variation.isNullOrBlank()) paint.setFontVariationSettings(variation)
         paint.textSize = textSize
         paint.textScaleX = textScaleX
         paint.textSkewX = textSkewX
-        paint.isFakeBoldText = fakeBold
+        paint.isFakeBoldText = fakeBold && selectedFace == null
         paint.textAlign = Paint.Align.CENTER
     }
 }
@@ -40,9 +46,10 @@ internal data class WifiStandardTextStyle(
 internal object WifiStandardNativeStyle {
     private const val BOTTOM_RIGHT = Gravity.BOTTOM or Gravity.RIGHT
 
-    fun read(root: ViewGroup): WifiStandardTextStyle? = optionalNativeRead { readNative(root) }
+    fun read(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? =
+        optionalNativeRead { readNative(root, selection) }
 
-    private fun readNative(root: ViewGroup): WifiStandardTextStyle? {
+    private fun readNative(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? {
         val text = NativeStatusSlots.findResourceView(root, "wifi_standard") as? TextView
             ?: return null
         val signal = NativeStatusSlots.findResourceView(root, "wifi_signal") as? ImageView
@@ -51,15 +58,15 @@ internal object WifiStandardNativeStyle {
         if (signal.parent !== parent || NativeStatusSlots.resourceEntryName(parent) != "wifi_group") {
             return null
         }
-        return resolve(text, signal, parent)
+        return resolve(text, signal, parent, selection)
     }
 
     // App-only preview: reconstruct the installed layout dimensions and text appearance.
     // The parasitic preview can additionally reuse the actual captured native style.
-    fun preview(context: Context, resourceId: Int): WifiStandardTextStyle? =
-        optionalNativeRead { readPreview(context, resourceId) }
+    fun preview(context: Context, resourceId: Int, selection: FontSelection): WifiStandardTextStyle? =
+        optionalNativeRead { readPreview(context, resourceId, selection) }
 
-    private fun readPreview(context: Context, resourceId: Int): WifiStandardTextStyle? {
+    private fun readPreview(context: Context, resourceId: Int, selection: FontSelection): WifiStandardTextStyle? {
         val placement = previewPlacement(context, resourceId) ?: return null
         val appearance = context.resources.getIdentifier(
             "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
@@ -70,7 +77,7 @@ internal object WifiStandardNativeStyle {
         val face = if (nativeFamily.systemFontFamilyName?.startsWith("mipro") == true) {
             Typeface.create(nativeFamily, 660, false)
         } else nativeFamily
-        return captureTextStyle(text, face, placement)
+        return captureTextStyle(text, face, placement, selection)
     }
 
     private fun previewPlacement(context: Context, resourceId: Int): WifiStandardPlacement? {
@@ -93,7 +100,7 @@ internal object WifiStandardNativeStyle {
         return if (id == 0) 0f else context.resources.getDimension(id)
     }
 
-    private fun resolve(text: TextView, signal: ImageView, group: FrameLayout): WifiStandardTextStyle? {
+    private fun resolve(text: TextView, signal: ImageView, group: FrameLayout, selection: FontSelection): WifiStandardTextStyle? {
         val params = text.layoutParams as? FrameLayout.LayoutParams ?: return null
         if (!validNativeContainer(text, params, group)) return null
         val viewport = nativeViewport(signal) ?: return null
@@ -103,7 +110,7 @@ internal object WifiStandardNativeStyle {
             viewport, centerX, centerY, text.textSize,
         ) ?: return null
         val face = text.typeface ?: return null
-        return captureTextStyle(text, face, placement)
+        return captureTextStyle(text, face, placement, selection)
     }
 
     private fun validNativeContainer(text: TextView, params: FrameLayout.LayoutParams, group: FrameLayout): Boolean =
@@ -119,12 +126,12 @@ internal object WifiStandardNativeStyle {
         return WifiStandardPlacement.Viewport(bounds.left, bounds.top, bounds.width(), bounds.height())
     }
 
-    private fun captureTextStyle(text: TextView, face: Typeface, placement: WifiStandardPlacement): WifiStandardTextStyle {
+    private fun captureTextStyle(text: TextView, face: Typeface, placement: WifiStandardPlacement, selection: FontSelection): WifiStandardTextStyle {
         val variation = text.fontVariationSettings
         return WifiStandardTextStyle(
             placement, face, text.includeFontPadding, text.paint.textScaleX,
             text.paint.textSkewX, text.paint.isFakeBoldText, variation,
-            WifiStandardTypography.resolve(face, variation, text.resources.configuration.hashCode()),
+            WifiStandardTypography.resolve(face, variation, text.resources.configuration.hashCode(), selection),
         )
     }
 }
