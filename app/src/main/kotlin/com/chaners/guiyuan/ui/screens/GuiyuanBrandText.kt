@@ -106,5 +106,5 @@ private fun Modifier.brandTextMotion(
         scaleX = collapseScale * (1f + lift * role.liftScaleX)
         scaleY = collapseScale * (1f + lift * role.liftScaleY)
         translationY = -lift * role.liftTranslation.toPx()
-    }.waveGlint(wave.animation, distance, diameter, wave.phase, glint, accent)
+    }.waveGlint(wave, distance, diameter, glint, accent)
 }

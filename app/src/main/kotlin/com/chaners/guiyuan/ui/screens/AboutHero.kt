@@ -1,6 +1,5 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,9 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,11 +51,6 @@ internal fun rememberBrandLogoBlend(): List<BlendColorEntry> {
 
 private val AboutHeroTopGap = 92.dp
 
-internal class AboutHeroWave(val pressMotion: MarkPressMotion) {
-    val animation = Animatable(0f)
-    var phase by mutableFloatStateOf(0f)
-}
-
 internal data class AboutHeroMotion(
     val active: Boolean,
     val versionProgress: Float,
@@ -91,7 +82,7 @@ internal fun aboutHeroBlur(
 @Composable
 internal fun AboutHeroRipple(
     topPadding: Dp,
-    ripple: AboutHeroWave,
+    ripple: BrandMarkMotion,
     iconProgress: Float,
     blur: Modifier,
 ) {
@@ -120,7 +111,7 @@ internal fun AboutHeroRipple(
 internal fun AboutHero(
     topPadding: Dp,
     blur: Modifier,
-    ripple: AboutHeroWave,
+    ripple: BrandMarkMotion,
     motion: AboutHeroMotion,
     measurements: AboutHeroMeasurements,
 ) {
@@ -156,7 +147,7 @@ internal fun AboutHero(
 
 @Composable
 private fun AboutHeroMark(
-    ripple: AboutHeroWave,
+    ripple: BrandMarkMotion,
     blur: Modifier,
     motion: AboutHeroMotion,
     onBottom: (Float) -> Unit,
@@ -177,14 +168,11 @@ private fun AboutHeroMark(
         contentAlignment = Alignment.Center,
     ) {
         GuiyuanAnimatedIdentityMark(
-            wave = ripple.animation,
-            wavePhase = ripple.phase,
-            onWaveRelease = { ripple.phase = it },
+            motion = ripple,
             interactive = active,
             active = active,
             effectModifier = blur,
             renderWave = false,
-            pressMotion = ripple.pressMotion,
         )
     }
 }

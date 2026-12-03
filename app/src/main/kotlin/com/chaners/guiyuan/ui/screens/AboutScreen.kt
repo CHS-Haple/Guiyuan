@@ -44,8 +44,7 @@ internal fun AboutScreen(
     val backdrop = rememberLayerBackdrop()
     val blur = remember { isRuntimeShaderSupported() }
     val logoBlend = rememberBrandLogoBlend()
-    val pressMotion = rememberMarkPressMotion()
-    val ripple = remember(pressMotion) { AboutHeroWave(pressMotion) }
+    val ripple = rememberBrandMarkMotion()
     val heroBlur = remember(blur, backdrop, logoBlend) { aboutHeroBlur(backdrop.takeIf { blur }, logoBlend) }
     val env by produceState(initialValue = RuntimeEnv.basic(), key1 = context.applicationContext) {
         value = RuntimeEnv.resolve(context.applicationContext)
