@@ -11,6 +11,7 @@ import com.chaners.guiyuan.xposed.PresentationStore
 import com.chaners.guiyuan.xposed.DualMobileLevels
 import com.chaners.guiyuan.xposed.RenderModel
 import com.chaners.guiyuan.xposed.network.InternetState
+import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.xposed.network.WifiStandardState
 import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
 import com.chaners.guiyuan.xposed.network.WifiStandardTextStyle
@@ -177,16 +178,18 @@ internal class PreviewSysUiResources(
     private val resources: Resources? = systemContext?.resources
     private val standardStyles = mutableMapOf<Int, WifiStandardTextStyle?>()
     private var configuration = resources?.configuration?.hashCode()
+    private var fontSelection: FontSelection? = null
 
-    fun wifiStandardStyle(resourceId: Int?): WifiStandardTextStyle? {
+    fun wifiStandardStyle(resourceId: Int?, selection: FontSelection): WifiStandardTextStyle? {
         val native = systemContext ?: return null
         val id = resourceId ?: return null
         val current = resources?.configuration?.hashCode()
-        if (configuration != current) {
+        if (configuration != current || fontSelection != selection) {
             standardStyles.clear()
             configuration = current
+            fontSelection = selection
         }
-        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id) }
+        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id, selection) }
     }
 
     fun drawableId(names: List<String>): Int? =
@@ -249,6 +252,7 @@ internal fun PreviewSandboxUiState.previewWifiStandard(): WifiStandardState {
 private fun PreviewSandboxUiState.previewCenterIndicator(
     resources: PreviewSysUiResources,
     mobileFont: NativeMobileFont?,
+    fontSelection: FontSelection,
 ): CenterIndicator {
     val wifiLevel = wifiSignalLevel.coerceIn(0, 3)
     return when (previewCenterSource()) {
@@ -264,7 +268,7 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
                 nativeResourceId =
                     resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
                 standard = previewWifiStandard().copy(style = resources.wifiStandardStyle(
-                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
+                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)), fontSelection,
                 )),
             )
 
@@ -326,6 +330,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
     mobileFont: NativeMobileFont? = null,
     lowBatteryThreshold: Int = LOW_BATTERY_THRESHOLD_DEFAULT,
     nativeLowColor: Int? = null,
+    fontSelection: FontSelection = FontSelection(),
 ): RenderModel {
     val mobileLevel =
         if (mobileControlsEnabled) {
@@ -334,7 +339,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
             null
         }
     val charging = chargingState != PreviewChargingState.NOT_CHARGING
-    val center = previewCenterIndicator(resources, mobileFont)
+    val center = previewCenterIndicator(resources, mobileFont, fontSelection)
     val semanticState = previewBatterySemanticState(lowBatteryThreshold)
 
     return RenderModel(
