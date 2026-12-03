@@ -83,6 +83,12 @@ private sealed interface GuidePage : NavKey {
     @Serializable data object Complete : GuidePage
 }
 
+private fun GuidePage.stepNumber(): Int = when (this) {
+    GuidePage.Welcome -> 0
+    is GuidePage.Stage -> number
+    GuidePage.Complete -> 4
+}
+
 private enum class PermissionWarningPhase {
     Hidden, Visible, Dismissing, Advancing,
 }
@@ -178,24 +184,15 @@ internal fun OnboardingFlow(
             if (agreementReviewOnly) GuidePage.Stage(2) else GuidePage.Welcome,
         )
     }
-    val step = when (val current = pages.lastOrNull()) {
-        GuidePage.Welcome -> 0
-        is GuidePage.Stage -> current.number
-        GuidePage.Complete -> 4
-        else -> 0 // NavBackStack stores NavKey, not GuidePage.
-    }
+    // NavBackStack stores NavKey, not GuidePage.
+    val step = (pages.lastOrNull() as? GuidePage)?.stepNumber() ?: 0
     var permissionWarning by remember { mutableStateOf(PermissionWarningPhase.Hidden) }
     val permissionHelp = rememberGuidePermissionHelp()
     fun advanceFrom(source: GuidePage) {
         // A retained page can invoke an older callback after navigation changes.
         // Only the page currently on top may advance the guide.
         if (!active || pages.lastOrNull() != source) return
-        val sourceStep = when (source) {
-            GuidePage.Welcome -> 0
-            is GuidePage.Stage -> source.number
-            GuidePage.Complete -> return
-        }
-        val next = when (val nextStep = nextGuideStage(sourceStep)) {
+        val next = when (val nextStep = nextGuideStage(source.stepNumber())) {
             1, 2, 3 -> GuidePage.Stage(nextStep)
             4 -> GuidePage.Complete
             else -> return
@@ -205,7 +202,6 @@ internal fun OnboardingFlow(
     val requiredReading = remember(context) { OnboardingPrefs.readingRequirements(context) }
     // One existing Compose lifetime owns the whole document/consent interaction.
     val agreement = remember { GuideAgreementSession() }
-    fun showAgreement(document: AgreementDocument) = agreement.show(document)
     fun requestAcknowledgment(checked: Boolean) {
         val requiredMessage = agreement.acknowledge(checked, requiredReading)
         if (requiredMessage != null) Toast.makeText(context, requiredMessage, Toast.LENGTH_SHORT).show()
@@ -356,7 +352,7 @@ internal fun OnboardingFlow(
                                 importantScroll = importantScroll,
                                 termsViewed = agreement.termsViewed,
                                 privacyViewed = agreement.privacyViewed,
-                                onOpen = ::showAgreement,
+                                onOpen = agreement::show,
                             )
                             3 -> GuideAppSettingsStage(config, handlers, entryState)
                         }
@@ -374,7 +370,7 @@ internal fun OnboardingFlow(
                     GuidePrivacyAcknowledgment(
                         accepted = agreement.policyAccepted,
                         onCheckedChange = ::requestAcknowledgment,
-                        onOpenDocument = ::showAgreement,
+                        onOpenDocument = agreement::show,
                     )
                 }
                 GuideStageContinueButton(
