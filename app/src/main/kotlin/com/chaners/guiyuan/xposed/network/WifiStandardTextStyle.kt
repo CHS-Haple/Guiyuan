@@ -57,13 +57,15 @@ internal object WifiStandardNativeStyle {
         val key = ProbeKey(context.resources.configuration.hashCode(), selection)
         systemProbe?.takeIf { it.first == key }?.let { return it.second }
         val result = optionalNativeRead {
-            val text = newStandardTextView(context) ?: return@optionalNativeRead null
-            val owner = context.classLoader.loadClass("com.miui.utils.configs.MiuiConfigs")
-            val setter = owner.getMethod("setMiuiStatusBarWifiTypeface", Array<TextView>::class.java)
-            check(setter.returnType == Void.TYPE)
-            setter.invoke(null, arrayOf(text) as Any)
-            val face = text.typeface ?: return@optionalNativeRead null
-            WifiStandardTypography.resolve(face, text.fontVariationSettings, key.configuration, selection)
+            newStandardTextView(context)?.let { text ->
+                val owner = context.classLoader.loadClass("com.miui.utils.configs.MiuiConfigs")
+                val setter = owner.getMethod("setMiuiStatusBarWifiTypeface", Array<TextView>::class.java)
+                check(setter.returnType == Void.TYPE)
+                setter.invoke(null, arrayOf(text) as Any)
+                text.typeface?.let { face ->
+                    WifiStandardTypography.resolve(face, text.fontVariationSettings, key.configuration, selection)
+                }
+            }
         }
         systemProbe = key to result
         return result
