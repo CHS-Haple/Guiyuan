@@ -240,7 +240,7 @@ internal data class VisualCfg(
     val topChargingIconFollowsBatteryColor: Boolean = true,
     val fillFollowsRetract: Boolean = true,
     val ccTintTransition: Boolean = true,
-    val topTextScale: Float = topTextScaleDefault(layout),
+    val topTextScale: Float = BATTERY_TOP_TEXT_SCALE_DEFAULT,
     val topTextWeight: Int = BATTERY_TOP_TEXT_WEIGHT_DEFAULT,
     val topOffsetY: Float = topOffsetYDefault(layout),
     val wifiOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
@@ -253,7 +253,7 @@ internal data class VisualCfg(
     @SerialName("leftRightSignalDotOffsetY")
     val bothSidesSignalDotOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     val topChargingIconScale: Float =
-        topChargingIconScaleDefault(),
+        BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT,
     val combinedScale: Float = COMBINED_SCALE_DEFAULT,
     val outerWeightScale: Float = OUTER_WEIGHT_SCALE_DEFAULT,
     val wifiScale: Float = WIFI_SIZE_SCALE_DEFAULT,
@@ -334,7 +334,7 @@ private fun VisualCfg.normalizedReadoutAndNetwork(): VisualCfg =
             topTextScale.finiteIn(
                 BATTERY_TOP_TEXT_SCALE_MIN,
                 BATTERY_TOP_TEXT_SCALE_MAX,
-                topTextScaleDefault(layout),
+                BATTERY_TOP_TEXT_SCALE_DEFAULT,
             ),
         topTextWeight =
             topTextWeight.coerceIn(
@@ -374,7 +374,7 @@ private fun VisualCfg.normalizedSignalsAndBattery(): VisualCfg =
             topChargingIconScale.finiteIn(
                 BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
                 BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
-                topChargingIconScaleDefault(),
+                BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT,
             ),
         combinedScale =
             combinedScale.finiteIn(

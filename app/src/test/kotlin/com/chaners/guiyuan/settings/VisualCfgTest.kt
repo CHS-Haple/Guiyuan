@@ -7,13 +7,11 @@ import org.junit.Test
 
 class VisualCfgTest {
     @Test
-    fun topReadoutRawScalesUseLayoutTextAndSharedChargingBounds() {
-        for (layout in ContentLayout.entries) {
-            assertEquals(topTextScaleDefault(layout), topTextScaleRaw(Float.NaN, layout), 0f)
-            assertEquals(BATTERY_TOP_TEXT_SCALE_MIN, topTextScaleRaw(-1f, layout), 0f)
-            assertEquals(BATTERY_TOP_TEXT_SCALE_MAX, topTextScaleRaw(10f, layout), 0f)
-        }
-        assertEquals(topChargingIconScaleDefault(), topChargingIconScaleRaw(Float.NaN), 0f)
+    fun topReadoutRawScalesUseSharedDefaultsAndBounds() {
+        assertEquals(BATTERY_TOP_TEXT_SCALE_DEFAULT, topTextScaleRaw(Float.NaN), 0f)
+        assertEquals(BATTERY_TOP_TEXT_SCALE_MIN, topTextScaleRaw(-1f), 0f)
+        assertEquals(BATTERY_TOP_TEXT_SCALE_MAX, topTextScaleRaw(10f), 0f)
+        assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT, topChargingIconScaleRaw(Float.NaN), 0f)
         assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MIN, topChargingIconScaleRaw(-1f), 0f)
         assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MAX, topChargingIconScaleRaw(10f), 0f)
     }
@@ -44,23 +42,21 @@ class VisualCfgTest {
         assertEquals(0.4f, (-2f).finiteIn(0.4f, 1.25f, 1f), 0f)
         assertEquals(1.25f, 2f.finiteIn(0.4f, 1.25f, 1f), 0f)
         assertEquals(0.8f, 0.8f.finiteIn(0.4f, 1.25f, 1f), 0f)
-        for (layout in ContentLayout.entries) {
-            assertEquals(
-                topTextUiScaleDefault(layout),
-                Float.NaN.finiteIn(
-                    BATTERY_TOP_TEXT_UI_SCALE_MIN,
-                    BATTERY_TOP_TEXT_UI_SCALE_MAX,
-                    topTextUiScaleDefault(layout),
-                ),
-                0f,
-            )
-        }
         assertEquals(
-            topChargingIconUiScaleDefault(),
+            BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
+            Float.NaN.finiteIn(
+                BATTERY_TOP_TEXT_UI_SCALE_MIN,
+                BATTERY_TOP_TEXT_UI_SCALE_MAX,
+                BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
+            ),
+            0f,
+        )
+        assertEquals(
+            BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
             Float.NaN.finiteIn(
                 BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN,
                 BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
-                topChargingIconUiScaleDefault(),
+                BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
             ),
             0f,
         )
@@ -264,14 +260,14 @@ class VisualCfgLayoutTest {
                     mobileTypeScale = invalid,
                 )
             val normalized = raw.normalized()
-            assertEquals(topTextScaleDefault(raw.layout), normalized.topTextScale, 0f)
+            assertEquals(BATTERY_TOP_TEXT_SCALE_DEFAULT, normalized.topTextScale, 0f)
             assertEquals(BATTERY_TOP_VERTICAL_OFFSET_DEFAULT, normalized.topOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.wifiOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.mobileTypeOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.curvedSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.horizontalSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.bothSidesSignalDotOffsetY, 0f)
-            assertEquals(topChargingIconScaleDefault(), normalized.topChargingIconScale, 0f)
+            assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT, normalized.topChargingIconScale, 0f)
             assertEquals(COMBINED_SCALE_DEFAULT, normalized.combinedScale, 0f)
             assertEquals(OUTER_WEIGHT_SCALE_DEFAULT, normalized.outerWeightScale, 0f)
             assertEquals(WIFI_SIZE_SCALE_DEFAULT, normalized.wifiScale, 0f)

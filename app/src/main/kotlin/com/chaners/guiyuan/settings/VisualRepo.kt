@@ -173,7 +173,7 @@ internal class VisualRepo(context: Context) {
         val layout = preferences.readLayout()
         writeProfileFloat(
             BATTERY_TOP_TEXT_SCALE_KEY,
-            topTextScaleRaw(scale, layout),
+            topTextScaleRaw(scale),
             layout,
         )
     }

@@ -28,36 +28,15 @@ class VisualCfgProfileDefaultsTest {
 
 
     @Test
-    fun batteryCenteredProfileUsesRequestedTopDefaults() {
-        assertEquals(
-            1.2f,
-            topTextUiScaleDefault(ContentLayout.BATTERY_CENTER),
-            0.0001f,
-        )
-        assertEquals(
-            1f,
-            topChargingIconUiScaleDefault(),
-            0.0001f,
-        )
-        assertEquals(
-            1.2f,
-            topTextUiScale(
-                topTextScaleDefault(ContentLayout.BATTERY_CENTER),
-            ),
-            0.0001f,
-        )
-        assertEquals(
-            1f,
-            topChargingIconUiScale(
-                topChargingIconScaleDefault(),
-            ),
-            0.0001f,
-        )
-        assertEquals(
-            0.8f,
-            mobileTypeScaleDefault(ContentLayout.BATTERY_CENTER),
-            0.0001f,
-        )
+    fun allProfilesUseRequestedTopScaleDefaults() {
+        assertEquals(1.2f, BATTERY_TOP_TEXT_UI_SCALE_DEFAULT, 0.0001f)
+        assertEquals(1f, BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT, 0.0001f)
+        for (layout in ContentLayout.entries) {
+            val settings = VisualCfg(layout = layout)
+            assertEquals(1.2f, topTextUiScale(settings.topTextScale), 0.0001f)
+            assertEquals(1f, topChargingIconUiScale(settings.topChargingIconScale), 0.0001f)
+        }
+        assertEquals(0.8f, mobileTypeScaleDefault(ContentLayout.BATTERY_CENTER), 0.0001f)
     }
 
 
@@ -85,27 +64,13 @@ class VisualCfgProfileDefaultsTest {
     @Test
     fun batteryCenteredDefaultChangePreservesExplicitTextScale() {
         val layout = ContentLayout.BATTERY_CENTER
-        val previous = topTextScaleRaw(1.3f, layout)
+        val previous = topTextScaleRaw(1.3f)
         assertEquals(1.3f, topTextUiScale(VisualCfg(layout = layout, topTextScale = previous).normalized().topTextScale), 0.0001f)
     }
 
     @Test
-    fun networkCenteredProfileUsesRequestedTopDefaults() {
-        assertEquals(
-            1.2f,
-            topTextUiScaleDefault(ContentLayout.NETWORK_CENTER),
-            0.0001f,
-        )
-        assertEquals(
-            1f,
-            topChargingIconUiScaleDefault(),
-            0.0001f,
-        )
-        assertEquals(
-            1f,
-            mobileTypeScaleDefault(ContentLayout.NETWORK_CENTER),
-            0.0001f,
-        )
+    fun networkCenteredProfileUsesNativeMobileScaleDefault() {
+        assertEquals(1f, mobileTypeScaleDefault(ContentLayout.NETWORK_CENTER), 0.0001f)
     }
 
     @Test
