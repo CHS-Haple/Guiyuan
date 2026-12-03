@@ -118,7 +118,7 @@ internal data class PreviewSandboxUiState(
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM2_ONLY
 
     val hasSim: Boolean
-        get() = sim1Active || sim2Active
+        get() = simCards != PreviewSimCards.NONE
 
     val mobileControlsEnabled: Boolean
         get() = hasSim && !airplaneMode
@@ -145,17 +145,9 @@ internal data class PreviewSandboxUiState(
             null -> 0
         }
 
-    val displayedSignalLevel: Int
-        get() =
-            when {
-                sim1Active && !sim2Active -> mobileSignalLevel
-                sim2Active && !sim1Active -> sim2SignalLevel
-                else -> dataSignalLevel
-            }
-
     val dualLevels: DualMobileLevels?
         get() =
-            if (mobileControlsEnabled && sim1Active && sim2Active) {
+            if (mobileControlsEnabled && simCards == PreviewSimCards.BOTH) {
                 DualMobileLevels(
                     sim1 = mobileSignalLevel.coerceIn(0, 4),
                     sim2 = sim2SignalLevel.coerceIn(0, 4),
@@ -163,7 +155,7 @@ internal data class PreviewSandboxUiState(
             } else null
 
     fun dualPresentationLevels(dualSignalEnabled: Boolean): DualMobileLevels? =
-        dualLevels.takeIf { dualSignalEnabled }
+        if (dualSignalEnabled) dualLevels else null
 
     val mobileOptionsVisible: Boolean
         get() = networkMode == PreviewNetworkMode.MOBILE && mobileControlsEnabled
@@ -339,7 +331,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
 ): RenderModel {
     val mobileLevel =
         if (mobileControlsEnabled) {
-            displayedSignalLevel.coerceIn(0, 4)
+            dataSignalLevel.coerceIn(0, 4)
         } else {
             null
         }
