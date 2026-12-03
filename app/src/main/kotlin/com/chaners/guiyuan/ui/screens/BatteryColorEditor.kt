@@ -41,7 +41,7 @@ internal fun BatteryRenameSchemeDialog(
         if (scheme != null) {
             BatterySchemeNameForm(
                 name = name,
-                confirmLabel = stringResource(R.string.battery_custom_scheme_rename),
+                confirmLabel = stringResource(R.string.confirm),
                 canConfirmName = { show && it != currentName },
                 onDismiss = onDismiss,
                 onConfirm = { onRename(scheme.id, it) },
