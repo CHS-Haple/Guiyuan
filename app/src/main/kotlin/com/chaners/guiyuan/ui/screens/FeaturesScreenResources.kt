@@ -13,7 +13,6 @@ import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
 import com.chaners.guiyuan.settings.NativeFontAxis
-import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MIN
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MAX
@@ -64,7 +63,7 @@ internal fun rememberFeaturesScreenResources(): FeaturesScreenResources {
     )
     val wifiStandardWeight = featureWeightUi(
         reports.wifiStandard, 1..1000, NativeWeightRow.WIFI_STANDARD,
-        feature.enabled && visual.wifiStandardMode != WifiStandardMode.OFF, FontSelection(),
+        feature.enabled && visual.wifiStandardMode != WifiStandardMode.OFF, selection,
     )
     val schemeRepo = remember(context) { BatterySchemeRepo(context) }
     val schemes by schemeRepo.library.collectAsState(initial = schemeRepo.current())
