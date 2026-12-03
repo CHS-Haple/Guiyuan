@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_DEFAULT
+import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_DEFAULT
+import com.chaners.guiyuan.settings.WIFI_STANDARD_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.FontWeightSupport
 import com.chaners.guiyuan.settings.FontSelection
@@ -85,10 +88,11 @@ internal fun weightSnapThreshold(range: IntRange): Float =
 internal enum class NativeWeightRow(
     @StringRes val titleRes: Int,
     @DrawableRes val iconRes: Int,
+    val defaultValue: Int,
 ) {
-    BATTERY(R.string.battery_top_text_weight, R.drawable.ic_material_symbol_battery_5_bar),
-    MOBILE_TYPE(R.string.mobile_type_weight, R.drawable.ic_material_symbol_5g),
-    WIFI_STANDARD(R.string.wifi_standard_weight, R.drawable.ic_guiyuan_wifi_standard),
+    BATTERY(R.string.battery_top_text_weight, R.drawable.ic_material_symbol_battery_5_bar, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
+    MOBILE_TYPE(R.string.mobile_type_weight, R.drawable.ic_material_symbol_5g, MOBILE_TYPE_WEIGHT_DEFAULT),
+    WIFI_STANDARD(R.string.wifi_standard_weight, R.drawable.ic_guiyuan_wifi_standard, WIFI_STANDARD_WEIGHT_DEFAULT),
 }
 
 @Composable
@@ -112,8 +116,8 @@ internal fun NativeWeightSlider(
                 detailAtTop = weight.row == NativeWeightRow.WIFI_STANDARD,
             )
         },
-        valueText = if (weight.row == NativeWeightRow.WIFI_STANDARD && value == 0)
-            stringResource(R.string.wifi_standard_weight_native) else stringResource(R.string.integer_value, model.selected),
+        valueText = if (value == weight.row.defaultValue)
+            stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
         valueRange = model.range,
         steps = model.steps,
         showKeyPoints = discrete,
