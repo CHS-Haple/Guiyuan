@@ -24,7 +24,6 @@ import com.chaners.guiyuan.settings.topTextUiScale
 import com.chaners.guiyuan.settings.topTextUiScaleDefault
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal data class BatteryFeatureSnapshot(
@@ -110,20 +109,23 @@ private fun ColumnScope.batteryThreshold(
     val featureCfg = state.cfg
     val featureRepo = repositories.feature
     if (search.matches(R.string.low_battery_threshold)) {
-        SliderPreference(
+        NumericSliderPreference(
             value = featureCfg.lowBatteryThreshold.toFloat(),
             onValueChange = { featureRepo.setLowBatteryThreshold(it.roundToInt()) },
-            title = stringResource(R.string.low_battery_threshold),
-            summary = stringResource(R.string.low_battery_threshold_summary),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
-            valueText = stringResource(R.string.percent_value, featureCfg.lowBatteryThreshold),
-            valueRange = LOW_BATTERY_THRESHOLD_MIN.toFloat()..LOW_BATTERY_THRESHOLD_MAX.toFloat(),
-            steps = LOW_BATTERY_THRESHOLD_MAX - LOW_BATTERY_THRESHOLD_MIN - 1,
-            showKeyPoints = true,
-            keyPoints = listOf(LOW_BATTERY_THRESHOLD_DEFAULT.toFloat()),
-            magnetThreshold = 0f,
-            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+            presentation = NumericSliderPresentation(
+                title = stringResource(R.string.low_battery_threshold),
+                summary = stringResource(R.string.low_battery_threshold_summary),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
+            ),
             enabled = featureCfg.enabled,
+            range = NumericSliderRange(
+                valueRange = LOW_BATTERY_THRESHOLD_MIN.toFloat()..LOW_BATTERY_THRESHOLD_MAX.toFloat(),
+                unit = NumericSliderUnit.PERCENT,
+                steps = LOW_BATTERY_THRESHOLD_MAX - LOW_BATTERY_THRESHOLD_MIN - 1,
+                keyPoints = listOf(LOW_BATTERY_THRESHOLD_DEFAULT.toFloat()),
+                magnetThreshold = 0f,
+                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+            ),
         )
     }
 }
@@ -165,7 +167,7 @@ private fun ColumnScope.batteryTopReadout(
                 row = BatteryTopScaleRow.TEXT,
                 value = textUiScale,
                 defaultValue = topTextUiScaleDefault(visual.layout),
-                enabled = enabled,
+                enabled = enabled && visual.showTopReadout,
                 onValueChange = visualRepo::setTopTextScale,
             )
         }
@@ -205,6 +207,7 @@ private fun ColumnScope.batteryChargingIcon(
     if (search.matches(R.string.battery_charging_icon) ||
         (search.filtering && !visual.showChargingIcon &&
             (search.any(R.string.battery_top_charging_icon_size,
+                R.string.battery_top_charging_icon_position,
                 R.string.charging_icon_follow_battery_color) || bothSidesChargingSearch))) {
         SwitchPreference(
             title = stringResource(R.string.battery_charging_icon),
@@ -218,6 +221,9 @@ private fun ColumnScope.batteryChargingIcon(
     AnimatedPreferenceGroup(
         visible = visual.showChargingIcon,
     ) {
+        if (search.matches(R.string.battery_top_charging_icon_position)) {
+            ChargingPositionPreference(visual, enabled, visualRepo::setTopChargingIconOnLeft)
+        }
         val chargingIconUiScale =
             topChargingIconUiScale(
                 visual.topChargingIconScale,
@@ -227,7 +233,7 @@ private fun ColumnScope.batteryChargingIcon(
                 row = BatteryTopScaleRow.CHARGING_ICON,
                 value = chargingIconUiScale,
                 defaultValue = topChargingIconUiScaleDefault(visual.layout),
-                enabled = enabled,
+                enabled = enabled && visual.showChargingIcon,
                 onValueChange = visualRepo::setTopChargingIconScale,
             )
         }
@@ -243,6 +249,34 @@ private fun ColumnScope.batteryChargingIcon(
             )
         }
     }
+}
+
+@Composable
+private fun ChargingPositionPreference(
+    visual: VisualCfg,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val positionEnabled = enabled && visual.showChargingIcon && visual.showTopReadout
+    UiDropdownPreference(
+        items = listOf(
+            stringResource(R.string.battery_charging_position_left),
+            stringResource(R.string.battery_charging_position_right),
+        ),
+        selectedIndex = if (visual.topChargingIconOnLeft) 0 else 1,
+        title = stringResource(R.string.battery_top_charging_icon_position),
+        summary = if (visual.showTopReadout) null
+            else stringResource(R.string.battery_charging_position_unavailable),
+        startAction = {
+            SemanticLeadingIcon(
+                R.drawable.ic_material_symbol_bolt,
+                positionEnabled,
+                R.drawable.ic_material_symbol_swap_horiz,
+            )
+        },
+        enabled = positionEnabled,
+        onSelectedIndexChange = { index -> if (positionEnabled) onChange(index == 0) },
+    )
 }
 
 private enum class BatteryTopScaleRow(
@@ -273,24 +307,24 @@ private fun BatteryTopScaleSlider(
     enabled: Boolean,
     onValueChange: (Float) -> Unit,
 ) {
-    SliderPreference(
+    NumericSliderPreference(
         value = value,
         onValueChange = onValueChange,
-        title = stringResource(row.titleRes),
-        summary = row.summaryRes?.let { stringResource(it) },
-        startAction = {
-            SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
-        },
-        valueText = stringResource(
-            R.string.battery_top_scale_value,
-            (value * 100f).roundToInt(),
+        presentation = NumericSliderPresentation(
+            title = stringResource(row.titleRes),
+            summary = row.summaryRes?.let { stringResource(it) },
+            startAction = {
+                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
+            },
         ),
-        valueRange = row.range,
-        steps = 23,
-        showKeyPoints = true,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        keyPoints = listOf(defaultValue),
-        magnetThreshold = 0.035f,
         enabled = enabled,
+        range = NumericSliderRange(
+            valueRange = row.range,
+            unit = NumericSliderUnit.RATIO,
+            steps = 23,
+            keyPoints = listOf(defaultValue),
+            magnetThreshold = 0.035f,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+        ),
     )
 }

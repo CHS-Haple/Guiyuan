@@ -1372,11 +1372,12 @@ internal object CcTransitionOwner {
                     it.component == StatusPainter.TransitionComponent.BATTERY
                 }?.sourceBounds?.centerX
 
-            val batteryNumberFollowerFrames =
+            val batteryNumberSpec =
                 specs.firstOrNull {
-                    it.component ==
-                        StatusPainter.TransitionComponent.BATTERY_NUMBER
-                }?.let { numberSpec ->
+                    it.component == StatusPainter.TransitionComponent.BATTERY_NUMBER
+                }
+            val batteryNumberFollowerFrames =
+                batteryNumberSpec?.let { numberSpec ->
                     val numberSource =
                         CcCarrierGeometryPolicy.componentGeometry(
                             parentGeometry = sourceParentGeometry,
@@ -1771,10 +1772,18 @@ internal object CcTransitionOwner {
                         if (
                             spec.component ==
                             StatusPainter.TransitionComponent.CHARGING_ICON &&
-                            !spec.followDualMobileMotion &&
-                            batterySourceCenterX != null
+                            !spec.followDualMobileMotion
                         ) {
-                            batterySourceCenterX >= matrixBounds.centerX
+                            if (batteryNumberSpec != null) {
+                                CcTransitionClipPolicy.topChargingAnchorRight(
+                                    sourceVisible = sourceGlyphLocked,
+                                    ringExitDirection = batteryRingExitDirection,
+                                    targetRowRtl = finalStatusIcons.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+                                )
+                            } else {
+                                batterySourceCenterX?.let { it >= matrixBounds.centerX }
+                                    ?: (sourceView.layoutDirection != View.LAYOUT_DIRECTION_RTL)
+                            }
                         } else {
                             sourceView.layoutDirection != View.LAYOUT_DIRECTION_RTL
                         }

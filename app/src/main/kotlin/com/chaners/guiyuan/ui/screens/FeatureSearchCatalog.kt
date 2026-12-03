@@ -50,6 +50,7 @@ internal object FeatureSearchIds {
         R.string.battery_top_text_weight,
         R.string.battery_text_follow_battery_color,
         R.string.battery_charging_icon,
+        R.string.battery_top_charging_icon_position,
         R.string.battery_top_charging_icon_size,
         R.string.charging_icon_follow_battery_color,
     )
@@ -121,6 +122,7 @@ internal fun searchAliases(@StringRes title: Int): List<String> = when (title) {
     R.string.battery_top_text_weight -> listOf("电量数字粗细", "电池数字粗细", "电量数字字重", "字体粗细", "数字粗细")
     R.string.battery_text_follow_battery_color -> listOf("电量数字颜色", "数字跟随电池颜色")
     R.string.battery_charging_icon -> listOf("充电闪电", "充电标志", "充电图标显示")
+    R.string.battery_top_charging_icon_position -> listOf("充电闪电位置", "闪电左右", "数字左侧", "数字右侧", "充电图标位置", "Charging bolt position")
     R.string.battery_top_charging_icon_size -> listOf("充电图标大小", "闪电大小")
     R.string.charging_icon_follow_battery_color -> listOf("闪电颜色", "充电图标颜色")
     R.string.config_backup_title -> listOf("导出配置", "保存设置", "备份设置", "配置导出", "保存配置", "Export configuration", "Export backup")

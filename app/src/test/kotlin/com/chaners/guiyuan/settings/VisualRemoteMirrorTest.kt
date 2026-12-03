@@ -7,6 +7,40 @@ import org.junit.Test
 
 class VisualRemoteMirrorTest {
     @Test
+    fun chargingPositionDefaultsRightAndRemembersEachLayoutAcrossSimModes() {
+        val local = VisualTestPreferences()
+        val remote = VisualTestPreferences()
+        for (layout in ContentLayout.entries) {
+            assertFalse(local.readVisualCfg(layoutOverride = layout).topChargingIconOnLeft)
+        }
+        local.edit().putVisualCfg(
+            VisualCfg(
+                layout = ContentLayout.BATTERY_CENTER,
+                topChargingIconOnLeft = true,
+                showTopReadout = false,
+                bothSidesBottomCharging = true,
+            ),
+        ).apply()
+        for (dual in listOf(false, true)) {
+            assertTrue(local.readVisualCfg(dual = dual, layoutOverride = ContentLayout.BATTERY_CENTER).topChargingIconOnLeft)
+            assertFalse(local.readVisualCfg(dual = dual, layoutOverride = ContentLayout.NETWORK_CENTER).topChargingIconOnLeft)
+        }
+        remote.edit().putVisualCfg(local.readVisualCfg()).apply()
+        assertTrue(remote.readVisualCfg().topChargingIconOnLeft)
+        assertFalse(remote.readVisualCfg().showTopReadout)
+        assertTrue(remote.readVisualCfg().bothSidesBottomCharging)
+        local.edit().putVisualCfg(local.readVisualCfg().copy(showTopReadout = true)).apply()
+        assertTrue(local.readVisualCfg().topChargingIconOnLeft)
+        val restored = VisualTestPreferences()
+        assertTrue(restored.restoreVisualBackup(local.readVisualBackup(), BatterySchemeRepo(local).current()))
+        assertTrue(restored.readVisualCfg().topChargingIconOnLeft)
+        assertTrue(restored.readVisualCfg().bothSidesBottomCharging)
+        assertFalse(restored.readVisualCfg(layoutOverride = ContentLayout.NETWORK_CENTER).topChargingIconOnLeft)
+        resetVisualPreferences(local, BatterySchemeRepo(local).current())
+        assertFalse(local.readVisualCfg(layoutOverride = ContentLayout.BATTERY_CENTER).topChargingIconOnLeft)
+    }
+
+    @Test
     fun fontSelectionMirrorsAndEntersBackup() {
         val local = VisualTestPreferences()
         val selection = FontSelection(FontFamilyChoice.MONOSPACE, FontWeightMode.TYPEFACE)

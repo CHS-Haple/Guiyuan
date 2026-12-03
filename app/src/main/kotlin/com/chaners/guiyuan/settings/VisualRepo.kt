@@ -147,6 +147,10 @@ internal class VisualRepo(context: Context) {
         writeProfileBoolean(BATTERY_TOP_CHARGING_ICON_ENABLED_KEY, enabled)
     }
 
+    fun setTopChargingIconOnLeft(onLeft: Boolean) {
+        writeProfileBoolean(BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY, onLeft)
+    }
+
     fun setTopChargingIconFollowsBatteryColor(enabled: Boolean) {
         writeProfileBoolean(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, enabled)
     }

@@ -3,6 +3,7 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.components.UiTopBarNavigationIcon
@@ -56,7 +57,7 @@ private fun GuideStageRefreshAction(onRefresh: () -> Unit) {
     TooltipBox(text = label) {
         GlassIconButton(onClick = onRefresh) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh, defaultSize = 28.dp),
                 contentDescription = label,
             )
         }

@@ -7,20 +7,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.BatteryCustomColorScheme
-import com.chaners.guiyuan.settings.limitCustomSchemeName
 import com.chaners.guiyuan.ui.components.UiDialogButton
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import com.chaners.guiyuan.ui.components.dialogActionGap
@@ -45,7 +44,10 @@ internal fun BatteryRenameSchemeDialog(
     val onDismiss = actions.onDismiss
     val onRename = actions.onRename
     val currentName = originalName
-    var name by remember(scheme?.id, currentName) { mutableStateOf(currentName) }
+    val name = remember(scheme?.id, currentName) { TextFieldState(currentName) }
+    LaunchedEffect(show, scheme?.id, currentName) {
+        if (show) name.setTextAndPlaceCursorAtEnd(currentName)
+    }
     UiOverlayDialog(
         title = stringResource(R.string.battery_custom_scheme_rename),
         show = show && scheme != null,
@@ -55,17 +57,17 @@ internal fun BatteryRenameSchemeDialog(
         if (scheme != null) {
             Column {
                 GlassTextField(
-                    value = name,
-                    onValueChange = { name = limitCustomSchemeName(it) },
+                    state = name,
+                    inputTransformation = BatterySchemeNameInputTransformation,
                     modifier = Modifier.fillMaxWidth(),
                     label = stringResource(R.string.battery_custom_scheme_name),
                     useLabelAsPlaceholder = true,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        val next = name.trim()
+                    onKeyboardAction = {
+                        val next = name.text.toString().trim()
                         if (show && next.isNotEmpty() && next != currentName) onRename(scheme.id, next)
-                    }),
+                    },
                 )
                 Row(
                     modifier =
@@ -84,11 +86,12 @@ internal fun BatteryRenameSchemeDialog(
                         text = stringResource(R.string.confirm),
                         modifier = Modifier.weight(1f),
                         enabled =
-                            show && name.trim().isNotEmpty() &&
-                                name.trim() != currentName,
+                            show && name.text.toString().trim().isNotEmpty() &&
+                                name.text.toString().trim() != currentName,
                         role = GlassDialogButtonRole.Primary,
                         onClick = {
-                            onRename(scheme.id, name.trim())
+                            val next = name.text.toString().trim()
+                            if (show && next.isNotEmpty() && next != currentName) onRename(scheme.id, next)
                         },
                     )
                 }

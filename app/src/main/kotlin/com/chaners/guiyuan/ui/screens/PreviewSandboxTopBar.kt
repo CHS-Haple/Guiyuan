@@ -105,7 +105,7 @@ private fun RowScope.SandboxTopThemeAction(
             Image(
                 painter = painter,
                 contentDescription = title,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(28.dp),
                 colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurface),
             )
         }

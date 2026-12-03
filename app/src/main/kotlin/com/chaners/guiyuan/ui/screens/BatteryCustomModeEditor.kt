@@ -15,7 +15,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -44,12 +50,28 @@ internal data class ColorWheelState(
     val saturation: MutableFloatState,
 )
 
-internal data class ColorChannelState(
-    val hex: MutableState<String>,
-    val red: MutableState<String>,
-    val green: MutableState<String>,
-    val blue: MutableState<String>,
-)
+internal class ColorChannelState(initial: ColorChannelText) {
+    val hex = TextFieldState(initial.hex)
+    val red = TextFieldState(initial.red)
+    val green = TextFieldState(initial.green)
+    val blue = TextFieldState(initial.blue)
+
+    fun snapshot() = ColorChannelText(
+        hex.text.toString(), red.text.toString(), green.text.toString(), blue.text.toString(),
+    )
+
+    fun showColor(color: Int?) {
+        val text = colorChannelText(color)
+        hex.replaceIfChanged(text.hex)
+        red.replaceIfChanged(text.red)
+        green.replaceIfChanged(text.green)
+        blue.replaceIfChanged(text.blue)
+    }
+}
+
+private fun TextFieldState.replaceIfChanged(value: String) {
+    if (text.toString() != value) setTextAndPlaceCursorAtEnd(value)
+}
 
 internal data class ColorEditorState(
     val wheel: ColorWheelState,
@@ -65,19 +87,12 @@ internal data class ColorEditorState(
         } else if (chosenHsv.v > 0.01f && chosenHsv.s > 0.01f) {
             wheel.hue.floatValue = chosenHsv.h
         }
-        channels.hex.value = batteryColorHex(opaque).removePrefix("#")
-        val value = batteryColorRgb(opaque)
-        channels.red.value = value.first.toString()
-        channels.green.value = value.second.toString()
-        channels.blue.value = value.third.toString()
+        channels.showColor(opaque)
     }
 
     fun showForeground() {
         wheel.editing.value = null
-        channels.hex.value = ""
-        channels.red.value = ""
-        channels.green.value = ""
-        channels.blue.value = ""
+        channels.showColor(null)
     }
 
     fun applyColor(color: Int, hue: Float? = null, onColorChange: (Int) -> Unit) {
@@ -98,6 +113,7 @@ internal fun BatteryCustomModeEditor(
     onColorChange: (Int) -> Unit,
 ) {
     val state = rememberColorEditorState(custom, slot)
+    ObserveColorChannelEdits(state, onColorChange)
     val canScroll = scrollState.canScrollBackward || scrollState.canScrollForward
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -111,7 +127,7 @@ internal fun BatteryCustomModeEditor(
             BatteryColorSourceSelector(custom, slot, state, onSourceChange)
             BatteryColorCommonGrid(custom, slot, state, onSourceChange, onColorChange)
             BatteryColorHsvPanel(state, onColorChange)
-            BatteryColorPreciseFields(state, onColorChange)
+            BatteryColorPreciseFields(state.channels)
         }
         VerticalScrollBar(
             adapter = rememberScrollBarAdapter(scrollState),
@@ -128,38 +144,44 @@ private fun rememberColorEditorState(
 ): ColorEditorState {
     val entry = custom.entries.entryFor(slot)
     val seed = batteryColorEditorSeed(entry, slot)
-    val editing = remember(custom.id, slot, entry.source, seed) {
-        mutableStateOf(seed?.opaqueArgb())
-    }
-    val hue = remember(custom.id, slot) {
-        mutableFloatStateOf(
-            seed?.let { Color(it).toHsv().h } ?: Color(0xFF3482FF).toHsv().h,
+    // Text and wheel drafts belong to the editor slot, not to each persisted color.
+    val state = remember(custom.id, slot) {
+        val hsv = seed?.let { Color(it).toHsv() }
+        ColorEditorState(
+            wheel = ColorWheelState(
+                mutableStateOf(seed?.opaqueArgb()),
+                mutableFloatStateOf(hsv?.h ?: Color(0xFF3482FF).toHsv().h),
+                mutableFloatStateOf(hsv?.takeIf { it.v > 0.01f }?.s ?: 100f),
+            ),
+            channels = ColorChannelState(colorChannelText(seed)),
         )
     }
-    val saturation = remember(custom.id, slot) {
-        mutableFloatStateOf(
-            seed?.let { Color(it).toHsv() }
-                ?.takeIf { it.v > 0.01f }
-                ?.s ?: 100f,
-        )
+    LaunchedEffect(state, entry.source, seed) {
+        val color = seed?.opaqueArgb()
+        if (state.wheel.editing.value != color) {
+            if (color == null) state.showForeground() else state.showColor(color)
+        }
     }
-    val hex = remember(custom.id, slot, editing.value) {
-        mutableStateOf(editing.value?.let(::batteryColorHex)?.removePrefix("#").orEmpty())
+    return state
+}
+
+/** Native state changes are observed once; wheel/slider projection is not a new color edit. */
+@Composable
+private fun ObserveColorChannelEdits(state: ColorEditorState, onColorChange: (Int) -> Unit) {
+    val latestOnColorChange by rememberUpdatedState(onColorChange)
+    LaunchedEffect(state) {
+        var previous = state.channels.snapshot()
+        snapshotFlow { state.channels.snapshot() }.collect { draft ->
+            if (draft == state.channels.snapshot()) {
+                val color = draft.colorAfterEdit(previous, state.wheel.editing.value)
+                previous = draft
+                if (color != null) {
+                    state.applyColor(color, onColorChange = latestOnColorChange)
+                    previous = state.channels.snapshot()
+                }
+            }
+        }
     }
-    val rgb = editing.value?.let(::batteryColorRgb)
-    val red = remember(custom.id, slot, editing.value) {
-        mutableStateOf(rgb?.first?.toString().orEmpty())
-    }
-    val green = remember(custom.id, slot, editing.value) {
-        mutableStateOf(rgb?.second?.toString().orEmpty())
-    }
-    val blue = remember(custom.id, slot, editing.value) {
-        mutableStateOf(rgb?.third?.toString().orEmpty())
-    }
-    return ColorEditorState(
-        wheel = ColorWheelState(editing, hue, saturation),
-        channels = ColorChannelState(hex, red, green, blue),
-    )
 }
 
 @Composable

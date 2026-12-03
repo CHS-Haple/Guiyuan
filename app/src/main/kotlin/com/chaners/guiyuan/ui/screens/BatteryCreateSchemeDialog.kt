@@ -7,24 +7,31 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.limitCustomSchemeName
+import androidx.compose.foundation.text.input.InputTransformation
 import com.chaners.guiyuan.ui.components.UiDialogButton
 import com.chaners.guiyuan.ui.components.dialogActionGap
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import com.chaners.guiyuan.ui.components.UiOverlayDialog
+
+// Keep the persisted Unicode code-point limit without owning the IME selection.
+internal val BatterySchemeNameInputTransformation = InputTransformation {
+    val limited = limitCustomSchemeName(asCharSequence().toString())
+    if (limited.length < length) replace(limited.length, length, "")
+}
 
 @Composable
 internal fun BatteryCreateSchemeDialog(
@@ -38,7 +45,10 @@ internal fun BatteryCreateSchemeDialog(
         nextId?.let {
             stringResource(R.string.battery_custom_scheme_default_name, it)
         }.orEmpty()
-    var name by remember(nextId) { mutableStateOf(defaultName) }
+    val name = remember(nextId) { TextFieldState(defaultName) }
+    LaunchedEffect(show, nextId) {
+        if (show) name.setTextAndPlaceCursorAtEnd(defaultName)
+    }
 
     UiOverlayDialog(
         title = stringResource(R.string.battery_custom_scheme_new),
@@ -48,17 +58,17 @@ internal fun BatteryCreateSchemeDialog(
     ) {
         Column {
             GlassTextField(
-                value = name,
-                onValueChange = { name = limitCustomSchemeName(it) },
+                state = name,
+                inputTransformation = BatterySchemeNameInputTransformation,
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.battery_custom_scheme_name),
                 useLabelAsPlaceholder = true,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    val next = name.trim()
+                onKeyboardAction = {
+                    val next = name.text.toString().trim()
                     if (show && next.isNotEmpty()) onCreate(next)
-                }),
+                },
             )
             Row(
                 modifier =
@@ -76,10 +86,10 @@ internal fun BatteryCreateSchemeDialog(
                 UiDialogButton(
                     text = stringResource(R.string.battery_custom_scheme_create),
                     modifier = Modifier.weight(1f),
-                    enabled = show && name.trim().isNotEmpty(),
+                    enabled = show && name.text.toString().trim().isNotEmpty(),
                     role = GlassDialogButtonRole.Primary,
                     onClick = {
-                        if (show) onCreate(name.trim())
+                        if (show && name.text.isNotBlank()) onCreate(name.text.toString().trim())
                     },
                 )
             }

@@ -5,6 +5,16 @@ import org.junit.Test
 
 class BatteryGeometryTest {
     @Test
+    fun sideClearanceUsesMeasuredBearingWithSizeRelativeLimit() {
+        assertEquals(0.5f, batteryTopSideClearance(0.5f, 24f), 0.0001f)
+        assertEquals(3f, batteryTopSideClearance(4f, 24f), 0.0001f)
+        assertEquals(1.5f, batteryTopSideClearance(2f, 12f), 0.0001f)
+        assertEquals(0f, batteryTopSideClearance(-2f, 24f), 0.0001f)
+        assertEquals(0f, batteryTopSideClearance(Float.NaN, 24f), 0.0001f)
+        assertEquals(0f, batteryTopSideClearance(2f, 0f), 0.0001f)
+    }
+
+    @Test
     fun opticalDefaultKeepsDesignPlacementIndependentFromClipping() {
         val base =
             batteryTopBaseCenterY(

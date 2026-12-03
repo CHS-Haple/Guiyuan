@@ -1,8 +1,21 @@
 package com.chaners.guiyuan.xposed
 
 import com.chaners.guiyuan.settings.finiteIn
+import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
 
 internal object CcTransitionClipPolicy {
+    // The source retracts with the ring, not toward the number. FINAL reveals in native row direction.
+    fun topChargingAnchorRight(
+        sourceVisible: Boolean,
+        ringExitDirection: BatteryRingTransitionPolicy.ExitDirection,
+        targetRowRtl: Boolean,
+    ): Boolean =
+        if (sourceVisible && ringExitDirection != BatteryRingTransitionPolicy.ExitDirection.NONE) {
+            ringExitDirection == BatteryRingTransitionPolicy.ExitDirection.LEFT
+        } else {
+            !targetRowRtl
+        }
+
     fun horizontalClipBounds(
         bounds: StatusPainter.TransitionBounds,
         visibleFraction: Float,

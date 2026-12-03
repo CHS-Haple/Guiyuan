@@ -10,9 +10,7 @@ import com.chaners.guiyuan.settings.BOTH_SIDES_BOTTOM_INFO_SCALE_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
-import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
@@ -43,8 +41,8 @@ internal fun ColumnScope.featureLayoutBothSides(
         )
     }
     AnimatedPreferenceGroup(visible = bothSidesArrangement) {
-        featureBothSidesActivityOptions(search, visual, visualRepo, enabled)
-        featureBothSidesChargingOptions(search, visual, visualRepo, enabled, bothSidesChargingSearch)
+        featureBothSidesActivityOptions(search, visual, visualRepo, enabled && bothSidesArrangement)
+        featureBothSidesChargingOptions(search, visual, visualRepo, enabled && bothSidesArrangement, bothSidesChargingSearch)
     }
 }
 
@@ -57,8 +55,8 @@ private fun ColumnScope.featureBothSidesActivityOptions(
 ) {
     AnimatedPreferenceGroup(visible = visual.bothSidesShowActivity) {
         featureBothSidesIdleActivity(search, visual, visualRepo, enabled)
-        featureBothSidesActivityScale(search, visual, visualRepo, enabled)
-        featureBothSidesActivityVerticalOffset(search, visual, visualRepo, enabled)
+        featureBothSidesActivityScale(search, visual, visualRepo, enabled && visual.bothSidesShowActivity)
+        featureBothSidesActivityVerticalOffset(search, visual, visualRepo, enabled && visual.bothSidesShowActivity)
     }
 }
 
@@ -95,28 +93,28 @@ private fun ColumnScope.featureBothSidesActivityScale(
     enabled: Boolean,
 ) {
         if (search.matches(R.string.both_sides_activity_size)) {
-            SliderPreference(
+            NumericSliderPreference(
                 value = visual.bothSidesActivityScale,
                 onValueChange = visualRepo::setBothSidesActivityScale,
-                title = stringResource(R.string.both_sides_activity_size),
-                startAction = {
-                    SemanticLeadingIcon(
-                        R.drawable.ic_guiyuan_network_activity_triangles,
-                        enabled,
-                        R.drawable.ic_material_symbol_open_in_full,
-                    )
-                },
-                valueText = stringResource(
-                    R.string.percent_value,
-                    (visual.bothSidesActivityScale * 100f).roundToInt(),
+                presentation = NumericSliderPresentation(
+                    title = stringResource(R.string.both_sides_activity_size),
+                    startAction = {
+                        SemanticLeadingIcon(
+                            R.drawable.ic_guiyuan_network_activity_triangles,
+                            enabled,
+                            R.drawable.ic_material_symbol_open_in_full,
+                        )
+                    },
                 ),
-                valueRange = BOTH_SIDES_BOTTOM_INFO_SCALE_MIN..BOTH_SIDES_BOTTOM_INFO_SCALE_MAX,
-                steps = 9,
-                showKeyPoints = true,
-                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                keyPoints = listOf(BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT),
-                magnetThreshold = 0.035f,
                 enabled = enabled,
+                range = NumericSliderRange(
+                    valueRange = BOTH_SIDES_BOTTOM_INFO_SCALE_MIN..BOTH_SIDES_BOTTOM_INFO_SCALE_MAX,
+                    unit = NumericSliderUnit.RATIO,
+                    steps = 9,
+                    keyPoints = listOf(BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT),
+                    magnetThreshold = 0.035f,
+                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                ),
             )
         }
 }
@@ -167,7 +165,7 @@ private fun ColumnScope.featureBothSidesChargingOptions(
                 onValueChange = visualRepo::setBothSidesChargingOffsetY,
                 titleRes = R.string.both_sides_charging_vertical_offset,
                 iconRes = R.drawable.ic_material_symbol_bolt,
-                enabled = enabled,
+                enabled = enabled && visual.bothSidesBottomCharging && visual.showChargingIcon,
             )
         }
     }

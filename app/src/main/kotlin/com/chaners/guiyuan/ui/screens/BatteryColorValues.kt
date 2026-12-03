@@ -61,3 +61,33 @@ internal fun batteryColorFromRgb(
     val b = blue.toIntOrNull()?.takeIf { it in 0..255 } ?: return null
     return ((r shl 16) or (g shl 8) or b).opaqueArgb()
 }
+
+/** Immutable snapshot of the four native input states, not another editable state holder. */
+internal data class ColorChannelText(
+    val hex: String,
+    val red: String,
+    val green: String,
+    val blue: String,
+) {
+    fun colorAfterEdit(previous: ColorChannelText, displayedColor: Int?): Int? {
+        val projected = colorChannelText(displayedColor)
+        // A wheel projection and the next keystroke can share one observed snapshot.
+        if (hex.isUserEdit(previous.hex, projected.hex)) return batteryColorFromHex(hex)
+        val rgbEdited = red.isUserEdit(previous.red, projected.red) ||
+            green.isUserEdit(previous.green, projected.green) ||
+            blue.isUserEdit(previous.blue, projected.blue)
+        return if (rgbEdited) batteryColorFromRgb(red, green, blue) else null
+    }
+}
+
+private fun String.isUserEdit(previous: String, projected: String): Boolean =
+    this != previous && this != projected
+
+internal fun colorChannelText(color: Int?): ColorChannelText {
+    if (color == null) return ColorChannelText("", "", "", "")
+    val (red, green, blue) = batteryColorRgb(color)
+    return ColorChannelText(
+        batteryColorHex(color).removePrefix("#"),
+        red.toString(), green.toString(), blue.toString(),
+    )
+}

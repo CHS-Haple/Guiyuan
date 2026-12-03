@@ -26,28 +26,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -64,21 +56,19 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.SinkFeedback
+import top.yukonga.miuix.kmp.utils.pressable
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 private class BrandGuideMotion {
     val wave = Animatable(0f)
     var phase by mutableFloatStateOf(0f)
-    var titleDistance by mutableFloatStateOf(0f)
-    var completionDistance by mutableFloatStateOf(0f)
 }
 
 private data class BrandGuideColors(
     val fallback: Brush,
     val action: GuideActionPalette,
-    val glint: Color,
-    val accent: Color,
 )
 
 private data class BrandGuideGlass(
@@ -94,7 +84,11 @@ private data class BrandGuideMaterials(
 )
 
 @Composable
-internal fun GuiyuanBrandGuide(completed: Boolean, onNext: () -> Unit) {
+internal fun GuiyuanBrandGuide(
+    completed: Boolean,
+    onNext: () -> Unit,
+    contentModifier: Modifier = Modifier,
+) {
     // The MIUIX navigation entry lifecycle pauses covered pages below RESUMED.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumed by remember(lifecycle) {
@@ -122,7 +116,7 @@ internal fun GuiyuanBrandGuide(completed: Boolean, onNext: () -> Unit) {
             } else Modifier,
         )
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxSize().then(contentModifier).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BrandGuideIdentity(completed, resumed, motion, materials)
@@ -170,9 +164,8 @@ private fun rememberBrandGuideMaterials(): BrandGuideMaterials {
         colors = BlurColors(blendColors = blend),
         contentBlendMode = BlendMode.DstIn,
     )
-    val glint = brandWaveGlintColor(surface, accent)
     return BrandGuideMaterials(
-        colors = BrandGuideColors(fallback, palette, glint, accent),
+        colors = BrandGuideColors(fallback, palette),
         glass = BrandGuideGlass(enabled, backdrop, mark, action),
     )
 }
@@ -184,7 +177,6 @@ private fun ColumnScope.BrandGuideIdentity(
     motion: BrandGuideMotion,
     materials: BrandGuideMaterials,
 ) {
-    val diameter = with(LocalDensity.current) { IdentityMarkSize.toPx() }
     Box(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         contentAlignment = Alignment.Center,
@@ -199,81 +191,20 @@ private fun ColumnScope.BrandGuideIdentity(
                 effectModifier = materials.glass.mark,
             )
             Spacer(Modifier.height(12.dp))
-            BrandGuideTitle(motion, diameter, materials)
+            GuiyuanBrandText(
+                role = BrandTextRole.Name,
+                wave = BrandTextWave(motion.wave, motion.phase),
+                effectModifier = materials.glass.mark,
+            )
             if (completed) {
                 Spacer(Modifier.height(36.dp))
-                BrandGuideCompletion(motion, diameter, materials)
+                GuiyuanBrandText(
+                    role = BrandTextRole.Completion,
+                    wave = BrandTextWave(motion.wave, motion.phase),
+                )
             }
         }
     }
-}
-
-@Composable
-private fun BrandGuideTitle(
-    motion: BrandGuideMotion,
-    diameter: Float,
-    materials: BrandGuideMaterials,
-) {
-    Text(
-        text = stringResource(R.string.product_name),
-        modifier = Modifier
-            .onGloballyPositioned { coords ->
-                val measured = coords.positionInParent().y +
-                    coords.size.height / 2f - diameter / 2f
-                if (motion.titleDistance != measured) motion.titleDistance = measured
-            }
-            .graphicsLayer {
-                val lift = waveLift(motion.wave.value, motion.titleDistance, diameter, motion.phase)
-                compositingStrategy = if (motion.wave.isRunning) {
-                    CompositingStrategy.Offscreen
-                } else {
-                    CompositingStrategy.Auto
-                }
-                scaleX = 1f + lift * 0.055f
-                scaleY = 1f + lift * 0.035f
-                translationY = -lift * 7.dp.toPx()
-            }
-            .waveGlint(motion.wave, motion.titleDistance, diameter, motion.phase,
-                materials.colors.glint, materials.colors.accent)
-            .then(materials.glass.mark),
-        fontSize = 40.sp,
-        fontWeight = FontWeight.ExtraBold,
-        textAlign = TextAlign.Center,
-        color = MiuixTheme.colorScheme.onBackground,
-    )
-}
-
-@Composable
-private fun BrandGuideCompletion(
-    motion: BrandGuideMotion,
-    diameter: Float,
-    materials: BrandGuideMaterials,
-) {
-    Text(
-        text = stringResource(R.string.guide_done_title),
-        modifier = Modifier
-            .onGloballyPositioned { coords ->
-                val measured = coords.positionInParent().y +
-                    coords.size.height / 2f - diameter / 2f
-                if (motion.completionDistance != measured) motion.completionDistance = measured
-            }
-            .graphicsLayer {
-                val lift = waveLift(motion.wave.value, motion.completionDistance, diameter, motion.phase)
-                compositingStrategy = if (motion.wave.isRunning) {
-                    CompositingStrategy.Offscreen
-                } else {
-                    CompositingStrategy.Auto
-                }
-                scaleX = 1f + lift * 0.045f
-                scaleY = 1f + lift * 0.025f
-                translationY = -lift * 5.dp.toPx()
-            }
-            .waveGlint(motion.wave, motion.completionDistance, diameter, motion.phase,
-                materials.colors.glint, materials.colors.accent),
-        fontSize = 24.sp,
-        textAlign = TextAlign.Center,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-    )
 }
 
 @Composable
@@ -281,7 +212,10 @@ private fun ColumnScope.BrandGuideFinishAction(
     onNext: () -> Unit,
     materials: BrandGuideMaterials,
 ) {
-    Box(Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp)) {
+    Box(
+        Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp)
+            .pressable(interactionSource = null, indication = SinkFeedback(), delay = null),
+    ) {
         GuideBrandedActionBackdrop(
             modifier = Modifier.matchParentSize(),
             cornerRadius = 16.dp,
@@ -315,7 +249,10 @@ private fun ColumnScope.BrandGuideContinueAction(
     val arrowRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val continueLabel = stringResource(R.string.guide_continue)
     TooltipBox(text = continueLabel) {
-        Box(Modifier.size(70.dp)) {
+        Box(
+            Modifier.size(70.dp)
+                .pressable(interactionSource = null, indication = SinkFeedback(), delay = null),
+        ) {
             GuideBrandedActionBackdrop(
                 modifier = Modifier.matchParentSize(),
                 cornerRadius = 35.dp,

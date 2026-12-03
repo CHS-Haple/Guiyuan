@@ -90,6 +90,9 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_ENABLED_KEY),
         cfg.showChargingIcon,
     ).putBoolean(
+        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY),
+        cfg.topChargingIconOnLeft,
+    ).putBoolean(
         visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY),
         cfg.topChargingIconFollowsBatteryColor,
     ).putFloat(
