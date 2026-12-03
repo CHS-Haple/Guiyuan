@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed.network
 
 import java.lang.ref.WeakReference
+import com.chaners.guiyuan.settings.FontSelection
 
 /**
  * One native Home flow is the owner of the standard observation. A receipt from
@@ -23,10 +24,16 @@ internal class WifiStandardObservation {
     // Re-read the current native filtered value and layout at existing native events.
     // A missing layout observation on detach does not erase a valid same-owner style.
     @Synchronized
-    fun seed(flow: Any?, filtered: Int?, style: WifiStandardTextStyle?): WifiStandardState {
+    fun seed(
+        flow: Any?, filtered: Int?, style: WifiStandardTextStyle?, selection: FontSelection? = null,
+    ): WifiStandardState {
         bind(flow, filtered)
         if (flow != null && owner?.get() === flow) {
-            state = state.copy(system = filtered ?: state.system, style = style ?: state.style)
+            val observed = style ?: state.style
+            state = state.copy(
+                system = filtered ?: state.system,
+                style = if (selection == null) observed else observed?.withSelection(selection),
+            )
         }
         return state
     }
