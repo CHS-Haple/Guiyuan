@@ -28,6 +28,7 @@ import com.chaners.guiyuan.system.DiagLogReader
 import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.system.DiagReport
 import com.chaners.guiyuan.system.DiagFiles
+import com.chaners.guiyuan.system.rethrowUserOperationFatal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -262,7 +263,8 @@ internal fun DiagnosticsScreen(
                             exportLauncher.launch(DiagFiles.fileName())
                         } catch (error: Exception) {
                             exportOpen = false
-                            throw error
+                            rethrowUserOperationFatal(error)
+                            scope.launch { snackbarHostState.showSnackbar(exportFailMsg) }
                         }
                     }
                 },
