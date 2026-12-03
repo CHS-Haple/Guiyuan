@@ -232,7 +232,7 @@ private fun ColumnScope.batteryChargingIcon(
             BatteryTopScaleSlider(
                 row = BatteryTopScaleRow.CHARGING_ICON,
                 value = chargingIconUiScale,
-                defaultValue = topChargingIconUiScaleDefault(visual.layout),
+                defaultValue = topChargingIconUiScaleDefault(),
                 enabled = enabled && visual.showChargingIcon,
                 onValueChange = visualRepo::setTopChargingIconScale,
             )

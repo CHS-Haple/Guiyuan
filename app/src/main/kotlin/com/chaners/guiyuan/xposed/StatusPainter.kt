@@ -18,7 +18,7 @@ import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.finiteIn
-import com.chaners.guiyuan.settings.topChargingIconUiScale
+import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryTopArcPolicy
 import com.chaners.guiyuan.settings.MOBILE_TYPE_BOTTOM_ZERO_REFERENCE
@@ -4153,7 +4153,7 @@ internal class StatusPainter(
     )
 
     private fun bothSidesBottomScale(visual: VisualCfg, charging: Boolean): Float =
-        if (charging) topChargingIconUiScale(visual.topChargingIconScale)
+        if (charging) visual.topChargingIconScale / BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
         else visual.bothSidesActivityScale
 
     private fun bothSidesBottomCenterY(visual: VisualCfg, charging: Boolean): Float =

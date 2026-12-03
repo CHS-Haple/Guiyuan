@@ -253,7 +253,7 @@ internal data class VisualCfg(
     @SerialName("leftRightSignalDotOffsetY")
     val bothSidesSignalDotOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     val topChargingIconScale: Float =
-        topChargingIconScaleDefault(layout),
+        topChargingIconScaleDefault(),
     val combinedScale: Float = COMBINED_SCALE_DEFAULT,
     val outerWeightScale: Float = OUTER_WEIGHT_SCALE_DEFAULT,
     val wifiScale: Float = WIFI_SIZE_SCALE_DEFAULT,
@@ -374,7 +374,7 @@ private fun VisualCfg.normalizedSignalsAndBattery(): VisualCfg =
             topChargingIconScale.finiteIn(
                 BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
                 BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
-                topChargingIconScaleDefault(layout),
+                topChargingIconScaleDefault(),
             ),
         combinedScale =
             combinedScale.finiteIn(

@@ -305,7 +305,7 @@ internal class VisualRepo(context: Context) {
         val layout = preferences.readLayout()
         writeProfileFloat(
             BATTERY_TOP_CHARGING_ICON_SCALE_KEY,
-            topChargingIconScaleRaw(scale, layout),
+            topChargingIconScaleRaw(scale),
             layout,
         )
     }

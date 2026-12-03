@@ -174,8 +174,10 @@ internal const val NETWORK_TOP_OFFSET_DEFAULT = 0f
 internal const val NETWORK_TOP_OFFSET_MIN = -10f
 internal const val NETWORK_TOP_OFFSET_MAX = 10f
 
-// Physical 1.65x reference is the released 1.0.0 representation.
-internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE = 1.65f
+// Stored values use the original physical scale. The new UI baseline is old 105%.
+internal const val BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE = 1.65f
+internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE =
+    BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE * 1.05f
 internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN = 0.4f
 internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX = 1.6f
 internal const val BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT =
