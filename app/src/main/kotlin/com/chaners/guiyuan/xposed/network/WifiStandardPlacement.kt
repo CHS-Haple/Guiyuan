@@ -19,23 +19,22 @@ internal data class WifiStandardPlacement(
 
     data class Glyph(val centerX: Float, val centerY: Float, val textSize: Float)
 
+    data class Viewport(val left: Float, val top: Float, val width: Float, val height: Float) {
+        val hasValidSize: Boolean get() = positiveFinite(width) && positiveFinite(height)
+    }
+
     companion object {
         fun fromNativeViewport(
-            viewportLeft: Float,
-            viewportTop: Float,
-            viewportWidth: Float,
-            viewportHeight: Float,
+            viewport: Viewport,
             containerCenterX: Float,
             containerCenterY: Float,
             textSize: Float,
         ): WifiStandardPlacement? {
-            if (!positiveFinite(viewportWidth) || !positiveFinite(viewportHeight) || !positiveFinite(textSize)) {
-                return null
-            }
-            val x = (containerCenterX - viewportLeft) / viewportWidth
-            val y = (containerCenterY - viewportTop) / viewportHeight
+            if (!viewport.hasValidSize || !positiveFinite(textSize)) return null
+            val x = (containerCenterX - viewport.left) / viewport.width
+            val y = (containerCenterY - viewport.top) / viewport.height
             if (x !in -0.5f..1.5f || y !in -0.5f..1.5f) return null
-            return WifiStandardPlacement(x, y, textSize / viewportWidth)
+            return WifiStandardPlacement(x, y, textSize / viewport.width)
         }
 
         private fun positiveFinite(value: Float): Boolean = value.isFinite() && value > 0f

@@ -8,7 +8,7 @@ class WifiStandardPlacementTest {
     @Test
     fun nativeAnchorMovesWithTheDrawableAndSizeOnlyChangesText() {
         val native = requireNotNull(WifiStandardPlacement.fromNativeViewport(
-            10f, 20f, 40f, 40f, 43f, 50f, 12f,
+            WifiStandardPlacement.Viewport(10f, 20f, 40f, 40f), 43f, 50f, 12f,
         ))
         val original = native.inViewport(10f, 20f, 40f, 40f, 1f)
         assertEquals(43f, original.centerX, 0.001f)
@@ -22,11 +22,11 @@ class WifiStandardPlacementTest {
 
     @Test
     fun unresolvedNativeGeometryDoesNotProduceAStandardLayout() {
-        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 0f, 40f, 20f, 30f, 12f))
-        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 40f, 40f, 20f, 30f, Float.NaN))
-        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 40f, 40f, 200f, 30f, 12f))
-        assertNull(WifiStandardPlacement.fromNativeViewport(Float.NaN, 0f, 40f, 40f, 20f, 30f, 12f))
-        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 40f, 40f, 20f, Float.POSITIVE_INFINITY, 12f))
-        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, Float.POSITIVE_INFINITY, 40f, 20f, 30f, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, 0f, 40f), 20f, 30f, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, 40f, 40f), 20f, 30f, Float.NaN))
+        assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, 40f, 40f), 200f, 30f, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(Float.NaN, 0f, 40f, 40f), 20f, 30f, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, 40f, 40f), 20f, Float.POSITIVE_INFINITY, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, Float.POSITIVE_INFINITY, 40f), 20f, 30f, 12f))
     }
 }

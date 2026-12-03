@@ -60,23 +60,10 @@ internal object WifiStandardNativeStyle {
         optionalNativeRead { readPreview(context, resourceId) }
 
     private fun readPreview(context: Context, resourceId: Int): WifiStandardTextStyle? {
-        val resources = context.resources
-        val pkg = context.packageName
-        fun dim(name: String): Float {
-            val id = resources.getIdentifier(name, "dimen", pkg)
-            return if (id == 0) 0f else resources.getDimension(id)
-        }
-        val signal = resources.getDrawable(resourceId, context.theme)
-        val width = signal.intrinsicWidth.toFloat()
-        val height = signal.intrinsicHeight.toFloat()
-        val standardWidth = dim("status_bar_wifi_standard_width")
-        val standardHeight = dim("status_bar_wifi_standard_height")
-        val size = dim("statusbar_wifi_standard_size")
-        if (standardWidth <= 0f || standardHeight <= 0f) return null
-        val placement = WifiStandardPlacement.fromNativeViewport(
-            0f, 0f, width, height, width - standardWidth / 2f, height - standardHeight / 2f, size,
-        ) ?: return null
-        val appearance = resources.getIdentifier("TextAppearance.StatusBar.WifiStandard", "style", pkg)
+        val placement = previewPlacement(context, resourceId) ?: return null
+        val appearance = context.resources.getIdentifier(
+            "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
+        )
         if (appearance == 0) return null
         val text = TextView(context).apply { setTextAppearance(appearance) }
         val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
@@ -86,23 +73,50 @@ internal object WifiStandardNativeStyle {
         return captureTextStyle(text, face, placement)
     }
 
+    private fun previewPlacement(context: Context, resourceId: Int): WifiStandardPlacement? {
+        val resources = context.resources
+        val signal = resources.getDrawable(resourceId, context.theme)
+        val width = signal.intrinsicWidth.toFloat()
+        val height = signal.intrinsicHeight.toFloat()
+        val standardWidth = previewDimension(context, "status_bar_wifi_standard_width")
+        val standardHeight = previewDimension(context, "status_bar_wifi_standard_height")
+        if (standardWidth <= 0f || standardHeight <= 0f) return null
+        return WifiStandardPlacement.fromNativeViewport(
+            WifiStandardPlacement.Viewport(0f, 0f, width, height),
+            width - standardWidth / 2f, height - standardHeight / 2f,
+            previewDimension(context, "statusbar_wifi_standard_size"),
+        )
+    }
+
+    private fun previewDimension(context: Context, name: String): Float {
+        val id = context.resources.getIdentifier(name, "dimen", context.packageName)
+        return if (id == 0) 0f else context.resources.getDimension(id)
+    }
+
     private fun resolve(text: TextView, signal: ImageView, group: FrameLayout): WifiStandardTextStyle? {
         val params = text.layoutParams as? FrameLayout.LayoutParams ?: return null
-        if (params.gravity != BOTTOM_RIGHT || text.gravity != Gravity.CENTER ||
-            params.width <= 0 || params.height <= 0 || group.width <= 0 || group.height <= 0
-        ) return null
+        if (!validNativeContainer(text, params, group)) return null
+        val viewport = nativeViewport(signal) ?: return null
+        val centerX = group.width - group.paddingRight - params.rightMargin - params.width / 2f
+        val centerY = group.height - group.paddingBottom - params.bottomMargin - params.height / 2f
+        val placement = WifiStandardPlacement.fromNativeViewport(
+            viewport, centerX, centerY, text.textSize,
+        ) ?: return null
+        val face = text.typeface ?: return null
+        return captureTextStyle(text, face, placement)
+    }
+
+    private fun validNativeContainer(text: TextView, params: FrameLayout.LayoutParams, group: FrameLayout): Boolean =
+        params.gravity == BOTTOM_RIGHT && text.gravity == Gravity.CENTER &&
+            params.width > 0 && params.height > 0 && group.width > 0 && group.height > 0
+
+    private fun nativeViewport(signal: ImageView): WifiStandardPlacement.Viewport? {
         val drawable = signal.drawable ?: return null
         val bounds = RectF(drawable.bounds)
         if (bounds.isEmpty) return null
         signal.imageMatrix.mapRect(bounds)
         bounds.offset((signal.left + signal.paddingLeft).toFloat(), (signal.top + signal.paddingTop).toFloat())
-        val centerX = group.width - group.paddingRight - params.rightMargin - params.width / 2f
-        val centerY = group.height - group.paddingBottom - params.bottomMargin - params.height / 2f
-        val placement = WifiStandardPlacement.fromNativeViewport(
-            bounds.left, bounds.top, bounds.width(), bounds.height(), centerX, centerY, text.textSize,
-        ) ?: return null
-        val face = text.typeface ?: return null
-        return captureTextStyle(text, face, placement)
+        return WifiStandardPlacement.Viewport(bounds.left, bounds.top, bounds.width(), bounds.height())
     }
 
     private fun captureTextStyle(text: TextView, face: Typeface, placement: WifiStandardPlacement): WifiStandardTextStyle {
