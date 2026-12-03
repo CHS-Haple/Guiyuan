@@ -30,26 +30,26 @@ class VisualCfgProfileDefaultsTest {
     @Test
     fun batteryCenteredProfileUsesRequestedTopDefaults() {
         assertEquals(
-            1.3f,
+            1.2f,
             topTextUiScaleDefault(ContentLayout.BATTERY_CENTER),
             0.0001f,
         )
         assertEquals(
-            1.1f,
-            topChargingIconUiScaleDefault(ContentLayout.BATTERY_CENTER),
+            1f,
+            topChargingIconUiScaleDefault(),
             0.0001f,
         )
         assertEquals(
-            1.3f,
+            1.2f,
             topTextUiScale(
                 topTextScaleDefault(ContentLayout.BATTERY_CENTER),
             ),
             0.0001f,
         )
         assertEquals(
-            1.1f,
+            1f,
             topChargingIconUiScale(
-                topChargingIconScaleDefault(ContentLayout.BATTERY_CENTER),
+                topChargingIconScaleDefault(),
             ),
             0.0001f,
         )
@@ -70,16 +70,23 @@ class VisualCfgProfileDefaultsTest {
 
         assertEquals(true, settings.showTopReadout)
         assertEquals(
-            1.3f,
+            1.2f,
             topTextUiScale(settings.topTextScale),
             0.0001f,
         )
         assertEquals(
-            1.1f,
+            1f,
             topChargingIconUiScale(settings.topChargingIconScale),
             0.0001f,
         )
         assertEquals(0.8f, settings.mobileTypeScale, 0.0001f)
+    }
+
+    @Test
+    fun batteryCenteredDefaultChangePreservesExplicitTextScale() {
+        val layout = ContentLayout.BATTERY_CENTER
+        val previous = topTextScaleRaw(1.3f, layout)
+        assertEquals(1.3f, topTextUiScale(VisualCfg(layout = layout, topTextScale = previous).normalized().topTextScale), 0.0001f)
     }
 
     @Test
@@ -91,7 +98,7 @@ class VisualCfgProfileDefaultsTest {
         )
         assertEquals(
             1f,
-            topChargingIconUiScaleDefault(ContentLayout.NETWORK_CENTER),
+            topChargingIconUiScaleDefault(),
             0.0001f,
         )
         assertEquals(
@@ -99,6 +106,21 @@ class VisualCfgProfileDefaultsTest {
             mobileTypeScaleDefault(ContentLayout.NETWORK_CENTER),
             0.0001f,
         )
+    }
+
+    @Test
+    fun chargingScaleRebasesOld105PercentAndKeepsStoredPhysicalValues() {
+        val oldReference = 1.65f
+        val old105 = oldReference * 1.05f
+        for (layout in ContentLayout.entries) {
+            assertEquals(old105, VisualCfg(layout = layout).topChargingIconScale, 0.0001f)
+            assertEquals(1f, topChargingIconUiScale(VisualCfg(layout = layout).topChargingIconScale), 0.0001f)
+        }
+        assertEquals(old105, topChargingIconScaleRaw(1f), 0.0001f)
+        assertEquals(oldReference, VisualCfg(topChargingIconScale = oldReference).normalized().topChargingIconScale, 0.0001f)
+        assertEquals(1f / 1.05f, topChargingIconUiScale(oldReference), 0.0001f)
+        assertEquals(1.05f, old105 / BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE, 0.0001f)
+        assertEquals(old105, topChargingIconScaleRaw(Float.NaN), 0.0001f)
     }
 
     @Test

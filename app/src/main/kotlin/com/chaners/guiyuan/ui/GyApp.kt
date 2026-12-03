@@ -380,6 +380,7 @@ private fun previewSandboxActions(
         onNetworkModeChange = { selection.value = selection.value.selectPreviewNetworkMode(it) },
         onWifiStateChange = { selection.value = selection.value.copy(wifiState = it) },
         onWifiSignalLevelChange = { selection.value = selection.value.copy(wifiSignalLevel = it) },
+        onWifiStandardChange = { selection.value = selection.value.copy(wifiStandard = it) },
         onNetworkActivityChange = { selection.value = selection.value.copy(networkActivity = it) },
     ),
     sims = PreviewSandboxSimActions(

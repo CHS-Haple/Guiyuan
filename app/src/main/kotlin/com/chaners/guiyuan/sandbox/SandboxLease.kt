@@ -9,6 +9,7 @@ import com.chaners.guiyuan.ui.screens.PreviewNetworkActivity
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
 import com.chaners.guiyuan.ui.screens.PreviewSimCards
 import com.chaners.guiyuan.ui.screens.PreviewWifiState
+import com.chaners.guiyuan.ui.screens.PreviewWifiStandard
 import java.lang.reflect.InvocationTargetException
 
 internal fun rethrowSandboxFatal(error: Throwable) {
@@ -36,7 +37,7 @@ internal data class SandboxLease(
 
     fun encode(): String =
         listOf(
-            "4", id, elapsedAt, wallAt,
+            "5", id, elapsedAt, wallAt,
             if (state.airplaneMode) 1 else 0,
             state.networkMode.name, state.mobileNetwork.name, state.mobileSignalLevel,
             state.sim2SignalLevel, state.sim2MobileNetwork.name,
@@ -44,6 +45,7 @@ internal data class SandboxLease(
             state.wifiState.name, state.wifiSignalLevel,
             state.batteryPercent, state.batteryMode.name, state.chargingState.name,
             state.networkActivity.name,
+            state.wifiStandard.name,
         ).joinToString("|")
 
     companion object {
@@ -54,7 +56,9 @@ internal data class SandboxLease(
                 val legacyV2 = fields.size == 19 && fields[0] == "2"
                 val legacyV3 = fields.size == 20 && fields[0] == "3"
                 val currentV4 = fields.size == 18 && fields[0] == "4"
-                if (!legacyV2 && !legacyV3 && !currentV4) return null
+                val currentV5 = fields.size == 19 && fields[0] == "5"
+                val compact = currentV4 || currentV5
+                if (!legacyV2 && !legacyV3 && !compact) return null
                 fun bool(s: String): Boolean = when (s) {
                     "1" -> true
                     "0" -> false
@@ -63,8 +67,8 @@ internal data class SandboxLease(
                 fun bounded(s: String, range: IntRange): Int =
                     s.toInt().also { require(it in range) }
                 fun field(current: Int, legacy: Int) =
-                    fields[if (currentV4) current else legacy]
-                val cards = if (currentV4) {
+                    fields[if (compact) current else legacy]
+                val cards = if (compact) {
                     enumValueOf<PreviewSimCards>(fields[11])
                 } else if (bool(fields[9])) {
                     enumValueOf<PreviewSimCards>(fields[13])
@@ -88,10 +92,13 @@ internal data class SandboxLease(
                     batteryMode = enumValueOf<PreviewBatteryMode>(field(15, 17)),
                     chargingState = enumValueOf<PreviewChargingState>(field(16, 18)),
                     networkActivity = when {
-                        currentV4 -> enumValueOf<PreviewNetworkActivity>(fields[17])
+                        compact -> enumValueOf<PreviewNetworkActivity>(fields[17])
                         legacyV3 -> enumValueOf<PreviewNetworkActivity>(fields[19])
                         else -> PreviewNetworkActivity.BOTH
                     },
+                    wifiStandard = if (currentV5 && fields[18] != "UNKNOWN") {
+                        enumValueOf<PreviewWifiStandard>(fields[18])
+                    } else PreviewWifiStandard.SIX,
                 )
                 SandboxLease(fields[1].toLong(), fields[2].toLong(), fields[3].toLong(), state)
             }.getOrElse { error ->

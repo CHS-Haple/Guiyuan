@@ -51,7 +51,9 @@
     "com.android.systemui.controlcenter.shade.ControlCenterHeaderExpandController$controlCenterCallback$1",
     "com.android.systemui.statusbar.phone.ui.DarkIconManager",
     "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
-    "com.android.systemui.statusbar.StatusBarIconView"
+    "com.android.systemui.statusbar.StatusBarIconView",
+    "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModelInject$wifiStandardFlow$1",
+    "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder$bind$1$1$5$1"
   ],
   "hookPoints": {
     "statusHostInflated": {
@@ -179,6 +181,18 @@
       "className": "com.android.systemui.statusbar.StatusBarIconView",
       "methodName": "isIconVisible",
       "descriptor": "()Z"
+    },
+    "wifiStandardProduced": {
+      "sourceArtifact": "systemUi",
+      "className": "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModelInject$wifiStandardFlow$1",
+      "methodName": "invokeSuspend",
+      "descriptor": "(Ljava/lang/Object;)Ljava/lang/Object;"
+    },
+    "wifiStandardCollected": {
+      "sourceArtifact": "systemUi",
+      "className": "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder$bind$1$1$5$1",
+      "methodName": "invokeSuspend",
+      "descriptor": "(Ljava/lang/Object;)Ljava/lang/Object;"
     }
   },
   "verifiedSystemUiMethods": {
@@ -243,6 +257,12 @@
     ],
     "com.android.systemui.statusbar.StatusBarIconView": [
       "isIconVisible()Z"
+    ],
+    "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModelInject$wifiStandardFlow$1": [
+      "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ],
+    "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder$bind$1$1$5$1": [
+      "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
     ]
   },
   "nativeStatusViews": {

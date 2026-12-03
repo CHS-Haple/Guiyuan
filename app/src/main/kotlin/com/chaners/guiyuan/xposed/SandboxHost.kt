@@ -103,13 +103,23 @@ internal object SandboxHost {
             ) {
                 null
             } else {
-                lease.state.toRenderModel(
+                val model = lease.state.toRenderModel(
                     resolver,
                     dualSignalEnabled = VisualPrefsOwner.current().dualSignal,
                     mobileFont = native,
                     lowBatteryThreshold = FeaturePrefsOwner.current().lowBatteryThreshold,
                     nativeLowColor = StatusStateStore.snapshot().battery?.lowSystemColor,
+                    fontSelection = VisualPrefsOwner.current().typography,
                 )
+                val center = model.centerIndicator as? com.chaners.guiyuan.xposed.network.CenterIndicator.Wifi
+                val nativeStyle = StatusStateStore.snapshot().wifiStandard.style
+                    ?.takeIf { it.typography.selection == VisualPrefsOwner.current().typography }
+                if (center != null && nativeStyle != null) {
+                    // The sandbox supplies its own native-resource geometry if the
+                    // real status icon has not been measured. Its font stays live.
+                    val style = nativeStyle.copy(placement = nativeStyle.placement ?: center.standard.style?.placement)
+                    model.copy(centerIndicator = center.copy(standard = center.standard.copy(style = style)))
+                } else model
             }
         }.getOrElse { error ->
             rethrowSandboxFatal(error)

@@ -57,6 +57,32 @@ class NativeFontAxisTest {
     }
 
     @Test
+    fun wifiReportUsesItsOwnCapabilityAndCurrentFontSelection() {
+        val selection = FontSelection(FontFamilyChoice.SANS, FontWeightMode.TYPEFACE)
+        val values = mapOf(
+            "boot_count" to 9,
+            "selection_mode" to "TYPEFACE",
+            "selection_family" to "SANS",
+            "observed" to true,
+            "requested" to true,
+            "method" to "TYPEFACE",
+            "family" to "SANS",
+            "wifi_standard_observed" to true,
+            "wifi_standard_requested" to true,
+            "wifi_standard_method" to "TYPEFACE",
+            "wifi_standard_family" to "SYSTEM",
+            "wifi_standard_native_weight" to 660,
+        )
+        val reports = NativeFontAxis.readReports(values, 9, selection)
+        assertEquals(NativeFontAxis.State.Requested, reports.mobile.state)
+        assertEquals(NativeFontAxis.State.Pending, reports.battery.state)
+        assertEquals(NativeFontAxis.Report(NativeFontAxis.State.Requested, FontWeightMode.TYPEFACE,
+            FontFamilyChoice.SYSTEM, 660), reports.wifiStandard)
+        assertEquals(NativeFontAxis.Reports(), NativeFontAxis.readReports(values, 9, selection.copy(mode = FontWeightMode.AUTO)))
+        assertEquals(NativeFontAxis.Reports(), NativeFontAxis.readReports(values, 9, selection.copy(family = FontFamilyChoice.SYSTEM)))
+    }
+
+    @Test
     fun rejectsUnverifiedAndUnsafeAxis() {
         assertNull(NativeFontAxisPolicy.checked(null))
         assertNull(NativeFontAxisPolicy.checked(FontWeightAxis(Float.NaN, 330f, 700f)))

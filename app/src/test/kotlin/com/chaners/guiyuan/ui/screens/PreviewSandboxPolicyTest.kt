@@ -1,12 +1,25 @@
 package com.chaners.guiyuan.ui.screens
 
 import com.chaners.guiyuan.xposed.DualMobileLevels
+import com.chaners.guiyuan.settings.WifiStandardMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PreviewSandboxPolicyTest {
+    @Test
+    fun wifiStandardMockHonorsNativeFilterAndFeatureMode() {
+        for (standard in PreviewWifiStandard.entries) {
+            val state = PreviewSandboxUiState(wifiStandard = standard)
+            val sample = state.previewWifiStandard()
+            assertEquals(null, sample.displayed(WifiStandardMode.OFF))
+            assertEquals(standard.number.takeIf { it >= 6 }, sample.displayed(WifiStandardMode.FOLLOW_SYSTEM))
+            assertEquals(standard.number.takeIf { it >= 4 }, sample.displayed(WifiStandardMode.ALWAYS))
+            assertEquals(null, state.copy(wifiState = PreviewWifiState.HOTSPOT)
+                .previewWifiStandard().displayed(WifiStandardMode.ALWAYS))
+        }
+    }
     @Test
     fun simPresenceDrivesPhysicalRowsWithoutChangingSignalStyle() {
         val basic = PreviewSandboxUiState(networkMode = PreviewNetworkMode.MOBILE)

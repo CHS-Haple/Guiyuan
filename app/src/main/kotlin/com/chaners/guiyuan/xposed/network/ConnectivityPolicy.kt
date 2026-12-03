@@ -142,6 +142,7 @@ internal sealed interface CenterIndicator {
         val segments: Int,
         val internet: InternetState,
         val nativeResourceId: Int? = null,
+        val standard: WifiStandardState = WifiStandardState(),
     ) : CenterIndicator
 
     data class MobileType(

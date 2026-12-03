@@ -11,6 +11,10 @@ import com.chaners.guiyuan.xposed.PresentationStore
 import com.chaners.guiyuan.xposed.DualMobileLevels
 import com.chaners.guiyuan.xposed.RenderModel
 import com.chaners.guiyuan.xposed.network.InternetState
+import com.chaners.guiyuan.settings.FontSelection
+import com.chaners.guiyuan.xposed.network.WifiStandardState
+import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
+import com.chaners.guiyuan.xposed.network.WifiStandardTextStyle
 
 internal enum class PreviewNetworkMode {
     MOBILE,
@@ -54,6 +58,11 @@ internal enum class PreviewWifiState {
     NO_INTERNET,
     HOTSPOT,
     DUAL_WIFI,
+}
+
+// Sandbox-only negotiated standard; the pinned OEM filter suppresses 4 and 5.
+internal enum class PreviewWifiStandard(val number: Int) {
+    FOUR(4), FIVE(5), SIX(6), SEVEN(7),
 }
 
 // Sandbox-only selection; real status-bar activity still comes from native collectors.
@@ -100,6 +109,7 @@ internal data class PreviewSandboxUiState(
     val batteryPercent: Int = 87,
     val batteryMode: PreviewBatteryMode = PreviewBatteryMode.BALANCED,
     val chargingState: PreviewChargingState = PreviewChargingState.NOT_CHARGING,
+    val wifiStandard: PreviewWifiStandard = PreviewWifiStandard.SIX,
 ) {
     val sim1Active: Boolean
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM1_ONLY
@@ -162,12 +172,27 @@ internal data class PreviewSandboxUiState(
 internal class PreviewSysUiResources(
     context: Context,
 ) {
-    private val resources: Resources? =
-        runCatching {
-            context
-                .createPackageContext(SYSTEM_UI_PACKAGE, 0)
-                .resources
-        }.onFailure(::rethrowSandboxFatal).getOrNull()
+    private val systemContext = runCatching {
+        context.createPackageContext(SYSTEM_UI_PACKAGE, 0)
+    }.onFailure(::rethrowSandboxFatal).getOrNull()
+    private val resources: Resources? = systemContext?.resources
+    private val standardStyles = mutableMapOf<Int, WifiStandardTextStyle?>()
+    private var configuration = resources?.configuration?.hashCode()
+    private var fontSelection: FontSelection? = null
+    private var standardNativeWeight: Int? = null
+
+    fun wifiStandardStyle(resourceId: Int?, selection: FontSelection, nativeWeight: Int?): WifiStandardTextStyle? {
+        val native = systemContext ?: return null
+        val id = resourceId ?: return null
+        val current = resources?.configuration?.hashCode()
+        if (configuration != current || fontSelection != selection || standardNativeWeight != nativeWeight) {
+            standardStyles.clear()
+            configuration = current
+            fontSelection = selection
+            standardNativeWeight = nativeWeight
+        }
+        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id, selection, nativeWeight) }
+    }
 
     fun drawableId(names: List<String>): Int? =
         resources
@@ -218,14 +243,24 @@ internal fun PreviewSandboxUiState.previewCenterSource(): PreviewCenterSource =
         else -> PreviewCenterSource.MOBILE
     }
 
+internal fun PreviewSandboxUiState.previewWifiStandard(): WifiStandardState {
+    val number = wifiStandard.number.takeIf {
+        networkMode == PreviewNetworkMode.WIFI && wifiState != PreviewWifiState.HOTSPOT
+    } ?: 0
+    return WifiStandardState(system = number.takeIf { it >= 6 } ?: 0, raw = number)
+}
+
 // Sandbox-only center glyph selection; native SystemUI observations are not changed.
 private fun PreviewSandboxUiState.previewCenterIndicator(
     resources: PreviewSysUiResources,
     mobileFont: NativeMobileFont?,
+    fontSelection: FontSelection,
+    wifiStandardNativeWeight: Int?,
 ): CenterIndicator {
     val wifiLevel = wifiSignalLevel.coerceIn(0, 3)
     return when (previewCenterSource()) {
-        PreviewCenterSource.WIFI ->
+        PreviewCenterSource.WIFI -> {
+            val resourceId = resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel))
             CenterIndicator.Wifi(
                 segments = wifiLevel,
                 internet =
@@ -234,9 +269,12 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
                     } else {
                         InternetState.VALIDATED
                     },
-                nativeResourceId =
-                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
+                nativeResourceId = resourceId,
+                standard = previewWifiStandard().copy(style = resources.wifiStandardStyle(
+                    resourceId, fontSelection, wifiStandardNativeWeight,
+                )),
             )
+        }
 
         PreviewCenterSource.AIRPLANE -> CenterIndicator.Airplane
 
@@ -296,6 +334,8 @@ internal fun PreviewSandboxUiState.toRenderModel(
     mobileFont: NativeMobileFont? = null,
     lowBatteryThreshold: Int = LOW_BATTERY_THRESHOLD_DEFAULT,
     nativeLowColor: Int? = null,
+    fontSelection: FontSelection = FontSelection(),
+    wifiStandardNativeWeight: Int? = null,
 ): RenderModel {
     val mobileLevel =
         if (mobileControlsEnabled) {
@@ -304,7 +344,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
             null
         }
     val charging = chargingState != PreviewChargingState.NOT_CHARGING
-    val center = previewCenterIndicator(resources, mobileFont)
+    val center = previewCenterIndicator(resources, mobileFont, fontSelection, wifiStandardNativeWeight)
     val semanticState = previewBatterySemanticState(lowBatteryThreshold)
 
     return RenderModel(

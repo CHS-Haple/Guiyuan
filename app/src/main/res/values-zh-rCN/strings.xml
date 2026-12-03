@@ -119,6 +119,16 @@
     <string name="control_center_tint_transition_summary">展开控制中心时，将使用电量颜色的元素平滑过渡到系统原生图标颜色</string>
     <string name="wifi_size">Wi-Fi 大小</string>
     <string name="wifi_weight">Wi-Fi 粗细</string>
+    <string name="wifi_standard_display">Wi-Fi 标准显示</string>
+    <string name="wifi_standard_display_summary">控制 Wi-Fi 图标旁的标准标识</string>
+    <string name="wifi_standard_off">关闭</string>
+    <string name="wifi_standard_follow_system">跟随系统</string>
+    <string name="wifi_standard_always">始终显示</string>
+    <string name="wifi_standard_size">Wi-Fi 标准大小</string>
+    <string name="wifi_standard_weight">Wi-Fi 标准字重</string>
+    <string name="font_weight_default">默认</string>
+    <string name="home_preview_wifi_standard_title">Wi-Fi 标准</string>
+    <string name="home_preview_wifi_standard_disabled">请在功能中启用 Wi-Fi 标准显示</string>
     <string name="airplane_size">飞行模式大小</string>
     <string name="airplane_weight">飞行模式粗细</string>
     <string name="no_sim_size">无 SIM 大小</string>

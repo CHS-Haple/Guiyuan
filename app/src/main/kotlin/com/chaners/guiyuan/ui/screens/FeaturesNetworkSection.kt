@@ -18,9 +18,13 @@ import com.chaners.guiyuan.settings.NO_SIM_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.NO_SIM_SIZE_SCALE_MIN
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
+import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MIN
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_DEFAULT
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_MAX
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_MIN
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_MAX
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_MIN
@@ -33,6 +37,7 @@ internal data class NetworkFeatureState(
     val visual: VisualCfg,
     val enabled: Boolean,
     val weight: FeatureWeightUi,
+    val standardWeight: FeatureWeightUi,
 )
 
 internal data class NetworkWeightDialog(
@@ -45,19 +50,22 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
     state: NetworkFeatureState,
     visualRepo: VisualRepo,
     weightDialog: NetworkWeightDialog,
+    standardWeightDialog: NetworkWeightDialog,
 ) {
     val visual = state.visual
     val enabled = state.enabled
     val weight = state.weight
     GroupedPreferenceSection(R.string.section_network, "features-network", buildList {
-        networkWifiAirplaneControls(search, visual, visualRepo, enabled)
+        networkWifiControls(search, visual, visualRepo, enabled)
+        networkWifiStandardControls(search, state, visualRepo, standardWeightDialog)
+        networkAirplaneControls(search, visual, visualRepo, enabled)
         networkSimTypeControls(search, visual, visualRepo, enabled)
         networkMobileWeight(search, visual, visualRepo, weight, weightDialog)
         networkFollowBatteryColor(search, visual, visualRepo, enabled)
     })
 }
 
-private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
+private fun MutableList<PreferenceCardItem>.networkWifiControls(
     search: PageSearch,
     visual: VisualCfg,
     visualRepo: VisualRepo,
@@ -80,6 +88,71 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
             enabled = enabled,
         )
     })
+}
+
+private fun MutableList<PreferenceCardItem>.networkWifiStandardControls(
+    search: PageSearch,
+    state: NetworkFeatureState,
+    visualRepo: VisualRepo,
+    dialog: NetworkWeightDialog,
+) {
+    val (visual, enabled, _, standardWeight) = state
+    val standardVisible = visual.wifiStandardMode != WifiStandardMode.OFF
+    val childMatches = search.any(R.string.wifi_standard_size, R.string.wifi_standard_weight)
+    val showStandardParent = search.matches(R.string.wifi_standard_display) ||
+        (search.filtering && !standardVisible && childMatches)
+    if (showStandardParent || (standardVisible && childMatches)) {
+        add(PreferenceCardItem("wifi_standard_display") {
+            if (showStandardParent) WifiStandardModePreference(visual, visualRepo, enabled)
+            AnimatedPreferenceGroup(visible = standardVisible) {
+                if (search.matches(R.string.wifi_standard_size)) {
+                    NetworkSizeSlider(
+                        value = visual.wifiStandardScale,
+                        onValueChange = visualRepo::setWifiStandardScale,
+                        row = NetworkSizeRow.WIFI_STANDARD,
+                        defaultValue = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+                        enabled = enabled && standardVisible,
+                    )
+                }
+                if (search.matches(R.string.wifi_standard_weight)) {
+                    NativeWeightSlider(
+                        value = visual.wifiStandardWeight,
+                        onValueChange = visualRepo::setWifiStandardWeight,
+                        weight = standardWeight,
+                        dialogOpen = dialog.open,
+                        onOpenDialog = dialog.onOpen,
+                    )
+                }
+            }
+        })
+    }
+}
+
+@Composable
+private fun WifiStandardModePreference(visual: VisualCfg, visualRepo: VisualRepo, enabled: Boolean) {
+    UiDropdownPreference(
+        items = listOf(
+            stringResource(R.string.wifi_standard_off),
+            stringResource(R.string.wifi_standard_follow_system),
+            stringResource(R.string.wifi_standard_always),
+        ),
+        selectedIndex = visual.wifiStandardMode.ordinal,
+        title = stringResource(R.string.wifi_standard_display),
+        summary = stringResource(R.string.wifi_standard_display_summary),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_guiyuan_wifi_standard, enabled) },
+        enabled = enabled,
+        onSelectedIndexChange = { index ->
+            WifiStandardMode.entries.getOrNull(index)?.let(visualRepo::setWifiStandardMode)
+        },
+    )
+}
+
+private fun MutableList<PreferenceCardItem>.networkAirplaneControls(
+    search: PageSearch,
+    visual: VisualCfg,
+    visualRepo: VisualRepo,
+    enabled: Boolean,
+) {
     if (search.matches(R.string.airplane_size)) add(PreferenceCardItem("airplane_size") {
         NetworkSizeSlider(
             value = visual.airplaneScale,
@@ -177,6 +250,7 @@ private enum class NetworkSizeRow(
     val range: ClosedFloatingPointRange<Float>,
 ) {
     WIFI(R.string.wifi_size, R.drawable.ic_material_symbol_wifi, WIFI_SIZE_SCALE_MIN..WIFI_SIZE_SCALE_MAX),
+    WIFI_STANDARD(R.string.wifi_standard_size, R.drawable.ic_guiyuan_wifi_standard, WIFI_STANDARD_SIZE_SCALE_MIN..WIFI_STANDARD_SIZE_SCALE_MAX),
     AIRPLANE(R.string.airplane_size, R.drawable.ic_material_symbol_airplanemode_active, AIRPLANE_SIZE_SCALE_MIN..AIRPLANE_SIZE_SCALE_MAX),
     NO_SIM(R.string.no_sim_size, R.drawable.ic_material_symbol_sim_card, NO_SIM_SIZE_SCALE_MIN..NO_SIM_SIZE_SCALE_MAX),
     MOBILE_TYPE(R.string.mobile_type_size, R.drawable.ic_material_symbol_5g, MOBILE_TYPE_SIZE_SCALE_MIN..MOBILE_TYPE_SIZE_SCALE_MAX),
@@ -206,7 +280,10 @@ private fun NetworkSizeSlider(
         presentation = NumericSliderPresentation(
             title = stringResource(row.titleRes),
             startAction = {
-                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
+                SemanticLeadingIcon(
+                    row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full,
+                    detailAtTop = row == NetworkSizeRow.WIFI_STANDARD,
+                )
             },
         ),
         enabled = enabled,

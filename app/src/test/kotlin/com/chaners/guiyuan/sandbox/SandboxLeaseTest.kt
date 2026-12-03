@@ -9,11 +9,17 @@ import com.chaners.guiyuan.ui.screens.PreviewNetworkActivity
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
 import com.chaners.guiyuan.ui.screens.PreviewSimCards
 import com.chaners.guiyuan.ui.screens.PreviewWifiState
+import com.chaners.guiyuan.ui.screens.PreviewWifiStandard
 import java.lang.reflect.InvocationTargetException
 import org.junit.Assert.*
 import org.junit.Test
 
 class SandboxLeaseTest {
+    @Test fun legacyUnknownStandardRestoresDefault() {
+        val old = lease.encode().split('|').dropLast(1) + "UNKNOWN"
+        assertEquals(PreviewWifiStandard.SIX, SandboxLease.decode(old.joinToString("|"))?.state?.wifiStandard)
+    }
+
     private val state = PreviewSandboxUiState(
         airplaneMode = true,
         networkMode = PreviewNetworkMode.MOBILE,
@@ -25,6 +31,7 @@ class SandboxLeaseTest {
         simCards = PreviewSimCards.SIM2_ONLY,
         wifiState = PreviewWifiState.HOTSPOT,
         wifiSignalLevel = 1,
+        wifiStandard = PreviewWifiStandard.SEVEN,
         networkActivity = PreviewNetworkActivity.UPLOAD,
         batteryPercent = 13,
         batteryMode = PreviewBatteryMode.POWER_SAVE,
@@ -48,18 +55,21 @@ class SandboxLeaseTest {
     }
 
     @Test fun legacyV2AndV3LeasesPreservePhysicalSimState() {
-        val legacyV3 = lease.encode().split('|').toMutableList().apply {
+        val legacyV4 = lease.encode().split('|').dropLast(1).toMutableList().apply { this[0] = "4" }
+        val legacyState = state.copy(wifiStandard = PreviewWifiStandard.SIX)
+        assertEquals(legacyState, SandboxLease.decode(legacyV4.joinToString("|"))?.state)
+        val legacyV3 = legacyV4.toMutableList().apply {
             this[0] = "3"
             add(4, "0")
             add(9, "1")
         }
-        assertEquals(state, SandboxLease.decode(legacyV3.joinToString("|"))?.state)
+        assertEquals(legacyState, SandboxLease.decode(legacyV3.joinToString("|"))?.state)
         val legacyV2 = legacyV3.toMutableList().apply {
             this[0] = "2"
             removeAt(19)
         }
         assertEquals(
-            state.copy(networkActivity = PreviewNetworkActivity.BOTH),
+            legacyState.copy(networkActivity = PreviewNetworkActivity.BOTH),
             SandboxLease.decode(legacyV2.joinToString("|"))?.state,
         )
         val legacySingle = legacyV3.toMutableList().apply {
@@ -108,7 +118,7 @@ class SandboxLeaseTest {
         malformedSignal[8] = "7" // SIM2 signal level.
         assertNull(SandboxLease.decode(malformedSignal.joinToString("|")))
         assertNull(SandboxLease.decode(raw.replace("|1|LTE|", "|x|LTE|")))
-        assertNull(SandboxLease.decode(raw.replace("4|13|", "1|13|")))
+        assertNull(SandboxLease.decode(raw.replace("5|13|", "1|13|")))
         assertNull(SandboxLease.decode("x".repeat(401)))
     }
 }
