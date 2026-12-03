@@ -109,9 +109,11 @@ internal object SandboxHost {
                     mobileFont = native,
                     lowBatteryThreshold = FeaturePrefsOwner.current().lowBatteryThreshold,
                     nativeLowColor = StatusStateStore.snapshot().battery?.lowSystemColor,
+                    fontSelection = VisualPrefsOwner.current().typography,
                 )
                 val center = model.centerIndicator as? com.chaners.guiyuan.xposed.network.CenterIndicator.Wifi
                 val nativeStyle = StatusStateStore.snapshot().wifiStandard.style
+                    ?.takeIf { it.typography.selection == VisualPrefsOwner.current().typography }
                 if (center != null && nativeStyle != null) {
                     model.copy(centerIndicator = center.copy(standard = center.standard.copy(style = nativeStyle)))
                 } else model
