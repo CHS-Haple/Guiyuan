@@ -2079,7 +2079,8 @@ class GyModule : XposedModule() {
             reportedFontPath == networkType?.fontPath && reportedFontCoverage == coverage
         val sameBattery = sameHost && reportedBatteryFont == batteryFace &&
             reportedBatteryFontPath == batteryFont?.second
-        val wifiReport = StatusStateStore.snapshot().wifiStandard.style?.typography?.report()
+        val wifiReport = StatusStateStore.snapshot().wifiStandard.style?.typography
+            ?.takeIf { it.selection == selection }?.report()
             ?: NativeFontAxis.Report()
         val sameWifi = reportedWifiStandard == wifiReport
         if (sameMobile && sameBattery && sameWifi && fontAxisReported) return reportedMobileFont
@@ -2181,7 +2182,8 @@ class GyModule : XposedModule() {
 
     private fun publishWifiStandard(standard: com.chaners.guiyuan.xposed.network.WifiStandardState, source: String) {
         val snapshot = StatusStateStore.updateWifiStandard(standard) ?: return
-        val report = standard.style?.typography?.report() ?: NativeFontAxis.Report()
+        val report = standard.style?.typography
+            ?.takeIf { it.selection == VisualPrefsOwner.current().typography }?.report() ?: NativeFontAxis.Report()
         if (report != reportedWifiStandard) {
             reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
         }
@@ -5030,6 +5032,8 @@ class GyModule : XposedModule() {
         }
 
         if (reportedFontSelection != visual.typography) {
+            // Refresh the native Wi-Fi receipt before publishing the new selection's report.
+            SysUiNetworkSource.seedRestoredWifiStandard()?.let(StatusStateStore::updateWifiStandard)
             refreshMobilePresentation(forceRefresh = true, forceFontReport = true)
         }
         HomeRenderSession.onVisualCfgChanged(visual)
