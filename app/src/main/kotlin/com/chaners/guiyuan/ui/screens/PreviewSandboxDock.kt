@@ -55,7 +55,7 @@ internal fun SandboxFloatingDock(
     display: SandboxDockDisplay,
     actions: SandboxDockActions,
 ) {
-    // Preserve native MIUIX 52dp title center and 4dp lower clearance.
+    // Preserve native MIUIX 50 dp title center and 4 dp lower clearance.
     val inset = (TopAppBarDefaults.CollapsedHeight - TopAppBarDefaults.SmallTopAppBarCenterHeight) / 2
     val dockPadding = PaddingValues(top = inset, bottom = inset + TopAppBarDefaults.LargeTitleBottomPadding)
     AnimatedVisibility(
