@@ -372,11 +372,10 @@ internal fun previewWifiResourceNames(
     level: Int,
 ): List<String> =
     when (state) {
-        PreviewWifiState.CONNECTED ->
+        // On the pinned OS4 Home pipeline both states select the full icon
+        // family; the no-internet semantic does not select the legacy ! artwork.
+        PreviewWifiState.CONNECTED, PreviewWifiState.NO_INTERNET ->
             listOf("stat_sys_wifi_signal_$level")
-
-        PreviewWifiState.NO_INTERNET ->
-            listOf("stat_sys_wifi_signal_unavailable_$level")
 
         PreviewWifiState.HOTSPOT ->
             listOf("stat_sys_hotspot_signal_$level")

@@ -7,17 +7,12 @@ import org.junit.Test
 
 class PreviewSandboxNativeResourceTest {
     @Test
-    fun noInternetWifiUsesExactHyperOsUnavailableFamily() {
-        val names = previewWifiResourceNames(
-            state = PreviewWifiState.NO_INTERNET,
-            level = 3,
-        )
-
-        assertEquals(
-            listOf("stat_sys_wifi_signal_unavailable_3"),
-            names,
-        )
-        assertFalse(names.contains("stat_sys_wifi_signal_3"))
+    fun noInternetWifiSharesCurrentNativeFullIconFamily() {
+        for (level in 0..3) {
+            val connected = previewWifiResourceNames(PreviewWifiState.CONNECTED, level)
+            assertEquals(listOf("stat_sys_wifi_signal_$level"), connected)
+            assertEquals(connected, previewWifiResourceNames(PreviewWifiState.NO_INTERNET, level))
+        }
     }
 
     @Test

@@ -16,6 +16,7 @@ class PreviewSandboxPolicyTest {
             assertEquals(null, sample.displayed(WifiStandardMode.OFF))
             assertEquals(standard.number.takeIf { it >= 6 }, sample.displayed(WifiStandardMode.FOLLOW_SYSTEM))
             assertEquals(standard.number.takeIf { it >= 4 }, sample.displayed(WifiStandardMode.ALWAYS))
+            assertEquals(sample, state.copy(wifiState = PreviewWifiState.NO_INTERNET).previewWifiStandard())
             assertEquals(null, state.copy(wifiState = PreviewWifiState.HOTSPOT)
                 .previewWifiStandard().displayed(WifiStandardMode.ALWAYS))
         }
