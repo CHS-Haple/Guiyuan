@@ -108,6 +108,15 @@ owned. Do not copy shared shaders into the app or add a second Material model.
   extension and exact native icon/material semantics. Do not replace a
   caller-owned touch or animation boundary with a similar-looking upstream
   sample. Glass icon canvas and displayed navigation icon size differ.
+  The independent Glass search and sandbox scroll-to-top buttons use the
+  published GlassIconButton; retain the existing regular shadow and backdrop.
+  Liquid optics, hot-reload held/disabled feedback, custom header context
+  and transformed popup anchors still require their respective adapters.
+  The pinned GlassPage example uses 28 dp for glass toolbar and independent
+  navigation action icons, distinct from the 25 dp destination size.
+  Apply that action canvas to the search, refresh and sandbox controls;
+  retain semantic Material glyphs for theme switching and scroll-to-top
+  rather than substituting unrelated symbols. No settings-row icon changes.
 - Battery Colors preserves its outer/inner card hierarchy in Glass sheets,
   using upstream `GlassCard` translucent fill and 20 dp corner without custom
   alpha. Card-embedded actions retain native IconButton; progressive Sheet

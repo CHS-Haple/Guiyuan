@@ -35,6 +35,7 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavPressLink
 import com.chaners.guiyuan.ui.components.liquid.LiquidFeedbackSpec
 import com.chaners.guiyuan.ui.components.liquid.liquidRailSurface
 import com.chaners.guiyuan.ui.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton as UpstreamGlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TooltipBox
@@ -46,7 +47,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
-/** Match the 28dp intrinsic size of B1985's Glass.Regular Search/Refresh vectors. */
+/** Match the independent action icon size in MIUIX's GlassPage example. */
 private val NavigationActionIconSize = 28.dp
 
 /** Both page actions share one callback owner and the same busy-state checks. */
@@ -171,18 +172,29 @@ internal fun NavigationTrailingAction(
                 pressLink = pressLink,
             )
         } else {
-            GlassIconButton(
-                onClick = { if (enabled && !holdDown) onClick() },
-                backdrop = surface.backdrop,
-                size = surface.size,
-                enabled = enabled,
-                holdDownState = holdDown,
-            ) {
+            val content: @Composable () -> Unit = {
                 Icon(
                     painter = rememberSymbolPainter(icon, defaultSize = NavigationActionIconSize),
                     contentDescription = label,
                     tint = if (enabled) MiuixTheme.colorScheme.onSurface
                         else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+                )
+            }
+            if (reload) {
+                GlassIconButton(
+                    onClick = { if (enabled && !holdDown) onClick() },
+                    backdrop = surface.backdrop,
+                    size = surface.size,
+                    enabled = enabled,
+                    holdDownState = holdDown,
+                    content = content,
+                )
+            } else {
+                UpstreamGlassIconButton(
+                    onClick = onClick,
+                    backdrop = surface.backdrop,
+                    size = surface.size,
+                    content = content,
                 )
             }
         }
