@@ -8,6 +8,10 @@ internal data class WifiStandardState(
     val raw: Int? = null,
     val style: WifiStandardTextStyle? = null,
 ) {
+    // Zero is evidence of native suppression, not an absent observation.
+    val hasNumberAndPlacementEvidence: Boolean
+        get() = style?.placement != null && (system != null || raw != null)
+
     fun displayed(mode: WifiStandardMode): Int? =
         when (mode) {
             WifiStandardMode.OFF -> null

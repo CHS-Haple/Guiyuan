@@ -2701,7 +2701,7 @@ internal class StatusPainter(
             val entry = SysUiPresentationRuntime.optionalNativeRead {
                 nativeResourceContext(SYSTEM_UI_PACKAGE).resources.getResourceEntryName(resourceId)
             }
-            SysUiSignalParser.isWifiFamilyResource(entry) && !SysUiSignalParser.isHotspotWifiResource(entry)
+            SysUiSignalParser.supportsWifiStandard(entry)
         }
     }
 

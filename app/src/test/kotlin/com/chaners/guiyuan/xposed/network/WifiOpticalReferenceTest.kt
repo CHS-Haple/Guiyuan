@@ -90,6 +90,16 @@ class WifiOpticalReferenceTest {
     }
 
     @Test
+    fun dualWifiAndMloKeepTheOrdinaryWifiArcsReference() {
+        for (level in 0..3) {
+            assertEquals(
+                "stat_sys_wifi_signal_$level",
+                WifiOpticalReference.fitReferenceEntry("stat_sys_slave_wifi_signal_$level"),
+            )
+        }
+    }
+
+    @Test
     fun referenceViewportMustMatchExactly() {
         assertTrue(
             WifiOpticalReference.canShareReferenceViewport(
