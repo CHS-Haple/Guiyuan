@@ -411,9 +411,9 @@ internal object SysUiNetworkSource {
         if (active.get()) {
             try {
                 val text = optionalNativeRead { field.get(chain.thisObject) as? TextView }
-                val binding = nativeHomeWifiBinding()
+                val binding = currentHomeWifiBinding()
                 if (text != null && binding != null && isDescendantOf(text, binding.first)) {
-                    val flow = contract.homeFlow(binding.second)
+                    val flow = contract.homeFlow(binding.second) ?: return@Hooker result
                     val filtered = contract.filteredValue(flow)
                     onObserved(flow, filtered, WifiStandardNativeStyle.read(binding.first, VisualPrefsOwner.current().typography))
                 }
@@ -435,12 +435,16 @@ internal object SysUiNetworkSource {
 
     fun seedRestoredWifiStandard(): WifiStandardState? {
         if (StatusStateStore.snapshot().wifi == StatusStateStore.WifiState.Hidden) return null
+        val binding = currentHomeWifiBinding() ?: return null
+        return seedWifiStandard(binding.first, binding.second)
+    }
+
+    private fun seedWifiStandard(root: ViewGroup, viewModel: Any): WifiStandardState? {
         val contract = wifiStandardContract ?: return null
-        val binding = nativeHomeWifiBinding() ?: return null
-        val flow = contract.homeFlow(binding.second)
+        val flow = contract.homeFlow(viewModel) ?: return null
         val selection = VisualPrefsOwner.current().typography
         return wifiStandardObservation.seed(
-            flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(binding.first, selection), selection,
+            flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(root, selection), selection,
         )
     }
 
@@ -1008,7 +1012,16 @@ internal object SysUiNetworkSource {
             callbackFailed("wifi-bind", error, onRuntimeFailure)
         }
         if (boundRoot != null && previous?.viewModel !== viewModel) {
-            optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
+            // This is the successful native Home bind, before layout is guaranteed.
+            // Do not wait for a second reflective recovery of its binding.
+            optionalNativeRead {
+                val current = currentHomeWifiBinding()
+                if (current == null && SysUiHostRegistry.current() == null) {
+                    seedWifiStandard(boundRoot, requireNotNull(viewModel))?.let(sinks.onWifiStandard)
+                } else if (current?.first === boundRoot) {
+                    seedWifiStandard(boundRoot, requireNotNull(viewModel))?.let(sinks.onWifiStandard)
+                }
+            }
         }
         result
     }
@@ -1033,6 +1046,20 @@ internal object SysUiNetworkSource {
             }
         }
 
+    @Synchronized
+    private fun currentHomeWifiBinding(): Pair<ViewGroup, Any>? {
+        nativeHomeWifiBinding()?.let { return it }
+        val host = SysUiHostRegistry.current() as? ViewGroup ?: return null
+        // Reuse the exact native Home bind receipt, constrained to the current host.
+        return wifiRoots.entries.mapNotNull { (root, receipt) ->
+            receipt.viewModel?.takeIf {
+                root.isAttachedToWindow && isDescendantOf(root, host) &&
+                    it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
+            }?.let { root to it }
+        }.singleOrNull()
+    }
+
+    @Synchronized
     private fun nativeHomeWifiBinding(): Pair<ViewGroup, Any>? {
         val host = SysUiHostRegistry.current() ?: return null
         val icons = NativeParticipantAccess.groupFor(host) ?: return null
@@ -1056,7 +1083,8 @@ internal object SysUiNetworkSource {
             wifi = root
         }
         val root = wifi ?: return null
-        val viewModel = nativeWifiViewModel(root) ?: return null
+        val viewModel = wifiRoots[root]?.viewModel?.takeIf { it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME }
+            ?: nativeWifiViewModel(root) ?: return null
         return root to viewModel
     }
 

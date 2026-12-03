@@ -24,6 +24,21 @@ internal data class WifiStandardPlacement(
     }
 
     companion object {
+        // The OEM standard container is fixed-size and bottom-right anchored;
+        // intrinsic signal geometry remains available for an excluded native slot.
+        fun fromBottomRight(
+            width: Float, height: Float, standardWidth: Float, standardHeight: Float,
+            rightInset: Float = 0f, bottomInset: Float = 0f, textSize: Float,
+        ): WifiStandardPlacement? {
+            if (!positiveFinite(standardWidth) || !positiveFinite(standardHeight)) return null
+            return fromNativeViewport(
+                Viewport(0f, 0f, width, height),
+                width - rightInset - standardWidth / 2f,
+                height - bottomInset - standardHeight / 2f,
+                textSize,
+            )
+        }
+
         fun fromNativeViewport(
             viewport: Viewport,
             containerCenterX: Float,

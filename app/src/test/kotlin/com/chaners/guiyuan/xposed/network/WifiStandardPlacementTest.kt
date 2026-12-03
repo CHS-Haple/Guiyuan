@@ -21,6 +21,19 @@ class WifiStandardPlacementTest {
     }
 
     @Test
+    fun intrinsicBottomRightGeometrySurvivesNativeSlotExclusion() {
+        val placement = requireNotNull(WifiStandardPlacement.fromBottomRight(
+            40f, 30f, 10f, 8f, rightInset = 1f, bottomInset = 2f, textSize = 12f,
+        ))
+        val glyph = placement.inViewport(0f, 0f, 40f, 30f, 1f)
+        assertEquals(34f, glyph.centerX, 0.001f)
+        assertEquals(24f, glyph.centerY, 0.001f)
+        assertEquals(12f, glyph.textSize, 0.001f)
+        assertNull(WifiStandardPlacement.fromBottomRight(0f, 30f, 10f, 8f, textSize = 12f))
+        assertNull(WifiStandardPlacement.fromBottomRight(40f, 30f, 0f, 8f, textSize = 12f))
+    }
+
+    @Test
     fun unresolvedNativeGeometryDoesNotProduceAStandardLayout() {
         assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, 0f, 40f), 20f, 30f, 12f))
         assertNull(WifiStandardPlacement.fromNativeViewport(WifiStandardPlacement.Viewport(0f, 0f, 40f, 40f), 20f, 30f, Float.NaN))

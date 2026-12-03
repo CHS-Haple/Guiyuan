@@ -27,7 +27,8 @@ internal class WifiStandardPainter {
         requestedWeight: Int,
         selection: FontSelection,
     ): Glyph? {
-        val position = style.placement.inViewport(
+        val placement = style.placement ?: return null
+        val position = placement.inViewport(
             viewport.left, viewport.top, viewport.width, viewport.height, scale,
         )
         if (!position.textSize.isFinite() || position.textSize <= 0f) return null

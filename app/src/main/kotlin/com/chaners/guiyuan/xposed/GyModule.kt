@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -2178,16 +2179,34 @@ class GyModule : XposedModule() {
         SysUiNetworkSource.seedRestoredWifiStandard()?.let { publishWifiStandard(it, "wifiStandardLayout") }
     }
 
-    private fun wifiStandardFontReport(selection: FontSelection): NativeFontAxis.Report =
-        StatusStateStore.snapshot().wifiStandard.style?.typography
-            ?.takeIf { it.selection == selection }?.report()
-            ?: NativeFontAxis.Report(
-                if (SysUiNetworkRuntime.wifiStandardUnavailable) NativeFontAxis.State.Unavailable
-                else NativeFontAxis.State.Pending,
-            )
+    private fun wifiStandardFontReport(selection: FontSelection): NativeFontAxis.Report {
+        val live = StatusStateStore.snapshot().wifiStandard.style?.typography
+            ?.takeIf { it.selection == selection }
+        if (live != null) return live.report()
+        val host = SysUiHostRegistry.current() as? View ?: return NativeFontAxis.Report()
+        return WifiStandardNativeStyle.systemTypography(host.context, selection)?.report()
+            ?: NativeFontAxis.Report(NativeFontAxis.State.Unavailable)
+    }
 
     private fun publishWifiStandard(standard: com.chaners.guiyuan.xposed.network.WifiStandardState, source: String) {
+        val before = StatusStateStore.snapshot().wifiStandard
         val snapshot = StatusStateStore.updateWifiStandard(standard) ?: return
+        if (before.raw != standard.raw || before.system != standard.system ||
+            (before.style?.placement != null) != (standard.style?.placement != null) ||
+            (before.style != null) != (standard.style != null)
+        ) {
+            logDiagnostic(
+                level = Log.INFO,
+                event = "source.observe",
+                component = "wifiStandard",
+                state = if (standard.style?.placement != null) "ready" else "partial",
+                "raw" to standard.raw,
+                "system" to standard.system,
+                "font" to (standard.style != null),
+                "placement" to (standard.style?.placement != null),
+                "source" to source,
+            )
+        }
         val report = wifiStandardFontReport(VisualPrefsOwner.current().typography)
         if (report != reportedWifiStandard) {
             reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)

@@ -6,6 +6,22 @@ import org.junit.Test
 
 class WifiStandardObservationTest {
     @Test
+    fun earlyProducerReceiptIsConsumedOnlyByItsOwnHomeFlow() {
+        val flow = Any()
+        val other = Any()
+        val receipt = WifiStandardObservation()
+        assertNull(receipt.raw(flow, 5))
+        assertEquals(WifiStandardState(system = 0, raw = 5), receipt.bind(flow, 0))
+        val unrelated = WifiStandardObservation()
+        assertNull(unrelated.raw(flow, 6))
+        assertEquals(WifiStandardState(system = 0), unrelated.bind(other, 0))
+        val cleared = WifiStandardObservation()
+        assertNull(cleared.raw(flow, 7))
+        cleared.clearRaw()
+        assertEquals(WifiStandardState(system = 0), cleared.bind(flow, 0))
+    }
+
+    @Test
     fun clearingHiddenStateDoesNotRetainOldRawOrFilteredDigit() {
         val flow = Any()
         val receipt = WifiStandardObservation()

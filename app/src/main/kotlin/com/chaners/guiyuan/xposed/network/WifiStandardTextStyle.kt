@@ -6,6 +6,8 @@ import android.graphics.Typeface
 import android.graphics.Paint
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -15,7 +17,7 @@ import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 
 /** Immutable evidence from the actual native TextView, never a retained View or mutable Paint. */
 internal data class WifiStandardTextStyle(
-    val placement: WifiStandardPlacement,
+    val placement: WifiStandardPlacement?,
     val typeface: Typeface,
     val includeFontPadding: Boolean,
     val textScaleX: Float,
@@ -45,6 +47,31 @@ internal data class WifiStandardTextStyle(
 /** Read the verified wifi_group layout; do not infer size from frequency or a custom setting icon. */
 internal object WifiStandardNativeStyle {
     private const val BOTTOM_RIGHT = Gravity.BOTTOM or Gravity.RIGHT
+    private data class ProbeKey(val configuration: Int, val selection: FontSelection)
+    private var systemProbe: Pair<ProbeKey, WifiStandardTypography?>? = null
+
+    // The same SystemUI setter used by MiuiWifiViewBinder. Probe a private TextView,
+    // not the live status icon; native slot exclusion cannot suppress this capability.
+    @Synchronized
+    fun systemTypography(context: Context, selection: FontSelection): WifiStandardTypography? {
+        val key = ProbeKey(context.resources.configuration.hashCode(), selection)
+        systemProbe?.takeIf { it.first == key }?.let { return it.second }
+        val result = optionalNativeRead {
+            val appearance = context.resources.getIdentifier(
+                "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
+            )
+            if (appearance == 0) return@optionalNativeRead null
+            val text = TextView(context).apply { setTextAppearance(appearance) }
+            val owner = context.classLoader.loadClass("com.miui.utils.configs.MiuiConfigs")
+            val setter = owner.getMethod("setMiuiStatusBarWifiTypeface", Array<TextView>::class.java)
+            check(setter.returnType == Void.TYPE)
+            setter.invoke(null, arrayOf(text) as Any)
+            val face = text.typeface ?: return@optionalNativeRead null
+            WifiStandardTypography.resolve(face, text.fontVariationSettings, key.configuration, selection)
+        }
+        systemProbe = key to result
+        return result
+    }
 
     fun read(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? =
         optionalNativeRead { readNative(root, selection) }
@@ -52,13 +79,14 @@ internal object WifiStandardNativeStyle {
     private fun readNative(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? {
         val text = NativeStatusSlots.findResourceView(root, "wifi_standard") as? TextView
             ?: return null
-        val signal = NativeStatusSlots.findResourceView(root, "wifi_signal") as? ImageView
-            ?: return null
         val parent = text.parent as? FrameLayout ?: return null
-        if (signal.parent !== parent || NativeStatusSlots.resourceEntryName(parent) != "wifi_group") {
-            return null
-        }
-        return resolve(text, signal, parent, selection)
+        if (NativeStatusSlots.resourceEntryName(parent) != "wifi_group") return null
+        val face = text.typeface ?: return null
+        val signal = (NativeStatusSlots.findResourceView(root, "wifi_signal") as? ImageView)
+            ?.takeIf { it.parent === parent }
+        // Typeface evidence does not depend on measured dimensions or drawable bounds.
+        val placement = signal?.let { resolvePlacement(text, it, parent) }
+        return captureTextStyle(text, face, placement, selection)
     }
 
     // App-only preview: reconstruct the installed layout dimensions and text appearance.
@@ -88,10 +116,9 @@ internal object WifiStandardNativeStyle {
         val standardWidth = previewDimension(context, "status_bar_wifi_standard_width")
         val standardHeight = previewDimension(context, "status_bar_wifi_standard_height")
         if (standardWidth <= 0f || standardHeight <= 0f) return null
-        return WifiStandardPlacement.fromNativeViewport(
-            WifiStandardPlacement.Viewport(0f, 0f, width, height),
-            width - standardWidth / 2f, height - standardHeight / 2f,
-            previewDimension(context, "statusbar_wifi_standard_size"),
+        return WifiStandardPlacement.fromBottomRight(
+            width, height, standardWidth, standardHeight,
+            textSize = previewDimension(context, "statusbar_wifi_standard_size"),
         )
     }
 
@@ -100,22 +127,39 @@ internal object WifiStandardNativeStyle {
         return if (id == 0) 0f else context.resources.getDimension(id)
     }
 
-    private fun resolve(text: TextView, signal: ImageView, group: FrameLayout, selection: FontSelection): WifiStandardTextStyle? {
+    private fun resolvePlacement(text: TextView, signal: ImageView, group: FrameLayout): WifiStandardPlacement? {
         val params = text.layoutParams as? FrameLayout.LayoutParams ?: return null
-        if (!validNativeContainer(text, params, group)) return null
-        val viewport = nativeViewport(signal) ?: return null
-        val centerX = group.width - group.paddingRight - params.rightMargin - params.width / 2f
-        val centerY = group.height - group.paddingBottom - params.bottomMargin - params.height / 2f
-        val placement = WifiStandardPlacement.fromNativeViewport(
-            viewport, centerX, centerY, text.textSize,
-        ) ?: return null
-        val face = text.typeface ?: return null
-        return captureTextStyle(text, face, placement, selection)
+        if (params.gravity != BOTTOM_RIGHT || text.gravity != Gravity.CENTER ||
+            params.width <= 0 || params.height <= 0
+        ) return null
+        if (group.width > 0 && group.height > 0 && signal.width > 0 && signal.height > 0) {
+            val viewport = nativeViewport(signal)
+            if (viewport != null) {
+                val measured = WifiStandardPlacement.fromNativeViewport(
+                    viewport,
+                    group.width - group.paddingRight - params.rightMargin - params.width / 2f,
+                    group.height - group.paddingBottom - params.bottomMargin - params.height / 2f,
+                    text.textSize,
+                )
+                if (measured != null) return measured
+            }
+        }
+        // status_bar_wifi_group_inner: wrap-content group and signal, match-parent
+        // signal height, adjustViewBounds, fixed bottom-right standard container.
+        // The represented slot may never be measured after Guiyuan takes ownership.
+        val signalParams = signal.layoutParams as? FrameLayout.LayoutParams ?: return null
+        if (group.layoutParams?.width != WRAP_CONTENT || signalParams.width != WRAP_CONTENT ||
+            signalParams.height != MATCH_PARENT || !signal.adjustViewBounds
+        ) return null
+        val drawable = signal.drawable ?: return null
+        return WifiStandardPlacement.fromBottomRight(
+            drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat(),
+            params.width.toFloat(), params.height.toFloat(),
+            rightInset = (params.rightMargin - signalParams.rightMargin - signal.paddingRight).toFloat(),
+            bottomInset = (params.bottomMargin - signalParams.bottomMargin - signal.paddingBottom).toFloat(),
+            textSize = text.textSize,
+        )
     }
-
-    private fun validNativeContainer(text: TextView, params: FrameLayout.LayoutParams, group: FrameLayout): Boolean =
-        params.gravity == BOTTOM_RIGHT && text.gravity == Gravity.CENTER &&
-            params.width > 0 && params.height > 0 && group.width > 0 && group.height > 0
 
     private fun nativeViewport(signal: ImageView): WifiStandardPlacement.Viewport? {
         val drawable = signal.drawable ?: return null
@@ -126,7 +170,7 @@ internal object WifiStandardNativeStyle {
         return WifiStandardPlacement.Viewport(bounds.left, bounds.top, bounds.width(), bounds.height())
     }
 
-    private fun captureTextStyle(text: TextView, face: Typeface, placement: WifiStandardPlacement, selection: FontSelection): WifiStandardTextStyle {
+    private fun captureTextStyle(text: TextView, face: Typeface, placement: WifiStandardPlacement?, selection: FontSelection): WifiStandardTextStyle {
         val variation = text.fontVariationSettings
         return WifiStandardTextStyle(
             placement, face, text.includeFontPadding, text.paint.textScaleX,

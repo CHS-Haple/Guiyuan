@@ -11,13 +11,20 @@ import com.chaners.guiyuan.settings.FontSelection
  */
 internal class WifiStandardObservation {
     private var owner: WeakReference<Any>? = null
+    // Native production may run before Home is attached. Keep only a weak
+    // receipt and consume it exclusively for the identical Home flow.
+    private var pendingOwner: WeakReference<Any>? = null
+    private var pendingRaw: Int? = null
     private var state = WifiStandardState()
 
     @Synchronized
     fun bind(flow: Any?, filtered: Int?): WifiStandardState? {
         if (flow != null && owner?.get() === flow) return null
+        val raw = pendingRaw.takeIf { flow != null && pendingOwner?.get() === flow }
+        pendingOwner = null
+        pendingRaw = null
         owner = flow?.let { WeakReference(it) }
-        state = WifiStandardState(system = filtered.takeIf { flow != null })
+        state = WifiStandardState(system = filtered.takeIf { flow != null }, raw = raw)
         return state
     }
 
@@ -40,12 +47,21 @@ internal class WifiStandardObservation {
 
     @Synchronized
     fun clearRaw() {
+        pendingOwner = null
+        pendingRaw = null
         state = state.copy(raw = null, system = null)
     }
 
     @Synchronized
-    fun raw(flow: Any?, value: Int): WifiStandardState? =
-        update(flow) { it.copy(raw = WifiStandardState.nativeValue(value)) }
+    fun raw(flow: Any?, value: Int): WifiStandardState? {
+        val raw = WifiStandardState.nativeValue(value) ?: return null
+        if (flow != null && owner?.get() == null) {
+            pendingOwner = WeakReference(flow)
+            pendingRaw = raw
+            return null
+        }
+        return update(flow) { it.copy(raw = raw) }
+    }
 
     @Synchronized
     fun filtered(flow: Any?, value: Int): WifiStandardState? =
