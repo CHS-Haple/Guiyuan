@@ -230,14 +230,15 @@ internal object SysUiNetworkSource {
                 onEvent = diagnosticEvent,
                 isDetailedDiagnosticsEnabled = diagnosticEnabled,
             )
-        val wifi = installWifi(module, classLoader, sinks, guardedDiagnostics)
+        val optionalFailures = mutableListOf<InstallFailure>()
+        val wifi = installWifi(module, classLoader, sinks, guardedDiagnostics, optionalFailures)
         val mobile = installMobile(module, classLoader, sinks, guardedDiagnostics)
 
         return InstallResult(
             handles = wifi.handles + mobile.handles,
             wifiReady = wifi.ready,
             mobileReady = mobile.ready,
-            failures = listOfNotNull(wifi.failure, mobile.failure),
+            failures = listOfNotNull(wifi.failure, mobile.failure) + optionalFailures,
         )
     }
 
@@ -247,6 +248,7 @@ internal object SysUiNetworkSource {
         classLoader: ClassLoader,
         sinks: Sinks,
         diagnostics: Diagnostics,
+        optionalFailures: MutableList<InstallFailure>,
     ): BranchInstallResult {
         val created = mutableListOf<HookHandle>()
         val active = AtomicBoolean(false)
@@ -288,7 +290,7 @@ internal object SysUiNetworkSource {
             installOptionalWifiActivity(module, classLoader, active, sinks, diagnostics)
                 ?.let { created += it }
 
-            created += installOptionalWifiStandard(module, classLoader, active, sinks, diagnostics)
+            created += installOptionalWifiStandard(module, classLoader, active, sinks, diagnostics, optionalFailures)
             active.set(true)
             BranchInstallResult(
                 handles = created.toList(),
@@ -338,16 +340,20 @@ internal object SysUiNetworkSource {
         active: AtomicBoolean,
         sinks: Sinks,
         diagnostics: Diagnostics,
+        failures: MutableList<InstallFailure>,
     ): List<HookHandle> {
-        val contract = optionalNativeRead { WifiStandardNativeContract.resolve(loader) } ?: return emptyList()
+        val contract = optionalStandardStage("wifi.standard.resolve", failures) {
+            WifiStandardNativeContract.resolve(loader)
+        } ?: return emptyList()
+        wifiStandardContract = contract
         val observation = wifiStandardObservation
         val publish = sinks.onWifiStandard
-        val producer = optionalNativeRead {
+        val producer = optionalStandardStage("wifi.standard.hook.producer", failures) {
             module.hook(contract.producerMethod)
                 .setId(WIFI_STANDARD_PRODUCER_HOOK_ID)
                 .intercept(wifiStandardProducerHooker(active, contract, observation, sinks))
-        } ?: return emptyList()
-        val collector = optionalNativeRead {
+        }
+        val collector = optionalStandardStage("wifi.standard.hook.collector", failures) {
             val type = Class.forName(WIFI_STANDARD_COLLECTOR_CLASS_NAME, false, loader)
             val field = type.getDeclaredField("\$wifiStandard").apply {
                 check(TextView::class.java.isAssignableFrom(this.type))
@@ -360,8 +366,18 @@ internal object SysUiNetworkSource {
                     publish(observation.seed(flow, filtered, style))
                 })
         }
-        wifiStandardContract = contract
         return listOfNotNull(producer, collector)
+    }
+
+    private inline fun <T> optionalStandardStage(
+        stage: String,
+        failures: MutableList<InstallFailure>,
+        block: () -> T,
+    ): T? = try {
+        atStage(stage, block)
+    } catch (error: InstallStageException) {
+        failures += installFailure("wifi-standard", error)
+        null
     }
 
     private fun wifiStandardProducerHooker(
