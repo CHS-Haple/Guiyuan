@@ -340,6 +340,7 @@ internal object SysUiNetworkSource {
     ): List<HookHandle> {
         val contract = optionalNativeRead { WifiStandardNativeContract.resolve(loader) } ?: return emptyList()
         val observation = wifiStandardObservation
+        val publish = sinks.onWifiStandard
         val producer = optionalNativeRead {
             module.hook(contract.producerMethod)
                 .setId(WIFI_STANDARD_PRODUCER_HOOK_ID)
@@ -354,7 +355,9 @@ internal object SysUiNetworkSource {
             val method = type.getDeclaredMethod("invokeSuspend", Any::class.java)
             module.hook(method)
                 .setId(WIFI_STANDARD_COLLECTOR_HOOK_ID)
-                .intercept(wifiStandardCollectorHooker(active, contract, observation, field, sinks, diagnostics))
+                .intercept(wifiStandardCollectorHooker(active, contract, field, diagnostics) { flow, filtered, style ->
+                    publish(observation.seed(flow, filtered, style))
+                })
         }
         wifiStandardContract = contract
         return listOfNotNull(producer, collector)
@@ -382,10 +385,9 @@ internal object SysUiNetworkSource {
     private fun wifiStandardCollectorHooker(
         active: AtomicBoolean,
         contract: WifiStandardNativeContract,
-        observation: WifiStandardObservation,
         field: Field,
-        sinks: Sinks,
         diagnostics: Diagnostics,
+        onObserved: (Any?, Int?, WifiStandardTextStyle?) -> Unit,
     ): Hooker = Hooker { chain ->
         val result = chain.proceed()
         if (active.get()) {
@@ -395,7 +397,7 @@ internal object SysUiNetworkSource {
                 if (text != null && binding != null && isDescendantOf(text, binding.first)) {
                     val flow = contract.homeFlow(binding.second)
                     val filtered = contract.filteredValue(flow)
-                    sinks.onWifiStandard(observation.seed(flow, filtered, WifiStandardNativeStyle.read(binding.first)))
+                    onObserved(flow, filtered, WifiStandardNativeStyle.read(binding.first))
                 }
             } catch (error: Throwable) {
                 callbackFailed("wifi-standard", error, diagnostics.onRuntimeFailure)
