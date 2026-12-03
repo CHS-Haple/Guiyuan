@@ -3,6 +3,7 @@ package com.chaners.guiyuan.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
@@ -36,7 +37,7 @@ internal fun HotReloadAction(
                 holdDownState = inProgress,
             ) {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh, defaultSize = 28.dp),
                     contentDescription = label,
                     tint = if (enabled) MiuixTheme.colorScheme.onSurface
                         else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
