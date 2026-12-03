@@ -880,17 +880,7 @@ class GyModule : XposedModule() {
                             )
                         }
                     },
-                    onWifiStandard = { standard ->
-                        StatusStateStore.updateWifiStandard(standard)?.let { snapshot ->
-                            if (standard.style?.typography?.report() != reportedWifiStandard) {
-                                reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
-                            }
-                            onCombinedStateChanged(
-                                snapshot = snapshot,
-                                trace = markStateCommitted(beginRenderTrace("wifiStandard")),
-                            )
-                        }
-                    },
+                    onWifiStandard = { standard -> publishWifiStandard(standard, "wifiStandard") },
                     onWifiActivity = { resourceId ->
                         StatusStateStore.updateWifiActivity(resourceId)?.let { snapshot ->
                             onCombinedStateChanged(
@@ -2186,14 +2176,16 @@ class GyModule : XposedModule() {
     private fun refreshStatusIconObservation(source: String) {
         NativeStatusObserver.refreshObservation(source)
         // Reuse the existing Home observation boundary after native layout changes.
-        SysUiNetworkSource.seedRestoredWifiStandard()?.let { standard ->
-            StatusStateStore.updateWifiStandard(standard)?.let { snapshot ->
-                if (standard.style?.typography?.report() != reportedWifiStandard) {
-                    reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
-                }
-                onCombinedStateChanged(snapshot, markStateCommitted(beginRenderTrace("wifiStandardLayout")))
-            }
+        SysUiNetworkSource.seedRestoredWifiStandard()?.let { publishWifiStandard(it, "wifiStandardLayout") }
+    }
+
+    private fun publishWifiStandard(standard: com.chaners.guiyuan.xposed.network.WifiStandardState, source: String) {
+        val snapshot = StatusStateStore.updateWifiStandard(standard) ?: return
+        val report = standard.style?.typography?.report() ?: NativeFontAxis.Report()
+        if (report != reportedWifiStandard) {
+            reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
         }
+        onCombinedStateChanged(snapshot, markStateCommitted(beginRenderTrace(source)))
     }
 
     private fun onStatusPresentationChanged(

@@ -414,6 +414,7 @@ internal object SysUiNetworkSource {
     }
 
     fun seedRestoredWifiStandard(): WifiStandardState? {
+        if (StatusStateStore.snapshot().wifi == StatusStateStore.WifiState.Hidden) return null
         val contract = wifiStandardContract ?: return null
         val binding = nativeHomeWifiBinding() ?: return null
         val flow = contract.homeFlow(binding.second)
@@ -1257,7 +1258,6 @@ internal object SysUiNetworkSource {
     ) {
         // Missing native evidence has no applied delivery/cache transaction.
         if (image == null || semantic == null) return
-        val onWifiState = sinks.onWifiState
         val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
         var deliveredKey: String? = null
         try {
@@ -1290,12 +1290,7 @@ internal object SysUiNetworkSource {
 
             if (changed) {
                 deliveredKey = eventKey
-                effective.state?.let(onWifiState)
-                if (effective.state == StatusStateStore.WifiState.Hidden) {
-                    wifiStandardObservation.clearRaw()
-                } else {
-                    optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
-                }
+                deliverWifiSemantic(effective.state, sinks)
                 if (onEvent != null && isDetailedDiagnosticsEnabled()) {
                     optionalNativeRead {
                         onEvent(
@@ -1319,6 +1314,15 @@ internal object SysUiNetworkSource {
                     lastWifiTaggedResources.remove(image)
                 }
             }
+        }
+    }
+
+    private fun deliverWifiSemantic(state: StatusStateStore.WifiState?, sinks: Sinks) {
+        if (state == null) return
+        if (state == StatusStateStore.WifiState.Hidden) wifiStandardObservation.clearRaw()
+        sinks.onWifiState(state)
+        if (state is StatusStateStore.WifiState.Visible) {
+            optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
         }
     }
 

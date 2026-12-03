@@ -33,7 +33,7 @@ internal class WifiStandardObservation {
 
     @Synchronized
     fun clearRaw() {
-        state = state.copy(raw = null)
+        state = state.copy(raw = null, system = null)
     }
 
     @Synchronized
