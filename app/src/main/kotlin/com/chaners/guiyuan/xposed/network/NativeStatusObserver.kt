@@ -7,6 +7,7 @@ import android.graphics.drawable.Icon
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
 import com.chaners.guiyuan.xposed.NativeParticipantAccess
 import com.chaners.guiyuan.xposed.NativeStatusSlots
+import com.chaners.guiyuan.xposed.NativeStatusIdentity
 import com.chaners.guiyuan.xposed.PresentationStore
 import com.chaners.guiyuan.xposed.HookDiagnostics
 import com.chaners.guiyuan.xposed.unhookFailed
@@ -358,7 +359,7 @@ internal object NativeStatusObserver {
                     result is Boolean &&
                     view != null &&
                     homeGroup != null &&
-                    isDescendantOf(view, homeGroup)
+                    NativeStatusIdentity.isInSubtree(view, homeGroup)
                 ) {
                     synchronized(this) {
                         if (homeGroup === activeGroup?.get()) {
@@ -545,20 +546,6 @@ internal object NativeStatusObserver {
     @Synchronized
     internal fun currentStatusIconTint(group: ViewGroup): Int? =
         NativeStatusIconEvidence.resolveAppliedStatusIconTint(group, statusIconStaticColorAccessor)
-
-    private fun isDescendantOf(
-        view: View,
-        ancestor: ViewGroup,
-    ): Boolean {
-        var current: View? = view
-        while (current != null) {
-            if (current === ancestor) {
-                return true
-            }
-            current = current.parent as? View
-        }
-        return false
-    }
 
     private fun clearSessionLocked() {
         failedObservations.clear()
