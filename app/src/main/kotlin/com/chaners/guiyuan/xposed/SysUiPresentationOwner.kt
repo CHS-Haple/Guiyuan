@@ -220,42 +220,34 @@ internal object SysUiPresentationOwner {
 
     @Synchronized
     internal fun aodClaimed(host: SysUiKeyguardHostResolver.ResolvedHost): Boolean =
-        keyguardFamilySurface == KeyguardFamilySurface.AOD &&
-            keyguardFamilyCurrent?.let { session ->
-                session.hasPresentationClaim() &&
-                    session.matches(
-                        host = host.host,
-                        statusIcons = host.statusIcons,
-                        batteryContainer = host.systemIcons,
-                        battery = host.battery,
-                        batteryCarrier = host.batteryCarrier,
-                    )
-            } == true
+        claimedAodSessionLocked(host) != null
+
+    // All callers hold this owner's monitor; use the same verified session for the action.
+    private fun claimedAodSessionLocked(host: SysUiKeyguardHostResolver.ResolvedHost): Session? {
+        if (keyguardFamilySurface != KeyguardFamilySurface.AOD) return null
+        return keyguardFamilyCurrent?.takeIf { session ->
+            session.hasPresentationClaim() &&
+                session.matches(
+                    host = host.host,
+                    statusIcons = host.statusIcons,
+                    batteryContainer = host.systemIcons,
+                    battery = host.battery,
+                    batteryCarrier = host.batteryCarrier,
+                )
+        }
+    }
 
     @Synchronized
     fun onAodIconTransition(
         host: SysUiKeyguardHostResolver.ResolvedHost,
         toLockScreen: Boolean,
     ) {
-        if (keyguardFamilySurface != KeyguardFamilySurface.AOD) return
-        val session = keyguardFamilyCurrent ?: return
-        if (
-            !session.hasPresentationClaim() ||
-            !session.matches(
-                host = host.host,
-                statusIcons = host.statusIcons,
-                batteryContainer = host.systemIcons,
-                battery = host.battery,
-                batteryCarrier = host.batteryCarrier,
-            )
-        ) return
-        session.onAodIconTransition(toLockScreen)
+        claimedAodSessionLocked(host)?.onAodIconTransition(toLockScreen)
     }
 
     @Synchronized
     fun releaseAodBatteryMask(host: SysUiKeyguardHostResolver.ResolvedHost) {
-        if (!aodClaimed(host)) return
-        keyguardFamilyCurrent?.releaseAodBatteryMask()
+        claimedAodSessionLocked(host)?.releaseAodBatteryMask()
     }
 
     @Synchronized
@@ -1090,16 +1082,21 @@ internal object SysUiPresentationOwner {
         }
     }
 
+    // Both native callbacks use the same surface precedence under the owner monitor.
+    private inline fun findPresentationSession(matches: (Session) -> Boolean): Session? =
+        synchronized(this) {
+            controlCenterCurrent?.takeIf(matches)
+                ?: current?.takeIf(matches)
+                ?: keyguardFamilyCurrent?.takeIf(matches)
+        }
+
     private fun layoutHooker(refreshMasksAfter: Boolean): Hooker =
         Hooker { chain ->
             val target = optionalNativeRead { chain.thisObject as? ViewGroup }
                 ?: return@Hooker chain.proceed()
             val session =
-                synchronized(this) {
-                    controlCenterCurrent?.takeIf { candidate -> candidate.owns(target) }
-                        ?: current?.takeIf { candidate -> candidate.owns(target) }
-                        ?: keyguardFamilyCurrent?.takeIf { candidate -> candidate.owns(target) }
-                } ?: return@Hooker chain.proceed()
+                findPresentationSession { candidate -> candidate.owns(target) }
+                    ?: return@Hooker chain.proceed()
 
             val result = session.withRepresentedSlotsIgnored { chain.proceed() }
             if (refreshMasksAfter) emitDiagnostic { session.observeNativeFakeCarrierGeometry() }
@@ -1211,13 +1208,7 @@ internal object SysUiPresentationOwner {
                 ?: return@Hooker chain.proceed()
             val result = chain.proceed()
             val session =
-                synchronized(this) {
-                    controlCenterCurrent
-                        ?.takeIf { candidate -> candidate.ownsBatteryContainer(target) }
-                        ?: current?.takeIf { candidate -> candidate.ownsBatteryContainer(target) }
-                        ?: keyguardFamilyCurrent
-                            ?.takeIf { candidate -> candidate.ownsBatteryContainer(target) }
-                }
+                findPresentationSession { candidate -> candidate.ownsBatteryContainer(target) }
             afterNativeCallback(session, source) {
                 session?.syncEndReservation()
             }
