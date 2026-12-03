@@ -32,16 +32,20 @@ internal data class NumericSliderRange(
     val hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
 )
 
+internal data class NumericSliderPresentation(
+    val title: String,
+    val startAction: @Composable (() -> Unit)?,
+    val summary: String? = null,
+    val insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+)
+
 @Composable
 internal fun NumericSliderPreference(
     value: Float,
     onValueChange: (Float) -> Unit,
-    title: String,
-    startAction: @Composable (() -> Unit)?,
+    presentation: NumericSliderPresentation,
     range: NumericSliderRange,
     enabled: Boolean = true,
-    summary: String? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
 ) {
     var dialogOpen by remember { mutableStateOf(false) }
     LaunchedEffect(enabled) {
@@ -56,9 +60,9 @@ internal fun NumericSliderPreference(
     SliderPreference(
         value = value,
         onValueChange = { if (enabled) onValueChange(it) },
-        title = title,
-        summary = summary,
-        startAction = startAction,
+        title = presentation.title,
+        summary = presentation.summary,
+        startAction = presentation.startAction,
         valueText = stringResource(valueRes, displayValue),
         valueRange = range.valueRange,
         steps = range.steps,
@@ -67,14 +71,14 @@ internal fun NumericSliderPreference(
         magnetThreshold = range.magnetThreshold,
         hapticEffect = range.hapticEffect,
         enabled = enabled,
-        insideMargin = insideMargin,
+        insideMargin = presentation.insideMargin,
         holdDownState = enabled && dialogOpen,
         onClick = { if (enabled) dialogOpen = true },
     )
     IntegerInputDialog(
         show = enabled && dialogOpen,
         model = IntegerInputModel(
-            title = title,
+            title = presentation.title,
             summary = stringResource(rangeRes, displayRange.first, displayRange.last),
             value = displayValue,
             range = displayRange,

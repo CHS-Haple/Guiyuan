@@ -20,10 +20,12 @@ internal fun IndicatorVerticalOffsetSlider(
     NumericSliderPreference(
         value = value,
         onValueChange = onValueChange,
-        title = stringResource(titleRes),
-        startAction = {
-            SemanticLeadingIcon(iconRes, enabled, R.drawable.ic_material_symbol_height_w500)
-        },
+        presentation = NumericSliderPresentation(
+            title = stringResource(titleRes),
+            startAction = {
+                SemanticLeadingIcon(iconRes, enabled, R.drawable.ic_material_symbol_height_w500)
+            },
+        ),
         enabled = enabled,
         range = NumericSliderRange(
             valueRange = NETWORK_TOP_OFFSET_MIN..NETWORK_TOP_OFFSET_MAX,

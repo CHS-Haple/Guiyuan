@@ -203,10 +203,12 @@ private fun NetworkSizeSlider(
     NumericSliderPreference(
         value = value,
         onValueChange = onValueChange,
-        title = stringResource(row.titleRes),
-        startAction = {
-            SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
-        },
+        presentation = NumericSliderPresentation(
+            title = stringResource(row.titleRes),
+            startAction = {
+                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
+            },
+        ),
         enabled = enabled,
         range = NumericSliderRange(
             valueRange = row.range,
@@ -229,10 +231,12 @@ private fun NetworkWeightSlider(
     NumericSliderPreference(
         value = value.toFloat(),
         onValueChange = { onValueChange(it.roundToInt()) },
-        title = stringResource(row.titleRes),
-        startAction = {
-            SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_line_weight)
-        },
+        presentation = NumericSliderPresentation(
+            title = stringResource(row.titleRes),
+            startAction = {
+                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_line_weight)
+            },
+        ),
         enabled = enabled,
         range = NumericSliderRange(
             valueRange = row.range.first.toFloat()..row.range.last.toFloat(),
