@@ -34,7 +34,7 @@ internal class WifiStandardPainter {
         // A stale report must not apply a previous font or weight method.
         val typography = style.typography.takeIf { it.selection == selection }
         val font = typography?.font
-        val selectedFace = font?.face?.takeIf { font.family != FontFamilyChoice.SYSTEM }
+        val selectedFace = font?.takeIf { it.family != FontFamilyChoice.SYSTEM }?.face
         style.applyTo(paint, position.textSize, selectedFace)
         val requested = requestedWeight.takeIf { it > 0 }
             ?: typography?.nativeWeight?.takeIf { selectedFace != null }
