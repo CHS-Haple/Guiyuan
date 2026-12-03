@@ -30,7 +30,7 @@ class VisualCfgProfileDefaultsTest {
     @Test
     fun batteryCenteredProfileUsesRequestedTopDefaults() {
         assertEquals(
-            1.3f,
+            1.2f,
             topTextUiScaleDefault(ContentLayout.BATTERY_CENTER),
             0.0001f,
         )
@@ -40,7 +40,7 @@ class VisualCfgProfileDefaultsTest {
             0.0001f,
         )
         assertEquals(
-            1.3f,
+            1.2f,
             topTextUiScale(
                 topTextScaleDefault(ContentLayout.BATTERY_CENTER),
             ),
@@ -70,7 +70,7 @@ class VisualCfgProfileDefaultsTest {
 
         assertEquals(true, settings.showTopReadout)
         assertEquals(
-            1.3f,
+            1.2f,
             topTextUiScale(settings.topTextScale),
             0.0001f,
         )
@@ -80,6 +80,13 @@ class VisualCfgProfileDefaultsTest {
             0.0001f,
         )
         assertEquals(0.8f, settings.mobileTypeScale, 0.0001f)
+    }
+
+    @Test
+    fun batteryCenteredDefaultChangePreservesExplicitTextScale() {
+        val layout = ContentLayout.BATTERY_CENTER
+        val previous = topTextScaleRaw(1.3f, layout)
+        assertEquals(1.3f, topTextUiScale(VisualCfg(layout = layout, topTextScale = previous).normalized().topTextScale), 0.0001f)
     }
 
     @Test

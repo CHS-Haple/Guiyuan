@@ -7,8 +7,7 @@ internal fun topTextUiScaleDefault(
     layout: ContentLayout,
 ): Float =
     when (layout) {
-        ContentLayout.NETWORK_CENTER, ContentLayout.MOBILE_CENTER -> 1.2f
-        ContentLayout.BATTERY_CENTER -> 1.3f
+        ContentLayout.NETWORK_CENTER, ContentLayout.MOBILE_CENTER, ContentLayout.BATTERY_CENTER -> 1.2f
     }
 
 internal fun topChargingIconUiScaleDefault(): Float = 1f
