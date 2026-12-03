@@ -219,6 +219,10 @@ internal class VisualRepo(context: Context) {
         ))
     }
 
+    fun setWifiStandardMode(mode: WifiStandardMode) {
+        preferences.edit().putString(WIFI_STANDARD_MODE_KEY, mode.persistedValue).apply()
+    }
+
     fun setWifiWeight(weight: Int) {
         writeProfileInt(WIFI_WEIGHT_KEY, weight.coerceIn(WIFI_WEIGHT_MIN, WIFI_WEIGHT_MAX))
     }

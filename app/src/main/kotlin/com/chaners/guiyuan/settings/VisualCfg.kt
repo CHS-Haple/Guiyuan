@@ -264,6 +264,7 @@ internal data class VisualCfg(
     val mobileTypeScale: Float = mobileTypeScaleDefault(layout),
     val mobileTypeWeight: Int = MOBILE_TYPE_WEIGHT_DEFAULT,
     val typography: FontSelection = FontSelection(),
+    val wifiStandardMode: WifiStandardMode = WifiStandardMode.OFF,
     val batteryColorPreset: BatteryColorPreset =
         BatteryColorPreset.HYPEROS,
     val batteryColorModes: BatteryColorModes =

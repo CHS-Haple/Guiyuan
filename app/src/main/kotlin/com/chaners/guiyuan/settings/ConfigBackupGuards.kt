@@ -52,6 +52,7 @@ internal object ConfigBackupGuards {
                 cfg.fillFollowsRetract == first.fillFollowsRetract &&
                     cfg.ccTintTransition == first.ccTintTransition &&
                     cfg.typography == first.typography &&
+                    cfg.wifiStandardMode == first.wifiStandardMode &&
                     cfg.batteryColorPreset == first.batteryColorPreset &&
                     cfg.batteryColorModes == first.batteryColorModes &&
                     cfg.batteryColorOverrides == first.batteryColorOverrides

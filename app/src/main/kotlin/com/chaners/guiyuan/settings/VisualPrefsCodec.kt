@@ -27,6 +27,7 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
         .putBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, cfg.ccTintTransition)
         .putString(FONT_FAMILY_KEY, cfg.typography.family.name)
         .putString(FONT_WEIGHT_MODE_KEY, cfg.typography.mode.name)
+        .putString(WIFI_STANDARD_MODE_KEY, cfg.wifiStandardMode.persistedValue)
         .putBatteryColors(cfg)
         .putCurrentVisualSchema()
 
