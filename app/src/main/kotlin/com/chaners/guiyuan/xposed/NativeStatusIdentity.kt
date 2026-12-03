@@ -4,6 +4,16 @@ import android.view.View
 import android.view.ViewGroup
 
 internal object NativeStatusIdentity {
+    // Include the root itself; compare actual View identity, not class or resource name.
+    internal fun isInSubtree(view: View, root: ViewGroup): Boolean {
+        var parent: View? = view
+        while (parent != null) {
+            if (parent === root) return true
+            parent = parent.parent as? View
+        }
+        return false
+    }
+
     internal fun roleFor(
         view: View,
         resourceId: String,

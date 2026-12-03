@@ -412,7 +412,7 @@ internal object SysUiNetworkSource {
             try {
                 val text = optionalNativeRead { field.get(chain.thisObject) as? TextView }
                 val binding = currentHomeWifiBinding()
-                if (text != null && binding != null && isDescendantOf(text, binding.first)) {
+                if (text != null && binding != null && NativeStatusIdentity.isInSubtree(text, binding.first)) {
                     val flow = contract.homeFlow(binding.second) ?: return@Hooker result
                     val filtered = contract.filteredValue(flow)
                     onObserved(flow, filtered, WifiStandardNativeStyle.read(binding.first, VisualPrefsOwner.current().typography))
@@ -422,15 +422,6 @@ internal object SysUiNetworkSource {
             }
         }
         result
-    }
-
-    private fun isDescendantOf(view: View, root: ViewGroup): Boolean {
-        var parent: View? = view
-        while (parent != null) {
-            if (parent === root) return true
-            parent = parent.parent as? View
-        }
-        return false
     }
 
     fun seedRestoredWifiStandard(recoverSuppressed: Boolean = false): WifiStandardState? {
@@ -1068,7 +1059,7 @@ internal object SysUiNetworkSource {
                     it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
             }?.let { root to it }
         }
-        return candidates.filter { isDescendantOf(it.first, host) }.singleOrNull()
+        return candidates.filter { NativeStatusIdentity.isInSubtree(it.first, host) }.singleOrNull()
             ?: candidates.singleOrNull()
     }
 
