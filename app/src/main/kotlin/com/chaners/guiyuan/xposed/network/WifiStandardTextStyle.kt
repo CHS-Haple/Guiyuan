@@ -91,10 +91,14 @@ internal object WifiStandardNativeStyle {
 
     // App-only preview: reconstruct the installed layout dimensions and text appearance.
     // The parasitic preview can additionally reuse the actual captured native style.
-    fun preview(context: Context, resourceId: Int, selection: FontSelection): WifiStandardTextStyle? =
-        optionalNativeRead { readPreview(context, resourceId, selection) }
+    fun preview(
+        context: Context, resourceId: Int, selection: FontSelection, nativeWeight: Int? = null,
+    ): WifiStandardTextStyle? =
+        optionalNativeRead { readPreview(context, resourceId, selection, nativeWeight) }
 
-    private fun readPreview(context: Context, resourceId: Int, selection: FontSelection): WifiStandardTextStyle? {
+    private fun readPreview(
+        context: Context, resourceId: Int, selection: FontSelection, nativeWeight: Int?,
+    ): WifiStandardTextStyle? {
         val placement = previewPlacement(context, resourceId) ?: return null
         val appearance = context.resources.getIdentifier(
             "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
@@ -102,9 +106,15 @@ internal object WifiStandardNativeStyle {
         if (appearance == 0) return null
         val text = TextView(context).apply { setTextAppearance(appearance) }
         val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
-        val face = if (nativeFamily.systemFontFamilyName?.startsWith("mipro") == true) {
-            Typeface.create(nativeFamily, 660, false)
-        } else nativeFamily
+        // The app cannot share a live SystemUI Typeface. Use its authenticated
+        // report for the native baseline and the installed font family for local shaping.
+        val weight = nativeWeight?.takeIf { it in 1..1000 }
+        val face = when {
+            nativeFamily.systemFontFamilyName?.startsWith("mipro") == true ->
+                Typeface.create(nativeFamily, weight ?: 660, false)
+            weight != null -> Typeface.create(text.typeface ?: nativeFamily, weight, false)
+            else -> text.typeface ?: nativeFamily
+        }
         return captureTextStyle(text, face, placement, selection)
     }
 

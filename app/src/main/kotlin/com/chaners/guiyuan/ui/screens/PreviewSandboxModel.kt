@@ -179,17 +179,19 @@ internal class PreviewSysUiResources(
     private val standardStyles = mutableMapOf<Int, WifiStandardTextStyle?>()
     private var configuration = resources?.configuration?.hashCode()
     private var fontSelection: FontSelection? = null
+    private var standardNativeWeight: Int? = null
 
-    fun wifiStandardStyle(resourceId: Int?, selection: FontSelection): WifiStandardTextStyle? {
+    fun wifiStandardStyle(resourceId: Int?, selection: FontSelection, nativeWeight: Int?): WifiStandardTextStyle? {
         val native = systemContext ?: return null
         val id = resourceId ?: return null
         val current = resources?.configuration?.hashCode()
-        if (configuration != current || fontSelection != selection) {
+        if (configuration != current || fontSelection != selection || standardNativeWeight != nativeWeight) {
             standardStyles.clear()
             configuration = current
             fontSelection = selection
+            standardNativeWeight = nativeWeight
         }
-        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id, selection) }
+        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id, selection, nativeWeight) }
     }
 
     fun drawableId(names: List<String>): Int? =
@@ -253,10 +255,12 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
     resources: PreviewSysUiResources,
     mobileFont: NativeMobileFont?,
     fontSelection: FontSelection,
+    wifiStandardNativeWeight: Int?,
 ): CenterIndicator {
     val wifiLevel = wifiSignalLevel.coerceIn(0, 3)
     return when (previewCenterSource()) {
-        PreviewCenterSource.WIFI ->
+        PreviewCenterSource.WIFI -> {
+            val resourceId = resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel))
             CenterIndicator.Wifi(
                 segments = wifiLevel,
                 internet =
@@ -265,12 +269,12 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
                     } else {
                         InternetState.VALIDATED
                     },
-                nativeResourceId =
-                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
+                nativeResourceId = resourceId,
                 standard = previewWifiStandard().copy(style = resources.wifiStandardStyle(
-                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)), fontSelection,
+                    resourceId, fontSelection, wifiStandardNativeWeight,
                 )),
             )
+        }
 
         PreviewCenterSource.AIRPLANE -> CenterIndicator.Airplane
 
@@ -331,6 +335,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
     lowBatteryThreshold: Int = LOW_BATTERY_THRESHOLD_DEFAULT,
     nativeLowColor: Int? = null,
     fontSelection: FontSelection = FontSelection(),
+    wifiStandardNativeWeight: Int? = null,
 ): RenderModel {
     val mobileLevel =
         if (mobileControlsEnabled) {
@@ -339,7 +344,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
             null
         }
     val charging = chargingState != PreviewChargingState.NOT_CHARGING
-    val center = previewCenterIndicator(resources, mobileFont, fontSelection)
+    val center = previewCenterIndicator(resources, mobileFont, fontSelection, wifiStandardNativeWeight)
     val semanticState = previewBatterySemanticState(lowBatteryThreshold)
 
     return RenderModel(

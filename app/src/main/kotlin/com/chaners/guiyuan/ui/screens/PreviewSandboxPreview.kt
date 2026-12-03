@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,6 +19,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.ui.components.StatusPreview
 import com.chaners.guiyuan.xposed.RenderModel
 import com.chaners.guiyuan.ui.components.PreviewSummary
@@ -32,12 +37,23 @@ internal fun rememberPreviewRenderModel(
     lowBatteryThreshold: Int,
 ): RenderModel {
     val configuration = LocalConfiguration.current
-    return remember(state, visual.dualSignal, visual.typography, resources, lowBatteryThreshold, configuration) {
+    val selection = visual.typography
+    val context = LocalContext.current.applicationContext
+    val nativeWeight = if (visual.wifiStandardMode != WifiStandardMode.OFF &&
+        state.previewCenterSource() == PreviewCenterSource.WIFI
+    ) {
+        key(context, selection) {
+            remember(context, selection) { NativeFontAxis.observe(context, selection) }
+                .collectAsState(initial = NativeFontAxis.Reports()).value.wifiStandard.nativeWeight
+        }
+    } else null
+    return remember(state, visual.dualSignal, selection, resources, lowBatteryThreshold, configuration, nativeWeight) {
         state.toRenderModel(
             resources,
             dualSignalEnabled = visual.dualSignal,
             lowBatteryThreshold = lowBatteryThreshold,
-            fontSelection = visual.typography,
+            fontSelection = selection,
+            wifiStandardNativeWeight = nativeWeight,
         )
     }
 }
