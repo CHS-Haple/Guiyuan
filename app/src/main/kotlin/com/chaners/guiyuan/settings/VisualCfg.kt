@@ -265,6 +265,7 @@ internal data class VisualCfg(
     val mobileTypeWeight: Int = MOBILE_TYPE_WEIGHT_DEFAULT,
     val typography: FontSelection = FontSelection(),
     val wifiStandardMode: WifiStandardMode = WifiStandardMode.OFF,
+    val wifiStandardScale: Float = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
     val batteryColorPreset: BatteryColorPreset =
         BatteryColorPreset.HYPEROS,
     val batteryColorModes: BatteryColorModes =
@@ -396,6 +397,9 @@ private fun VisualCfg.normalizedSymbolDimensions(): VisualCfg =
                 WIFI_SIZE_SCALE_DEFAULT,
             ),
         wifiWeight = wifiWeight.coerceIn(WIFI_WEIGHT_MIN, WIFI_WEIGHT_MAX),
+        wifiStandardScale = wifiStandardScale.finiteIn(
+            WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+        ),
         airplaneScale =
             airplaneScale.finiteIn(
                 AIRPLANE_SIZE_SCALE_MIN,

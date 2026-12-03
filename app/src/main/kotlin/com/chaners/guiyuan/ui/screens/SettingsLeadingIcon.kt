@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -32,6 +33,7 @@ internal fun SemanticLeadingIcon(
     @DrawableRes iconRes: Int,
     enabled: Boolean = true,
     @DrawableRes detailRes: Int? = null,
+    detailAtTop: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -77,7 +79,8 @@ internal fun SemanticLeadingIcon(
                                 image = cutout,
                                 topLeft = Offset(
                                     23.dp.toPx() - badgeSize.toPx() - gap,
-                                    23.dp.toPx() - badgeSize.toPx() - gap,
+                                    if (detailAtTop) -1.dp.toPx() - gap
+                                    else 23.dp.toPx() - badgeSize.toPx() - gap,
                                 ),
                                 blendMode = BlendMode.DstOut,
                             )
@@ -87,7 +90,9 @@ internal fun SemanticLeadingIcon(
             Image(
                 painter = badge,
                 contentDescription = null,
-                modifier = Modifier.align(Alignment.BottomEnd).size(badgeSize),
+                modifier = Modifier.align(
+                    if (detailAtTop) AbsoluteAlignment.TopRight else Alignment.BottomEnd,
+                ).size(badgeSize),
                 colorFilter = tint,
             )
         }

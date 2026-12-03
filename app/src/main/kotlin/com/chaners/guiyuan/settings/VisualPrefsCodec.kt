@@ -28,6 +28,7 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
         .putString(FONT_FAMILY_KEY, cfg.typography.family.name)
         .putString(FONT_WEIGHT_MODE_KEY, cfg.typography.mode.name)
         .putString(WIFI_STANDARD_MODE_KEY, cfg.wifiStandardMode.persistedValue)
+        .putFloat(WIFI_STANDARD_SIZE_SCALE_KEY, cfg.wifiStandardScale)
         .putBatteryColors(cfg)
         .putCurrentVisualSchema()
 

@@ -22,6 +22,9 @@ import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MIN
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_DEFAULT
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_MAX
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_MIN
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_MAX
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_MIN
@@ -96,6 +99,15 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
             onSelectedIndexChange = { index ->
                 WifiStandardMode.entries.getOrNull(index)?.let(visualRepo::setWifiStandardMode)
             },
+        )
+    })
+    if (search.matches(R.string.wifi_standard_size)) add(PreferenceCardItem("wifi_standard_size") {
+        NetworkSizeSlider(
+            value = visual.wifiStandardScale,
+            onValueChange = visualRepo::setWifiStandardScale,
+            row = NetworkSizeRow.WIFI_STANDARD,
+            defaultValue = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+            enabled = enabled && visual.wifiStandardMode != WifiStandardMode.OFF,
         )
     })
     if (search.matches(R.string.airplane_size)) add(PreferenceCardItem("airplane_size") {
@@ -195,6 +207,7 @@ private enum class NetworkSizeRow(
     val range: ClosedFloatingPointRange<Float>,
 ) {
     WIFI(R.string.wifi_size, R.drawable.ic_material_symbol_wifi, WIFI_SIZE_SCALE_MIN..WIFI_SIZE_SCALE_MAX),
+    WIFI_STANDARD(R.string.wifi_standard_size, R.drawable.ic_guiyuan_wifi_standard, WIFI_STANDARD_SIZE_SCALE_MIN..WIFI_STANDARD_SIZE_SCALE_MAX),
     AIRPLANE(R.string.airplane_size, R.drawable.ic_material_symbol_airplanemode_active, AIRPLANE_SIZE_SCALE_MIN..AIRPLANE_SIZE_SCALE_MAX),
     NO_SIM(R.string.no_sim_size, R.drawable.ic_material_symbol_sim_card, NO_SIM_SIZE_SCALE_MIN..NO_SIM_SIZE_SCALE_MAX),
     MOBILE_TYPE(R.string.mobile_type_size, R.drawable.ic_material_symbol_5g, MOBILE_TYPE_SIZE_SCALE_MIN..MOBILE_TYPE_SIZE_SCALE_MAX),
@@ -224,7 +237,10 @@ private fun NetworkSizeSlider(
         presentation = NumericSliderPresentation(
             title = stringResource(row.titleRes),
             startAction = {
-                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
+                SemanticLeadingIcon(
+                    row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full,
+                    detailAtTop = row == NetworkSizeRow.WIFI_STANDARD,
+                )
             },
         ),
         enabled = enabled,

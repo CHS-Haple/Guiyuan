@@ -9,11 +9,22 @@ class WifiStandardModeTest {
     @Test
     fun defaultsAndUnknownValuesAreOff() {
         assertEquals(WifiStandardMode.OFF, VisualCfg().wifiStandardMode)
+        assertEquals(1f, VisualCfg().wifiStandardScale, 0f)
         assertEquals(WifiStandardMode.OFF, WifiStandardMode.fromPersisted(null))
         assertEquals(WifiStandardMode.OFF, WifiStandardMode.fromPersisted("unknown"))
         WifiStandardMode.entries.forEach { mode ->
             assertEquals(mode, WifiStandardMode.fromPersisted(mode.persistedValue))
         }
+    }
+
+    @Test
+    fun standardScaleIsBoundedAndShared() {
+        assertEquals(WIFI_STANDARD_SIZE_SCALE_MIN, VisualCfg(wifiStandardScale = -1f).normalized().wifiStandardScale, 0f)
+        assertEquals(WIFI_STANDARD_SIZE_SCALE_MAX, VisualCfg(wifiStandardScale = 3f).normalized().wifiStandardScale, 0f)
+        assertEquals(1f, VisualCfg(wifiStandardScale = Float.NaN).normalized().wifiStandardScale, 0f)
+        assertTrue(isVisualPreferenceKey(WIFI_STANDARD_SIZE_SCALE_KEY))
+        assertTrue(isBackupVisualKey(WIFI_STANDARD_SIZE_SCALE_KEY))
+        assertFalse(WIFI_STANDARD_SIZE_SCALE_KEY in PROFILE_VISUAL_BASE_KEYS)
     }
 
     @Test

@@ -124,6 +124,7 @@
     <string name="wifi_standard_off">关闭</string>
     <string name="wifi_standard_follow_system">跟随系统</string>
     <string name="wifi_standard_always">始终显示</string>
+    <string name="wifi_standard_size">Wi-Fi 标准大小</string>
     <string name="airplane_size">飞行模式大小</string>
     <string name="airplane_weight">飞行模式粗细</string>
     <string name="no_sim_size">无 SIM 大小</string>

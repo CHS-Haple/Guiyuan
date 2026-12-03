@@ -70,6 +70,7 @@ internal const val MOBILE_TYPE_WEIGHT_KEY = "mobile_type_weight"
 internal const val FONT_FAMILY_KEY = "status_font_family"
 internal const val FONT_WEIGHT_MODE_KEY = "font_weight_mode"
 internal const val WIFI_STANDARD_MODE_KEY = "wifi_standard_mode"
+internal const val WIFI_STANDARD_SIZE_SCALE_KEY = "wifi_standard_size_scale"
 internal const val LEGACY_FONT_WEIGHT_TEST_MODE_KEY = "font_weight_test_mode"
 internal const val BATTERY_COLOR_PRESET_KEY = "battery_color_preset"
 internal const val BATTERY_COLOR_MODE_NORMAL_KEY = "battery_color_mode_normal"
@@ -139,6 +140,7 @@ internal val GLOBAL_VISUAL_KEYS =
         FONT_FAMILY_KEY,
         FONT_WEIGHT_MODE_KEY,
         WIFI_STANDARD_MODE_KEY,
+        WIFI_STANDARD_SIZE_SCALE_KEY,
     ) + BATTERY_COLOR_KEYS
 
 // Persisted text scale is physical; UI percentages use the 1.3x reference.
@@ -200,6 +202,9 @@ internal const val WIFI_WEIGHT_MAX = 130
 internal const val WIFI_SIZE_SCALE_DEFAULT = 1f
 internal const val WIFI_SIZE_SCALE_MIN = 0.40f
 internal const val WIFI_SIZE_SCALE_MAX = 1.25f
+internal const val WIFI_STANDARD_SIZE_SCALE_DEFAULT = 1f
+internal const val WIFI_STANDARD_SIZE_SCALE_MIN = WIFI_SIZE_SCALE_MIN
+internal const val WIFI_STANDARD_SIZE_SCALE_MAX = WIFI_SIZE_SCALE_MAX
 internal const val AIRPLANE_WEIGHT_DEFAULT = 100
 internal const val AIRPLANE_WEIGHT_MIN = 60
 internal const val AIRPLANE_WEIGHT_MAX = 130

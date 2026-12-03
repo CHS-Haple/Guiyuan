@@ -35,6 +35,7 @@ internal object FeatureSearchIds {
         R.string.wifi_size,
         R.string.wifi_weight,
         R.string.wifi_standard_display,
+        R.string.wifi_standard_size,
         R.string.airplane_size,
         R.string.airplane_weight,
         R.string.no_sim_size,
@@ -110,6 +111,7 @@ internal fun searchAliases(@StringRes title: Int): List<String> = when (title) {
     R.string.wifi_size -> listOf("wifi", "wlan", "无线", "wifi缩放", "无线图标尺寸")
     R.string.wifi_weight -> listOf("wifi", "wlan", "无线", "无线图标粗细", "wifi线条")
     R.string.wifi_standard_display -> listOf("WiFi 标准", "WiFi 代数", "无线标准", "Wi-Fi 4", "Wi-Fi 5", "Wi-Fi 6", "Wi-Fi 7", "WLAN standard", "Wi-Fi generation")
+    R.string.wifi_standard_size -> listOf("WiFi 标准数字大小", "WiFi 标识大小", "无线标准字号", "Wi-Fi standard scale")
     R.string.airplane_size -> listOf("飞机图标大小", "飞行图标缩放")
     R.string.airplane_weight -> listOf("飞机图标粗细", "飞行图标粗细", "线条粗细")
     R.string.no_sim_size -> listOf("无卡图标", "无卡大小", "SIM")

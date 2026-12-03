@@ -125,6 +125,7 @@
     <string name="wifi_standard_off">Off</string>
     <string name="wifi_standard_follow_system">Follow system</string>
     <string name="wifi_standard_always">Always show</string>
+    <string name="wifi_standard_size">Wi-Fi standard size</string>
     <string name="airplane_size">Airplane mode size</string>
     <string name="airplane_weight">Airplane mode weight</string>
     <string name="no_sim_size">No SIM size</string>
