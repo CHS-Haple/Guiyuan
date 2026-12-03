@@ -8,8 +8,6 @@ import android.view.View
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
-import com.chaners.guiyuan.xposed.network.WifiStandardState
-import com.chaners.guiyuan.settings.WifiStandardMode
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -636,7 +634,24 @@ class GyModule : XposedModule() {
             standard?.let {
                 StatusStateStore.updateWifiStandard(it)?.let { snapshot -> restoredSnapshot = snapshot }
             }
-            logWifiStandardObservation(standard, "hotReloadRestore", VisualPrefsOwner.current().wifiStandardMode)
+            val standardMode = VisualPrefsOwner.current().wifiStandardMode
+            logDiagnostic(
+                level = Log.INFO,
+                event = "source.observe",
+                component = "wifiStandard",
+                state = when {
+                    standard == null -> "unavailable"
+                    standard.hasNumberAndPlacementEvidence -> "ready"
+                    else -> "partial"
+                },
+                "mode" to standardMode.name,
+                "displayed" to standard?.displayed(standardMode),
+                "raw" to standard?.raw,
+                "system" to standard?.system,
+                "font" to (standard?.style != null),
+                "placement" to (standard?.style?.placement != null),
+                "source" to "hotReloadRestore",
+            )
             val nativeMobileSubscriptions =
                 SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
             if (!SysUiHotReload.mobileTransferReady(restoredSnapshot, nativeMobileSubscriptions)) {
@@ -2209,36 +2224,25 @@ class GyModule : XposedModule() {
             ?: NativeFontAxis.Report(NativeFontAxis.State.Unavailable)
     }
 
-    private fun logWifiStandardObservation(
-        standard: WifiStandardState?, source: String, mode: WifiStandardMode? = null,
-    ) {
-        logDiagnostic(
-            level = Log.INFO,
-            event = "source.observe",
-            component = "wifiStandard",
-            state = when {
-                standard == null -> "unavailable"
-                standard.style?.placement != null && (standard.system != null || standard.raw != null) -> "ready"
-                else -> "partial"
-            },
-            "mode" to mode?.name,
-            "displayed" to mode?.let { standard?.displayed(it) },
-            "raw" to standard?.raw,
-            "system" to standard?.system,
-            "font" to (standard?.style != null),
-            "placement" to (standard?.style?.placement != null),
-            "source" to source,
-        )
-    }
-
-    private fun publishWifiStandard(standard: WifiStandardState, source: String) {
+    private fun publishWifiStandard(standard: com.chaners.guiyuan.xposed.network.WifiStandardState, source: String) {
         val before = StatusStateStore.snapshot().wifiStandard
         val snapshot = StatusStateStore.updateWifiStandard(standard) ?: return
         if (before.raw != standard.raw || before.system != standard.system ||
             (before.style?.placement != null) != (standard.style?.placement != null) ||
             (before.style != null) != (standard.style != null)
         ) {
-            logWifiStandardObservation(standard, source)
+            logDiagnostic(
+                level = Log.INFO,
+                event = "source.observe",
+                component = "wifiStandard",
+                state = if (standard.hasNumberAndPlacementEvidence)
+                    "ready" else "partial",
+                "raw" to standard.raw,
+                "system" to standard.system,
+                "font" to (standard.style != null),
+                "placement" to (standard.style?.placement != null),
+                "source" to source,
+            )
         }
         val report = wifiStandardFontReport(VisualPrefsOwner.current().typography)
         if (report != reportedWifiStandard) {
