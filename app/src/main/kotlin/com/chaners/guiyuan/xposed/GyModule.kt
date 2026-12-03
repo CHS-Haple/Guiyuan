@@ -634,6 +634,7 @@ class GyModule : XposedModule() {
             standard?.let {
                 StatusStateStore.updateWifiStandard(it)?.let { snapshot -> restoredSnapshot = snapshot }
             }
+            val standardMode = VisualPrefsOwner.current().wifiStandardMode
             logDiagnostic(
                 level = Log.INFO,
                 event = "source.observe",
@@ -643,6 +644,8 @@ class GyModule : XposedModule() {
                     standard.style?.placement != null && (standard.system != null || standard.raw != null) -> "ready"
                     else -> "partial"
                 },
+                "mode" to standardMode.name,
+                "displayed" to standard?.displayed(standardMode),
                 "raw" to standard?.raw,
                 "system" to standard?.system,
                 "font" to (standard?.style != null),
