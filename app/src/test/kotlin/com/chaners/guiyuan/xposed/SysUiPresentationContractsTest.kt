@@ -73,6 +73,20 @@ private class WrongBatteryHost {
     fun setIsHideBattery(hidden: Boolean) {}
 }
 
+private class WrongReturnTypeHost {
+    @Suppress("UNUSED_PARAMETER")
+    fun addIgnoredSlots(slots: List<String>): Boolean = true
+
+    @Suppress("UNUSED_PARAMETER")
+    fun onMeasure(width: Int, height: Int): Int = 0
+
+    @Suppress("UNUSED_PARAMETER")
+    fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int): Boolean = true
+
+    @Suppress("UNUSED_PARAMETER")
+    fun setIsHideBattery(hidden: Boolean?): Boolean = true
+}
+
 class SysUiPresentationContractsTest {
     @Test
     fun completeInstallationContractResolvesWithoutPublishingRuntimeState() {
@@ -158,5 +172,14 @@ class SysUiPresentationContractsTest {
         assertNull(SysUiPresentationContracts.batteryHideField(badBattery))
         assertNull(SysUiPresentationContracts.batteryHideMethod(badBattery))
         assertNull(SysUiPresentationContracts.privacyField(badBattery))
+    }
+
+    @Test
+    fun exactNativeVoidSelectorsRejectNonVoidOverloads() {
+        val source = WrongReturnTypeHost::class.java
+        assertNull(SysUiPresentationContracts.ignoredSlotsMethod(source, ADD_IGNORED_SLOTS))
+        assertNull(SysUiPresentationContracts.measureMethod(source))
+        assertNull(SysUiPresentationContracts.layoutMethod(source))
+        assertNull(SysUiPresentationContracts.batteryHideMethod(source))
     }
 }
