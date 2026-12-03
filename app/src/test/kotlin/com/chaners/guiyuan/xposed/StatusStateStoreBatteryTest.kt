@@ -109,4 +109,34 @@ class StatusStateStoreBatteryTest {
         assertEquals(81, StatusStateStore.snapshot().battery?.percent)
         assertEquals(42, StatusStateStore.snapshot().battery?.chargingIconResId)
     }
+
+    @Test
+    fun hotReloadMergeRetainsOnlyCompatibleSavedBatteryGlyph() {
+        val savedBattery = StatusStateStore.BatteryState(
+            percent = 80, charging = true, chargingIconResId = 42,
+        )
+        val saved = StatusStateStore.Snapshot(battery = savedBattery)
+        val freshBattery = StatusStateStore.BatteryState(percent = 81, charging = true)
+        assertEquals(savedBattery, HotReloadSnapshotMergePolicy.merge(saved, StatusStateStore.Snapshot()).battery)
+        assertEquals(
+            freshBattery.copy(chargingIconResId = 42),
+            HotReloadSnapshotMergePolicy.merge(saved, StatusStateStore.Snapshot(battery = freshBattery)).battery,
+        )
+        val replaced = freshBattery.copy(chargingIconResId = 43)
+        assertEquals(
+            replaced,
+            HotReloadSnapshotMergePolicy.merge(saved, StatusStateStore.Snapshot(battery = replaced)).battery,
+        )
+        val unplugged = freshBattery.copy(charging = false)
+        assertEquals(
+            unplugged,
+            HotReloadSnapshotMergePolicy.merge(saved, StatusStateStore.Snapshot(battery = unplugged)).battery,
+        )
+        assertEquals(
+            freshBattery,
+            HotReloadSnapshotMergePolicy.merge(
+                saved.copy(battery = unplugged), StatusStateStore.Snapshot(battery = freshBattery),
+            ).battery,
+        )
+    }
 }

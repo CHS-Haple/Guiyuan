@@ -56,43 +56,60 @@ internal fun BatteryCreateSchemeDialog(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
     ) {
-        Column {
-            GlassTextField(
-                state = name,
-                inputTransformation = BatterySchemeNameInputTransformation,
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.battery_custom_scheme_name),
-                useLabelAsPlaceholder = true,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                onKeyboardAction = {
-                    val next = name.text.toString().trim()
-                    if (show && next.isNotEmpty()) onCreate(next)
-                },
+        BatterySchemeNameForm(
+            name = name,
+            confirmLabel = stringResource(R.string.battery_custom_scheme_create),
+            canConfirmName = { show },
+            onDismiss = onDismiss,
+            onConfirm = onCreate,
+        )
+    }
+}
+
+@Composable
+internal fun BatterySchemeNameForm(
+    name: TextFieldState,
+    confirmLabel: String,
+    canConfirmName: (String) -> Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    fun validName(): String? = name.text.toString().trim()
+        .takeIf { it.isNotEmpty() && canConfirmName(it) }
+
+    val enabled = validName() != null
+    val submit: () -> Unit = { validName()?.let(onConfirm) }
+    Column {
+        GlassTextField(
+            state = name,
+            inputTransformation = BatterySchemeNameInputTransformation,
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.battery_custom_scheme_name),
+            useLabelAsPlaceholder = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            onKeyboardAction = { submit() },
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            UiDialogButton(
+                text = stringResource(R.string.cancel),
+                modifier = Modifier.weight(1f),
+                onClick = onDismiss,
             )
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                UiDialogButton(
-                    text = stringResource(R.string.cancel),
-                    modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
-                )
-                Spacer(Modifier.width(dialogActionGap()))
-                UiDialogButton(
-                    text = stringResource(R.string.battery_custom_scheme_create),
-                    modifier = Modifier.weight(1f),
-                    enabled = show && name.text.toString().trim().isNotEmpty(),
-                    role = GlassDialogButtonRole.Primary,
-                    onClick = {
-                        if (show && name.text.isNotBlank()) onCreate(name.text.toString().trim())
-                    },
-                )
-            }
+            Spacer(Modifier.width(dialogActionGap()))
+            UiDialogButton(
+                text = confirmLabel,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+                role = GlassDialogButtonRole.Primary,
+                onClick = submit,
+            )
         }
     }
 }
