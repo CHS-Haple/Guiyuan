@@ -6,6 +6,17 @@ import org.junit.Test
 
 class WifiStandardObservationTest {
     @Test
+    fun clearingHiddenStateDoesNotRetainOldRawOrFilteredDigit() {
+        val flow = Any()
+        val receipt = WifiStandardObservation()
+        receipt.bind(flow, 0)
+        receipt.raw(flow, 4)
+        receipt.clearRaw()
+        assertEquals(WifiStandardState(), receipt.seed(flow, null, null))
+        assertEquals(WifiStandardState(system = 0), receipt.seed(flow, 0, null))
+    }
+
+    @Test
     fun nativeOwnerAndIndependentFilteredReceiptsAreRequired() {
         val receipt = WifiStandardObservation()
         val first = Any()

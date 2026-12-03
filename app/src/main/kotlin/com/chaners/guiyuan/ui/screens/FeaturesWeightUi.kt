@@ -99,29 +99,11 @@ internal fun NativeWeightSlider(
     dialogOpen: Boolean,
     onOpenDialog: () -> Unit,
 ) {
-    val discrete = weight.support as? FontWeightSupport.Discrete
-    val native = weight.nativeDefault
-    val requested = if (value == 0 && native != null) native else value
-    val effectiveValue = weight.support?.resolve(requested) ?: requested.coerceIn(
-        weight.valueRange.start.roundToInt(), weight.valueRange.endInclusive.roundToInt(),
-    )
-    val discreteValues = discrete?.weights?.let { values ->
-        if (native == null) values else (values + native).distinct().sorted()
-    }
-    val selected = if (value == 0 && native != null && discreteValues != null) native else effectiveValue
-    val twoChoices = discreteValues?.size == 2
-    val sliderRange = discreteValues?.let { 0f..it.lastIndex.toFloat() } ?: weight.valueRange
-    val change: (Int) -> Unit = { onValueChange(if (native != null && it == native) 0 else it) }
+    val model = remember(value, weight) { NativeWeightSliderModel.resolve(value, weight) }
+    val discrete = model.discreteValues != null
     SliderPreference(
-        value = discreteValues?.indexOf(selected)?.toFloat() ?: effectiveValue.toFloat(),
-        onValueChange = { position ->
-            if (discreteValues != null) {
-                val index = if (twoChoices && position == 0.5f) 0 else position.roundToInt()
-                discreteValues.getOrNull(index)?.let(change)
-            } else {
-                change(position.roundToInt())
-            }
-        },
+        value = model.position,
+        onValueChange = { position -> model.storedValue(position)?.let(onValueChange) },
         title = stringResource(weight.row.titleRes),
         summary = weight.rangeText,
         startAction = {
@@ -131,18 +113,15 @@ internal fun NativeWeightSlider(
             )
         },
         valueText = if (weight.row == NativeWeightRow.WIFI_STANDARD && value == 0)
-            stringResource(R.string.wifi_standard_weight_native) else stringResource(R.string.integer_value, selected),
-        valueRange = sliderRange,
-        steps = discreteValues?.let { it.size - 2 } ?: 0,
-        showKeyPoints = discrete != null,
-        // MIUIX has no zero-interior-step mode. Endpoint magnets cover both halves.
-        keyPoints = if (twoChoices) listOf(0f, 1f) else weight.points?.let { points ->
-            if (native == null || native.toFloat() !in sliderRange) points else (points + native.toFloat()).distinct().sorted()
-        },
-        magnetThreshold = if (twoChoices) 0.51f else weight.adjustableRange?.let(::weightSnapThreshold) ?: 0f,
+            stringResource(R.string.wifi_standard_weight_native) else stringResource(R.string.integer_value, model.selected),
+        valueRange = model.range,
+        steps = model.steps,
+        showKeyPoints = discrete,
+        keyPoints = model.points,
+        magnetThreshold = if (model.twoChoices) 0.51f else weight.adjustableRange?.let(::weightSnapThreshold) ?: 0f,
         hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        holdDownState = dialogOpen && discrete == null,
+        holdDownState = dialogOpen && !discrete,
         enabled = weight.enabled && weight.adjustableRange != null,
-        onClick = if (discrete == null) onOpenDialog else null,
+        onClick = if (!discrete) onOpenDialog else null,
     )
 }

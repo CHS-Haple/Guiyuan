@@ -103,23 +103,7 @@ private fun MutableList<PreferenceCardItem>.networkWifiStandardControls(
         (search.filtering && !standardVisible && childMatches)
     if (showStandardParent || (standardVisible && childMatches)) {
         add(PreferenceCardItem("wifi_standard_display") {
-            if (showStandardParent) {
-        UiDropdownPreference(
-            items = listOf(
-                stringResource(R.string.wifi_standard_off),
-                stringResource(R.string.wifi_standard_follow_system),
-                stringResource(R.string.wifi_standard_always),
-            ),
-            selectedIndex = visual.wifiStandardMode.ordinal,
-            title = stringResource(R.string.wifi_standard_display),
-            summary = stringResource(R.string.wifi_standard_display_summary),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_guiyuan_wifi_standard, enabled) },
-            enabled = enabled,
-            onSelectedIndexChange = { index ->
-                WifiStandardMode.entries.getOrNull(index)?.let(visualRepo::setWifiStandardMode)
-            },
-        )
-            }
+            if (showStandardParent) WifiStandardModePreference(visual, visualRepo, enabled)
             AnimatedPreferenceGroup(visible = standardVisible) {
                 if (search.matches(R.string.wifi_standard_size)) {
                     NetworkSizeSlider(
@@ -142,6 +126,25 @@ private fun MutableList<PreferenceCardItem>.networkWifiStandardControls(
             }
         })
     }
+}
+
+@Composable
+private fun WifiStandardModePreference(visual: VisualCfg, visualRepo: VisualRepo, enabled: Boolean) {
+    UiDropdownPreference(
+        items = listOf(
+            stringResource(R.string.wifi_standard_off),
+            stringResource(R.string.wifi_standard_follow_system),
+            stringResource(R.string.wifi_standard_always),
+        ),
+        selectedIndex = visual.wifiStandardMode.ordinal,
+        title = stringResource(R.string.wifi_standard_display),
+        summary = stringResource(R.string.wifi_standard_display_summary),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_guiyuan_wifi_standard, enabled) },
+        enabled = enabled,
+        onSelectedIndexChange = { index ->
+            WifiStandardMode.entries.getOrNull(index)?.let(visualRepo::setWifiStandardMode)
+        },
+    )
 }
 
 private fun MutableList<PreferenceCardItem>.networkAirplaneControls(

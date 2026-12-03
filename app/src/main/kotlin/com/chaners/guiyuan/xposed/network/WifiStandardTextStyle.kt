@@ -78,11 +78,7 @@ internal object WifiStandardNativeStyle {
         val face = if (nativeFamily.systemFontFamilyName?.startsWith("mipro") == true) {
             Typeface.create(nativeFamily, 660, false)
         } else nativeFamily
-        WifiStandardTextStyle(
-            placement, face, text.includeFontPadding, text.paint.textScaleX,
-            text.paint.textSkewX, text.paint.isFakeBoldText, text.fontVariationSettings,
-            WifiStandardTypography.resolve(face, text.fontVariationSettings, resources.configuration.hashCode()),
-        )
+        captureTextStyle(text, face, placement)
     }
 
     private fun resolve(text: TextView, signal: ImageView, group: FrameLayout): WifiStandardTextStyle? {
@@ -101,10 +97,15 @@ internal object WifiStandardNativeStyle {
             bounds.left, bounds.top, bounds.width(), bounds.height(), centerX, centerY, text.textSize,
         ) ?: return null
         val face = text.typeface ?: return null
+        return captureTextStyle(text, face, placement)
+    }
+
+    private fun captureTextStyle(text: TextView, face: Typeface, placement: WifiStandardPlacement): WifiStandardTextStyle {
+        val variation = text.fontVariationSettings
         return WifiStandardTextStyle(
             placement, face, text.includeFontPadding, text.paint.textScaleX,
-            text.paint.textSkewX, text.paint.isFakeBoldText, text.fontVariationSettings,
-            WifiStandardTypography.resolve(face, text.fontVariationSettings, text.resources.configuration.hashCode()),
+            text.paint.textSkewX, text.paint.isFakeBoldText, variation,
+            WifiStandardTypography.resolve(face, variation, text.resources.configuration.hashCode()),
         )
     }
 }

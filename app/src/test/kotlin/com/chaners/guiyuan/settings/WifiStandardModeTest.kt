@@ -28,6 +28,17 @@ class WifiStandardModeTest {
     }
 
     @Test
+    fun weightPreservesNativeDefaultAndParticipatesInRemoteAndBackupSync() {
+        assertEquals(0, VisualCfg().wifiStandardWeight)
+        assertEquals(0, VisualCfg(wifiStandardWeight = -1).normalized().wifiStandardWeight)
+        assertEquals(1000, VisualCfg(wifiStandardWeight = 1001).normalized().wifiStandardWeight)
+        assertTrue(isVisualPreferenceKey(WIFI_STANDARD_WEIGHT_KEY))
+        assertTrue(isBackupVisualKey(WIFI_STANDARD_WEIGHT_KEY))
+        assertTrue(WIFI_STANDARD_WEIGHT_KEY in GLOBAL_VISUAL_KEYS)
+        assertFalse(WIFI_STANDARD_WEIGHT_KEY in PROFILE_VISUAL_BASE_KEYS)
+    }
+
+    @Test
     fun modeIsGlobalAndParticipatesInRemoteAndBackupSync() {
         assertTrue(isVisualPreferenceKey(WIFI_STANDARD_MODE_KEY))
         assertTrue(isBackupVisualKey(WIFI_STANDARD_MODE_KEY))
