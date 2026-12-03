@@ -2079,9 +2079,7 @@ class GyModule : XposedModule() {
             reportedFontPath == networkType?.fontPath && reportedFontCoverage == coverage
         val sameBattery = sameHost && reportedBatteryFont == batteryFace &&
             reportedBatteryFontPath == batteryFont?.second
-        val wifiReport = StatusStateStore.snapshot().wifiStandard.style?.typography
-            ?.takeIf { it.selection == selection }?.report()
-            ?: NativeFontAxis.Report()
+        val wifiReport = wifiStandardFontReport(selection)
         val sameWifi = reportedWifiStandard == wifiReport
         if (sameMobile && sameBattery && sameWifi && fontAxisReported) return reportedMobileFont
         // A live face without a verified file must not borrow the static font's axis.
@@ -2180,10 +2178,17 @@ class GyModule : XposedModule() {
         SysUiNetworkSource.seedRestoredWifiStandard()?.let { publishWifiStandard(it, "wifiStandardLayout") }
     }
 
+    private fun wifiStandardFontReport(selection: FontSelection): NativeFontAxis.Report =
+        StatusStateStore.snapshot().wifiStandard.style?.typography
+            ?.takeIf { it.selection == selection }?.report()
+            ?: NativeFontAxis.Report(
+                if (SysUiNetworkRuntime.wifiStandardUnavailable) NativeFontAxis.State.Unavailable
+                else NativeFontAxis.State.Pending,
+            )
+
     private fun publishWifiStandard(standard: com.chaners.guiyuan.xposed.network.WifiStandardState, source: String) {
         val snapshot = StatusStateStore.updateWifiStandard(standard) ?: return
-        val report = standard.style?.typography
-            ?.takeIf { it.selection == VisualPrefsOwner.current().typography }?.report() ?: NativeFontAxis.Report()
+        val report = wifiStandardFontReport(VisualPrefsOwner.current().typography)
         if (report != reportedWifiStandard) {
             reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
         }
