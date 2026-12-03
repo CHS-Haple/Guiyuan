@@ -32,11 +32,12 @@ internal fun rememberPreviewRenderModel(
     lowBatteryThreshold: Int,
 ): RenderModel {
     val configuration = LocalConfiguration.current
-    return remember(state, visual.dualSignal, resources, lowBatteryThreshold, configuration) {
+    return remember(state, visual.dualSignal, visual.typography, resources, lowBatteryThreshold, configuration) {
         state.toRenderModel(
             resources,
             dualSignalEnabled = visual.dualSignal,
             lowBatteryThreshold = lowBatteryThreshold,
+            fontSelection = visual.typography,
         )
     }
 }
