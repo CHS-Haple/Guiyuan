@@ -66,7 +66,7 @@
     <string name="home_preview_network_4g">4G</string>
     <string name="home_preview_network_5g">5G</string>
     <string name="home_preview_network_5ga">5G-A</string>
-    <string name="home_preview_mobile_signal_title">移动信号格数</string>
+    <string name="home_preview_mobile_signal_title">移动信号</string>
     <string name="home_preview_summary_mobile_title">移动信号</string>
     <string name="home_preview_mobile_disabled_no_sim">未插卡时不可调节</string>
     <string name="home_preview_mobile_disabled_airplane">飞行模式下不可调节</string>
@@ -76,7 +76,7 @@
     <string name="home_preview_wifi_no_internet">无网络</string>
     <string name="home_preview_wifi_hotspot">热点 Wi-Fi</string>
     <string name="home_preview_wifi_dual_acceleration">双 Wi-Fi 加速</string>
-    <string name="home_preview_wifi_signal_title">Wi‑Fi 信号格数</string>
+    <string name="home_preview_wifi_signal_title">Wi-Fi 信号</string>
 
     <string name="home_preview_signal_none">无</string>
     <string name="home_preview_signal_level">%1$d 格</string>
@@ -99,8 +99,8 @@
     <string name="home_preview_charging_normal">充电</string>
     <string name="home_preview_charging_super_fast">超级快充</string>
     <string name="home_preview_charging_super_fast_compact">超级快充</string>
-    <string name="home_preview_sim1_signal_title">SIM1 信号格数</string>
-    <string name="home_preview_sim2_signal_title">SIM2 信号格数</string>
+    <string name="home_preview_sim1_signal_title">SIM1 信号</string>
+    <string name="home_preview_sim2_signal_title">SIM2 信号</string>
     <string name="home_preview_network_mode_title">网络模式</string>
     <string name="home_preview_state_on">开</string>
     <string name="home_preview_state_off">关</string>

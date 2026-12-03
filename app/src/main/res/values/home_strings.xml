@@ -66,7 +66,7 @@
     <string name="home_preview_network_4g">4G</string>
     <string name="home_preview_network_5g">5G</string>
     <string name="home_preview_network_5ga">5G-A</string>
-    <string name="home_preview_mobile_signal_title">Mobile signal bars</string>
+    <string name="home_preview_mobile_signal_title">Mobile signal</string>
     <string name="home_preview_summary_mobile_title">Mobile signal</string>
     <string name="home_preview_mobile_disabled_no_sim">Unavailable while no SIM is inserted</string>
     <string name="home_preview_mobile_disabled_airplane">Unavailable while airplane mode is on</string>
@@ -76,7 +76,7 @@
     <string name="home_preview_wifi_no_internet">No internet</string>
     <string name="home_preview_wifi_hotspot">Hotspot Wi-Fi</string>
     <string name="home_preview_wifi_dual_acceleration">Dual Wi-Fi acceleration</string>
-    <string name="home_preview_wifi_signal_title">Wi‑Fi signal bars</string>
+    <string name="home_preview_wifi_signal_title">Wi-Fi signal</string>
 
     <string name="home_preview_signal_none">None</string>
     <string name="home_preview_signal_level">%1$d bars</string>
@@ -99,8 +99,8 @@
     <string name="home_preview_charging_normal">Charging</string>
     <string name="home_preview_charging_super_fast">Super fast charging</string>
     <string name="home_preview_charging_super_fast_compact">Super fast</string>
-    <string name="home_preview_sim1_signal_title">SIM1 signal bars</string>
-    <string name="home_preview_sim2_signal_title">SIM2 signal bars</string>
+    <string name="home_preview_sim1_signal_title">SIM1 signal</string>
+    <string name="home_preview_sim2_signal_title">SIM2 signal</string>
     <string name="home_preview_network_mode_title">Network mode</string>
     <string name="home_preview_state_on">On</string>
     <string name="home_preview_state_off">Off</string>
