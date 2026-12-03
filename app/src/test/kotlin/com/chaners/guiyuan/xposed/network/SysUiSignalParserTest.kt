@@ -23,6 +23,23 @@ class SysUiSignalParserTest {
     }
 
     @Test
+    fun regularAndHotspotSuffixesShareLevelParsingWithoutSharingStandardEligibility() {
+        for (level in 0..3) {
+            val wifi = "stat_sys_wifi_signal_$level"
+            val hotspot = "stat_sys_hotspot_signal_$level"
+            assertEquals(SignalStrength.Level(level), SysUiSignalParser.wifi(wifi))
+            assertEquals(SignalStrength.Level(level), SysUiSignalParser.wifi(hotspot))
+            assertEquals(true, SysUiSignalParser.isRegularWifiResource(wifi))
+            assertEquals(true, SysUiSignalParser.isRegularWifiResource("pkg:drawable/${wifi}_tint"))
+            assertEquals(false, SysUiSignalParser.isRegularWifiResource(hotspot))
+        }
+        assertEquals(SignalStrength.Unknown, SysUiSignalParser.wifi("stat_sys_wifi_signal_10"))
+        assertEquals(SignalStrength.Unknown, SysUiSignalParser.wifi("stat_sys_hotspot_signal_4"))
+        assertEquals(false, SysUiSignalParser.isRegularWifiResource("stat_sys_slave_wifi_signal_3"))
+        assertEquals(false, SysUiSignalParser.isRegularWifiResource(null))
+    }
+
+    @Test
     fun wifiVariantResourcesPreserveSignalLevel() {
         assertEquals(
             SignalStrength.Level(2),
