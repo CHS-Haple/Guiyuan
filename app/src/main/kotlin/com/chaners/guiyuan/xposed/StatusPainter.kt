@@ -2714,7 +2714,7 @@ internal class StatusPainter(
         } ?: return null
         if (SysUiSignalParser.isHotspotWifiResource(entry)) return null
         val size = visual.wifiStandardScale + (1f - visual.wifiStandardScale) * progress.coerceIn(0f, 1f)
-        return wifiStandardPainter.layout(number, style, viewport, size)
+        return wifiStandardPainter.layout(number, style, viewport, size, visual.wifiStandardWeight)
     }
 
     // Preserve the caller's package context without caching resource overlays.

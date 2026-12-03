@@ -223,6 +223,10 @@ internal class VisualRepo(context: Context) {
         preferences.edit().putString(WIFI_STANDARD_MODE_KEY, mode.persistedValue).apply()
     }
 
+    fun setWifiStandardWeight(weight: Int) {
+        preferences.edit().putInt(WIFI_STANDARD_WEIGHT_KEY, weight.coerceIn(0, 1000)).apply()
+    }
+
     fun setWifiStandardScale(scale: Float) {
         preferences.edit().putFloat(WIFI_STANDARD_SIZE_SCALE_KEY, scale.finiteIn(
             WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SIZE_SCALE_DEFAULT,

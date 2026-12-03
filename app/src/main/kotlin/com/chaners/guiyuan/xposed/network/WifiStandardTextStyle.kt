@@ -20,9 +20,14 @@ internal data class WifiStandardTextStyle(
     val textScaleX: Float,
     val textSkewX: Float,
     val fakeBold: Boolean,
+    val variation: String?,
+    val typography: WifiStandardTypography,
 ) {
     fun applyTo(paint: Paint, textSize: Float) {
+        paint.reset()
+        paint.isAntiAlias = true
         paint.typeface = typeface
+        if (!variation.isNullOrBlank()) paint.setFontVariationSettings(variation)
         paint.textSize = textSize
         paint.textScaleX = textScaleX
         paint.textSkewX = textSkewX
@@ -75,7 +80,8 @@ internal object WifiStandardNativeStyle {
         } else nativeFamily
         WifiStandardTextStyle(
             placement, face, text.includeFontPadding, text.paint.textScaleX,
-            text.paint.textSkewX, text.paint.isFakeBoldText,
+            text.paint.textSkewX, text.paint.isFakeBoldText, text.fontVariationSettings,
+            WifiStandardTypography.resolve(face, text.fontVariationSettings, resources.configuration.hashCode()),
         )
     }
 
@@ -97,7 +103,8 @@ internal object WifiStandardNativeStyle {
         val face = text.typeface ?: return null
         return WifiStandardTextStyle(
             placement, face, text.includeFontPadding, text.paint.textScaleX,
-            text.paint.textSkewX, text.paint.isFakeBoldText,
+            text.paint.textSkewX, text.paint.isFakeBoldText, text.fontVariationSettings,
+            WifiStandardTypography.resolve(face, text.fontVariationSettings, text.resources.configuration.hashCode()),
         )
     }
 }

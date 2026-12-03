@@ -22,12 +22,14 @@ internal class WifiStandardPainter {
         style: WifiStandardTextStyle,
         viewport: StatusPainter.TransitionBounds,
         scale: Float,
+        requestedWeight: Int,
     ): Glyph? {
         val position = style.placement.inViewport(
             viewport.left, viewport.top, viewport.width, viewport.height, scale,
         )
         if (!position.textSize.isFinite() || position.textSize <= 0f) return null
         style.applyTo(paint, position.textSize)
+        if (requestedWeight > 0) applyWeight(style, requestedWeight, position.textSize)
         val text = number.toString()
         val metrics = paint.fontMetrics
         val top = if (style.includeFontPadding) metrics.top else metrics.ascent
@@ -42,6 +44,15 @@ internal class WifiStandardPainter {
                 startX + ink.right, baseline + ink.bottom,
             ),
         )
+    }
+
+    private fun applyWeight(style: WifiStandardTextStyle, requested: Int, size: Float) {
+        val weight = style.typography.font?.weight ?: return
+        val applied = SysUiPresentationRuntime.optionalNativeRead {
+            weight.matchingFace?.let { paint.typeface = it }
+            weight.method.apply(paint, weight.support.resolve(requested))
+        } == true
+        if (!applied) style.applyTo(paint, size)
     }
 
     fun draw(canvas: Canvas, glyph: Glyph, tint: Int, opacity: Float) {

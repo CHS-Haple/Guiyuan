@@ -129,6 +129,7 @@ class GyModule : XposedModule() {
     private var reportedFontConfiguration: Int? = null
     private var reportedFontSelection: FontSelection? = null
     private var fontAxisReported = false
+    private var reportedWifiStandard: NativeFontAxis.Report? = null
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         inSettings = param.processName == SETTINGS_PACKAGE
@@ -572,6 +573,7 @@ class GyModule : XposedModule() {
         reportedMobileFont = null
         reportedBatteryFont = null
         reportedBatteryFontPath = null
+        reportedWifiStandard = null
         reportedFontHost = null
         reportedFontConfiguration = null
         reportedFontSelection = null
@@ -880,6 +882,9 @@ class GyModule : XposedModule() {
                     },
                     onWifiStandard = { standard ->
                         StatusStateStore.updateWifiStandard(standard)?.let { snapshot ->
+                            if (standard.style?.typography?.report() != reportedWifiStandard) {
+                                reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
+                            }
                             onCombinedStateChanged(
                                 snapshot = snapshot,
                                 trace = markStateCommitted(beginRenderTrace("wifiStandard")),
@@ -2084,7 +2089,10 @@ class GyModule : XposedModule() {
             reportedFontPath == networkType?.fontPath && reportedFontCoverage == coverage
         val sameBattery = sameHost && reportedBatteryFont == batteryFace &&
             reportedBatteryFontPath == batteryFont?.second
-        if (sameMobile && sameBattery && fontAxisReported) return reportedMobileFont
+        val wifiReport = StatusStateStore.snapshot().wifiStandard.style?.typography?.report()
+            ?: NativeFontAxis.Report()
+        val sameWifi = reportedWifiStandard == wifiReport
+        if (sameMobile && sameBattery && sameWifi && fontAxisReported) return reportedMobileFont
         // A live face without a verified file must not borrow the static font's axis.
         val mobileSource = when {
             sameMobile -> null
@@ -2119,6 +2127,7 @@ class GyModule : XposedModule() {
         reportedMobileFont = mobileFont
         reportedBatteryFont = batteryFace
         reportedBatteryFontPath = batteryPath
+        reportedWifiStandard = wifiReport
         reportedFontHost = host
         reportedFontConfiguration = configuration
         reportedFontSelection = selection
@@ -2144,6 +2153,7 @@ class GyModule : XposedModule() {
             selection,
             mobileFont?.report() ?: NativeFontAxis.Report(),
             selectedBattery?.report() ?: NativeFontAxis.Report(),
+            wifiReport,
         )
         runCatching {
             val options = BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
@@ -2178,6 +2188,9 @@ class GyModule : XposedModule() {
         // Reuse the existing Home observation boundary after native layout changes.
         SysUiNetworkSource.seedRestoredWifiStandard()?.let { standard ->
             StatusStateStore.updateWifiStandard(standard)?.let { snapshot ->
+                if (standard.style?.typography?.report() != reportedWifiStandard) {
+                    reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
+                }
                 onCombinedStateChanged(snapshot, markStateCommitted(beginRenderTrace("wifiStandardLayout")))
             }
         }

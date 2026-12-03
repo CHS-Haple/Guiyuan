@@ -54,6 +54,7 @@ internal object ConfigBackupGuards {
                     cfg.typography == first.typography &&
                     cfg.wifiStandardMode == first.wifiStandardMode &&
                     cfg.wifiStandardScale == first.wifiStandardScale &&
+                    cfg.wifiStandardWeight == first.wifiStandardWeight &&
                     cfg.batteryColorPreset == first.batteryColorPreset &&
                     cfg.batteryColorModes == first.batteryColorModes &&
                     cfg.batteryColorOverrides == first.batteryColorOverrides
