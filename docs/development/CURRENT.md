@@ -10,8 +10,10 @@ execution ownership is in [architecture](../architecture/README.md).
 
 - **Runtime OS family:** Xiaomi HyperOS 4 with compatible LSPosed / Modern
   Xposed API 102. The single active compatibility target is Xiaomi 15 Pro,
-  HyperOS `4.0.3.0.XOBCNXM.D02`, SystemUI `17.03.260226.r`. The supplied
-  target APK's static contracts were inspected and pinned in
+  HyperOS `4.0.5.0`, SystemUI `17.03.260226.r`. The maintainer confirms
+  that the installed SystemUI binary is unchanged from the archived
+  `4.0.3.0.XOBCNXM.D02` target; the archived APK fingerprint was reverified.
+  The supplied target APK's static contracts remain pinned in
   `compat/targets/hyperos-17.03.260226.r.json`; this is **not** comprehensive
   device, OTA/Framework, Hot Reload or unusual-host acceptance. The companion
   app has one current MIUIX interface; HyperOS 3 runtime is unsupported.
@@ -233,7 +235,9 @@ source-only integration changes.
 
 ## Remaining evidence and quality boundaries
 
-- The new ROM403 APK pin is a **static compatibility baseline**. Device
+- The archived ROM403 APK pin remains the **static compatibility baseline**
+  for the maintainer-confirmed unchanged ROM405 SystemUI binary. A fresh
+  ROM405 extraction has not been independently hashed. Device
   validation of VPN toggles, multi-SIM activity, charging, AOD/Keyguard,
   CC handoff, Hot Reload and exceptional native lifecycle remains
   scenario-dependent; do not claim blanket verification.
