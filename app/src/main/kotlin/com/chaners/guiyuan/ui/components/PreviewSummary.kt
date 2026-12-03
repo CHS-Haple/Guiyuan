@@ -59,7 +59,7 @@ private fun PreviewNetworkSummary(
                 state.sim2SignalLevel,
             )
         } else {
-            signalValueText(state.displayedSignalLevel)
+            signalValueText(state.dataSignalLevel)
         }
     val networkSignal =
         when (center) {
