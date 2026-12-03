@@ -8,6 +8,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 private const val TEST_DIAGNOSTIC_TAG = "Guiyuan[Test]"
+private const val OPTIONAL_FAILURE_MESSAGE = "optional"
 
 class SysUiPresentationRuntimeTest {
     @Test
@@ -62,7 +63,7 @@ class SysUiPresentationRuntimeTest {
         )
         assertNull(
             SysUiPresentationRuntime.optionalNativeRead<String> {
-                throw InvocationTargetException(IllegalStateException("optional"))
+                throw InvocationTargetException(IllegalStateException(OPTIONAL_FAILURE_MESSAGE))
             },
         )
     }
@@ -122,7 +123,7 @@ class SysUiPresentationRuntimeTest {
                 }.exceptionOrNull(),
             )
         }
-        SysUiFatal.rethrow(InvocationTargetException(NoSuchMethodException("optional")))
+        SysUiFatal.rethrow(InvocationTargetException(NoSuchMethodException(OPTIONAL_FAILURE_MESSAGE)))
     }
 
     @Test
@@ -131,7 +132,7 @@ class SysUiPresentationRuntimeTest {
         val wrapped = InvocationTargetException(fatal)
         assertSame(fatal, SysUiFatal.cause(wrapped))
         assertSame(fatal, SysUiFatal.cause(fatal))
-        assertNull(SysUiFatal.cause(InvocationTargetException(NoSuchMethodException("optional"))))
+        assertNull(SysUiFatal.cause(InvocationTargetException(NoSuchMethodException(OPTIONAL_FAILURE_MESSAGE))))
         assertNull(SysUiFatal.cause(InvocationTargetException(wrapped)))
     }
 
