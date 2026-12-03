@@ -154,7 +154,7 @@ internal fun HubPage(
                 ) {
                     GlassIconButton(onClick = { if (ready) { revealTitleOnExit = false; search.open() } }) {
                         Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search, defaultSize = 28.dp),
                             contentDescription = label,
                         )
                     }
