@@ -112,7 +112,7 @@ published Symbol API, backdrop underlay and mask APIs, and native progressive
 blur and popup bounds. Focused acceptance evidence remains distinct from
 source-only integration changes.
 
-- The pinned MIUIX `bc1024d7` graph retains the verified native and Glass
+- The pinned MIUIX graph retains the verified native and Glass
   sheet motion,
   Slider/ColorPicker interaction, Squircle rendering, top-bar state and the
   navigation runtime through the matched dependency graph. Search uses
