@@ -103,6 +103,7 @@ internal object SysUiNetworkSource {
     private const val WIFI_ACTIVITY_HOOK_ID = "combinedstatus.network.wifi.activity"
     private const val WIFI_STANDARD_PRODUCER_HOOK_ID = "combinedstatus.network.wifi.standardProducer"
     private const val WIFI_STANDARD_COLLECTOR_HOOK_ID = "combinedstatus.network.wifi.standardCollector"
+    private const val COROUTINE_RESUME_METHOD = "invokeSuspend"
     private const val WIFI_STANDARD_COLLECTOR_CLASS_NAME =
         WIFI_BINDER_CLASS_NAME + "\$bind\$1\$1\$5\$1"
     private const val WIFI_ICON_COLLECTOR_CLASS_ID = 1
@@ -316,7 +317,7 @@ internal object SysUiNetworkSource {
         return runCatching {
             val collector = Class.forName(WIFI_ACTIVITY_COLLECTOR_CLASS_NAME, false, classLoader)
             val activityField = collector.getDeclaredField("\$wifiActivity").apply { isAccessible = true }
-            val method = collector.getDeclaredMethod("invokeSuspend", Any::class.java)
+            val method = collector.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
                 .setId(WIFI_ACTIVITY_HOOK_ID)
                 .intercept(
@@ -352,7 +353,7 @@ internal object SysUiNetworkSource {
                 check(TextView::class.java.isAssignableFrom(this.type))
                 isAccessible = true
             }
-            val method = type.getDeclaredMethod("invokeSuspend", Any::class.java)
+            val method = type.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
                 .setId(WIFI_STANDARD_COLLECTOR_HOOK_ID)
                 .intercept(wifiStandardCollectorHooker(active, contract, field, diagnostics) { flow, filtered, style ->
@@ -512,7 +513,7 @@ internal object SysUiNetworkSource {
         created += atStage("mobile.hook.activityResource") {
             val collector = Class.forName(MOBILE_ACTIVITY_COLLECTOR_CLASS_NAME, false, classLoader)
             val activityField = collector.getDeclaredField("\$leftInOut").apply { isAccessible = true }
-            val method = collector.getDeclaredMethod("invokeSuspend", Any::class.java)
+            val method = collector.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
                 .setId(MOBILE_ACTIVITY_HOOK_ID)
                 .intercept(
