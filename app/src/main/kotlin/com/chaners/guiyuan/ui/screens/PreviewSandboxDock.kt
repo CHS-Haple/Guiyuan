@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.VisualCfg
-import com.chaners.guiyuan.ui.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import com.chaners.guiyuan.xposed.RenderModel
 import top.yukonga.miuix.kmp.basic.Icon
@@ -144,6 +145,7 @@ private fun RowScope.SandboxDockScrollTop(
                 Icon(
                     painter = painterResource(R.drawable.ic_material_symbol_vertical_align_top),
                     contentDescription = backTop,
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }
