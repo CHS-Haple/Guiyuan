@@ -2175,6 +2175,12 @@ class GyModule : XposedModule() {
 
     private fun refreshStatusIconObservation(source: String) {
         NativeStatusObserver.refreshObservation(source)
+        // Reuse the existing Home observation boundary after native layout changes.
+        SysUiNetworkSource.seedRestoredWifiStandard()?.let { standard ->
+            StatusStateStore.updateWifiStandard(standard)?.let { snapshot ->
+                onCombinedStateChanged(snapshot, markStateCommitted(beginRenderTrace("wifiStandardLayout")))
+            }
+        }
     }
 
     private fun onStatusPresentationChanged(

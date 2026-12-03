@@ -15,9 +15,25 @@ internal class WifiStandardObservation {
     @Synchronized
     fun bind(flow: Any?, filtered: Int?): WifiStandardState? {
         if (flow != null && owner?.get() === flow) return null
-        owner = flow?.let(::WeakReference)
+        owner = flow?.let { WeakReference(it) }
         state = WifiStandardState(system = filtered.takeIf { flow != null })
         return state
+    }
+
+    // Re-read the current native filtered value and layout at existing native events.
+    // A missing layout observation on detach does not erase a valid same-owner style.
+    @Synchronized
+    fun seed(flow: Any?, filtered: Int?, style: WifiStandardTextStyle?): WifiStandardState {
+        bind(flow, filtered)
+        if (flow != null && owner?.get() === flow) {
+            state = state.copy(system = filtered ?: state.system, style = style ?: state.style)
+        }
+        return state
+    }
+
+    @Synchronized
+    fun clearRaw() {
+        state = state.copy(raw = null)
     }
 
     @Synchronized

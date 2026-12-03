@@ -6,6 +6,7 @@ import com.chaners.guiyuan.settings.WifiStandardMode
 internal data class WifiStandardState(
     val system: Int? = null,
     val raw: Int? = null,
+    val style: WifiStandardTextStyle? = null,
 ) {
     fun displayed(mode: WifiStandardMode): Int? =
         when (mode) {

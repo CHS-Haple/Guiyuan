@@ -343,19 +343,7 @@ internal object SysUiNetworkSource {
         val producer = optionalNativeRead {
             module.hook(contract.producerMethod)
                 .setId(WIFI_STANDARD_PRODUCER_HOOK_ID)
-                .intercept(Hooker { chain ->
-                    val result = chain.proceed()
-                    if (active.get()) {
-                        optionalNativeRead {
-                            val value = WifiStandardState.nativeValue(result)
-                            if (value != null) {
-                                observation.raw(contract.producerFlow(chain.thisObject), value)
-                                    ?.let(sinks.onWifiStandard)
-                            }
-                        }
-                    }
-                    result
-                })
+                .intercept(wifiStandardProducerHooker(active, contract, observation, sinks))
         } ?: return emptyList()
         val collector = optionalNativeRead {
             val type = Class.forName(WIFI_STANDARD_COLLECTOR_CLASS_NAME, false, loader)
@@ -372,6 +360,25 @@ internal object SysUiNetworkSource {
         return listOfNotNull(producer, collector)
     }
 
+    private fun wifiStandardProducerHooker(
+        active: AtomicBoolean,
+        contract: WifiStandardNativeContract,
+        observation: WifiStandardObservation,
+        sinks: Sinks,
+    ): Hooker = Hooker { chain ->
+        val result = chain.proceed()
+        if (active.get()) {
+            optionalNativeRead {
+                WifiStandardState.nativeValue(result)?.let { value ->
+                    observation.raw(contract.producerFlow(chain.thisObject), value)
+                        ?.let(sinks.onWifiStandard)
+                }
+            }
+        }
+        result
+    }
+
+    @Suppress("TooGenericExceptionCaught")
     private fun wifiStandardCollectorHooker(
         active: AtomicBoolean,
         contract: WifiStandardNativeContract,
@@ -388,10 +395,7 @@ internal object SysUiNetworkSource {
                 if (text != null && binding != null && isDescendantOf(text, binding.first)) {
                     val flow = contract.homeFlow(binding.second)
                     val filtered = contract.filteredValue(flow)
-                    observation.bind(flow, filtered)?.let(sinks.onWifiStandard)
-                    if (filtered != null) {
-                        observation.filtered(flow, filtered)?.let(sinks.onWifiStandard)
-                    }
+                    sinks.onWifiStandard(observation.seed(flow, filtered, WifiStandardNativeStyle.read(binding.first)))
                 }
             } catch (error: Throwable) {
                 callbackFailed("wifi-standard", error, diagnostics.onRuntimeFailure)
@@ -409,14 +413,14 @@ internal object SysUiNetworkSource {
         return false
     }
 
-    private fun bindWifiStandard(viewModel: Any?): WifiStandardState? {
+    fun seedRestoredWifiStandard(): WifiStandardState? {
         val contract = wifiStandardContract ?: return null
-        val flow = contract.homeFlow(viewModel)
-        return wifiStandardObservation.bind(flow, contract.filteredValue(flow))
+        val binding = nativeHomeWifiBinding() ?: return null
+        val flow = contract.homeFlow(binding.second)
+        return wifiStandardObservation.seed(
+            flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(binding.first),
+        )
     }
-
-    fun seedRestoredWifiStandard(): WifiStandardState? =
-        bindWifiStandard(nativeHomeWifiBinding()?.second)
 
     @Suppress("TooGenericExceptionCaught")
     private fun installMobile(
@@ -982,7 +986,7 @@ internal object SysUiNetworkSource {
             callbackFailed("wifi-bind", error, onRuntimeFailure)
         }
         if (boundRoot != null && previous?.viewModel !== viewModel) {
-            optionalNativeRead { bindWifiStandard(viewModel)?.let(sinks.onWifiStandard) }
+            optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
         }
         result
     }
@@ -1287,7 +1291,11 @@ internal object SysUiNetworkSource {
             if (changed) {
                 deliveredKey = eventKey
                 effective.state?.let(onWifiState)
-                optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
+                if (effective.state == StatusStateStore.WifiState.Hidden) {
+                    wifiStandardObservation.clearRaw()
+                } else {
+                    optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
+                }
                 if (onEvent != null && isDetailedDiagnosticsEnabled()) {
                     optionalNativeRead {
                         onEvent(
