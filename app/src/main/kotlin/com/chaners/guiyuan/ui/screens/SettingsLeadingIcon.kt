@@ -7,6 +7,7 @@ import android.graphics.Paint
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -55,11 +56,13 @@ internal fun SemanticLeadingIcon(
                 colorFilter = tint,
             )
         } else {
-            // 12×12 occupies one quarter of the shared 24×24 optical box.
-            val badgeSize = 12.dp
+            // Standard symbols reserve their lower-right ink for the numeral.
+            // A smaller, inset top detail preserves it and aligns visible upper edges.
+            val badgeSize = if (detailAtTop) 9.dp else 12.dp
+            val topInset = if (detailAtTop) 5.2.dp else 0.dp
             val badge = painterResource(detailRes)
             val gap = with(density) { 1.dp.roundToPx() }
-            val cutout = remember(context, density.density, detailRes) {
+            val cutout = remember(context, density.density, detailRes, badgeSize) {
                 badgeCutout(
                     materialIcon(context, detailRes, with(density) { badgeSize.roundToPx() }),
                     gap,
@@ -79,7 +82,7 @@ internal fun SemanticLeadingIcon(
                                 image = cutout,
                                 topLeft = Offset(
                                     23.dp.toPx() - badgeSize.toPx() - gap,
-                                    if (detailAtTop) -1.dp.toPx() - gap
+                                    if (detailAtTop) (topInset - 1.dp).toPx() - gap
                                     else 23.dp.toPx() - badgeSize.toPx() - gap,
                                 ),
                                 blendMode = BlendMode.DstOut,
@@ -92,7 +95,7 @@ internal fun SemanticLeadingIcon(
                 contentDescription = null,
                 modifier = Modifier.align(
                     if (detailAtTop) AbsoluteAlignment.TopRight else Alignment.BottomEnd,
-                ).size(badgeSize),
+                ).absoluteOffset(y = topInset).size(badgeSize),
                 colorFilter = tint,
             )
         }
