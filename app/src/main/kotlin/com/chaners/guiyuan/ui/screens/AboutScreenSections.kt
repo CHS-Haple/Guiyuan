@@ -33,7 +33,7 @@ internal fun AboutHeroForeground(
     scroll: AboutScrollState,
     padding: PaddingValues,
     blur: Modifier,
-    ripple: AboutHeroWave,
+    ripple: BrandMarkMotion,
 ) {
     val scrollState = scroll.scroll
     val layout = scroll.layout

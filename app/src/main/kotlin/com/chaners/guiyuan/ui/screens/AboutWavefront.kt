@@ -1,8 +1,5 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -66,10 +63,9 @@ internal fun brandWaveGlintColor(surface: Color, accent: Color): Color =
 
 // Two-tone refraction stays inside the text strokes and follows the same displaced front.
 internal fun Modifier.waveGlint(
-    wave: Animatable<Float, AnimationVector1D>,
+    wave: BrandTextWave,
     distance: Float,
     diameter: Float,
-    phase: Float,
     glint: Color,
     accent: Color,
 ): Modifier = drawWithContent {
@@ -80,7 +76,7 @@ internal fun Modifier.waveGlint(
         val feather = waveFeather(progress, diameter)
         val edge = radius + feather
         // Use the ripple's moving circle, not an unrelated diagonal sweep.
-        val drift = waveDrift(progress, diameter, phase)
+        val drift = waveDrift(progress, diameter, wave.phase)
         val front = Offset(size.width / 2f + drift.x, size.height / 2f - distance + drift.y)
         val intensity = strength * sin((PI * progress).toFloat()).coerceAtLeast(0f)
         drawRect(
@@ -97,8 +93,8 @@ internal fun Modifier.waveGlint(
             blendMode = BlendMode.SrcAtop,
         )
     }
-    if (wave.isRunning && distance > 0f) {
-        val progress = wave.value
+    if (wave.animation.isRunning && distance > 0f) {
+        val progress = wave.animation.value
         drawGlint(progress, 0.95f)
         drawGlint((progress - 0.2f) / 0.8f, 0.50f)
     }

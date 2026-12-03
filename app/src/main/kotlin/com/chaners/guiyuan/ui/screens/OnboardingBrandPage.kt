@@ -1,6 +1,5 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.ColumnScope
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import androidx.compose.foundation.Canvas
@@ -20,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,11 +58,6 @@ import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.pressable
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
-
-private class BrandGuideMotion {
-    val wave = Animatable(0f)
-    var phase by mutableFloatStateOf(0f)
-}
 
 private data class BrandGuideColors(
     val fallback: Brush,
@@ -107,7 +100,7 @@ internal fun GuiyuanBrandGuide(
     }
 
     val materials = rememberBrandGuideMaterials()
-    val motion = remember { BrandGuideMotion() }
+    val motion = rememberBrandMarkMotion()
     Box(modifier = Modifier.fillMaxSize().background(materials.colors.fallback)) {
         GyBgEffect(
             playing = resumed,
@@ -174,7 +167,7 @@ private fun rememberBrandGuideMaterials(): BrandGuideMaterials {
 private fun ColumnScope.BrandGuideIdentity(
     completed: Boolean,
     resumed: Boolean,
-    motion: BrandGuideMotion,
+    motion: BrandMarkMotion,
     materials: BrandGuideMaterials,
 ) {
     Box(
@@ -183,9 +176,7 @@ private fun ColumnScope.BrandGuideIdentity(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             GuiyuanAnimatedIdentityMark(
-                wave = motion.wave,
-                wavePhase = motion.phase,
-                onWaveRelease = { motion.phase = it },
+                motion = motion,
                 interactive = true,
                 active = resumed,
                 effectModifier = materials.glass.mark,
@@ -193,14 +184,14 @@ private fun ColumnScope.BrandGuideIdentity(
             Spacer(Modifier.height(12.dp))
             GuiyuanBrandText(
                 role = BrandTextRole.Name,
-                wave = BrandTextWave(motion.wave, motion.phase),
+                wave = BrandTextWave(motion.animation, motion.phase),
                 effectModifier = materials.glass.mark,
             )
             if (completed) {
                 Spacer(Modifier.height(36.dp))
                 GuiyuanBrandText(
                     role = BrandTextRole.Completion,
-                    wave = BrandTextWave(motion.wave, motion.phase),
+                    wave = BrandTextWave(motion.animation, motion.phase),
                 )
             }
         }

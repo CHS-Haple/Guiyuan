@@ -198,4 +198,39 @@ class StatusStateStoreActivityTest {
         assertEquals(220, resource.mobileActivityResIds[1])
 
         StatusStateStore.restoreHotReloadState(null)
-    }}
+    }
+
+    @Test
+    fun pairedMobileReceiptPublishesBothObservationsAndPreservesNoOpIdentity() {
+        StatusStateStore.restoreHotReloadState(null)
+        val empty = StatusStateStore.snapshot()
+        val first = StatusStateStore.updateMobileActivityResource(3, null, false)
+            ?: error("first paired absence must be committed")
+        assertTrue(3 in first.mobileActivityObservedIds)
+        assertTrue(3 in first.mobileActivityVisibilityObservedIds)
+        assertTrue(3 !in first.mobileActivityShownIds)
+        assertNull(first.mobileActivityResIds[3])
+        assertTrue(first === StatusStateStore.snapshot())
+        assertTrue(empty.mobileActivityObservedIds.isEmpty())
+        assertNull(StatusStateStore.updateMobileActivityResource(3, 0, false))
+        assertNull(StatusStateStore.updateMobileActivityResource(-1, 220, true))
+        assertTrue(first === StatusStateStore.snapshot())
+
+        val shown = StatusStateStore.updateMobileActivityResource(3, 220, true)
+            ?: error("paired resource and visibility change must be committed")
+        assertEquals(220, shown.mobileActivityResIds[3])
+        assertTrue(3 in shown.mobileActivityShownIds)
+        assertTrue(shown === StatusStateStore.snapshot())
+
+        val cleared = StatusStateStore.updateMobileActivityResource(3, null, false)
+            ?: error("paired resource and visibility clear must be committed")
+        assertNull(cleared.mobileActivityResIds[3])
+        assertTrue(3 !in cleared.mobileActivityShownIds)
+        assertTrue(3 in cleared.mobileActivityObservedIds)
+        assertTrue(3 in cleared.mobileActivityVisibilityObservedIds)
+        assertTrue(cleared === StatusStateStore.snapshot())
+        assertEquals(220, shown.mobileActivityResIds[3])
+        assertTrue(3 in shown.mobileActivityShownIds)
+        StatusStateStore.restoreHotReloadState(null)
+    }
+}
