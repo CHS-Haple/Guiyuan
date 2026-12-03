@@ -71,9 +71,9 @@ private fun BoxScope.CompositeLeadingIcon(
     val context = LocalContext.current
     val density = LocalDensity.current
     // Standard symbols reserve their lower-right ink for the numeral.
-    // A smaller, inset top detail preserves it and aligns visible upper edges.
-    val badgeSize = if (detailAtTop) 9.dp else 12.dp
-    val topInset = if (detailAtTop) 5.2.dp else 0.dp
+    // Use the same detail size for both corners; inset the top detail to align visible ink.
+    val badgeSize = 12.dp
+    val topInset = if (detailAtTop) 4.2.dp else 0.dp
     val badge = painterResource(detailRes)
     val gap = with(density) { 1.dp.roundToPx() }
     val cutout = remember(context, density.density, detailRes, badgeSize) {
