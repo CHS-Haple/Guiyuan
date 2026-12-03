@@ -434,7 +434,7 @@ internal object SysUiNetworkSource {
     }
 
     fun seedRestoredWifiStandard(): WifiStandardState? {
-        if (StatusStateStore.snapshot().wifi == StatusStateStore.WifiState.Hidden) return null
+        if (wifiStandardContract == null || StatusStateStore.snapshot().wifi == StatusStateStore.WifiState.Hidden) return null
         val binding = currentHomeWifiBinding() ?: return null
         return seedWifiStandard(binding.first, binding.second)
     }

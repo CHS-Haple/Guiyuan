@@ -2083,6 +2083,23 @@ class GyModule : XposedModule() {
         val wifiReport = wifiStandardFontReport(selection)
         val sameWifi = reportedWifiStandard == wifiReport
         if (sameMobile && sameBattery && sameWifi && fontAxisReported) return reportedMobileFont
+        if (!sameWifi) {
+            logDiagnostic(
+                level = Log.INFO,
+                event = "font.selection",
+                component = "wifiStandardFont",
+                state = when (wifiReport.state) {
+                    NativeFontAxis.State.Pending -> "pending"
+                    NativeFontAxis.State.Unavailable -> "unavailable"
+                    else -> "ready"
+                },
+                "method" to wifiReport.method?.name,
+                "family" to wifiReport.family?.name,
+                "nativeWeight" to wifiReport.nativeWeight,
+                "source" to if (StatusStateStore.snapshot().wifiStandard.style?.typography?.selection == selection)
+                    "native-text-view" else "native-setter",
+            )
+        }
         // A live face without a verified file must not borrow the static font's axis.
         val mobileSource = when {
             sameMobile -> null
@@ -2199,7 +2216,8 @@ class GyModule : XposedModule() {
                 level = Log.INFO,
                 event = "source.observe",
                 component = "wifiStandard",
-                state = if (standard.style?.placement != null) "ready" else "partial",
+                state = if (standard.style?.placement != null && (standard.system != null || standard.raw != null))
+                    "ready" else "partial",
                 "raw" to standard.raw,
                 "system" to standard.system,
                 "font" to (standard.style != null),

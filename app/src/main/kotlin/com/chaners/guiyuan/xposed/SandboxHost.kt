@@ -115,7 +115,10 @@ internal object SandboxHost {
                 val nativeStyle = StatusStateStore.snapshot().wifiStandard.style
                     ?.takeIf { it.typography.selection == VisualPrefsOwner.current().typography }
                 if (center != null && nativeStyle != null) {
-                    model.copy(centerIndicator = center.copy(standard = center.standard.copy(style = nativeStyle)))
+                    // The sandbox supplies its own native-resource geometry if the
+                    // real status icon has not been measured. Its font stays live.
+                    val style = nativeStyle.copy(placement = nativeStyle.placement ?: center.standard.style?.placement)
+                    model.copy(centerIndicator = center.copy(standard = center.standard.copy(style = style)))
                 } else model
             }
         }.getOrElse { error ->
