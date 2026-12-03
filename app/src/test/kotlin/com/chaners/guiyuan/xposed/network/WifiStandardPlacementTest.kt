@@ -25,5 +25,8 @@ class WifiStandardPlacementTest {
         assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 0f, 40f, 20f, 30f, 12f))
         assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 40f, 40f, 20f, 30f, Float.NaN))
         assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 40f, 40f, 200f, 30f, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(Float.NaN, 0f, 40f, 40f, 20f, 30f, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, 40f, 40f, 20f, Float.POSITIVE_INFINITY, 12f))
+        assertNull(WifiStandardPlacement.fromNativeViewport(0f, 0f, Float.POSITIVE_INFINITY, 40f, 20f, 30f, 12f))
     }
 }

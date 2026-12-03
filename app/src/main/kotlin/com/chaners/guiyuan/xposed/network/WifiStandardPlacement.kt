@@ -29,13 +29,15 @@ internal data class WifiStandardPlacement(
             containerCenterY: Float,
             textSize: Float,
         ): WifiStandardPlacement? {
-            if (!viewportWidth.isFinite() || !viewportHeight.isFinite() ||
-                viewportWidth <= 0f || viewportHeight <= 0f || !textSize.isFinite() || textSize <= 0f
-            ) return null
+            if (!positiveFinite(viewportWidth) || !positiveFinite(viewportHeight) || !positiveFinite(textSize)) {
+                return null
+            }
             val x = (containerCenterX - viewportLeft) / viewportWidth
             val y = (containerCenterY - viewportTop) / viewportHeight
-            if (!x.isFinite() || !y.isFinite() || x !in -0.5f..1.5f || y !in -0.5f..1.5f) return null
+            if (x !in -0.5f..1.5f || y !in -0.5f..1.5f) return null
             return WifiStandardPlacement(x, y, textSize / viewportWidth)
         }
+
+        private fun positiveFinite(value: Float): Boolean = value.isFinite() && value > 0f
     }
 }

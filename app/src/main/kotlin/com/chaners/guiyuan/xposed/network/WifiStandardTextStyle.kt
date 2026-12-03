@@ -40,21 +40,26 @@ internal data class WifiStandardTextStyle(
 internal object WifiStandardNativeStyle {
     private const val BOTTOM_RIGHT = Gravity.BOTTOM or Gravity.RIGHT
 
-    fun read(root: ViewGroup): WifiStandardTextStyle? = optionalNativeRead {
+    fun read(root: ViewGroup): WifiStandardTextStyle? = optionalNativeRead { readNative(root) }
+
+    private fun readNative(root: ViewGroup): WifiStandardTextStyle? {
         val text = NativeStatusSlots.findResourceView(root, "wifi_standard") as? TextView
-            ?: return@optionalNativeRead null
+            ?: return null
         val signal = NativeStatusSlots.findResourceView(root, "wifi_signal") as? ImageView
-            ?: return@optionalNativeRead null
-        val parent = text.parent as? FrameLayout ?: return@optionalNativeRead null
+            ?: return null
+        val parent = text.parent as? FrameLayout ?: return null
         if (signal.parent !== parent || NativeStatusSlots.resourceEntryName(parent) != "wifi_group") {
-            return@optionalNativeRead null
+            return null
         }
-        resolve(text, signal, parent)
+        return resolve(text, signal, parent)
     }
 
     // App-only preview: reconstruct the installed layout dimensions and text appearance.
     // The parasitic preview can additionally reuse the actual captured native style.
-    fun preview(context: Context, resourceId: Int): WifiStandardTextStyle? = optionalNativeRead {
+    fun preview(context: Context, resourceId: Int): WifiStandardTextStyle? =
+        optionalNativeRead { readPreview(context, resourceId) }
+
+    private fun readPreview(context: Context, resourceId: Int): WifiStandardTextStyle? {
         val resources = context.resources
         val pkg = context.packageName
         fun dim(name: String): Float {
@@ -67,18 +72,18 @@ internal object WifiStandardNativeStyle {
         val standardWidth = dim("status_bar_wifi_standard_width")
         val standardHeight = dim("status_bar_wifi_standard_height")
         val size = dim("statusbar_wifi_standard_size")
-        if (standardWidth <= 0f || standardHeight <= 0f) return@optionalNativeRead null
+        if (standardWidth <= 0f || standardHeight <= 0f) return null
         val placement = WifiStandardPlacement.fromNativeViewport(
             0f, 0f, width, height, width - standardWidth / 2f, height - standardHeight / 2f, size,
-        ) ?: return@optionalNativeRead null
+        ) ?: return null
         val appearance = resources.getIdentifier("TextAppearance.StatusBar.WifiStandard", "style", pkg)
-        if (appearance == 0) return@optionalNativeRead null
+        if (appearance == 0) return null
         val text = TextView(context).apply { setTextAppearance(appearance) }
         val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
         val face = if (nativeFamily.systemFontFamilyName?.startsWith("mipro") == true) {
             Typeface.create(nativeFamily, 660, false)
         } else nativeFamily
-        captureTextStyle(text, face, placement)
+        return captureTextStyle(text, face, placement)
     }
 
     private fun resolve(text: TextView, signal: ImageView, group: FrameLayout): WifiStandardTextStyle? {
