@@ -22,6 +22,7 @@ import com.chaners.guiyuan.xposed.NativeStatusSlots
 import com.chaners.guiyuan.xposed.NativeStatusIdentity
 import com.chaners.guiyuan.xposed.SysUiHostRegistry
 import com.chaners.guiyuan.xposed.StatusStateStore
+import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.unhookFailed
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
@@ -363,7 +364,7 @@ internal object SysUiNetworkSource {
             module.hook(method)
                 .setId(WIFI_STANDARD_COLLECTOR_HOOK_ID)
                 .intercept(wifiStandardCollectorHooker(active, contract, field, diagnostics) { flow, filtered, style ->
-                    publish(observation.seed(flow, filtered, style))
+                    publish(observation.seed(flow, filtered, style, VisualPrefsOwner.current().typography))
                 })
         }
         return listOfNotNull(producer, collector)
@@ -414,7 +415,7 @@ internal object SysUiNetworkSource {
                 if (text != null && binding != null && isDescendantOf(text, binding.first)) {
                     val flow = contract.homeFlow(binding.second)
                     val filtered = contract.filteredValue(flow)
-                    onObserved(flow, filtered, WifiStandardNativeStyle.read(binding.first))
+                    onObserved(flow, filtered, WifiStandardNativeStyle.read(binding.first, VisualPrefsOwner.current().typography))
                 }
             } catch (error: Throwable) {
                 callbackFailed("wifi-standard", error, diagnostics.onRuntimeFailure)
@@ -437,8 +438,9 @@ internal object SysUiNetworkSource {
         val contract = wifiStandardContract ?: return null
         val binding = nativeHomeWifiBinding() ?: return null
         val flow = contract.homeFlow(binding.second)
+        val selection = VisualPrefsOwner.current().typography
         return wifiStandardObservation.seed(
-            flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(binding.first),
+            flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(binding.first, selection), selection,
         )
     }
 
