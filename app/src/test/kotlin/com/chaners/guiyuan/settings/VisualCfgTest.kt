@@ -7,15 +7,15 @@ import org.junit.Test
 
 class VisualCfgTest {
     @Test
-    fun topReadoutRawScalesUseLayoutFallbackAndSharedBounds() {
+    fun topReadoutRawScalesUseLayoutTextAndSharedChargingBounds() {
         for (layout in ContentLayout.entries) {
             assertEquals(topTextScaleDefault(layout), topTextScaleRaw(Float.NaN, layout), 0f)
-            assertEquals(topChargingIconScaleDefault(layout), topChargingIconScaleRaw(Float.NaN, layout), 0f)
             assertEquals(BATTERY_TOP_TEXT_SCALE_MIN, topTextScaleRaw(-1f, layout), 0f)
             assertEquals(BATTERY_TOP_TEXT_SCALE_MAX, topTextScaleRaw(10f, layout), 0f)
-            assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MIN, topChargingIconScaleRaw(-1f, layout), 0f)
-            assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MAX, topChargingIconScaleRaw(10f, layout), 0f)
         }
+        assertEquals(topChargingIconScaleDefault(), topChargingIconScaleRaw(Float.NaN), 0f)
+        assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MIN, topChargingIconScaleRaw(-1f), 0f)
+        assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_MAX, topChargingIconScaleRaw(10f), 0f)
     }
 
 
@@ -54,16 +54,16 @@ class VisualCfgTest {
                 ),
                 0f,
             )
-            assertEquals(
-                topChargingIconUiScaleDefault(layout),
-                Float.NaN.finiteIn(
-                    BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN,
-                    BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
-                    topChargingIconUiScaleDefault(layout),
-                ),
-                0f,
-            )
         }
+        assertEquals(
+            topChargingIconUiScaleDefault(),
+            Float.NaN.finiteIn(
+                BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN,
+                BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
+                topChargingIconUiScaleDefault(),
+            ),
+            0f,
+        )
     }
 
     @Test
@@ -271,7 +271,7 @@ class VisualCfgLayoutTest {
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.curvedSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.horizontalSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.bothSidesSignalDotOffsetY, 0f)
-            assertEquals(topChargingIconScaleDefault(raw.layout), normalized.topChargingIconScale, 0f)
+            assertEquals(topChargingIconScaleDefault(), normalized.topChargingIconScale, 0f)
             assertEquals(COMBINED_SCALE_DEFAULT, normalized.combinedScale, 0f)
             assertEquals(OUTER_WEIGHT_SCALE_DEFAULT, normalized.outerWeightScale, 0f)
             assertEquals(WIFI_SIZE_SCALE_DEFAULT, normalized.wifiScale, 0f)
