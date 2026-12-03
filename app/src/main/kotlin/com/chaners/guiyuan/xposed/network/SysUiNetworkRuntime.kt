@@ -14,6 +14,12 @@ internal object SysUiNetworkRuntime {
     val mobileReady: Boolean
         @Synchronized get() = current?.mobileReady == true
 
+    // A failed native contract is a completed negative observation, not a pending probe.
+    val wifiStandardUnavailable: Boolean
+        @Synchronized get() = current?.let { result ->
+            !result.wifiReady || result.failures.any { it.stage == "wifi.standard.resolve" }
+        } == true
+
     @Synchronized
     fun attach(
         module: XposedModule,
