@@ -57,11 +57,7 @@ internal object WifiStandardNativeStyle {
         val key = ProbeKey(context.resources.configuration.hashCode(), selection)
         systemProbe?.takeIf { it.first == key }?.let { return it.second }
         val result = optionalNativeRead {
-            val appearance = context.resources.getIdentifier(
-                "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
-            )
-            if (appearance == 0) return@optionalNativeRead null
-            val text = TextView(context).apply { setTextAppearance(appearance) }
+            val text = newStandardTextView(context) ?: return@optionalNativeRead null
             val owner = context.classLoader.loadClass("com.miui.utils.configs.MiuiConfigs")
             val setter = owner.getMethod("setMiuiStatusBarWifiTypeface", Array<TextView>::class.java)
             check(setter.returnType == Void.TYPE)
@@ -100,11 +96,7 @@ internal object WifiStandardNativeStyle {
         context: Context, resourceId: Int, selection: FontSelection, nativeWeight: Int?,
     ): WifiStandardTextStyle? {
         val placement = previewPlacement(context, resourceId) ?: return null
-        val appearance = context.resources.getIdentifier(
-            "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
-        )
-        if (appearance == 0) return null
-        val text = TextView(context).apply { setTextAppearance(appearance) }
+        val text = newStandardTextView(context) ?: return null
         val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
         // The app cannot share a live SystemUI Typeface. Use its authenticated
         // report for the native baseline and the installed font family for local shaping.
@@ -116,6 +108,14 @@ internal object WifiStandardNativeStyle {
             else -> text.typeface ?: nativeFamily
         }
         return captureTextStyle(text, face, placement, selection)
+    }
+
+    private fun newStandardTextView(context: Context): TextView? {
+        val appearance = context.resources.getIdentifier(
+            "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
+        )
+        if (appearance == 0) return null
+        return TextView(context).apply { setTextAppearance(appearance) }
     }
 
     private fun previewPlacement(context: Context, resourceId: Int): WifiStandardPlacement? {

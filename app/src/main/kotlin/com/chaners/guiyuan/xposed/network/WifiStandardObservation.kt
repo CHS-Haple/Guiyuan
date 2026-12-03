@@ -36,7 +36,8 @@ internal class WifiStandardObservation {
         suppressedRaw: Int? = null,
     ): WifiStandardState {
         bind(flow, filtered)
-        if (flow != null && owner?.get() === flow) {
+        // bind() under this same monitor establishes the non-null flow identity.
+        if (flow != null) {
             val observed = style ?: state.style
             state = state.copy(
                 system = filtered ?: state.system,
