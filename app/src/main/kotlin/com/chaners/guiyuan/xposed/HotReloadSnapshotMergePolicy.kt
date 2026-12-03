@@ -9,7 +9,10 @@ internal object HotReloadSnapshotMergePolicy {
         // Fresh recovery must survive handoff; an active airplane mode cancels it.
         val mobileRecoveryPending =
             airplaneMode != true && (saved.mobileRecoveryPending || fresh.mobileRecoveryPending)
+        val battery = fresh.battery?.withRetainedChargingIcon(saved.battery)
+            ?.takeUnless { it == saved.battery } ?: saved.battery
         return saved.copy(
+            battery = battery,
             wifi = wifi,
             // The standard is not a transferable scalar; only current-generation receipts count.
             wifiStandard = fresh.wifiStandard,
