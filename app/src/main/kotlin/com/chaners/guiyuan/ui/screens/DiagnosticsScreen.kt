@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -28,7 +29,6 @@ import com.chaners.guiyuan.system.DiagLogReader
 import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.system.DiagReport
 import com.chaners.guiyuan.system.DiagFiles
-import com.chaners.guiyuan.system.rethrowUserOperationFatal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -259,12 +259,14 @@ internal fun DiagnosticsScreen(
                 onExport = {
                     if (snapshot != null && canStartOperation()) {
                         exportOpen = true
+                        var launched = false
                         try {
                             exportLauncher.launch(DiagFiles.fileName())
-                        } catch (error: Exception) {
-                            exportOpen = false
-                            rethrowUserOperationFatal(error)
+                            launched = true
+                        } catch (_: ActivityNotFoundException) {
                             scope.launch { snackbarHostState.showSnackbar(exportFailMsg) }
+                        } finally {
+                            if (!launched) exportOpen = false
                         }
                     }
                 },
