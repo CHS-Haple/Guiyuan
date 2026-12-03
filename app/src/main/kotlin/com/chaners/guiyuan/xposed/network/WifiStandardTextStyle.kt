@@ -57,65 +57,63 @@ internal object WifiStandardNativeStyle {
         val key = ProbeKey(context.resources.configuration.hashCode(), selection)
         systemProbe?.takeIf { it.first == key }?.let { return it.second }
         val result = optionalNativeRead {
-            val appearance = context.resources.getIdentifier(
-                "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
-            )
-            if (appearance == 0) return@optionalNativeRead null
-            val text = TextView(context).apply { setTextAppearance(appearance) }
-            val owner = context.classLoader.loadClass("com.miui.utils.configs.MiuiConfigs")
-            val setter = owner.getMethod("setMiuiStatusBarWifiTypeface", Array<TextView>::class.java)
-            check(setter.returnType == Void.TYPE)
-            setter.invoke(null, arrayOf(text) as Any)
-            val face = text.typeface ?: return@optionalNativeRead null
-            WifiStandardTypography.resolve(face, text.fontVariationSettings, key.configuration, selection)
+            newStandardTextView(context)?.let { text ->
+                val owner = context.classLoader.loadClass("com.miui.utils.configs.MiuiConfigs")
+                val setter = owner.getMethod("setMiuiStatusBarWifiTypeface", Array<TextView>::class.java)
+                check(setter.returnType == Void.TYPE)
+                setter.invoke(null, arrayOf(text) as Any)
+                text.typeface?.let { face ->
+                    WifiStandardTypography.resolve(face, text.fontVariationSettings, key.configuration, selection)
+                }
+            }
         }
         systemProbe = key to result
         return result
     }
 
-    fun read(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? =
-        optionalNativeRead { readNative(root, selection) }
-
-    private fun readNative(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? {
-        val text = NativeStatusSlots.findResourceView(root, "wifi_standard") as? TextView
-            ?: return null
-        val parent = text.parent as? FrameLayout ?: return null
-        if (NativeStatusSlots.resourceEntryName(parent) != "wifi_group") return null
-        val face = text.typeface ?: return null
-        val signal = (NativeStatusSlots.findResourceView(root, "wifi_signal") as? ImageView)
-            ?.takeIf { it.parent === parent }
-        // Typeface evidence does not depend on measured dimensions or drawable bounds.
-        val placement = signal?.let { resolvePlacement(text, it, parent) }
-        return captureTextStyle(text, face, placement, selection)
+    fun read(root: ViewGroup, selection: FontSelection): WifiStandardTextStyle? {
+        return optionalNativeRead {
+            val text = NativeStatusSlots.findResourceView(root, "wifi_standard") as? TextView
+                ?: return null
+            val parent = text.parent as? FrameLayout ?: return null
+            if (NativeStatusSlots.resourceEntryName(parent) != "wifi_group") return null
+            val face = text.typeface ?: return null
+            val signal = (NativeStatusSlots.findResourceView(root, "wifi_signal") as? ImageView)
+                ?.takeIf { it.parent === parent }
+            // Typeface evidence does not depend on measured dimensions or drawable bounds.
+            val placement = signal?.let { resolvePlacement(text, it, parent) }
+            captureTextStyle(text, face, placement, selection)
+        }
     }
 
     // App-only preview: reconstruct the installed layout dimensions and text appearance.
     // The parasitic preview can additionally reuse the actual captured native style.
     fun preview(
         context: Context, resourceId: Int, selection: FontSelection, nativeWeight: Int? = null,
-    ): WifiStandardTextStyle? =
-        optionalNativeRead { readPreview(context, resourceId, selection, nativeWeight) }
-
-    private fun readPreview(
-        context: Context, resourceId: Int, selection: FontSelection, nativeWeight: Int?,
     ): WifiStandardTextStyle? {
-        val placement = previewPlacement(context, resourceId) ?: return null
+        return optionalNativeRead {
+            val placement = previewPlacement(context, resourceId) ?: return null
+            val text = newStandardTextView(context) ?: return null
+            val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
+            // The app cannot share a live SystemUI Typeface. Use its authenticated
+            // report for the native baseline and the installed font family for local shaping.
+            val weight = nativeWeight?.takeIf { it in 1..1000 }
+            val face = when {
+                nativeFamily.systemFontFamilyName?.startsWith("mipro") == true ->
+                    Typeface.create(nativeFamily, weight ?: 660, false)
+                weight != null -> Typeface.create(text.typeface ?: nativeFamily, weight, false)
+                else -> text.typeface ?: nativeFamily
+            }
+            captureTextStyle(text, face, placement, selection)
+        }
+    }
+
+    private fun newStandardTextView(context: Context): TextView? {
         val appearance = context.resources.getIdentifier(
             "TextAppearance.StatusBar.WifiStandard", "style", context.packageName,
         )
         if (appearance == 0) return null
-        val text = TextView(context).apply { setTextAppearance(appearance) }
-        val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
-        // The app cannot share a live SystemUI Typeface. Use its authenticated
-        // report for the native baseline and the installed font family for local shaping.
-        val weight = nativeWeight?.takeIf { it in 1..1000 }
-        val face = when {
-            nativeFamily.systemFontFamilyName?.startsWith("mipro") == true ->
-                Typeface.create(nativeFamily, weight ?: 660, false)
-            weight != null -> Typeface.create(text.typeface ?: nativeFamily, weight, false)
-            else -> text.typeface ?: nativeFamily
-        }
-        return captureTextStyle(text, face, placement, selection)
+        return TextView(context).apply { setTextAppearance(appearance) }
     }
 
     private fun previewPlacement(context: Context, resourceId: Int): WifiStandardPlacement? {

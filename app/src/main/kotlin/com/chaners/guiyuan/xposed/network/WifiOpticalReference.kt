@@ -7,14 +7,11 @@ internal object WifiOpticalReference {
         else connectedReferenceEntry(resourceName)
 
     fun connectedReferenceEntry(resourceName: String?): String? {
-        if (!SysUiSignalParser.isWifiFamilyResource(resourceName)) {
-            return null
-        }
         val level =
             (SysUiSignalParser.wifi(resourceName) as? SignalStrength.Level)
                 ?.value
                 ?: return null
-        return "stat_sys_wifi_signal_" + level.coerceIn(0, 3)
+        return "stat_sys_wifi_signal_" + level
     }
 
     fun canShareReferenceViewport(

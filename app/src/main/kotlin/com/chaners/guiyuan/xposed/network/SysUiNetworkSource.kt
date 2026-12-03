@@ -363,8 +363,8 @@ internal object SysUiNetworkSource {
             val method = type.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
                 .setId(WIFI_STANDARD_COLLECTOR_HOOK_ID)
-                .intercept(wifiStandardCollectorHooker(active, contract, field, diagnostics) { flow, filtered, style ->
-                    publish(observation.seed(flow, filtered, style, VisualPrefsOwner.current().typography))
+                .intercept(wifiStandardCollectorHooker(active, contract, field, diagnostics) { root, flow ->
+                    publish(observation.seedNativeStyle(contract, root, flow))
                 })
         }
         return listOfNotNull(producer, collector)
@@ -405,7 +405,7 @@ internal object SysUiNetworkSource {
         contract: WifiStandardNativeContract,
         field: Field,
         diagnostics: Diagnostics,
-        onObserved: (Any?, Int?, WifiStandardTextStyle?) -> Unit,
+        onObserved: (ViewGroup, Any) -> Unit,
     ): Hooker = Hooker { chain ->
         val result = chain.proceed()
         if (active.get()) {
@@ -414,8 +414,7 @@ internal object SysUiNetworkSource {
                 val binding = currentHomeWifiBinding()
                 if (text != null && binding != null && NativeStatusIdentity.isInSubtree(text, binding.first)) {
                     val flow = contract.homeFlow(binding.second) ?: return@Hooker result
-                    val filtered = contract.filteredValue(flow)
-                    onObserved(flow, filtered, WifiStandardNativeStyle.read(binding.first, VisualPrefsOwner.current().typography))
+                    onObserved(binding.first, flow)
                 }
             } catch (error: Throwable) {
                 callbackFailed("wifi-standard", error, diagnostics.onRuntimeFailure)
@@ -435,15 +434,22 @@ internal object SysUiNetworkSource {
     ): WifiStandardState? {
         val contract = wifiStandardContract ?: return null
         val flow = contract.homeFlow(viewModel) ?: return null
-        val selection = VisualPrefsOwner.current().typography
-        val filtered = contract.filteredValue(flow)
-        val suppressedRaw = if (recoverSuppressed && filtered == 0 &&
+        val suppressedRaw = if (recoverSuppressed && contract.filteredValue(flow) == 0 &&
             StatusStateStore.snapshot().wifi is StatusStateStore.WifiState.Visible
         ) {
             WifiStandardRestoreSeed.read(root.context, viewModel)
         } else null
-        return wifiStandardObservation.seed(
-            flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(root, selection), selection,
+        // Re-read after optional recovery; a newer native receipt wins.
+        return wifiStandardObservation.seedNativeStyle(contract, root, flow, suppressedRaw)
+    }
+
+    private fun WifiStandardObservation.seedNativeStyle(
+        contract: WifiStandardNativeContract, root: ViewGroup, flow: Any, suppressedRaw: Int? = null,
+    ): WifiStandardState {
+        val filtered = contract.filteredValue(flow)
+        val selection = VisualPrefsOwner.current().typography
+        return seed(
+            flow, filtered, WifiStandardNativeStyle.read(root, selection), selection,
             suppressedRaw = suppressedRaw,
         )
     }
@@ -1016,9 +1022,7 @@ internal object SysUiNetworkSource {
             // Do not wait for a second reflective recovery of its binding.
             optionalNativeRead {
                 val current = currentHomeWifiBinding()
-                if (current == null && SysUiHostRegistry.current() == null) {
-                    seedWifiStandard(boundRoot, requireNotNull(viewModel))?.let(sinks.onWifiStandard)
-                } else if (current?.first === boundRoot) {
+                if (current?.first === boundRoot || (current == null && SysUiHostRegistry.current() == null)) {
                     seedWifiStandard(boundRoot, requireNotNull(viewModel))?.let(sinks.onWifiStandard)
                 }
             }
