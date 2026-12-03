@@ -138,11 +138,11 @@ internal fun DiagnosticsScreen(
         scope.launch { refreshSnapshot() }
     }
 
-    fun withReport(onReady: suspend (String) -> Unit) {
+    fun withReport(onReady: suspend (String) -> String?) {
         if (snapshot == null || !canStartOperation()) return
         reportBusy = true
         scope.launch {
-            try {
+            val feedback = try {
                 runCatchingUiOperation {
                     // Share/export must capture the current SystemUI session, not the
                     // screen snapshot taken when Diagnostics was opened.
@@ -152,13 +152,15 @@ internal fun DiagnosticsScreen(
                         DiagReport.build(captured)
                     }
                     onReady(report)
-                }.onFailure { error ->
+                }.getOrElse { error ->
                     if (error !is Exception) throw error
-                    snackbarHostState.showSnackbar(refreshFailedMsg)
+                    refreshFailedMsg
                 }
             } finally {
                 reportBusy = false
             }
+            // Snackbar lifetime must not hold the capture/export admission gate.
+            feedback?.let { snackbarHostState.showSnackbar(it) }
         }
     }
 
@@ -201,9 +203,7 @@ internal fun DiagnosticsScreen(
                             uri = uri,
                             report = report,
                         )
-                    snackbarHostState.showSnackbar(
-                        if (success) exportOkMsg else exportFailMsg,
-                    )
+                    if (success) exportOkMsg else exportFailMsg
                 }
             }
         }
@@ -270,9 +270,7 @@ internal fun DiagnosticsScreen(
                 },
                 onShare = {
                     withReport { report ->
-                        if (!shareDiagnosticReport(context, report, shareTitle)) {
-                            snackbarHostState.showSnackbar(shareFailMsg)
-                        }
+                        if (shareDiagnosticReport(context, report, shareTitle)) null else shareFailMsg
                     }
                 },
                 shareTitle = shareTitle,
