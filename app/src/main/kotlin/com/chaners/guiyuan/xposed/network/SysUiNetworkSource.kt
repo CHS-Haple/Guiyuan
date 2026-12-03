@@ -104,7 +104,7 @@ internal object SysUiNetworkSource {
     private const val WIFI_STANDARD_PRODUCER_HOOK_ID = "combinedstatus.network.wifi.standardProducer"
     private const val WIFI_STANDARD_COLLECTOR_HOOK_ID = "combinedstatus.network.wifi.standardCollector"
     private const val WIFI_STANDARD_COLLECTOR_CLASS_NAME =
-        WIFI_BINDER_CLASS_NAME + "\\$bind\\$1\\$1\\$5\\$1"
+        WIFI_BINDER_CLASS_NAME + "\$bind\$1\$1\$5\$1"
     private const val WIFI_ICON_COLLECTOR_CLASS_ID = 1
     private const val WIFI_SEED_LOG_PREFIX = "networkPipeline wifi seed source="
     private const val SUB_ID_LOG_FIELD = "subId="
