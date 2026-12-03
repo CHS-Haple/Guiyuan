@@ -124,8 +124,8 @@
     <string name="no_sim_size">无 SIM 大小</string>
     <string name="mobile_type_size">移动制式大小</string>
     <string name="mobile_type_weight">移动制式字重</string>
-    <string name="font_weight_range">可调范围：%1$d - %2$d</string>
-    <string name="font_weight_requested_range">可调范围：%1$d - %2$d，实际效果因字体而异</string>
+    <string name="font_weight_range">可调范围：%1$d ～ %2$d</string>
+    <string name="font_weight_requested_range">可调范围：%1$d ～ %2$d，实际效果因字体而异</string>
     <string name="font_weight_pending">正在检测可调字重…</string>
     <string name="font_weight_unverified">当前字体在此方案下暂不可调</string>
     <string name="font_weight_discrete">可选字重：%1$d 档</string>
@@ -149,8 +149,8 @@
     <string name="font_weight_method_settings">可变轴设置</string>
     <string name="font_weight_method_typeface">字体匹配</string>
     <string name="percent_value">%1$d%%</string>
-    <string name="integer_input_range">可调范围：%1$d - %2$d</string>
-    <string name="percent_input_range">可调范围：%1$d%% - %2$d%%</string>
+    <string name="integer_input_range">可调范围：%1$d ～ %2$d</string>
+    <string name="percent_input_range">可调范围：%1$d%% ～ %2$d%%</string>
     <string name="integer_value">%1$d</string>
     <string name="restore_feature_defaults">恢复默认设置</string>
     <string name="restore_feature_defaults_summary">重置功能配置</string>
