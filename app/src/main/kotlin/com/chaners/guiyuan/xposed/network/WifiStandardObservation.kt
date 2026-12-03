@@ -58,24 +58,16 @@ internal class WifiStandardObservation {
 
     @Synchronized
     fun raw(flow: Any?, value: Int): WifiStandardState? {
+        if (flow == null) return null
         val raw = WifiStandardState.nativeValue(value) ?: return null
-        if (flow != null && owner?.get() == null) {
+        val observedOwner = owner?.get()
+        if (observedOwner == null) {
             pendingOwner = WeakReference(flow)
             pendingRaw = raw
             return null
         }
-        return update(flow) { it.copy(raw = raw) }
-    }
-
-    @Synchronized
-    fun filtered(flow: Any?, value: Int): WifiStandardState? =
-        update(flow) { it.copy(system = WifiStandardState.nativeValue(value)) }
-
-    private inline fun update(flow: Any?, transform: (WifiStandardState) -> WifiStandardState): WifiStandardState? {
-        if (flow == null || owner?.get() !== flow) return null
-        val next = transform(state)
-        if (next == state) return null
-        state = next
-        return next
+        if (observedOwner !== flow || state.raw == raw) return null
+        state = state.copy(raw = raw)
+        return state
     }
 }
