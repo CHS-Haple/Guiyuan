@@ -15,6 +15,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SandboxLeaseTest {
+    @Test fun legacyUnknownStandardRestoresDefault() {
+        val old = lease.encode().split('|').dropLast(1) + "UNKNOWN"
+        assertEquals(PreviewWifiStandard.SIX, SandboxLease.decode(old.joinToString("|"))?.state?.wifiStandard)
+    }
+
     private val state = PreviewSandboxUiState(
         airplaneMode = true,
         networkMode = PreviewNetworkMode.MOBILE,

@@ -129,7 +129,6 @@
     <string name="wifi_standard_weight">Wi-Fi standard weight</string>
     <string name="font_weight_default">Default</string>
     <string name="home_preview_wifi_standard_title">Wi-Fi standard</string>
-    <string name="home_preview_wifi_standard_unknown">Unknown</string>
     <string name="home_preview_wifi_standard_disabled">Enable Wi-Fi standard display in Features</string>
     <string name="airplane_size">Airplane mode size</string>
     <string name="airplane_weight">Airplane mode weight</string>

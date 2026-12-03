@@ -96,8 +96,9 @@ internal data class SandboxLease(
                         legacyV3 -> enumValueOf<PreviewNetworkActivity>(fields[19])
                         else -> PreviewNetworkActivity.BOTH
                     },
-                    wifiStandard = if (currentV5) enumValueOf<PreviewWifiStandard>(fields[18])
-                        else PreviewWifiStandard.SIX,
+                    wifiStandard = if (currentV5 && fields[18] != "UNKNOWN") {
+                        enumValueOf<PreviewWifiStandard>(fields[18])
+                    } else PreviewWifiStandard.SIX,
                 )
                 SandboxLease(fields[1].toLong(), fields[2].toLong(), fields[3].toLong(), state)
             }.getOrElse { error ->

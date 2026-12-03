@@ -630,9 +630,25 @@ class GyModule : XposedModule() {
                 }
             }
 
-            SysUiNetworkSource.seedRestoredWifiStandard()?.let { standard ->
-                StatusStateStore.updateWifiStandard(standard)?.let { restoredSnapshot = it }
+            val standard = SysUiNetworkSource.seedRestoredWifiStandard()
+            standard?.let {
+                StatusStateStore.updateWifiStandard(it)?.let { snapshot -> restoredSnapshot = snapshot }
             }
+            logDiagnostic(
+                level = Log.INFO,
+                event = "source.observe",
+                component = "wifiStandard",
+                state = when {
+                    standard == null -> "unavailable"
+                    standard.style?.placement != null && (standard.system != null || standard.raw != null) -> "ready"
+                    else -> "partial"
+                },
+                "raw" to standard?.raw,
+                "system" to standard?.system,
+                "font" to (standard?.style != null),
+                "placement" to (standard?.style?.placement != null),
+                "source" to "hotReloadRestore",
+            )
             val nativeMobileSubscriptions =
                 SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
             if (!SysUiHotReload.mobileTransferReady(restoredSnapshot, nativeMobileSubscriptions)) {

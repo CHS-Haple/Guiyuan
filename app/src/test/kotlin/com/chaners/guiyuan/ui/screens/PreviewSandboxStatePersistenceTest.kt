@@ -7,6 +7,16 @@ import org.junit.Test
 
 class PreviewSandboxStatePersistenceTest {
     @Test
+    fun removedUnknownRestoresDefaultWithoutShiftingOldOrdinals() {
+        val initial = PreviewSandboxUiState()
+        val encoded = encodePreviewSelection(initial)
+        assertEquals(PreviewWifiStandard.SIX, decodePreviewSelection(encoded.dropLast(1) + 0)?.wifiStandard)
+        for (standard in PreviewWifiStandard.entries) {
+            assertEquals(standard, decodePreviewSelection(encoded.dropLast(1) + (standard.number - 3))?.wifiStandard)
+        }
+    }
+
+    @Test
     fun defaultValuesRoundTripThroughSaveablePayload() {
         val initial = PreviewSandboxUiState()
         assertEquals(15, encodePreviewSelection(initial).size)

@@ -6,6 +6,28 @@ import org.junit.Test
 
 class WifiStandardObservationTest {
     @Test
+    fun reloadTransfersRawOnlyForMatchingLiveFilteredStateAndPreservesNewReceipts() {
+        val flow = Any()
+        val old = WifiStandardObservation()
+        old.bind(flow, 0)
+        old.raw(flow, 5)
+        assertNull(old.transferableRaw(Any()))
+        val restored = WifiStandardObservation()
+        restored.restoreRaw(flow, old.transferableRaw(flow), 0)
+        assertEquals(WifiStandardState(system = 0, raw = 5), restored.seed(flow, 0, null))
+        restored.raw(flow, 4)
+        restored.restoreRaw(flow, 5, 0)
+        assertEquals(WifiStandardState(system = 0, raw = 4), restored.seed(flow, 0, null))
+        val changed = WifiStandardObservation()
+        changed.restoreRaw(flow, 5, 6)
+        assertEquals(WifiStandardState(system = 6), changed.seed(flow, 6, null))
+        val early = WifiStandardObservation()
+        early.raw(flow, 4)
+        early.restoreRaw(flow, 5, 0)
+        assertEquals(WifiStandardState(system = 0, raw = 4), early.seed(flow, 0, null))
+    }
+
+    @Test
     fun earlyProducerReceiptIsConsumedOnlyByItsOwnHomeFlow() {
         val flow = Any()
         val other = Any()

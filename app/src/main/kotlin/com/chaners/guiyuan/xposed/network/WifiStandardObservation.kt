@@ -46,6 +46,21 @@ internal class WifiStandardObservation {
     }
 
     @Synchronized
+    fun transferableRaw(flow: Any?): Int? =
+        state.raw.takeIf { flow != null && owner?.get() === flow }
+
+    @Synchronized
+    fun restoreRaw(flow: Any?, raw: Int?, filtered: Int?) {
+        if (flow == null || raw == null || WifiStandardState.nativeValue(raw) == null) return
+        // The pinned native map suppresses 4/5; a different live filtered value invalidates the receipt.
+        if (filtered == null || (if (raw >= 6) raw else 0) != filtered) return
+        if (owner?.get() === flow && state.raw != null) return
+        if (pendingOwner?.get() === flow && pendingRaw != null) return
+        bind(flow, filtered)
+        state = state.copy(raw = raw)
+    }
+
+    @Synchronized
     fun clearRaw() {
         pendingOwner = null
         pendingRaw = null

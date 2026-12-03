@@ -20,7 +20,8 @@ internal fun encodePreviewSelection(state: PreviewSandboxUiState): List<Any> = l
     state.batteryPercent,
     state.batteryMode.ordinal,
     state.chargingState.ordinal,
-    state.wifiStandard.ordinal,
+    // Preserve the previous ordinal wire values; zero was the removed unknown choice.
+    state.wifiStandard.number - 3,
 )
 
 private fun <E : Enum<E>> List<E>.restoredOrdinal(index: Int): E =
@@ -46,8 +47,9 @@ internal fun decodePreviewSelection(values: List<Any>): PreviewSandboxUiState? {
         batteryPercent = number(11),
         batteryMode = PreviewBatteryMode.entries.restoredOrdinal(number(12)),
         chargingState = PreviewChargingState.entries.restoredOrdinal(number(13)),
-        wifiStandard = if (values.size == 15) PreviewWifiStandard.entries.restoredOrdinal(number(14))
-            else PreviewWifiStandard.SIX,
+        wifiStandard = if (values.size == 15) {
+            PreviewWifiStandard.entries.firstOrNull { it.number - 3 == number(14) } ?: PreviewWifiStandard.SIX
+        } else PreviewWifiStandard.SIX,
     )
 }
 

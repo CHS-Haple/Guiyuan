@@ -779,7 +779,8 @@ internal object SysUiNetworkSource {
     fun exportHotReloadBindings(): Array<Any?> {
         val wifi = ArrayList<Any>(wifiRoots.size)
         wifiRoots.forEach { (root, binding) ->
-            wifi.add(arrayOf(root, binding.viewModel))
+            val flow = wifiStandardContract?.homeFlow(binding.viewModel)
+            wifi.add(arrayOf(root, binding.viewModel, flow, wifiStandardObservation.transferableRaw(flow)))
         }
 
         val mobile = ArrayList<Any>(mobileRoots.size)
@@ -834,6 +835,19 @@ internal object SysUiNetworkSource {
 
         wifiRoots.putAll(newWifi)
         mobileRoots.putAll(newMobile)
+        // Revalidate against the selected current native Home flow; a replaced binding
+        // or a new observation from this generation must not inherit an old receipt.
+        val contract = wifiStandardContract
+        val home = currentHomeWifiBinding()
+        val flow = home?.let { contract?.homeFlow(it.second) }
+        if (flow != null && home != null && StatusStateStore.snapshot().wifi != StatusStateStore.WifiState.Hidden) {
+            val receipt = wifi.orEmpty().mapNotNull { it as? Array<*> }.singleOrNull {
+                it.getOrNull(0) === home.first && it.getOrNull(1) === home.second && it.getOrNull(2) === flow
+            }
+            wifiStandardObservation.restoreRaw(
+                flow, WifiStandardState.nativeValue(receipt?.getOrNull(3)), contract?.filteredValue(flow),
+            )
+        }
         val (wifiCount, mobileCount) = hotReloadBindingCounts()
         return BindingRestoreResult(
             wifiRoots = wifiCount,
@@ -1050,13 +1064,17 @@ internal object SysUiNetworkSource {
     private fun currentHomeWifiBinding(): Pair<ViewGroup, Any>? {
         nativeHomeWifiBinding()?.let { return it }
         val host = SysUiHostRegistry.current() as? ViewGroup ?: return null
-        // Reuse the exact native Home bind receipt, constrained to the current host.
-        return wifiRoots.entries.mapNotNull { (root, receipt) ->
+        // The Home binder is also retained across native slot reparenting during reload.
+        // Accept only a unique attached Home receipt in the live host window.
+        val token = host.windowToken ?: return null
+        val candidates = wifiRoots.entries.mapNotNull { (root, receipt) ->
             receipt.viewModel?.takeIf {
-                root.isAttachedToWindow && isDescendantOf(root, host) &&
+                root.isAttachedToWindow && root.windowToken === token &&
                     it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
             }?.let { root to it }
-        }.singleOrNull()
+        }
+        return candidates.filter { isDescendantOf(it.first, host) }.singleOrNull()
+            ?: candidates.singleOrNull()
     }
 
     @Synchronized
@@ -1093,16 +1111,7 @@ internal object SysUiNetworkSource {
         onEvent: ((String) -> Unit)?,
     ): StatusStateStore.WifiState? {
         val contract = wifiSeedContract ?: return null
-        val native = nativeHomeWifiBinding()
-        val binding =
-            native ?: wifiRoots.entries.firstNotNullOfOrNull { (root, receipt) ->
-                receipt.viewModel
-                    ?.takeIf {
-                        root.isAttachedToWindow &&
-                            it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
-                    }
-                    ?.let { root to it }
-            } ?: run {
+        val binding = currentHomeWifiBinding() ?: run {
                 reportSeed(onEvent,
                     WIFI_SEED_LOG_PREFIX + "hotReloadRestore " +
                         "state=unavailable reason=view-model-not-transferred",
@@ -1110,12 +1119,12 @@ internal object SysUiNetworkSource {
                 return null
             }
 
-        if (native != null) wifiRoots[native.first] = WifiBinding(native.second)
+        wifiRoots[binding.first] = WifiBinding(binding.second)
         return readWifiSeed(
             root = binding.first,
             viewModel = binding.second,
             contract = contract,
-            source = if (native != null) "hotReloadNativeBinding" else "hotReloadRestore",
+            source = "hotReloadRestore",
             onEvent = onEvent,
         )
     }

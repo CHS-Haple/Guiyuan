@@ -62,7 +62,7 @@ internal enum class PreviewWifiState {
 
 // Sandbox-only negotiated standard; the pinned OEM filter suppresses 4 and 5.
 internal enum class PreviewWifiStandard(val number: Int) {
-    UNKNOWN(0), FOUR(4), FIVE(5), SIX(6), SEVEN(7),
+    FOUR(4), FIVE(5), SIX(6), SEVEN(7),
 }
 
 // Sandbox-only selection; real status-bar activity still comes from native collectors.

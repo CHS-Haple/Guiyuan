@@ -232,10 +232,7 @@ private fun SandboxWifiStandardControl(
             startAction = {
                 SemanticLeadingIcon(R.drawable.ic_guiyuan_wifi_standard, standardEnabled)
             },
-            items = PreviewWifiStandard.entries.map { standard ->
-                if (standard.number == 0) stringResource(R.string.home_preview_wifi_standard_unknown)
-                else "Wi-Fi ${standard.number}"
-            },
+            items = PreviewWifiStandard.entries.map { "Wi-Fi ${it.number}" },
             selectedIndex = state.wifiStandard.ordinal,
             enabled = standardEnabled,
             onSelectedIndexChange = { index ->
