@@ -2,17 +2,9 @@ package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_DEFAULT
@@ -24,7 +16,6 @@ import com.chaners.guiyuan.settings.FontFamilyChoice
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class FeatureWeightUi(
     val row: NativeWeightRow,
@@ -114,13 +105,6 @@ internal fun NativeWeightSlider(
 ) {
     val model = remember(value, weight) { NativeWeightSliderModel.resolve(value, weight) }
     val discrete = model.discreteValues != null
-    val defaultPosition = remember(weight) {
-        weight.row.defaultValue.takeIf {
-            weight.support != null && (it != WIFI_STANDARD_WEIGHT_DEFAULT || weight.nativeDefault != null)
-        }?.let { NativeWeightSliderModel.resolve(it, weight).position }
-    }
-    val displayedWeight = if (weight.row == NativeWeightRow.WIFI_STANDARD && value == WIFI_STANDARD_WEIGHT_DEFAULT)
-        weight.nativeDefault else model.selected
     SliderPreference(
         value = model.position,
         onValueChange = { position -> model.storedValue(position)?.let(onValueChange) },
@@ -132,10 +116,8 @@ internal fun NativeWeightSlider(
                 detailAtTop = weight.row == NativeWeightRow.WIFI_STANDARD,
             )
         },
-        valueText = displayedWeight?.let { stringResource(R.string.integer_value, it) },
-        bottomAction = if (defaultPosition == null) null else {
-            { WeightDefaultMarker(defaultPosition, model.range, weight.enabled) }
-        },
+        valueText = if (value == weight.row.defaultValue)
+            stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
         valueRange = model.range,
         steps = model.steps,
         showKeyPoints = discrete,
@@ -146,27 +128,4 @@ internal fun NativeWeightSlider(
         enabled = weight.enabled && weight.adjustableRange != null,
         onClick = if (!discrete) onOpenDialog else null,
     )
-}
-
-// MIUIX uses the same keyPoints for snapping and track dots. Its bottomAction
-// slot lets the default marker remain independent of those existing gestures.
-@Composable
-private fun WeightDefaultMarker(
-    position: Float,
-    range: ClosedFloatingPointRange<Float>,
-    enabled: Boolean,
-) {
-    val color = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantActions
-        else MiuixTheme.colorScheme.disabledOnSecondaryVariant
-    Canvas(
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = SliderDefaults.MinHeight / 2)
-            .height(8.dp),
-    ) {
-        val span = range.endInclusive - range.start
-        if (span <= 0f) return@Canvas
-        val fraction = ((position - range.start) / span).coerceIn(0f, 1f)
-        val visualFraction = if (layoutDirection == LayoutDirection.Rtl) 1f - fraction else fraction
-        drawCircle(color, radius = 2.dp.toPx(), center = Offset(size.width * visualFraction, size.height / 2))
-    }
 }
