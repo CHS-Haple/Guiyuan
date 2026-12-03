@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -141,82 +144,56 @@ private fun BatteryColorBrightnessRow(
 
 @Composable
 internal fun androidx.compose.foundation.layout.ColumnScope.BatteryColorPreciseFields(
-    state: ColorEditorState,
-    onColorChange: (Int) -> Unit,
+    channels: ColorChannelState,
 ) {
     BatterySheetSmallTitle(
         text = stringResource(R.string.battery_color_precise_input),
         textColor = MiuixTheme.colorScheme.onBackgroundVariant,
     )
     GlassCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-        BatteryHexField(state, onColorChange)
-        BatteryRgbFields(state, onColorChange)
+        BatteryHexField(channels.hex)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BatteryRgbChannelField(channels.red, "R")
+            BatteryRgbChannelField(channels.green, "G")
+            BatteryRgbChannelField(channels.blue, "B")
+        }
     }
 }
 
+private val HexInputTransformation = InputTransformation {
+    val raw = asCharSequence().toString()
+    val normalized = raw.removePrefix("#").uppercase().filter { it.isDigit() || it in 'A'..'F' }
+    if (normalized.length > 6) revertAllChanges()
+    else if (raw != normalized) replace(0, length, normalized)
+}
+
+private val RgbInputTransformation = InputTransformation {
+    if (length > 3 || !asCharSequence().all(Char::isDigit)) revertAllChanges()
+}
+
 @Composable
-private fun BatteryHexField(state: ColorEditorState, onColorChange: (Int) -> Unit) {
+private fun BatteryHexField(input: TextFieldState) {
     GlassTextField(
-        value = state.channels.hex.value,
-        onValueChange = { raw ->
-            val normalized = raw.removePrefix("#")
-                .uppercase()
-                .filter { it.isDigit() || it in 'A'..'F' }
-            if (normalized.length <= 6) {
-                state.channels.hex.value = normalized
-                batteryColorFromHex(normalized)?.let { state.applyColor(it, onColorChange = onColorChange) }
-            }
-        },
+        state = input,
+        inputTransformation = HexInputTransformation,
         modifier = Modifier.fillMaxWidth(),
         label = stringResource(R.string.battery_color_hex),
-        singleLine = true,
-        textStyle = MiuixTheme.textStyles.main,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
     )
 }
 
 @Composable
-private fun BatteryRgbFields(state: ColorEditorState, onColorChange: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BatteryRgbChannelField(value = state.channels.red.value, label = "R") { text ->
-            state.channels.red.value = text
-            batteryColorFromRgb(
-                state.channels.red.value, state.channels.green.value, state.channels.blue.value,
-            )?.let { state.applyColor(it, onColorChange = onColorChange) }
-        }
-        BatteryRgbChannelField(value = state.channels.green.value, label = "G") { text ->
-            state.channels.green.value = text
-            batteryColorFromRgb(
-                state.channels.red.value, state.channels.green.value, state.channels.blue.value,
-            )?.let { state.applyColor(it, onColorChange = onColorChange) }
-        }
-        BatteryRgbChannelField(value = state.channels.blue.value, label = "B") { text ->
-            state.channels.blue.value = text
-            batteryColorFromRgb(
-                state.channels.red.value, state.channels.green.value, state.channels.blue.value,
-            )?.let { state.applyColor(it, onColorChange = onColorChange) }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.BatteryRgbChannelField(
-    value: String,
-    label: String,
-    onValueChange: (String) -> Unit,
-) {
+private fun RowScope.BatteryRgbChannelField(input: TextFieldState, label: String) {
     GlassTextField(
-        value = value,
-        onValueChange = { raw ->
-            if (raw.length <= 3 && raw.all(Char::isDigit)) onValueChange(raw)
-        },
+        state = input,
+        inputTransformation = RgbInputTransformation,
         modifier = Modifier.weight(1f),
         label = label,
-        singleLine = true,
-        textStyle = MiuixTheme.textStyles.main,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
 }

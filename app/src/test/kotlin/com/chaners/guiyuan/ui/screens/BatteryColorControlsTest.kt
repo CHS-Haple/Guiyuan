@@ -29,6 +29,22 @@ class BatteryColorControlsTest {
     }
 
     @Test
+    fun nativeChannelDraftOnlyCommitsCompleteUserEdits() {
+        val seed = 0xFF2468AC.toInt()
+        val previous = colorChannelText(seed)
+        assertNull(previous.colorAfterEdit(previous, seed))
+        assertNull(previous.copy(hex = "24").colorAfterEdit(previous, seed))
+        assertNull(previous.copy(red = "256").colorAfterEdit(previous, seed))
+        assertEquals(0xFF34C759.toInt(), previous.copy(hex = "34C759").colorAfterEdit(previous, seed))
+        assertEquals(0xFF0068AC.toInt(), previous.copy(red = "0").colorAfterEdit(previous, seed))
+        val projected = colorChannelText(0xFF34C759.toInt())
+        assertNull(projected.colorAfterEdit(previous, 0xFF34C759.toInt()))
+        // A projection may be coalesced with the next RGB edit.
+        assertEquals(0xFF00C759.toInt(), projected.copy(red = "0").colorAfterEdit(previous, 0xFF34C759.toInt()))
+        assertNull(colorChannelText(null).colorAfterEdit(previous, null))
+    }
+
+    @Test
     fun rgbBreakdownRoundTripsOpaqueColor() {
         assertEquals(
             Triple(36, 104, 172),
