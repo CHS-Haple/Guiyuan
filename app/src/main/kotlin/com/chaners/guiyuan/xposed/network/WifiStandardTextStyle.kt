@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.xposed.network
 
+import android.content.Context
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.Paint
@@ -44,6 +45,38 @@ internal object WifiStandardNativeStyle {
             return@optionalNativeRead null
         }
         resolve(text, signal, parent)
+    }
+
+    // App-only preview: reconstruct the installed layout dimensions and text appearance.
+    // The parasitic preview can additionally reuse the actual captured native style.
+    fun preview(context: Context, resourceId: Int): WifiStandardTextStyle? = optionalNativeRead {
+        val resources = context.resources
+        val pkg = context.packageName
+        fun dim(name: String): Float {
+            val id = resources.getIdentifier(name, "dimen", pkg)
+            return if (id == 0) 0f else resources.getDimension(id)
+        }
+        val signal = resources.getDrawable(resourceId, context.theme)
+        val width = signal.intrinsicWidth.toFloat()
+        val height = signal.intrinsicHeight.toFloat()
+        val standardWidth = dim("status_bar_wifi_standard_width")
+        val standardHeight = dim("status_bar_wifi_standard_height")
+        val size = dim("statusbar_wifi_standard_size")
+        if (standardWidth <= 0f || standardHeight <= 0f) return@optionalNativeRead null
+        val placement = WifiStandardPlacement.fromNativeViewport(
+            0f, 0f, width, height, width - standardWidth / 2f, height - standardHeight / 2f, size,
+        ) ?: return@optionalNativeRead null
+        val appearance = resources.getIdentifier("TextAppearance.StatusBar.WifiStandard", "style", pkg)
+        if (appearance == 0) return@optionalNativeRead null
+        val text = TextView(context).apply { setTextAppearance(appearance) }
+        val nativeFamily = Typeface.create("mipro-bold", Typeface.NORMAL)
+        val face = if (nativeFamily.systemFontFamilyName?.startsWith("mipro") == true) {
+            Typeface.create(nativeFamily, 660, false)
+        } else nativeFamily
+        WifiStandardTextStyle(
+            placement, face, text.includeFontPadding, text.paint.textScaleX,
+            text.paint.textSkewX, text.paint.isFakeBoldText,
+        )
     }
 
     private fun resolve(text: TextView, signal: ImageView, group: FrameLayout): WifiStandardTextStyle? {

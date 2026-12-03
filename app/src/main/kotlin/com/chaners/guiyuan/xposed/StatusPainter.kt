@@ -28,6 +28,7 @@ import com.chaners.guiyuan.xposed.battery.batteryTopOverflowPx
 import com.chaners.guiyuan.xposed.battery.batteryTopSideClearance
 import com.chaners.guiyuan.xposed.network.CenterIndicator
 import com.chaners.guiyuan.xposed.network.WifiOpticalReference
+import com.chaners.guiyuan.xposed.network.SysUiSignalParser
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
@@ -41,6 +42,7 @@ internal class StatusPainter(
     private val preview: Boolean = false,
 ) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wifiStandardPainter = WifiStandardPainter()
     private var previewFonts: PreviewTypography? = null
     // Keep 5G font axes separate from other Canvas text.
     private val mobileTypePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -1271,6 +1273,7 @@ internal class StatusPainter(
                 scaleMobileTypeWithCanvas = scaleMobileTypeWithCanvas,
                 wifiWeight = visual.wifiWeight,
                 airplaneWeight = visual.airplaneWeight,
+                visual = visual,
             )?.let { avoidance ->
                 shiftAvoidanceY(avoidance, networkTopTranslationY(visual, current))
             }
@@ -1286,6 +1289,7 @@ internal class StatusPainter(
                 scaleMobileTypeWithCanvas = scaleMobileTypeWithCanvas,
                 wifiWeight = visual.wifiWeight,
                 airplaneWeight = visual.airplaneWeight,
+                visual = visual,
             )?.let { avoidance ->
                 scaleAvoidanceAroundPivot(
                     avoidance = avoidance,
@@ -1396,6 +1400,7 @@ internal class StatusPainter(
         scaleMobileTypeWithCanvas: Boolean,
         wifiWeight: Int,
         airplaneWeight: Int,
+        visual: VisualCfg,
     ): TopSlotAvoidance? =
         when (indicator) {
             is CenterIndicator.Wifi -> {
@@ -1425,7 +1430,7 @@ internal class StatusPainter(
                             wifiWeight,
                         )
                     }
-                    if (styled != null) {
+                    val signalAvoidance = if (styled != null) {
                         singleTopSlotAvoidance(styledBounds(resolved, styled))
                     } else {
                         TopSlotAvoidance(
@@ -1435,6 +1440,9 @@ internal class StatusPainter(
                                     .ifEmpty { listOf(resolved.opticalBounds) },
                         )
                     }
+                    val standard = resolveWifiStandardGlyph(indicator, resolved.viewport(), visual)
+                        ?.bounds?.let(::singleTopSlotAvoidance)
+                    unionAvoidance(signalAvoidance, standard)
                 } ?: resolveWifiFallbackAvoidance(geometry)
             }
 
@@ -2570,6 +2578,8 @@ internal class StatusPainter(
                     nativeTransform = nativeTransform,
                     pixelAligned = appearAmount >= NATIVE_STEADY_APPEAR_THRESHOLD,
                     weight = NativeVectorStroke.duringTransition(visual.wifiWeight, strokeTransitionProgress),
+                    visual = visual,
+                    standardProgress = strokeTransitionProgress,
                 )
 
             is CenterIndicator.MobileType ->
@@ -2626,6 +2636,8 @@ internal class StatusPainter(
         nativeTransform: NativeRenderTransform,
         pixelAligned: Boolean,
         weight: Int,
+        visual: VisualCfg,
+        standardProgress: Float,
     ) {
         val nativeResourceId = indicator.nativeResourceId
         if (nativeResourceId != null) {
@@ -2651,6 +2663,22 @@ internal class StatusPainter(
                     strokeWeight = weight,
                 )
             ) {
+                val alpha = opacity * BatteryNumberFollowerPolicy.networkActivityVisibleFraction(standardProgress)
+                if (alpha > 0f && indicator.standard.displayed(visual.wifiStandardMode) != null) {
+                    val resolved = resolveNativeCenterDrawGeometry(
+                        resource = nativeResource,
+                        opticalReferenceResource = wifiOpticalReferenceResource(nativeResource),
+                        centerX = WIFI_CENTER_X,
+                        centerY = WIFI_CENTER_Y,
+                        maxWidth = geometry.wifiMaxWidth,
+                        maxHeight = geometry.wifiMaxHeight,
+                    )
+                    resolved?.let {
+                        val viewport = it.viewport()
+                        val glyph = resolveWifiStandardGlyph(indicator, viewport, visual, standardProgress)
+                        glyph?.let { digit -> wifiStandardPainter.draw(canvas, digit, tint, alpha) }
+                    }
+                }
                 return
             }
         }
@@ -2669,6 +2697,24 @@ internal class StatusPainter(
             canvas.drawPath(path, paint)
         }
         canvas.restoreToCount(save)
+    }
+
+    private fun resolveWifiStandardGlyph(
+        indicator: CenterIndicator.Wifi,
+        viewport: TransitionBounds,
+        visual: VisualCfg,
+        progress: Float = 0f,
+    ): WifiStandardPainter.Glyph? {
+        val number = indicator.standard.displayed(visual.wifiStandardMode) ?: return null
+        val style = indicator.standard.style ?: return null
+        val resourceId = indicator.nativeResourceId ?: return null
+        val resource = PresentationStore.NativeIconResource(SYSTEM_UI_PACKAGE, resourceId)
+        val entry = SysUiPresentationRuntime.optionalNativeRead {
+            nativeResourceContext(resource.packageName).resources.getResourceEntryName(resource.resourceId)
+        } ?: return null
+        if (SysUiSignalParser.isHotspotWifiResource(entry)) return null
+        val size = visual.wifiStandardScale + (1f - visual.wifiStandardScale) * progress.coerceIn(0f, 1f)
+        return wifiStandardPainter.layout(number, style, viewport, size)
     }
 
     // Preserve the caller's package context without caching resource overlays.
@@ -4560,6 +4606,8 @@ internal class StatusPainter(
         val drawLeft: Float,
         val drawTop: Float,
     ) {
+        fun viewport(): TransitionBounds = TransitionBounds(drawLeft, drawTop, drawLeft + drawWidth, drawTop + drawHeight)
+
         // Drawing and optical bounds must use the same resource-specific ink anchor.
         fun viewportCenterForInkAnchor(anchorX: Float, anchorY: Float): Pair<Float, Float> = Pair(
             NativeOpticalGeometry.viewportCenterForInkAnchor(

@@ -103,13 +103,18 @@ internal object SandboxHost {
             ) {
                 null
             } else {
-                lease.state.toRenderModel(
+                val model = lease.state.toRenderModel(
                     resolver,
                     dualSignalEnabled = VisualPrefsOwner.current().dualSignal,
                     mobileFont = native,
                     lowBatteryThreshold = FeaturePrefsOwner.current().lowBatteryThreshold,
                     nativeLowColor = StatusStateStore.snapshot().battery?.lowSystemColor,
                 )
+                val center = model.centerIndicator as? com.chaners.guiyuan.xposed.network.CenterIndicator.Wifi
+                val nativeStyle = StatusStateStore.snapshot().wifiStandard.style
+                if (center != null && nativeStyle != null) {
+                    model.copy(centerIndicator = center.copy(standard = center.standard.copy(style = nativeStyle)))
+                } else model
             }
         }.getOrElse { error ->
             rethrowSandboxFatal(error)

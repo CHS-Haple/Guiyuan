@@ -12,6 +12,8 @@ import com.chaners.guiyuan.xposed.DualMobileLevels
 import com.chaners.guiyuan.xposed.RenderModel
 import com.chaners.guiyuan.xposed.network.InternetState
 import com.chaners.guiyuan.xposed.network.WifiStandardState
+import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
+import com.chaners.guiyuan.xposed.network.WifiStandardTextStyle
 
 internal enum class PreviewNetworkMode {
     MOBILE,
@@ -169,12 +171,23 @@ internal data class PreviewSandboxUiState(
 internal class PreviewSysUiResources(
     context: Context,
 ) {
-    private val resources: Resources? =
-        runCatching {
-            context
-                .createPackageContext(SYSTEM_UI_PACKAGE, 0)
-                .resources
-        }.onFailure(::rethrowSandboxFatal).getOrNull()
+    private val systemContext = runCatching {
+        context.createPackageContext(SYSTEM_UI_PACKAGE, 0)
+    }.onFailure(::rethrowSandboxFatal).getOrNull()
+    private val resources: Resources? = systemContext?.resources
+    private val standardStyles = mutableMapOf<Int, WifiStandardTextStyle?>()
+    private var configuration = resources?.configuration?.hashCode()
+
+    fun wifiStandardStyle(resourceId: Int?): WifiStandardTextStyle? {
+        val native = systemContext ?: return null
+        val id = resourceId ?: return null
+        val current = resources?.configuration?.hashCode()
+        if (configuration != current) {
+            standardStyles.clear()
+            configuration = current
+        }
+        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id) }
+    }
 
     fun drawableId(names: List<String>): Int? =
         resources
@@ -250,7 +263,9 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
                     },
                 nativeResourceId =
                     resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
-                standard = previewWifiStandard(),
+                standard = previewWifiStandard().copy(style = resources.wifiStandardStyle(
+                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
+                )),
             )
 
         PreviewCenterSource.AIRPLANE -> CenterIndicator.Airplane
