@@ -6,25 +6,32 @@ import org.junit.Test
 
 class WifiStandardObservationTest {
     @Test
-    fun reloadTransfersRawOnlyForMatchingLiveFilteredStateAndPreservesNewReceipts() {
+    fun reloadSeedsSuppressedRawOnlyForMatchingFilteredStateAndPreservesNewReceipts() {
         val flow = Any()
-        val old = WifiStandardObservation()
-        old.bind(flow, 0)
-        old.raw(flow, 5)
-        assertNull(old.transferableRaw(Any()))
         val restored = WifiStandardObservation()
-        restored.restoreRaw(flow, old.transferableRaw(flow), 0)
-        assertEquals(WifiStandardState(system = 0, raw = 5), restored.seed(flow, 0, null))
+        assertEquals(
+            WifiStandardState(system = 0, raw = 5),
+            restored.seed(flow, 0, null, suppressedRaw = 5),
+        )
         restored.raw(flow, 4)
-        restored.restoreRaw(flow, 5, 0)
-        assertEquals(WifiStandardState(system = 0, raw = 4), restored.seed(flow, 0, null))
-        val changed = WifiStandardObservation()
-        changed.restoreRaw(flow, 5, 6)
-        assertEquals(WifiStandardState(system = 6), changed.seed(flow, 6, null))
+        assertEquals(
+            WifiStandardState(system = 0, raw = 4),
+            restored.seed(flow, 0, null, suppressedRaw = 5),
+        )
+        assertEquals(
+            WifiStandardState(system = 6),
+            WifiStandardObservation().seed(flow, 6, null, suppressedRaw = 5),
+        )
         val early = WifiStandardObservation()
-        early.raw(flow, 4)
-        early.restoreRaw(flow, 5, 0)
-        assertEquals(WifiStandardState(system = 0, raw = 4), early.seed(flow, 0, null))
+        early.raw(flow, 0)
+        assertEquals(
+            WifiStandardState(system = 0, raw = 0),
+            early.seed(flow, 0, null, suppressedRaw = 4),
+        )
+        assertEquals(
+            WifiStandardState(system = 0),
+            WifiStandardObservation().seed(flow, 0, null, suppressedRaw = 7),
+        )
     }
 
     @Test

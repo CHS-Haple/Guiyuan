@@ -33,31 +33,19 @@ internal class WifiStandardObservation {
     @Synchronized
     fun seed(
         flow: Any?, filtered: Int?, style: WifiStandardTextStyle?, selection: FontSelection? = null,
+        suppressedRaw: Int? = null,
     ): WifiStandardState {
         bind(flow, filtered)
         if (flow != null && owner?.get() === flow) {
             val observed = style ?: state.style
             state = state.copy(
                 system = filtered ?: state.system,
+                // A fresh producer observation (including zero) always wins over the restore seed.
+                raw = state.raw ?: suppressedRaw?.takeIf { filtered == 0 && it in 4..5 },
                 style = if (selection == null) observed else observed?.withSelection(selection),
             )
         }
         return state
-    }
-
-    @Synchronized
-    fun transferableRaw(flow: Any?): Int? =
-        state.raw.takeIf { flow != null && owner?.get() === flow }
-
-    @Synchronized
-    fun restoreRaw(flow: Any?, raw: Int?, filtered: Int?) {
-        if (flow == null || raw == null || WifiStandardState.nativeValue(raw) == null) return
-        // The pinned native map suppresses 4/5; a different live filtered value invalidates the receipt.
-        if (filtered == null || (if (raw >= 6) raw else 0) != filtered) return
-        if (owner?.get() === flow && state.raw != null) return
-        if (pendingOwner?.get() === flow && pendingRaw != null) return
-        bind(flow, filtered)
-        state = state.copy(raw = raw)
     }
 
     @Synchronized

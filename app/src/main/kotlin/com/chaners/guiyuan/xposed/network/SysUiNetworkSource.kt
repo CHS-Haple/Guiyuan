@@ -433,18 +433,27 @@ internal object SysUiNetworkSource {
         return false
     }
 
-    fun seedRestoredWifiStandard(): WifiStandardState? {
+    fun seedRestoredWifiStandard(recoverSuppressed: Boolean = false): WifiStandardState? {
         if (wifiStandardContract == null || StatusStateStore.snapshot().wifi == StatusStateStore.WifiState.Hidden) return null
         val binding = currentHomeWifiBinding() ?: return null
-        return seedWifiStandard(binding.first, binding.second)
+        return seedWifiStandard(binding.first, binding.second, recoverSuppressed)
     }
 
-    private fun seedWifiStandard(root: ViewGroup, viewModel: Any): WifiStandardState? {
+    private fun seedWifiStandard(
+        root: ViewGroup, viewModel: Any, recoverSuppressed: Boolean = false,
+    ): WifiStandardState? {
         val contract = wifiStandardContract ?: return null
         val flow = contract.homeFlow(viewModel) ?: return null
         val selection = VisualPrefsOwner.current().typography
+        val filtered = contract.filteredValue(flow)
+        val suppressedRaw = if (recoverSuppressed && filtered == 0 &&
+            StatusStateStore.snapshot().wifi is StatusStateStore.WifiState.Visible
+        ) {
+            WifiStandardRestoreSeed.read(root.context, viewModel)
+        } else null
         return wifiStandardObservation.seed(
             flow, contract.filteredValue(flow), WifiStandardNativeStyle.read(root, selection), selection,
+            suppressedRaw = suppressedRaw,
         )
     }
 
@@ -779,8 +788,7 @@ internal object SysUiNetworkSource {
     fun exportHotReloadBindings(): Array<Any?> {
         val wifi = ArrayList<Any>(wifiRoots.size)
         wifiRoots.forEach { (root, binding) ->
-            val flow = wifiStandardContract?.homeFlow(binding.viewModel)
-            wifi.add(arrayOf(root, binding.viewModel, flow, wifiStandardObservation.transferableRaw(flow)))
+            wifi.add(arrayOf(root, binding.viewModel))
         }
 
         val mobile = ArrayList<Any>(mobileRoots.size)
@@ -835,19 +843,6 @@ internal object SysUiNetworkSource {
 
         wifiRoots.putAll(newWifi)
         mobileRoots.putAll(newMobile)
-        // Revalidate against the selected current native Home flow; a replaced binding
-        // or a new observation from this generation must not inherit an old receipt.
-        val contract = wifiStandardContract
-        val home = currentHomeWifiBinding()
-        val flow = home?.let { contract?.homeFlow(it.second) }
-        if (flow != null && home != null && StatusStateStore.snapshot().wifi != StatusStateStore.WifiState.Hidden) {
-            val receipt = wifi.orEmpty().mapNotNull { it as? Array<*> }.singleOrNull {
-                it.getOrNull(0) === home.first && it.getOrNull(1) === home.second && it.getOrNull(2) === flow
-            }
-            wifiStandardObservation.restoreRaw(
-                flow, WifiStandardState.nativeValue(receipt?.getOrNull(3)), contract?.filteredValue(flow),
-            )
-        }
         val (wifiCount, mobileCount) = hotReloadBindingCounts()
         return BindingRestoreResult(
             wifiRoots = wifiCount,

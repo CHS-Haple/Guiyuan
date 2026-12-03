@@ -630,7 +630,7 @@ class GyModule : XposedModule() {
                 }
             }
 
-            val standard = SysUiNetworkSource.seedRestoredWifiStandard()
+            val standard = SysUiNetworkSource.seedRestoredWifiStandard(recoverSuppressed = true)
             standard?.let {
                 StatusStateStore.updateWifiStandard(it)?.let { snapshot -> restoredSnapshot = snapshot }
             }
