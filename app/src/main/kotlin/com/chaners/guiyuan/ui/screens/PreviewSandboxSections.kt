@@ -340,9 +340,11 @@ private fun previewSandboxBatteryRows(
             onValueChange = { value ->
                 onBatteryPercentChange(value.roundToInt().coerceIn(0, 100))
             },
-            title = stringResource(R.string.home_preview_battery_level_title),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
-            insideMargin = SandboxPreferenceInsideMargin,
+            presentation = NumericSliderPresentation(
+                title = stringResource(R.string.home_preview_battery_level_title),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
+                insideMargin = SandboxPreferenceInsideMargin,
+            ),
             range = NumericSliderRange(
                 valueRange = 0f..100f,
                 unit = NumericSliderUnit.PERCENT,

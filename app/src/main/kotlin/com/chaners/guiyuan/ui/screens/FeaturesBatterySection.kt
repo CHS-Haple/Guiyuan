@@ -112,9 +112,11 @@ private fun ColumnScope.batteryThreshold(
         NumericSliderPreference(
             value = featureCfg.lowBatteryThreshold.toFloat(),
             onValueChange = { featureRepo.setLowBatteryThreshold(it.roundToInt()) },
-            title = stringResource(R.string.low_battery_threshold),
-            summary = stringResource(R.string.low_battery_threshold_summary),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
+            presentation = NumericSliderPresentation(
+                title = stringResource(R.string.low_battery_threshold),
+                summary = stringResource(R.string.low_battery_threshold_summary),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
+            ),
             enabled = featureCfg.enabled,
             range = NumericSliderRange(
                 valueRange = LOW_BATTERY_THRESHOLD_MIN.toFloat()..LOW_BATTERY_THRESHOLD_MAX.toFloat(),
@@ -308,11 +310,13 @@ private fun BatteryTopScaleSlider(
     NumericSliderPreference(
         value = value,
         onValueChange = onValueChange,
-        title = stringResource(row.titleRes),
-        summary = row.summaryRes?.let { stringResource(it) },
-        startAction = {
-            SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
-        },
+        presentation = NumericSliderPresentation(
+            title = stringResource(row.titleRes),
+            summary = row.summaryRes?.let { stringResource(it) },
+            startAction = {
+                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
+            },
+        ),
         enabled = enabled,
         range = NumericSliderRange(
             valueRange = row.range,

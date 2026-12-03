@@ -75,8 +75,10 @@ private fun ColumnScope.featureRelativePositionOffsets(
             NumericSliderPreference(
                 value = topInfoVerticalOffsetUi,
                 onValueChange = visualRepo::setTopOffsetY,
-                title = stringResource(R.string.top_info_vertical_offset),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_height, enabled) },
+                presentation = NumericSliderPresentation(
+                    title = stringResource(R.string.top_info_vertical_offset),
+                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_height, enabled) },
+                ),
                 enabled = enabled && visual.layout != ContentLayout.BATTERY_CENTER,
                 range = NumericSliderRange(
                     valueRange = BATTERY_TOP_VERTICAL_OFFSET_UI_MIN.. BATTERY_TOP_VERTICAL_OFFSET_UI_MAX,
@@ -113,8 +115,10 @@ private fun ColumnScope.featureLayoutSize(
         NumericSliderPreference(
             value = visual.combinedScale,
             onValueChange = visualRepo::setCombinedScale,
-            title = stringResource(R.string.combined_size),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_battery_ring_outline, enabled, R.drawable.ic_material_symbol_open_in_full) },
+            presentation = NumericSliderPresentation(
+                title = stringResource(R.string.combined_size),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_battery_ring_outline, enabled, R.drawable.ic_material_symbol_open_in_full) },
+            ),
             enabled = enabled,
             range = NumericSliderRange(
                 valueRange = COMBINED_SCALE_MIN..COMBINED_SCALE_MAX,
@@ -139,9 +143,11 @@ internal fun ColumnScope.featureOuterWeight(
         NumericSliderPreference(
             value = visual.outerWeightScale,
             onValueChange = visualRepo::setOuterWeightScale,
-            title = stringResource(R.string.outer_weight),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_battery_ring_outline, enabled, R.drawable.ic_material_symbol_line_weight) },
-            summary = stringResource(R.string.outer_weight_summary),
+            presentation = NumericSliderPresentation(
+                title = stringResource(R.string.outer_weight),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_battery_ring_outline, enabled, R.drawable.ic_material_symbol_line_weight) },
+                summary = stringResource(R.string.outer_weight_summary),
+            ),
             enabled = enabled,
             range = NumericSliderRange(
                 valueRange = OUTER_WEIGHT_SCALE_MIN..OUTER_WEIGHT_SCALE_MAX,

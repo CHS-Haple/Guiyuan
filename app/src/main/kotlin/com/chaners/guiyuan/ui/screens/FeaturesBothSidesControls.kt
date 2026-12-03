@@ -96,14 +96,16 @@ private fun ColumnScope.featureBothSidesActivityScale(
             NumericSliderPreference(
                 value = visual.bothSidesActivityScale,
                 onValueChange = visualRepo::setBothSidesActivityScale,
-                title = stringResource(R.string.both_sides_activity_size),
-                startAction = {
-                    SemanticLeadingIcon(
-                        R.drawable.ic_guiyuan_network_activity_triangles,
-                        enabled,
-                        R.drawable.ic_material_symbol_open_in_full,
-                    )
-                },
+                presentation = NumericSliderPresentation(
+                    title = stringResource(R.string.both_sides_activity_size),
+                    startAction = {
+                        SemanticLeadingIcon(
+                            R.drawable.ic_guiyuan_network_activity_triangles,
+                            enabled,
+                            R.drawable.ic_material_symbol_open_in_full,
+                        )
+                    },
+                ),
                 enabled = enabled,
                 range = NumericSliderRange(
                     valueRange = BOTH_SIDES_BOTTOM_INFO_SCALE_MIN..BOTH_SIDES_BOTTOM_INFO_SCALE_MAX,
