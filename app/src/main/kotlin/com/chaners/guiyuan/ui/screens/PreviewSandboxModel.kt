@@ -11,6 +11,7 @@ import com.chaners.guiyuan.xposed.PresentationStore
 import com.chaners.guiyuan.xposed.DualMobileLevels
 import com.chaners.guiyuan.xposed.RenderModel
 import com.chaners.guiyuan.xposed.network.InternetState
+import com.chaners.guiyuan.xposed.network.WifiStandardState
 
 internal enum class PreviewNetworkMode {
     MOBILE,
@@ -54,6 +55,11 @@ internal enum class PreviewWifiState {
     NO_INTERNET,
     HOTSPOT,
     DUAL_WIFI,
+}
+
+// Sandbox-only negotiated standard; the pinned OEM filter suppresses 4 and 5.
+internal enum class PreviewWifiStandard(val number: Int) {
+    UNKNOWN(0), FOUR(4), FIVE(5), SIX(6), SEVEN(7),
 }
 
 // Sandbox-only selection; real status-bar activity still comes from native collectors.
@@ -100,6 +106,7 @@ internal data class PreviewSandboxUiState(
     val batteryPercent: Int = 87,
     val batteryMode: PreviewBatteryMode = PreviewBatteryMode.BALANCED,
     val chargingState: PreviewChargingState = PreviewChargingState.NOT_CHARGING,
+    val wifiStandard: PreviewWifiStandard = PreviewWifiStandard.SIX,
 ) {
     val sim1Active: Boolean
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM1_ONLY
@@ -218,6 +225,13 @@ internal fun PreviewSandboxUiState.previewCenterSource(): PreviewCenterSource =
         else -> PreviewCenterSource.MOBILE
     }
 
+internal fun PreviewSandboxUiState.previewWifiStandard(): WifiStandardState {
+    val number = wifiStandard.number.takeIf {
+        networkMode == PreviewNetworkMode.WIFI && wifiState != PreviewWifiState.HOTSPOT
+    } ?: 0
+    return WifiStandardState(system = number.takeIf { it >= 6 } ?: 0, raw = number)
+}
+
 // Sandbox-only center glyph selection; native SystemUI observations are not changed.
 private fun PreviewSandboxUiState.previewCenterIndicator(
     resources: PreviewSysUiResources,
@@ -236,6 +250,7 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
                     },
                 nativeResourceId =
                     resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
+                standard = previewWifiStandard(),
             )
 
         PreviewCenterSource.AIRPLANE -> CenterIndicator.Airplane

@@ -4,7 +4,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
 // The ordinal positions of the existing preview enums are part of the saved-instance-state
-// contract. Keep all 14 fields in the same order and append new fields only with a migration.
+// contract. Keep the original 14 fields and accept legacy payloads without the standard.
 internal fun encodePreviewSelection(state: PreviewSandboxUiState): List<Any> = listOf(
     state.airplaneMode,
     state.networkMode.ordinal,
@@ -20,13 +20,14 @@ internal fun encodePreviewSelection(state: PreviewSandboxUiState): List<Any> = l
     state.batteryPercent,
     state.batteryMode.ordinal,
     state.chargingState.ordinal,
+    state.wifiStandard.ordinal,
 )
 
 private fun <E : Enum<E>> List<E>.restoredOrdinal(index: Int): E =
     this[index.coerceIn(0, lastIndex)]
 
 internal fun decodePreviewSelection(values: List<Any>): PreviewSandboxUiState? {
-    if (values.size != 14 || values[0] !is Boolean ||
+    if (values.size !in 14..15 || values[0] !is Boolean ||
         values.drop(1).any { it !is Int }
     ) return null
     fun number(index: Int) = values[index] as Int
@@ -45,6 +46,8 @@ internal fun decodePreviewSelection(values: List<Any>): PreviewSandboxUiState? {
         batteryPercent = number(11),
         batteryMode = PreviewBatteryMode.entries.restoredOrdinal(number(12)),
         chargingState = PreviewChargingState.entries.restoredOrdinal(number(13)),
+        wifiStandard = if (values.size == 15) PreviewWifiStandard.entries.restoredOrdinal(number(14))
+            else PreviewWifiStandard.SIX,
     )
 }
 

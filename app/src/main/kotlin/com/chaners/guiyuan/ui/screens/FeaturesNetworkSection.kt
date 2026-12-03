@@ -84,7 +84,12 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
             enabled = enabled,
         )
     })
-    if (search.matches(R.string.wifi_standard_display)) add(PreferenceCardItem("wifi_standard_display") {
+    val standardVisible = visual.wifiStandardMode != WifiStandardMode.OFF
+    val showStandardParent = search.matches(R.string.wifi_standard_display) ||
+        (search.filtering && !standardVisible && search.matches(R.string.wifi_standard_size))
+    if (showStandardParent || (standardVisible && search.matches(R.string.wifi_standard_size))) {
+        add(PreferenceCardItem("wifi_standard_display") {
+            if (showStandardParent) {
         UiDropdownPreference(
             items = listOf(
                 stringResource(R.string.wifi_standard_off),
@@ -100,16 +105,20 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
                 WifiStandardMode.entries.getOrNull(index)?.let(visualRepo::setWifiStandardMode)
             },
         )
-    })
-    if (search.matches(R.string.wifi_standard_size)) add(PreferenceCardItem("wifi_standard_size") {
-        NetworkSizeSlider(
-            value = visual.wifiStandardScale,
-            onValueChange = visualRepo::setWifiStandardScale,
-            row = NetworkSizeRow.WIFI_STANDARD,
-            defaultValue = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
-            enabled = enabled && visual.wifiStandardMode != WifiStandardMode.OFF,
-        )
-    })
+            }
+            AnimatedPreferenceGroup(visible = standardVisible) {
+                if (search.matches(R.string.wifi_standard_size)) {
+                    NetworkSizeSlider(
+                        value = visual.wifiStandardScale,
+                        onValueChange = visualRepo::setWifiStandardScale,
+                        row = NetworkSizeRow.WIFI_STANDARD,
+                        defaultValue = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+                        enabled = enabled && standardVisible,
+                    )
+                }
+            }
+        })
+    }
     if (search.matches(R.string.airplane_size)) add(PreferenceCardItem("airplane_size") {
         NetworkSizeSlider(
             value = visual.airplaneScale,

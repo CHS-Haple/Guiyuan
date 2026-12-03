@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.ui.components.signalValueText
 import com.chaners.guiyuan.xposed.RenderModel
 import kotlin.math.roundToInt
@@ -121,7 +122,7 @@ private fun SandboxNetworkContents(
     actions: PreviewSandboxActions,
 ) {
     SandboxSimSelection(state, choices, actions)
-    SandboxWifiControls(state, choices, actions)
+    SandboxWifiControls(state, visual, choices, actions)
     SandboxMobileControls(state, choices, actions)
     SandboxActivityControls(state, visual, choices, actions)
 }
@@ -169,6 +170,7 @@ private fun SandboxSimSelection(
 @Composable
 private fun SandboxWifiControls(
     state: PreviewSandboxUiState,
+    visual: VisualCfg,
     choices: PreviewSandboxOptions,
     actions: PreviewSandboxActions,
 ) {
@@ -192,6 +194,31 @@ private fun SandboxWifiControls(
                                 maxHeight = 280.dp,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
+                            AnimatedPreferenceGroup(
+                                visible = state.wifiState != PreviewWifiState.HOTSPOT,
+                            ) {
+                                val standardEnabled = visual.wifiStandardMode != WifiStandardMode.OFF
+                                UiDropdownPreference(
+                                    title = stringResource(R.string.home_preview_wifi_standard_title),
+                                    summary = if (standardEnabled) null else
+                                        stringResource(R.string.home_preview_wifi_standard_disabled),
+                                    startAction = {
+                                        SemanticLeadingIcon(R.drawable.ic_guiyuan_wifi_standard, standardEnabled)
+                                    },
+                                    items = PreviewWifiStandard.entries.map { standard ->
+                                        if (standard.number == 0) stringResource(R.string.home_preview_wifi_standard_unknown)
+                                        else "Wi-Fi ${standard.number}"
+                                    },
+                                    selectedIndex = state.wifiStandard.ordinal,
+                                    enabled = standardEnabled,
+                                    onSelectedIndexChange = { index ->
+                                        if (standardEnabled) PreviewWifiStandard.entries.getOrNull(index)
+                                            ?.let(actions.network.onWifiStandardChange)
+                                    },
+                                    insideMargin = SandboxPreferenceInsideMargin,
+                                    maxHeight = 280.dp,
+                                )
+                            }
                             SliderPreference(
                                 value = state.wifiSignalLevel.toFloat(),
                                 onValueChange = { value ->
