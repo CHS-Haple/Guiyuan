@@ -1,0 +1,38 @@
+package com.chaners.guiyuan.xposed.network
+
+import java.lang.ref.WeakReference
+
+/**
+ * One native Home flow is the owner of the standard observation. A receipt from
+ * another location, an old binding or a suspended coroutine is not a value.
+ * Keep the pre-filter and actual filtered observations independent: the native
+ * StateFlow may suppress changes between Wi-Fi 4 and 5.
+ */
+internal class WifiStandardObservation {
+    private var owner: WeakReference<Any>? = null
+    private var state = WifiStandardState()
+
+    @Synchronized
+    fun bind(flow: Any?, filtered: Int?): WifiStandardState? {
+        if (flow != null && owner?.get() === flow) return null
+        owner = flow?.let(::WeakReference)
+        state = WifiStandardState(system = filtered.takeIf { flow != null })
+        return state
+    }
+
+    @Synchronized
+    fun raw(flow: Any?, value: Int): WifiStandardState? =
+        update(flow) { it.copy(raw = WifiStandardState.nativeValue(value)) }
+
+    @Synchronized
+    fun filtered(flow: Any?, value: Int): WifiStandardState? =
+        update(flow) { it.copy(system = WifiStandardState.nativeValue(value)) }
+
+    private inline fun update(flow: Any?, transform: (WifiStandardState) -> WifiStandardState): WifiStandardState? {
+        if (flow == null || owner?.get() !== flow) return null
+        val next = transform(state)
+        if (next == state) return null
+        state = next
+        return next
+    }
+}

@@ -4,6 +4,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.COLLECTOR_CLASS_ID_FIELD_NAME
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.EmitterHooks
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.InstallStageException
@@ -41,6 +42,7 @@ internal object SysUiNetworkSource {
         val onMobileActivityResource: (subscriptionId: Int, resourceId: Int?, visible: Boolean) -> Unit,
         val onMobileActivityVisibility: (subscriptionId: Int, visible: Boolean) -> Unit,
         val onPresentationChanged: (() -> Unit)?,
+        val onWifiStandard: (WifiStandardState) -> Unit = {},
     )
 
     internal data class Diagnostics(
@@ -94,11 +96,15 @@ internal object SysUiNetworkSource {
         "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder\$bind\$1\$1\$13\$1"
     private const val MOBILE_ACTIVITY_VISIBILITY_CLASS_ID = 4
 
-    const val HOOK_COUNT = 7
+    const val HOOK_COUNT = 9
 
     private const val WIFI_BIND_HOOK_ID = "combinedstatus.network.wifi.bind"
     private const val WIFI_ICON_HOOK_ID = "combinedstatus.network.wifi.icon"
     private const val WIFI_ACTIVITY_HOOK_ID = "combinedstatus.network.wifi.activity"
+    private const val WIFI_STANDARD_PRODUCER_HOOK_ID = "combinedstatus.network.wifi.standardProducer"
+    private const val WIFI_STANDARD_COLLECTOR_HOOK_ID = "combinedstatus.network.wifi.standardCollector"
+    private const val WIFI_STANDARD_COLLECTOR_CLASS_NAME =
+        WIFI_BINDER_CLASS_NAME + "\\$bind\\$1\\$1\\$5\\$1"
     private const val WIFI_ICON_COLLECTOR_CLASS_ID = 1
     private const val WIFI_SEED_LOG_PREFIX = "networkPipeline wifi seed source="
     private const val SUB_ID_LOG_FIELD = "subId="
@@ -112,6 +118,8 @@ internal object SysUiNetworkSource {
         WIFI_BIND_HOOK_ID,
         WIFI_ICON_HOOK_ID,
         WIFI_ACTIVITY_HOOK_ID,
+        WIFI_STANDARD_PRODUCER_HOOK_ID,
+        WIFI_STANDARD_COLLECTOR_HOOK_ID,
         MOBILE_BIND_HOOK_ID,
         MOBILE_SIGNAL_HOOK_ID,
         MOBILE_ACTIVITY_HOOK_ID,
@@ -145,6 +153,11 @@ internal object SysUiNetworkSource {
 
     @Volatile
     private var wifiSeedContract: WifiSeedContract? = null
+
+    @Volatile
+    private var wifiStandardContract: WifiStandardNativeContract? = null
+    @Volatile
+    private var wifiStandardObservation = WifiStandardObservation()
 
     internal data class InstallFailure(
         val component: String,
@@ -274,6 +287,7 @@ internal object SysUiNetworkSource {
             installOptionalWifiActivity(module, classLoader, active, sinks, diagnostics)
                 ?.let { created += it }
 
+            created += installOptionalWifiStandard(module, classLoader, active, sinks, diagnostics)
             active.set(true)
             BranchInstallResult(
                 handles = created.toList(),
@@ -283,6 +297,7 @@ internal object SysUiNetworkSource {
         } catch (error: InstallStageException) {
             active.set(false)
             wifiSeedContract = null
+            wifiStandardContract = null
             failedBranch("wifi", error, created)
         }
     }
@@ -314,6 +329,94 @@ internal object SysUiNetworkSource {
                 )
         }.onFailure(::rethrowFatal).getOrNull()
     }
+
+    // Optional native standard observers; no result/argument/Flow replacement.
+    private fun installOptionalWifiStandard(
+        module: XposedModule,
+        loader: ClassLoader,
+        active: AtomicBoolean,
+        sinks: Sinks,
+        diagnostics: Diagnostics,
+    ): List<HookHandle> {
+        val contract = optionalNativeRead { WifiStandardNativeContract.resolve(loader) } ?: return emptyList()
+        val observation = wifiStandardObservation
+        val producer = optionalNativeRead {
+            module.hook(contract.producerMethod)
+                .setId(WIFI_STANDARD_PRODUCER_HOOK_ID)
+                .intercept(Hooker { chain ->
+                    val result = chain.proceed()
+                    if (active.get()) {
+                        optionalNativeRead {
+                            val value = WifiStandardState.nativeValue(result)
+                            if (value != null) {
+                                observation.raw(contract.producerFlow(chain.thisObject), value)
+                                    ?.let(sinks.onWifiStandard)
+                            }
+                        }
+                    }
+                    result
+                })
+        } ?: return emptyList()
+        val collector = optionalNativeRead {
+            val type = Class.forName(WIFI_STANDARD_COLLECTOR_CLASS_NAME, false, loader)
+            val field = type.getDeclaredField("\$wifiStandard").apply {
+                check(TextView::class.java.isAssignableFrom(this.type))
+                isAccessible = true
+            }
+            val method = type.getDeclaredMethod("invokeSuspend", Any::class.java)
+            module.hook(method)
+                .setId(WIFI_STANDARD_COLLECTOR_HOOK_ID)
+                .intercept(wifiStandardCollectorHooker(active, contract, observation, field, sinks, diagnostics))
+        }
+        wifiStandardContract = contract
+        return listOfNotNull(producer, collector)
+    }
+
+    private fun wifiStandardCollectorHooker(
+        active: AtomicBoolean,
+        contract: WifiStandardNativeContract,
+        observation: WifiStandardObservation,
+        field: Field,
+        sinks: Sinks,
+        diagnostics: Diagnostics,
+    ): Hooker = Hooker { chain ->
+        val result = chain.proceed()
+        if (active.get()) {
+            try {
+                val text = optionalNativeRead { field.get(chain.thisObject) as? TextView }
+                val binding = nativeHomeWifiBinding()
+                if (text != null && binding != null && isDescendantOf(text, binding.first)) {
+                    val flow = contract.homeFlow(binding.second)
+                    val filtered = contract.filteredValue(flow)
+                    observation.bind(flow, filtered)?.let(sinks.onWifiStandard)
+                    if (filtered != null) {
+                        observation.filtered(flow, filtered)?.let(sinks.onWifiStandard)
+                    }
+                }
+            } catch (error: Throwable) {
+                callbackFailed("wifi-standard", error, diagnostics.onRuntimeFailure)
+            }
+        }
+        result
+    }
+
+    private fun isDescendantOf(view: View, root: ViewGroup): Boolean {
+        var parent: View? = view
+        while (parent != null) {
+            if (parent === root) return true
+            parent = parent.parent as? View
+        }
+        return false
+    }
+
+    private fun bindWifiStandard(viewModel: Any?): WifiStandardState? {
+        val contract = wifiStandardContract ?: return null
+        val flow = contract.homeFlow(viewModel)
+        return wifiStandardObservation.bind(flow, contract.filteredValue(flow))
+    }
+
+    fun seedRestoredWifiStandard(): WifiStandardState? =
+        bindWifiStandard(nativeHomeWifiBinding()?.second)
 
     @Suppress("TooGenericExceptionCaught")
     private fun installMobile(
@@ -637,6 +740,8 @@ internal object SysUiNetworkSource {
         lastMobileEvents.clear()
         nativeMobileSubIdMethod = null
         wifiSeedContract = null
+        wifiStandardContract = null
+        wifiStandardObservation = WifiStandardObservation()
     }
 
     // Keep verified bindings across transient detach; presentation still requires attachment.
@@ -875,6 +980,9 @@ internal object SysUiNetworkSource {
             }
         seedFailure?.let { error ->
             callbackFailed("wifi-bind", error, onRuntimeFailure)
+        }
+        if (boundRoot != null && previous?.viewModel !== viewModel) {
+            optionalNativeRead { bindWifiStandard(viewModel)?.let(sinks.onWifiStandard) }
         }
         result
     }
@@ -1179,6 +1287,7 @@ internal object SysUiNetworkSource {
             if (changed) {
                 deliveredKey = eventKey
                 effective.state?.let(onWifiState)
+                optionalNativeRead { seedRestoredWifiStandard()?.let(sinks.onWifiStandard) }
                 if (onEvent != null && isDetailedDiagnosticsEnabled()) {
                     optionalNativeRead {
                         onEvent(

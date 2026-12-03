@@ -11,6 +11,8 @@ internal object HotReloadSnapshotMergePolicy {
             airplaneMode != true && (saved.mobileRecoveryPending || fresh.mobileRecoveryPending)
         return saved.copy(
             wifi = wifi,
+            // The standard is not a transferable scalar; only current-generation receipts count.
+            wifiStandard = fresh.wifiStandard,
             // A fresh native resource can predate WifiIcon.Visible. Honor
             // that observation even if the semantic icon is still Hidden;
             // never resurrect an older saved drawable without a new receipt.

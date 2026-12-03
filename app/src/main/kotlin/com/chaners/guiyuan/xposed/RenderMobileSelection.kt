@@ -64,13 +64,15 @@ internal object RenderMobileSelection {
             dualSignalEnabled &&
                 (nativeMobile?.platformActiveSubscriptionIds?.size ?: 0) > 1 &&
                 nativeMobile?.networkTypeSubscriptionId != selectedSubscriptionId
-        return ConnectivityPolicy.resolve(
+        val center = ConnectivityPolicy.resolve(
             wifi = snapshot.wifi,
             airplaneMode = snapshot.airplaneMode == true,
             connectivity = presentation.connectivity,
             mobileType = if (withheld || typeMismatch) null else nativeMobile?.networkType,
             noSimIcon = presentation.statusIcons.noSimIcon?.takeIf { nativeNoSimVisible },
-        ) ?: if (withheld || (typeMismatch && !presentation.connectivity.known)) {
+        )
+        if (center is CenterIndicator.Wifi) return center.copy(standard = snapshot.wifiStandard)
+        return center ?: if (withheld || (typeMismatch && !presentation.connectivity.known)) {
             CenterIndicator.Empty
         } else {
             null

@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import android.os.Bundle
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.xposed.network.SignalStrength
+import com.chaners.guiyuan.xposed.network.WifiStandardState
 
 internal object StatusStateStore {
     @Volatile
@@ -49,7 +50,15 @@ internal object StatusStateStore {
             wifi = state,
             wifiActivityResId = if (state is WifiState.Visible) current.wifiActivityResId else null,
             wifiActivityObserved = current.wifiActivityObserved || state is WifiState.Hidden,
+            wifiStandard = if (state is WifiState.Hidden) WifiStandardState() else current.wifiStandard,
         )
+        return current
+    }
+
+    @Synchronized
+    fun updateWifiStandard(state: WifiStandardState): Snapshot? {
+        if (current.wifiStandard == state) return null
+        current = current.copy(wifiStandard = state)
         return current
     }
 
@@ -250,6 +259,7 @@ internal object StatusStateStore {
         val mobileActivityVisibilityObservedIds: Set<Int> = emptySet(),
         val airplaneMode: Boolean? = null,
         val mobileRecoveryPending: Boolean = false,
+        val wifiStandard: WifiStandardState = WifiStandardState(),
     )
 
     internal data class BatteryState(

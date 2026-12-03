@@ -627,6 +627,9 @@ class GyModule : XposedModule() {
                 }
             }
 
+            SysUiNetworkSource.seedRestoredWifiStandard()?.let { standard ->
+                StatusStateStore.updateWifiStandard(standard)?.let { restoredSnapshot = it }
+            }
             val nativeMobileSubscriptions =
                 SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
             if (!SysUiHotReload.mobileTransferReady(restoredSnapshot, nativeMobileSubscriptions)) {
@@ -875,6 +878,14 @@ class GyModule : XposedModule() {
                             )
                         }
                     },
+                    onWifiStandard = { standard ->
+                        StatusStateStore.updateWifiStandard(standard)?.let { snapshot ->
+                            onCombinedStateChanged(
+                                snapshot = snapshot,
+                                trace = markStateCommitted(beginRenderTrace("wifiStandard")),
+                            )
+                        }
+                    },
                     onWifiActivity = { resourceId ->
                         StatusStateStore.updateWifiActivity(resourceId)?.let { snapshot ->
                             onCombinedStateChanged(
@@ -938,6 +949,7 @@ class GyModule : XposedModule() {
                 ),
             )
         }.onSuccess { result ->
+            SysUiNetworkSource.seedRestoredWifiStandard()?.let(StatusStateStore::updateWifiStandard)
             refreshStatusIconObservation("network-source:" + source)
             val hookCount = SysUiNetworkRuntime.installedHookCount
             val fullyReady =
