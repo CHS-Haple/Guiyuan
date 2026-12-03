@@ -172,12 +172,13 @@ private fun ObserveColorChannelEdits(state: ColorEditorState, onColorChange: (In
     LaunchedEffect(state) {
         var previous = state.channels.snapshot()
         snapshotFlow { state.channels.snapshot() }.collect { draft ->
-            if (draft != state.channels.snapshot()) return@collect
-            val color = draft.colorAfterEdit(previous, state.wheel.editing.value)
-            previous = draft
-            if (color != null) {
-                state.applyColor(color, onColorChange = latestOnColorChange)
-                previous = state.channels.snapshot()
+            if (draft == state.channels.snapshot()) {
+                val color = draft.colorAfterEdit(previous, state.wheel.editing.value)
+                previous = draft
+                if (color != null) {
+                    state.applyColor(color, onColorChange = latestOnColorChange)
+                    previous = state.channels.snapshot()
+                }
             }
         }
     }
