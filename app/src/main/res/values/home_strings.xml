@@ -35,7 +35,7 @@
     <string name="home_preview_parasite_title">Parasite mode</string>
     <string name="home_preview_parasite_summary">Temporarily shows simulated status in the system status bar. Turning it off or leaving the sandbox page restores the display</string>
     <string name="home_preview_open_title">Preview sandbox</string>
-    <string name="home_preview_home_summary">Preview the combined status icon in different simulated states without changing actual system states</string>
+    <string name="home_preview_home_summary">Preview the display in different simulated states without changing actual system states</string>
     <string name="home_preview_live_title">Live preview</string>
     <string name="home_preview_section_preview">Preview</string>
     <string name="home_preview_section_network">Network</string>
