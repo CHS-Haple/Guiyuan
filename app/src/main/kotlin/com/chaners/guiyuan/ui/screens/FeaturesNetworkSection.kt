@@ -18,6 +18,7 @@ import com.chaners.guiyuan.settings.NO_SIM_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.NO_SIM_SIZE_SCALE_MIN
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
+import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MIN
@@ -78,6 +79,23 @@ private fun MutableList<PreferenceCardItem>.networkWifiAirplaneControls(
             onValueChange = visualRepo::setWifiWeight,
             row = NetworkWeightRow.WIFI,
             enabled = enabled,
+        )
+    })
+    if (search.matches(R.string.wifi_standard_display)) add(PreferenceCardItem("wifi_standard_display") {
+        UiDropdownPreference(
+            items = listOf(
+                stringResource(R.string.wifi_standard_off),
+                stringResource(R.string.wifi_standard_follow_system),
+                stringResource(R.string.wifi_standard_always),
+            ),
+            selectedIndex = visual.wifiStandardMode.ordinal,
+            title = stringResource(R.string.wifi_standard_display),
+            summary = stringResource(R.string.wifi_standard_display_summary),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_guiyuan_wifi_standard, enabled) },
+            enabled = enabled,
+            onSelectedIndexChange = { index ->
+                WifiStandardMode.entries.getOrNull(index)?.let(visualRepo::setWifiStandardMode)
+            },
         )
     })
     if (search.matches(R.string.airplane_size)) add(PreferenceCardItem("airplane_size") {

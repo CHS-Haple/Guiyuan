@@ -120,6 +120,11 @@
     <string name="control_center_tint_transition_summary">When opening Control Center, smoothly transition battery-colored elements to the native icon tint</string>
     <string name="wifi_size">Wi-Fi size</string>
     <string name="wifi_weight">Wi-Fi stroke weight</string>
+    <string name="wifi_standard_display">Wi-Fi standard display</string>
+    <string name="wifi_standard_display_summary">Control the standard number beside the Wi-Fi icon</string>
+    <string name="wifi_standard_off">Off</string>
+    <string name="wifi_standard_follow_system">Follow system</string>
+    <string name="wifi_standard_always">Always show</string>
     <string name="airplane_size">Airplane mode size</string>
     <string name="airplane_weight">Airplane mode weight</string>
     <string name="no_sim_size">No SIM size</string>
