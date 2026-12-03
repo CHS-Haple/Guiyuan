@@ -2981,7 +2981,7 @@ internal class StatusPainter(
     ): Boolean {
         // Resolve draw size and actual current-resource optical bounds through
         // one geometry path shared with top-slot avoidance.
-        val geometry = resolvedGeometry ?: 
+        val geometry = resolvedGeometry ?:
             resolveNativeCenterDrawGeometry(
                 resource = resource,
                 opticalReferenceResource = opticalReferenceResource,
