@@ -269,7 +269,9 @@ class ColorPolicyTest {
             }
         }
     }
+}
 
+class VpnColorPolicyTest {
     @Test
     fun vpnTintChangesOnlyNetworkGlyphsAndReturnsToNormal() {
         val foreground = 0xff112233.toInt()
@@ -308,23 +310,23 @@ class ColorPolicyTest {
         )
         assertEquals(battery, default.centerTintFor(model.centerIndicator))
     }
-
-    private fun model(
-        state: BatterySemanticState =
-            BatterySemanticState.NORMAL,
-        systemColor: Int? = null,
-    ) =
-        RenderModel(
-            batteryPercent = 80,
-            charging = state == BatterySemanticState.CHARGING,
-            centerIndicator =
-                CenterIndicator.Wifi(
-                    segments = 3,
-                    internet = InternetState.VALIDATED,
-                ),
-            mobileLevel = 4,
-            effectiveDataSubscriptionId = 1,
-            batterySemanticState = state,
-            batterySystemSemanticColor = systemColor,
-        )
 }
+
+private fun model(
+    state: BatterySemanticState =
+        BatterySemanticState.NORMAL,
+    systemColor: Int? = null,
+) =
+    RenderModel(
+        batteryPercent = 80,
+        charging = state == BatterySemanticState.CHARGING,
+        centerIndicator =
+            CenterIndicator.Wifi(
+                segments = 3,
+                internet = InternetState.VALIDATED,
+            ),
+        mobileLevel = 4,
+        effectiveDataSubscriptionId = 1,
+        batterySemanticState = state,
+        batterySystemSemanticColor = systemColor,
+    )

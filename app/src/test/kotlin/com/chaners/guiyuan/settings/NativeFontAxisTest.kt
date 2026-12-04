@@ -7,6 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 private const val TEST_VERIFIED_SYSTEM_UI_PACKAGE = "com.android.systemui"
+private const val REPORT_TYPEFACE = "TYPEFACE"
 
 class NativeFontAxisTest {
     @Test
@@ -61,15 +62,15 @@ class NativeFontAxisTest {
         val selection = FontSelection(FontFamilyChoice.SANS, FontWeightMode.TYPEFACE)
         val values = mapOf(
             "boot_count" to 9,
-            "selection_mode" to "TYPEFACE",
+            "selection_mode" to REPORT_TYPEFACE,
             "selection_family" to "SANS",
             "observed" to true,
             "requested" to true,
-            "method" to "TYPEFACE",
+            "method" to REPORT_TYPEFACE,
             "family" to "SANS",
             "wifi_standard_observed" to true,
             "wifi_standard_requested" to true,
-            "wifi_standard_method" to "TYPEFACE",
+            "wifi_standard_method" to REPORT_TYPEFACE,
             "wifi_standard_family" to "SYSTEM",
             "wifi_standard_native_weight" to 660,
         )
