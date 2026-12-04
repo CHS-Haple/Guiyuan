@@ -42,6 +42,7 @@ internal fun FeaturesScreen(
                 batteryWeightOpen = toggles.batteryWeight.value,
                 wifiStandardWeightOpen = toggles.wifiStandardWeight.value,
                 colorSheetOpen = toggles.colors.value,
+                vpnColorSheetOpen = toggles.vpnColor.value,
                 ioBusy = backup.state.busy,
             ),
             actions = FeaturesSectionActions(
@@ -49,6 +50,7 @@ internal fun FeaturesScreen(
                 openBatteryWeight = { toggles.batteryWeight.value = true },
                 openWifiStandardWeight = { toggles.wifiStandardWeight.value = true },
                 openColorSheet = { toggles.colors.value = true },
+                openVpnColorSheet = { toggles.vpnColor.value = true },
                 export = backup.onExport,
                 import = backup.onImport,
                 reset = { toggles.reset.value = true },

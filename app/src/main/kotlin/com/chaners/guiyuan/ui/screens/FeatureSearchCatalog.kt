@@ -44,6 +44,7 @@ internal object FeatureSearchIds {
         R.string.mobile_type_weight,
         R.string.mobile_follow_battery_color,
         R.string.center_follow_battery_color,
+        R.string.vpn_network_color,
     )
     val battery = intArrayOf(
         R.string.battery_colors,
@@ -121,6 +122,7 @@ internal fun searchAliases(@StringRes title: Int): List<String> = when (title) {
     R.string.mobile_type_weight -> cellularTerms + listOf("网络制式", "5G 字重", "5GA 字重", "5G 粗细", "字体粗细", "数字粗细", "蜂窝制式粗细")
     R.string.mobile_follow_battery_color -> cellularTerms + listOf("移动信号颜色", "蜂窝信号颜色", "信号点颜色", "蜂窝信号", "流量信号")
     R.string.center_follow_battery_color -> listOf("网络图标颜色", "WiFi 颜色", "5G 颜色", "蜂窝制式颜色", "飞行模式颜色")
+    R.string.vpn_network_color -> listOf("VPN", "代理", "代理变色", "VPN color", "proxy color")
     R.string.battery_colors -> listOf("电池颜色", "电量环配色", "电池配色", "配色方案", "电量配色")
     R.string.low_battery_threshold -> listOf("低电量警告", "电池阈值", "低电量门限", "低电量提醒")
     R.string.battery_top_readout -> listOf("电量数值", "电池数字", "电量百分比", "显示百分比", "电量显示")
