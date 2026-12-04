@@ -8,6 +8,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private const val BATTERY_REPORT_PREFIX = "battery_"
+private const val WIFI_REPORT_PREFIX = "wifi_standard_"
+
 /** Read and write the real Android broadcast extra formats. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37])
@@ -21,9 +24,9 @@ class NativeFontIntentCodecTest {
             nativeWeight = 420,
         )
         val intent = Intent()
-        NativeFontReportCodec.putReport(intent, "battery_", report)
-        assertEquals(report, NativeFontReportCodec.intentReport(intent, "battery_"))
-        assertEquals(NativeFontAxis.Report(), NativeFontReportCodec.intentReport(intent, "wifi_standard_"))
+        NativeFontReportCodec.putReport(intent, BATTERY_REPORT_PREFIX, report)
+        assertEquals(report, NativeFontReportCodec.intentReport(intent, BATTERY_REPORT_PREFIX))
+        assertEquals(NativeFontAxis.Report(), NativeFontReportCodec.intentReport(intent, WIFI_REPORT_PREFIX))
     }
 
     @Test
@@ -53,10 +56,10 @@ class NativeFontIntentCodecTest {
             method = FontWeightMode.OVERRIDE,
         )
         val intent = Intent()
-        NativeFontReportCodec.putReport(intent, "wifi_standard_", wifi)
-        NativeFontReportCodec.putReport(intent, "battery_", battery)
-        assertEquals(wifi, NativeFontReportCodec.intentReport(intent, "wifi_standard_"))
-        assertEquals(battery, NativeFontReportCodec.intentReport(intent, "battery_"))
+        NativeFontReportCodec.putReport(intent, WIFI_REPORT_PREFIX, wifi)
+        NativeFontReportCodec.putReport(intent, BATTERY_REPORT_PREFIX, battery)
+        assertEquals(wifi, NativeFontReportCodec.intentReport(intent, WIFI_REPORT_PREFIX))
+        assertEquals(battery, NativeFontReportCodec.intentReport(intent, BATTERY_REPORT_PREFIX))
         assertEquals(NativeFontAxis.Report(), NativeFontReportCodec.intentReport(intent, ""))
     }
 
