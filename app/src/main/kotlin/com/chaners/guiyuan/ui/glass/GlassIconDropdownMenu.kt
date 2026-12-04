@@ -114,25 +114,7 @@ fun BoxScope.GlassIconDropdownMenu(
     }
 
     val primaryBackdrop = rememberLayerBackdrop()
-    val layeredBackdrop = remember(backdrop, primaryBackdrop) {
-        backdrop?.let { scene ->
-            object : Backdrop {
-                override val isCoordinatesDependent = true
-                override val offsetResidualX: Float get() = scene.offsetResidualX
-                override val offsetResidualY: Float get() = scene.offsetResidualY
-
-                override fun DrawScope.drawBackdrop(
-                    density: Density,
-                    coordinates: LayoutCoordinates?,
-                    layerBlock: (GraphicsLayerScope.() -> Unit)?,
-                    downscaleFactor: Float,
-                ) {
-                    with(scene) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
-                    with(primaryBackdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
-                }
-            }
-        }
-    }
+    val layeredBackdrop = rememberCascadeBackdrop(backdrop, primaryBackdrop)
     val secondaryActive = submenuShown || submenuPresent
     // Only record the primary while a submenu is active; recording the secondary here would make it sample itself.
     Box(
@@ -283,3 +265,26 @@ private fun GlassMenuDivider() {
         thickness = GlassPopupDefaults.DividerThickness,
     )
 }
+
+/** Composite only the scene and primary recording; the secondary never samples itself. */
+@Composable
+private fun rememberCascadeBackdrop(backdrop: Backdrop?, primaryBackdrop: Backdrop): Backdrop? =
+    remember(backdrop, primaryBackdrop) {
+        backdrop?.let { scene ->
+            object : Backdrop {
+                override val isCoordinatesDependent = true
+                override val offsetResidualX: Float get() = scene.offsetResidualX
+                override val offsetResidualY: Float get() = scene.offsetResidualY
+
+                override fun DrawScope.drawBackdrop(
+                    density: Density,
+                    coordinates: LayoutCoordinates?,
+                    layerBlock: (GraphicsLayerScope.() -> Unit)?,
+                    downscaleFactor: Float,
+                ) {
+                    with(scene) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                    with(primaryBackdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                }
+            }
+        }
+    }
