@@ -15,6 +15,11 @@ internal data class ActivityRequest(
 ) {
     fun encode(): String = "1|$token|$createdElapsedMs|$expiresElapsedMs"
 
+    // Requests already present before a new module loader starts must not be
+    // replayed after SystemUI Hot Reload. Old activity observations are retired.
+    fun belongsToGeneration(generationBeganElapsedMs: Long): Boolean =
+        generationBeganElapsedMs >= 0L && createdElapsedMs >= generationBeganElapsedMs
+
     fun isValid(nowMs: Long): Boolean =
         token.matches(TOKEN_PATTERN) &&
             createdElapsedMs > 0L &&

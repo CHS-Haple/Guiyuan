@@ -107,6 +107,7 @@ class GyModule : XposedModule() {
     // Queued old-loader preference work must not regain native ownership after API 102 retirement.
     @Volatile private var retiredForHotReload = false
     private var runtimeSessionId = newRuntimeSessionId()
+    private var runtimeSessionBeganElapsedMs = SystemClock.elapsedRealtime()
     private val diagnosticSequence = AtomicLong(0L)
     private val renderTraceSequence = AtomicLong(0L)
     private val failNativeGate = RuntimeFailNativeGate()
@@ -5021,7 +5022,7 @@ class GyModule : XposedModule() {
     }
 
     private fun onPerformanceActivityRequest(raw: String?) {
-        PerformanceActivityHost.onRequest(raw) { summary ->
+        PerformanceActivityHost.onRequest(raw, runtimeSessionBeganElapsedMs) { summary ->
             if (!retiredForHotReload) {
                 logDiagnostic(
                     level = Log.INFO,
@@ -5185,6 +5186,7 @@ class GyModule : XposedModule() {
 
     private fun rotateDiagnosticSession() {
         runtimeSessionId = newRuntimeSessionId()
+        runtimeSessionBeganElapsedMs = SystemClock.elapsedRealtime()
         diagnosticSequence.set(0L)
         renderTraceSequence.set(0L)
         lastBatteryNumberProbeSummary = null

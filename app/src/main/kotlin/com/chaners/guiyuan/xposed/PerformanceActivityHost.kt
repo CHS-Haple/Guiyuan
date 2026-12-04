@@ -18,14 +18,19 @@ internal object PerformanceActivityHost {
     private var retired = false
     private val expiry = Runnable { finishCurrent() }
 
-    fun onRequest(raw: String?, completed: (ActivitySummary) -> Unit) {
+    fun onRequest(
+        raw: String?,
+        generationBeganElapsedMs: Long,
+        completed: (ActivitySummary) -> Unit,
+    ) {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
-            handler.post { onRequest(raw, completed) }
+            handler.post { onRequest(raw, generationBeganElapsedMs, completed) }
             return
         }
         if (retired) return
         val now = SystemClock.elapsedRealtime()
         val request = ActivityRequest.decode(raw, now)
+            ?.takeIf { it.belongsToGeneration(generationBeganElapsedMs) }
         if (request?.token == activeToken) return
 
         handler.removeCallbacks(expiry)

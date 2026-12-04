@@ -18,6 +18,15 @@ class ActivityRequestTest {
     }
 
     @Test
+    fun requestCannotReplayAcrossRuntimeGenerations() {
+        val issued = ActivityRequest(token, 10_000L, 40_000L)
+        assertTrue(issued.belongsToGeneration(9_999L))
+        assertTrue(issued.belongsToGeneration(10_000L))
+        assertFalse(issued.belongsToGeneration(10_001L))
+        assertFalse(issued.belongsToGeneration(-1L))
+    }
+
+    @Test
     fun rejectsExpiredFutureOversizedAndMalformedRequests() {
         assertNull(ActivityRequest.decode(null, 15_000L))
         assertNull(ActivityRequest.decode("1|" + token + "|x|40000", 15_000L))
