@@ -37,11 +37,14 @@ internal fun BatterySheetSmallTitle(
     )
 }
 
+internal val SETTINGS_COLOR_PREVIEW_SIZE = 16.dp
+private val SETTINGS_COLOR_PREVIEW_SPACING = 4.dp
+
 @Composable
 internal fun BatterySchemePreviewStrip(
     page: BatterySchemePage?,
-    size: Dp = 12.dp,
-    spacing: Dp = 6.dp,
+    size: Dp = SETTINGS_COLOR_PREVIEW_SIZE,
+    spacing: Dp = SETTINGS_COLOR_PREVIEW_SPACING,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(spacing),

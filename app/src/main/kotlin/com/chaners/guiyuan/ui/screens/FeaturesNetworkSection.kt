@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.AIRPLANE_SIZE_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.AIRPLANE_SIZE_SCALE_MAX
@@ -75,8 +74,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
                 onClick = vpnColorDialog.onOpen,
                 endActions = {
                     val color = visual.vpnNetworkColor
-                    if (color == null) BatteryColorMosaic(size = 12.dp)
-                    else BatteryColorDot(color = color, size = 12.dp)
+                    if (color == null) BatteryColorMosaic(size = SETTINGS_COLOR_PREVIEW_SIZE)
+                    else BatteryColorDot(color = color, size = SETTINGS_COLOR_PREVIEW_SIZE)
                 },
             )
         })
