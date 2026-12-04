@@ -101,6 +101,12 @@ The module counting interval is separate from the whole-SystemUI CPU interval;
 the four raw work counters cannot establish Guiyuan-exclusive CPU or battery
 savings. Log capture can involve Root work and happens only after sampling.
 Hot Reload retires pending counters without publishing a successful result.
+A newly bound runtime loader also rejects any outstanding request issued
+before the current generation began. This prevents a live remote preference
+from resurrecting old collection activity after Hot Reload; an interrupted
+test is therefore unavailable rather than partly sampled by a new loader.
+The App rejects failed or truncated log captures explicitly and preserves
+distinct missing-evidence reasons in both the result UI and the report.
 End-to-end Xposed transport behavior and real-device accuracy are still
 unverified; the combined integration source is not an accepted release.
 
