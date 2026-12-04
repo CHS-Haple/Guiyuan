@@ -11,12 +11,18 @@ A customizable, unified status indicator for HyperOS 4.
 [![Build](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml)
 ![HyperOS 4](https://img.shields.io/badge/HyperOS-4%20only-0078D4)
 ![Modern Xposed API](https://img.shields.io/badge/Modern%20Xposed%20API-102-5965BB)
-![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-238636)
+[![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-238636)](LICENSE)
 
 [简体中文](#简体中文) · [English](#english)
 
 [下载 / Download][releases] · [更新日志 / Changelog](CHANGELOG.md) ·
-[问题反馈 / Issues][issues]
+[问题反馈 / Issues][issues] · [支持归元 / Support](docs/SUPPORT.md)
+
+[开发文档 / Docs](docs/README.md) · [贡献指南 / Contributing](CONTRIBUTING.md) ·
+[安全政策 / Security](SECURITY.md) · [私密漏洞报告 / Report][security-report]
+
+[隐私政策 / Privacy](PRIVACY.md) · [使用条款 / Terms](TERMS.md) ·
+[第三方许可 / Notices](third_party/NOTICE.md)
 
 </div>
 <!-- markdownlint-enable MD033 MD041 -->
@@ -88,7 +94,7 @@ SystemUI 实现可能存在差异，未验证的环境不保证兼容；当无�
 ### 问题反馈
 
 反馈故障或兼容性问题时，请提供机型、HyperOS、SystemUI、归元版本及复现步骤，
-必要时附上已移除敏感信息的诊断日志。安全漏洞请通过文末私密入口报告。
+必要时附上已移除敏感信息的诊断日志。安全漏洞请通过顶部私密漏洞报告入口提交。
 
 ---
 
@@ -170,23 +176,13 @@ relevant process as required to restore native presentation.
 When reporting bugs or compatibility issues, include the device, HyperOS,
 SystemUI and Guiyuan versions, reproduction steps, and relevant diagnostic
 logs with sensitive data removed. Report vulnerabilities privately using the
-link in the resources section below.
+private reporting link above.
 
 ---
 
-## 项目资源 · Project resources
+## 开源许可 · License
 
-| 分类 / Category | 入口 / Links | 说明 / Description |
-| --- | --- | --- |
-| 开发 / Development | [开发文档 / Developer docs](docs/README.md) · [贡献指南 / Contributing](CONTRIBUTING.md) | 了解架构、开发流程与贡献规范。 / Architecture, development workflow and contribution guidelines. |
-| 安全 / Security | [安全政策 / Security policy](SECURITY.md) · [私密漏洞报告 / Private vulnerability report][security-report] | 安全漏洞请私密报告，不要公开披露。 / Report vulnerabilities privately. |
-| 支持 / Support | [支持归元 / Support Guiyuan](docs/SUPPORT.md) | 免费开源，自愿支持。 / Free and open source; support is voluntary. |
-| 用户协议 / User policies | [隐私政策 / Privacy](PRIVACY.md) · [使用条款 / Terms](TERMS.md) | 数据处理与使用约定。 / Data handling and terms of use. |
-
-### 开源许可 · License
-
-归元采用 [GPL-3.0-only](LICENSE) 开源许可。第三方依赖与资源保留各自的许可，
-详见[第三方授权声明 / Third-party notices](third_party/NOTICE.md)。
+归元采用 GPL-3.0-only 开源许可，第三方依赖与资源保留各自的许可。
 
 Guiyuan is licensed under GPL-3.0-only. Third-party dependencies and assets
 retain their respective licenses.
