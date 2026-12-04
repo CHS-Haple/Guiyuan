@@ -114,7 +114,7 @@ private fun LazyListScope.settingsHubMaintenanceSection(
                     title = stringResource(R.string.debug_title),
                     startAction = {
                         SemanticLeadingIcon(
-                            iconRes = R.drawable.ic_material_symbol_folder_code,
+                            iconRes = R.drawable.ic_material_symbol_bug_report,
                         )
                     },
                     summary = stringResource(R.string.debug_summary),
