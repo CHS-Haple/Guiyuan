@@ -158,7 +158,7 @@
     <string name="performance_activity_redraws">重绘请求次数</string>
     <string name="performance_activity_draws">完成绘制次数</string>
     <string name="performance_cpu_scope_title">测量范围</string>
-    <string name="performance_cpu_scope_summary">测量整个 SystemUI 进程，包含原生功能与其他模块。RSS 为近似值，结果不能单独归因于归元，也不代表电池能耗。息屏及 AOD 需使用外部跟踪工具。</string>
+    <string name="performance_cpu_scope_summary">CPU 与内存数据覆盖整个 SystemUI 进程，包含原生功能及其他模块；归元活动计数仅代表模块自身操作次数，不等于独占 CPU、无效绘制或电池能耗。RSS 为近似值，息屏及 AOD 需要外部跟踪验证。</string>
     <string name="debug_onboarding_title">首次使用引导（OOBE）</string>
     <string name="debug_onboarding_summary">查看首次使用引导，不重置完成状态</string>
     <string name="restart_scope">重启作用域</string>
