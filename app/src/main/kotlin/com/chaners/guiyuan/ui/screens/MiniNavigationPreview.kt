@@ -12,12 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,9 +20,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.chaners.guiyuan.settings.LiquidMode
 import com.chaners.guiyuan.settings.Appearance
 import com.chaners.guiyuan.settings.NavContent
@@ -37,7 +28,6 @@ import com.chaners.guiyuan.ui.rememberMainNavItems
 import com.chaners.guiyuan.ui.components.NavContentItem
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
-import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntranceState
 import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntry
 import com.chaners.guiyuan.ui.HubBottomBarSpacing
@@ -116,43 +106,6 @@ internal fun MiniNavigationPreview(
     }
 }
 
-
-/** The preview holds its outgoing visual until the native Glass hide spring settles. */
-private class MiniNavigationPresentation(
-    val style: NavStyle,
-    val enabled: Boolean,
-    val entrance: LiquidNavEntranceState = LiquidNavEntranceState(initiallyVisible = false),
-) {
-    fun usesGlassMotion(shaderSupported: Boolean): Boolean = shaderSupported && enabled &&
-        (style == NavStyle.Glass || style == NavStyle.Liquid)
-}
-
-/** Single animation writer for entrance, style-switch exit, and interruption recovery. */
-@Composable
-private fun rememberMiniNavigationPresentation(
-    appearance: Appearance,
-    shaderSupported: Boolean,
-): MiniNavigationPresentation {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var presented by remember {
-        mutableStateOf(MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled))
-    }
-    LaunchedEffect(appearance.navStyle, appearance.navEnabled, shaderSupported, lifecycleOwner) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            // Start when the route reaches the foreground, not after its spring fully
-            // settles. The visit key prevents reuse after an interrupted pop/push.
-            val previous = presented
-            if (previous.style != appearance.navStyle || previous.enabled != appearance.navEnabled) {
-                if (previous.usesGlassMotion(shaderSupported)) previous.entrance.exit()
-                presented = MiniNavigationPresentation(appearance.navStyle, appearance.navEnabled)
-                // Allow the replacement material to mount before its entrance starts.
-                withFrameNanos { }
-            }
-            if (presented.usesGlassMotion(shaderSupported)) presented.entrance.enter()
-        }
-    }
-    return presented
-}
 
 @Composable
 private fun MiniGlassNavigationPreview(

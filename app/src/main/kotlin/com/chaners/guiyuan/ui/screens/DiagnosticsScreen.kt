@@ -3,7 +3,6 @@ package com.chaners.guiyuan.ui.screens
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,12 +15,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.DiagSettings
 import com.chaners.guiyuan.settings.DiagRepo
@@ -33,7 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
@@ -50,7 +44,6 @@ internal fun DiagnosticsScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    val placementSpec = remember { folmeSpring<IntOffset>(damping = 1f, response = 0.3f) }
     val diagRepo =
         remember(context.applicationContext) {
             DiagRepo(context.applicationContext)
@@ -61,17 +54,7 @@ internal fun DiagnosticsScreen(
         )
 
     var snapshot by remember { mutableStateOf(cachedSnapshot) }
-    val initialSnapshot = remember { cachedSnapshot }
-    val rise = remember(snapshot) {
-        Animatable(if (snapshot == null || snapshot === initialSnapshot) 1f else 0f)
-    }
-    LaunchedEffect(rise) {
-        if (rise.value == 0f) {
-            withFrameNanos { } // Paint the initial position before the spring starts.
-            rise.animateTo(1f, folmeSpring(damping = 1f, response = 0.55f))
-        }
-    }
-    val risePx = with(LocalDensity.current) { 28.dp.toPx() }
+    val logMotion = rememberDiagnosticsLogMotion(snapshot, cachedSnapshot)
     var loading by remember { mutableStateOf(true) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }
@@ -334,11 +317,7 @@ internal fun DiagnosticsScreen(
                 captureStatus = captureStatus,
                 loading = loading,
                 expandedKey = expandedKey,
-                motion = DiagnosticsLogMotion(
-                    rise = rise,
-                    risePx = risePx,
-                    placementSpec = placementSpec,
-                ),
+                motion = logMotion,
             ),
             context = context,
             onToggle = { rowKey -> expandedKey = if (expandedKey == rowKey) null else rowKey },
