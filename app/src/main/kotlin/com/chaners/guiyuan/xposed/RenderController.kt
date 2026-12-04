@@ -20,6 +20,7 @@ internal class RenderController(
     ): ModelUpdate {
         val defaultDataSubscriptionId =
             SysUiDefaultDataSubSource.currentSubscriptionId()
+        PerformanceActivityCounters.modelEvaluated()
         val real =
             RenderModel.from(
                 snapshot = snapshot,
@@ -35,6 +36,7 @@ internal class RenderController(
         val model = candidate?.let { preview ?: it }
 
         if (model != previous) {
+            PerformanceActivityCounters.modelChanged()
             stableModel = model
             if (model != null) view.setModel(model, trace)
         }

@@ -64,6 +64,34 @@ tracing for AOD, suspend and energy; no automatic diagnosis or score.
 The current source candidate still needs exact-head CI and physical-device
 validation, including background suspension and Root authorization latency.
 
+## Module-local activity probe (candidate only)
+
+The source candidate adds a deliberately narrow four-counter observer over
+existing Guiyuan rendering operations: model evaluations, changed models,
+redraw requests and completed draws. These counters are **not** a diagnosis of
+redundant rendering or a frame-rate/energy measurement. Repeated redraws can
+be legitimate animation, and model changes across Home/Keyguard/CC do not
+share a single rendering owner. Preview-only RenderView drawing is excluded.
+
+The recorder is off by default. Its idle hot-path branch checks a nullable
+volatile session and does not allocate event records. During one bounded
+session it accumulates four AtomicLongArray counters; concurrent observation
+at an expiry boundary is approximate, not atomic. A single delayed main
+callback ends the session and emits a structured `performance.activitySummary`
+event through the existing diagnostic log transport. It is independent of
+the detailed diagnostic level and produces no per-event logs.
+
+The existing VisualPrefsOwner remote-preference listener multiplexes one
+`performance.activity.request` command key, rather than installing another
+listener or hook. The command includes a random session token and absolute
+elapsed-realtime deadline. The transport technically persists its last value
+until cleared, so the receiver validates strict bounds and ignores expired
+requests; it never treats the value as a durable setting. App-side issuance,
+result capture, cohort/Build matching and real-device verification are
+separate integration gates. No module-local result should be displayed
+until an exact session-token match is observed and its generation verified.
+Hot Reload retires pending counters without publishing a successful result.
+
 ## Device comparison protocol
 
 - Compare native-only (module disabled with fresh SystemUI process), an exact
