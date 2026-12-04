@@ -37,6 +37,7 @@ internal data class FeaturesSectionUi(
     val batteryWeightOpen: Boolean,
     val wifiStandardWeightOpen: Boolean,
     val colorSheetOpen: Boolean,
+    val vpnColorSheetOpen: Boolean,
     val ioBusy: Boolean,
 )
 
@@ -45,6 +46,7 @@ internal data class FeaturesSectionActions(
     val openBatteryWeight: () -> Unit,
     val openWifiStandardWeight: () -> Unit,
     val openColorSheet: () -> Unit,
+    val openVpnColorSheet: () -> Unit,
     val export: () -> Unit,
     val import: () -> Unit,
     val reset: () -> Unit,
@@ -135,6 +137,7 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
             visualRepo = visualRepo,
             weightDialog = NetworkWeightDialog(ui.mobileWeightOpen, actions.openMobileWeight),
             standardWeightDialog = NetworkWeightDialog(ui.wifiStandardWeightOpen, actions.openWifiStandardWeight),
+            vpnColorDialog = NetworkWeightDialog(ui.vpnColorSheetOpen, actions.openVpnColorSheet),
         )
     }
 }

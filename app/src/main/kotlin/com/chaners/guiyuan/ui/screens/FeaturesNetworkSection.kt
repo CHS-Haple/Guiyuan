@@ -32,6 +32,7 @@ import com.chaners.guiyuan.settings.mobileTypeScaleDefault
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 internal data class NetworkFeatureState(
     val visual: VisualCfg,
@@ -51,6 +52,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
     visualRepo: VisualRepo,
     weightDialog: NetworkWeightDialog,
     standardWeightDialog: NetworkWeightDialog,
+    vpnColorDialog: NetworkWeightDialog,
 ) {
     val visual = state.visual
     val enabled = state.enabled
@@ -62,6 +64,21 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
         networkSimTypeControls(search, visual, visualRepo, enabled)
         networkMobileWeight(search, visual, visualRepo, weight, weightDialog)
         networkFollowBatteryColor(search, visual, visualRepo, enabled)
+        if (search.matches(R.string.vpn_network_color)) add(PreferenceCardItem("vpn_network_color") {
+            ArrowPreference(
+                title = stringResource(R.string.vpn_network_color),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_vpn_key, enabled, R.drawable.ic_material_symbol_palette) },
+                summary = stringResource(R.string.vpn_network_color_summary),
+                enabled = enabled,
+                holdDownState = vpnColorDialog.open,
+                onClick = vpnColorDialog.onOpen,
+                endActions = {
+                    val color = visual.vpnNetworkColor
+                    if (color == null) BatteryColorMosaic(size = SETTINGS_COLOR_PREVIEW_SIZE)
+                    else BatteryColorDot(color = color, size = SETTINGS_COLOR_PREVIEW_SIZE)
+                },
+            )
+        })
     })
 }
 

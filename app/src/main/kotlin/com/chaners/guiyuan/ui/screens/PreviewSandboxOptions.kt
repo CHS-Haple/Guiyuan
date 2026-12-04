@@ -63,9 +63,9 @@ private fun previewSandboxNetworkOptions(): PreviewSandboxNetworkOptions {
     val wifiOptions =
         listOf(
             stringResource(R.string.home_preview_wifi_connected),
-            stringResource(R.string.home_preview_wifi_no_internet),
             stringResource(R.string.home_preview_wifi_hotspot),
             stringResource(R.string.home_preview_wifi_dual_acceleration),
+            stringResource(R.string.home_preview_wifi_dual_metered),
         )
     val networkActivityOptions = listOf(
         stringResource(R.string.home_preview_activity_upload),

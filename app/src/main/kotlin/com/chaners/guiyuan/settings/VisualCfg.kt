@@ -267,6 +267,8 @@ internal data class VisualCfg(
     val wifiStandardMode: WifiStandardMode = WifiStandardMode.OFF,
     val wifiStandardScale: Float = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
     val wifiStandardWeight: Int = WIFI_STANDARD_WEIGHT_DEFAULT,
+    val vpnNetworkColor: Int? = null,
+    val vpnNetworkLastColor: Int? = null,
     val batteryColorPreset: BatteryColorPreset =
         BatteryColorPreset.HYPEROS,
     val batteryColorModes: BatteryColorModes =
@@ -424,4 +426,6 @@ private fun VisualCfg.normalizedSymbolDimensions(): VisualCfg =
         mobileTypeWeight =
             mobileTypeWeight.coerceIn(MOBILE_TYPE_WEIGHT_MIN, MOBILE_TYPE_WEIGHT_MAX),
         batteryColorOverrides = batteryColorOverrides.normalized(),
+        vpnNetworkColor = vpnNetworkColor?.opaqueArgb(),
+        vpnNetworkLastColor = vpnNetworkLastColor?.opaqueArgb()?.takeIf { vpnNetworkColor == null },
     )

@@ -4,6 +4,7 @@ import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.xposed.battery.BatteryColorPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryColorPrefs
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
+import com.chaners.guiyuan.xposed.network.CenterIndicator
 
 internal data class RenderColors(
     val centerTint: Int,
@@ -11,7 +12,13 @@ internal data class RenderColors(
     val batteryTint: Int,
     val batteryTextTint: Int,
     val chargingIconTint: Int,
-)
+    val vpnNetworkTint: Int? = null,
+) {
+    fun centerTintFor(indicator: CenterIndicator): Int =
+        if (indicator is CenterIndicator.Wifi || indicator is CenterIndicator.MobileType) {
+            vpnNetworkTint ?: centerTint
+        } else centerTint
+}
 
 internal object ColorPolicy {
     fun resolve(
@@ -34,6 +41,7 @@ internal object ColorPolicy {
             )
 
         return RenderColors(
+            vpnNetworkTint = visualSettings.vpnNetworkColor.takeIf { model.vpnVisible },
             centerTint =
                 if (visualSettings.centerFollowsBatteryColor) batteryTint
                 else nativeParticipantTint,

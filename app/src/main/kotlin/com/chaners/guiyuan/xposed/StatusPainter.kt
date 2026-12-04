@@ -214,7 +214,7 @@ internal class StatusPainter(
             canvas = canvas,
             current = model.centerIndicator,
             previous = previousCenterIndicator,
-            tint = colors.centerTint,
+            colors = colors,
             opacity = opacity,
             scale = scale,
             exitAmount = centerExitAmount,
@@ -458,7 +458,7 @@ internal class StatusPainter(
                 drawCenterIndicator(
                     canvas = canvas,
                     indicator = model.centerIndicator,
-                    tint = colors.centerTint,
+                    tint = colors.centerTintFor(model.centerIndicator),
                     opacity = opacity,
                     scale = scale,
                     appearAmount = 1f,
@@ -2437,7 +2437,7 @@ internal class StatusPainter(
         canvas: Canvas,
         current: CenterIndicator,
         previous: CenterIndicator?,
-        tint: Int,
+        colors: RenderColors,
         opacity: Float,
         scale: Float,
         exitAmount: Float,
@@ -2452,7 +2452,7 @@ internal class StatusPainter(
             drawCenterIndicator(
                 canvas = canvas,
                 indicator = current,
-                tint = tint,
+                tint = colors.centerTintFor(current),
                 opacity = opacity,
                 scale = scale,
                 appearAmount = 1f,
@@ -2468,7 +2468,7 @@ internal class StatusPainter(
         drawCenterIndicator(
             canvas = canvas,
             indicator = previous,
-            tint = tint,
+            tint = colors.centerTintFor(previous),
             opacity = opacity,
             scale = scale,
             appearAmount = exitAmount.coerceIn(0f, 1f),
@@ -2481,7 +2481,7 @@ internal class StatusPainter(
         drawCenterIndicator(
             canvas = canvas,
             indicator = current,
-            tint = tint,
+            tint = colors.centerTintFor(current),
             opacity = opacity,
             scale = scale,
             appearAmount = enterAmount.coerceIn(0f, 1f),
@@ -2701,7 +2701,7 @@ internal class StatusPainter(
             val entry = SysUiPresentationRuntime.optionalNativeRead {
                 nativeResourceContext(SYSTEM_UI_PACKAGE).resources.getResourceEntryName(resourceId)
             }
-            SysUiSignalParser.isWifiFamilyResource(entry) && !SysUiSignalParser.isHotspotWifiResource(entry)
+            SysUiSignalParser.supportsWifiStandard(entry)
         }
     }
 

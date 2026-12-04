@@ -20,6 +20,7 @@ internal data class RenderModel(
         BatterySemanticState.NORMAL,
     val batterySystemSemanticColor: Int? = null,
     val dualMobileLevels: DualMobileLevels? = null,
+    val vpnVisible: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -75,6 +76,7 @@ internal data class RenderModel(
                 mobileUnavailableMark = mobile.unavailableMark,
                 effectiveDataSubscriptionId = mobile.subscriptionId,
                 dualMobileLevels = dualLevels,
+                vpnVisible = presentation.statusIcons.vpnVisible,
                 batterySemanticState = batterySemanticState,
                 batterySystemSemanticColor = resolveBatterySystemColor(battery, batterySemanticState),
             )

@@ -32,7 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 @Composable
-internal fun androidx.compose.foundation.layout.ColumnScope.BatteryColorHsvPanel(
+internal fun androidx.compose.foundation.layout.ColumnScope.ColorHsvPanel(
     state: ColorEditorState,
     onColorChange: (Int) -> Unit,
 ) {
@@ -143,7 +143,7 @@ private fun BatteryColorBrightnessRow(
 }
 
 @Composable
-internal fun androidx.compose.foundation.layout.ColumnScope.BatteryColorPreciseFields(
+internal fun androidx.compose.foundation.layout.ColumnScope.ColorPreciseFields(
     channels: ColorChannelState,
 ) {
     BatterySheetSmallTitle(

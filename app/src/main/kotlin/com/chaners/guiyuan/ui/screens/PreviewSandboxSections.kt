@@ -125,6 +125,13 @@ private fun SandboxNetworkContents(
     SandboxWifiControls(state, visual, choices, actions)
     SandboxMobileControls(state, choices, actions)
     SandboxActivityControls(state, visual, choices, actions)
+    SwitchPreference(
+        checked = state.vpnVisible,
+        onCheckedChange = actions.network.onVpnVisibleChange,
+        title = stringResource(R.string.home_preview_vpn),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_vpn_key) },
+        insideMargin = SandboxPreferenceInsideMargin,
+    )
 }
 
 @Composable
@@ -222,7 +229,7 @@ private fun SandboxWifiStandardControl(
     onChange: (PreviewWifiStandard) -> Unit,
 ) {
     AnimatedPreferenceGroup(
-        visible = state.wifiState != PreviewWifiState.HOTSPOT,
+        visible = state.wifiState.allowsStandard,
     ) {
         val standardEnabled = visual.wifiStandardMode != WifiStandardMode.OFF
         UiDropdownPreference(

@@ -16,8 +16,14 @@ class PreviewSandboxPolicyTest {
             assertEquals(null, sample.displayed(WifiStandardMode.OFF))
             assertEquals(standard.number.takeIf { it >= 6 }, sample.displayed(WifiStandardMode.FOLLOW_SYSTEM))
             assertEquals(standard.number.takeIf { it >= 4 }, sample.displayed(WifiStandardMode.ALWAYS))
+            assertEquals(sample, state.copy(wifiState = PreviewWifiState.DUAL_WIFI).previewWifiStandard())
+            assertEquals(null, state.copy(networkMode = PreviewNetworkMode.NONE)
+                .previewWifiStandard().displayed(WifiStandardMode.ALWAYS))
             assertEquals(null, state.copy(wifiState = PreviewWifiState.HOTSPOT)
                 .previewWifiStandard().displayed(WifiStandardMode.ALWAYS))
+            val meteredDual = state.copy(wifiState = PreviewWifiState.DUAL_WIFI_METERED).previewWifiStandard()
+            assertEquals(null, meteredDual.displayed(WifiStandardMode.FOLLOW_SYSTEM))
+            assertEquals(null, meteredDual.displayed(WifiStandardMode.ALWAYS))
         }
     }
     @Test

@@ -53,11 +53,11 @@ internal enum class PreviewSimCards {
     NONE,
 }
 
-internal enum class PreviewWifiState {
-    CONNECTED,
-    NO_INTERNET,
-    HOTSPOT,
-    DUAL_WIFI,
+internal enum class PreviewWifiState(val savedOrdinal: Int, val allowsStandard: Boolean) {
+    CONNECTED(0, true),
+    HOTSPOT(2, false),
+    DUAL_WIFI(3, true),
+    DUAL_WIFI_METERED(4, false),
 }
 
 // Sandbox-only negotiated standard; the pinned OEM filter suppresses 4 and 5.
@@ -110,6 +110,7 @@ internal data class PreviewSandboxUiState(
     val batteryMode: PreviewBatteryMode = PreviewBatteryMode.BALANCED,
     val chargingState: PreviewChargingState = PreviewChargingState.NOT_CHARGING,
     val wifiStandard: PreviewWifiStandard = PreviewWifiStandard.SIX,
+    val vpnVisible: Boolean = false,
 ) {
     val sim1Active: Boolean
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM1_ONLY
@@ -237,7 +238,7 @@ internal fun PreviewSandboxUiState.previewCenterSource(): PreviewCenterSource =
 
 internal fun PreviewSandboxUiState.previewWifiStandard(): WifiStandardState {
     val number = wifiStandard.number.takeIf {
-        networkMode == PreviewNetworkMode.WIFI && wifiState != PreviewWifiState.HOTSPOT
+        networkMode == PreviewNetworkMode.WIFI && wifiState.allowsStandard
     } ?: 0
     return WifiStandardState(system = number.takeIf { it >= 6 } ?: 0, raw = number)
 }
@@ -255,12 +256,7 @@ private fun PreviewSandboxUiState.previewCenterIndicator(
             val resourceId = resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel))
             CenterIndicator.Wifi(
                 segments = wifiLevel,
-                internet =
-                    if (wifiState == PreviewWifiState.NO_INTERNET) {
-                        InternetState.NO_INTERNET
-                    } else {
-                        InternetState.VALIDATED
-                    },
+                internet = InternetState.VALIDATED,
                 nativeResourceId = resourceId,
                 standard = previewWifiStandard().copy(style = resources.wifiStandardStyle(
                     resourceId, fontSelection, wifiStandardNativeWeight,
@@ -356,6 +352,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
         dualMobileLevels = dualPresentationLevels(dualSignalEnabled),
         mobileUnavailableMark = airplaneMode || !hasSim,
         effectiveDataSubscriptionId = -1,
+        vpnVisible = vpnVisible,
         batterySemanticState = semanticState,
         batterySystemSemanticColor =
             previewBatterySemanticColor(
@@ -372,16 +369,14 @@ internal fun previewWifiResourceNames(
     level: Int,
 ): List<String> =
     when (state) {
+        // Ordinary connected Wi-Fi uses this family regardless of Internet reachability.
         PreviewWifiState.CONNECTED ->
             listOf("stat_sys_wifi_signal_$level")
-
-        PreviewWifiState.NO_INTERNET ->
-            listOf("stat_sys_wifi_signal_unavailable_$level")
 
         PreviewWifiState.HOTSPOT ->
             listOf("stat_sys_hotspot_signal_$level")
 
-        PreviewWifiState.DUAL_WIFI ->
+        PreviewWifiState.DUAL_WIFI, PreviewWifiState.DUAL_WIFI_METERED ->
             listOf("stat_sys_slave_wifi_signal_$level")
     }
 

@@ -14,6 +14,7 @@ internal data class FeaturesOverlayToggles(
     val wifiStandardWeight: MutableState<Boolean>,
     val reset: MutableState<Boolean>,
     val colors: MutableState<Boolean>,
+    val vpnColor: MutableState<Boolean>,
 )
 
 @Composable
@@ -23,6 +24,7 @@ internal fun rememberFeaturesOverlayToggles(): FeaturesOverlayToggles = Features
     wifiStandardWeight = rememberSaveable { mutableStateOf(false) },
     reset = rememberSaveable { mutableStateOf(false) },
     colors = rememberSaveable { mutableStateOf(false) },
+    vpnColor = rememberSaveable { mutableStateOf(false) },
 )
 
 @Composable
@@ -43,6 +45,13 @@ internal fun FeaturesScreenOverlays(
         library = resources.battery.schemes,
         repository = resources.battery.repository,
         onDismiss = { toggles.colors.value = false },
+    )
+    VpnNetworkColorSheet(
+        show = toggles.vpnColor.value,
+        color = resources.settings.visual.vpnNetworkColor,
+        rememberedColor = resources.settings.visual.vpnNetworkLastColor,
+        onColorChange = resources.settings.visualRepo::setVpnNetworkColor,
+        onDismiss = { toggles.vpnColor.value = false },
     )
     FeaturesScreenWeightOverlays(resources, toggles)
     FeaturesConfirmationDialog(

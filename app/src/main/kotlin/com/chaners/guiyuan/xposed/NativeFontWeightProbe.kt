@@ -25,6 +25,7 @@ import com.chaners.guiyuan.xposed.NativeFontInkEvidence.distinctWeights
 import java.io.File
 import java.io.FileInputStream
 import java.nio.channels.FileChannel
+import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -230,12 +231,14 @@ internal object NativeFontWeightProbe {
                 .distinct().filter { it in limits && it !in candidates }.take(20).toList()
             collect(actual)
         }
-        val verified = candidates.toSortedMap().filter { (weight, candidate) ->
+        // Preserve discovery order above; sort only once for final ink deduplication.
+        val orderedCandidates = candidates.toSortedMap()
+        val verified = orderedCandidates.filter { (weight, candidate) ->
             !candidate.nativeBold && candidate.effectiveWeights.any { abs(it - weight) <= 0.5f }
         }.mapValues { it.value.paint }
         val weights = distinctWeights(verified, run.coverage)
         val support = FontWeightSupport.discrete(weights)
-            ?: nativeBoldChoices(weights, verified, candidates, run.coverage)
+            ?: nativeBoldChoices(weights, verified, orderedCandidates, run.coverage)
             ?: return null
         return NativeFontWeight(support, method)
     }
@@ -245,11 +248,11 @@ internal object NativeFontWeightProbe {
     private fun nativeBoldChoices(
         weights: List<Int>,
         verified: Map<Int, Paint>,
-        candidates: Map<Int, Candidate>,
+        orderedCandidates: java.util.SortedMap<Int, Candidate>,
         coverage: String,
     ): FontWeightSupport.Discrete? {
         val normal = weights.singleOrNull() ?: return null
-        val heavier = candidates.toSortedMap().filter { (weight, candidate) ->
+        val heavier = orderedCandidates.filter { (weight, candidate) ->
             weight > normal && candidate.nativeBold
         }.mapValues { it.value.paint }
         if (heavier.isEmpty()) return null
@@ -280,7 +283,7 @@ internal object NativeFontWeightProbe {
             if (!preservesStyle(run.original, glyphs, i, allowNativeBold = same)) return null
             if (same) {
                 if (run.original.getGlyphId(i) != glyphs.getGlyphId(i)) return null
-            } else if (bold || familyNames(before, families).intersect(familyNames(after, families)).isEmpty()) {
+            } else if (bold || Collections.disjoint(familyNames(before, families), familyNames(after, families))) {
                 return null
             }
             nativeBold = nativeBold || bold

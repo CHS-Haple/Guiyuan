@@ -641,7 +641,7 @@ class GyModule : XposedModule() {
                 component = "wifiStandard",
                 state = when {
                     standard == null -> "unavailable"
-                    standard.style?.placement != null && (standard.system != null || standard.raw != null) -> "ready"
+                    standard.hasNumberAndPlacementEvidence -> "ready"
                     else -> "partial"
                 },
                 "mode" to standardMode.name,
@@ -2235,7 +2235,7 @@ class GyModule : XposedModule() {
                 level = Log.INFO,
                 event = "source.observe",
                 component = "wifiStandard",
-                state = if (standard.style?.placement != null && (standard.system != null || standard.raw != null))
+                state = if (standard.hasNumberAndPlacementEvidence)
                     "ready" else "partial",
                 "raw" to standard.raw,
                 "system" to standard.system,
