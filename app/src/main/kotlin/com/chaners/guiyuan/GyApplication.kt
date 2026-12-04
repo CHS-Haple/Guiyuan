@@ -7,31 +7,19 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import com.chaners.guiyuan.settings.FEATURE_AOD_KEY
-import com.chaners.guiyuan.settings.FEATURE_ENABLED_KEY
-import com.chaners.guiyuan.settings.FEATURE_CHANGED_AT_NS_KEY
 import com.chaners.guiyuan.settings.FEATURE_PREFS
-import com.chaners.guiyuan.settings.FEATURE_KEYGUARD_KEY
-import com.chaners.guiyuan.settings.LOW_BATTERY_THRESHOLD_KEY
 import com.chaners.guiyuan.settings.COMBINED_STATUS_VISUAL_PREFS_NAME
-import com.chaners.guiyuan.settings.DIAG_LEVEL_KEY
 import com.chaners.guiyuan.settings.DIAG_PREFS
-import com.chaners.guiyuan.settings.DiagLevel
 import com.chaners.guiyuan.settings.isDiagKey
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
-import com.chaners.guiyuan.settings.SETTINGS_ENTRY_ICON_KEY
-import com.chaners.guiyuan.settings.SETTINGS_ENTRY_KEY
+import com.chaners.guiyuan.settings.RuntimeSnapshot
+import com.chaners.guiyuan.settings.putRuntimeSnapshot
+import com.chaners.guiyuan.settings.readRuntimeSnapshot
 import com.chaners.guiyuan.settings.SETTINGS_ENTRY_PREFS
 import com.chaners.guiyuan.settings.isFeatureKey
 import com.chaners.guiyuan.settings.isSettingsEntryKey
 import com.chaners.guiyuan.settings.isVisualPreferenceKey
 import com.chaners.guiyuan.settings.migrateVisualPrefsIfNeeded
-import com.chaners.guiyuan.settings.putVisualCfg
-import com.chaners.guiyuan.settings.readFeatureCfg
-import com.chaners.guiyuan.settings.readVisualCfg
-import com.chaners.guiyuan.settings.FeatureCfg
-import com.chaners.guiyuan.settings.VisualCfg
-import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.sandbox.SandboxClient
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
 import com.chaners.guiyuan.system.RestartTarget
@@ -318,36 +306,14 @@ class GyApplication :
 
     // App prefs are authoritative; replay on bind, retry after errors, skip identical commits.
     private fun syncRuntime(service: XposedService) {
-        val snapshot =
-            RuntimeSnapshot(
-                settingsEntry = settingsPrefs.getInt(SETTINGS_ENTRY_KEY, 0),
-                settingsIcon = settingsPrefs.getInt(SETTINGS_ENTRY_ICON_KEY, 0),
-                level =
-                    diagPrefs.getString(
-                        DIAG_LEVEL_KEY,
-                        DiagLevel.General.name,
-                    ) ?: DiagLevel.General.name,
-                feature = featurePrefs.readFeatureCfg(),
-                changedAtNs = featurePrefs.getLong(FEATURE_CHANGED_AT_NS_KEY, 0L),
-                visual = visualPrefs.readVisualCfg(),
-            )
+        val snapshot = readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs)
         val previous = lastMirror
         if (previous?.first === service && previous.second == snapshot) return
 
         runCatching {
             val remote = service.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
             val editor = remote.edit() ?: error("remote preference editor unavailable")
-            editor
-                .putInt(SETTINGS_ENTRY_KEY, snapshot.settingsEntry)
-                .putInt(SETTINGS_ENTRY_ICON_KEY, snapshot.settingsIcon)
-                .putString(DIAG_LEVEL_KEY, snapshot.level)
-                .putBoolean(FEATURE_ENABLED_KEY, snapshot.feature.enabled)
-                .putBoolean(FEATURE_KEYGUARD_KEY, snapshot.feature.keyguard)
-                .putBoolean(FEATURE_AOD_KEY, snapshot.feature.aod)
-                .putInt(LOW_BATTERY_THRESHOLD_KEY, snapshot.feature.lowBatteryThreshold)
-                .putLong(FEATURE_CHANGED_AT_NS_KEY, snapshot.changedAtNs)
-                .putLong(NativeFontAxis.REQUEST_KEY, fontAxisRequestId)
-                .putVisualCfg(snapshot.visual)
+            editor.putRuntimeSnapshot(snapshot, fontAxisRequestId)
             check(editor.commit()) { "remote preference commit failed" }
             if (xposedService === service) lastMirror = service to snapshot
         }.onFailure { throwable ->
@@ -365,15 +331,6 @@ class GyApplication :
     )
 
     private class HotReloadPending(val service: XposedService)
-
-    private data class RuntimeSnapshot(
-        val settingsEntry: Int,
-        val settingsIcon: Int,
-        val level: String,
-        val feature: FeatureCfg,
-        val changedAtNs: Long,
-        val visual: VisualCfg,
-    )
 
     private companion object {
         const val TAG = "CombinedStatus[App]"
