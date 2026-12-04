@@ -45,6 +45,20 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(calls[1][1]["cursor"], "next")
         self.assertEqual(calls[1][2], {"branchName": "dev"})
 
+    def test_boolean_total_and_line_are_not_integer_metadata(self):
+        with self.assertRaises(AuditError):
+            all_issues(lambda *_: {"data": [item("a")], "pagination": {"total": True}}, "dev")
+        malformed = item("b")
+        malformed["lineNumber"] = True
+        self.assertIsNone(public_issue(malformed, {"app/Test.kt"}))
+
+    def test_non_timestamp_analysis_metadata_is_not_exported(self):
+        def request(endpoint, params, body=None):
+            return {"data": [{"commit": {"sha": "expected", "endedAnalysis": "untrusted text"}}]}
+
+        with self.assertRaises(AuditError):
+            snapshot(request, "dev", "expected", set(), lambda _: None)
+
     def test_incomplete_and_duplicate_results_fail(self):
         for result in (
             {"data": [item("a")], "pagination": {"total": 2}},
@@ -71,14 +85,14 @@ class AuditTest(unittest.TestCase):
 
         def request(endpoint, params, body=None):
             if endpoint == "/commits":
-                return {"data": [{"commit": {"sha": next(heads), "endedAnalysis": "timestamp"}}]}
+                return {"data": [{"commit": {"sha": next(heads), "endedAnalysis": "2026-12-04T07:00:00Z"}}]}
             return {"data": [], "pagination": {"total": 0}}
 
         with self.assertRaises(AuditError):
             snapshot(request, "dev", "expected", set(), lambda _: None)
 
     def test_pending_scan_retries_and_only_safe_rows_are_exported(self):
-        heads = iter([None, "done", "done"])
+        heads = iter([None, "2026-12-04T07:00:00Z", "2026-12-04T07:00:00+00:00"])
 
         def request(endpoint, params, body=None):
             if endpoint == "/commits":

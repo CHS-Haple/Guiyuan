@@ -59,7 +59,19 @@ def scan_head(request, branch):
         raise AuditError("No Codacy branch commit returned")
     entry = data[0]
     commit = entry.get("commit", {})
-    return (commit.get("sha"), commit.get("endedAnalysis"))
+    ended = commit.get("endedAnalysis")
+    if ended is None:
+        return commit.get("sha"), None
+    if not isinstance(ended, str):
+        raise AuditError("Invalid Codacy analysis timestamp")
+    try:
+        parsed = datetime.fromisoformat(ended)
+        if parsed.tzinfo is None:
+            raise ValueError("Timezone required")
+        canonical = parsed.astimezone(timezone.utc).isoformat()
+    except (ValueError, OverflowError):
+        raise AuditError("Invalid Codacy analysis timestamp") from None
+    return commit.get("sha"), canonical
 
 
 def wait_for_scan(request, branch, sha, sleep=time.sleep):
@@ -86,7 +98,7 @@ def all_issues(request, branch):
         if not isinstance(data, list) or not isinstance(pagination, dict):
             raise AuditError("Unexpected Codacy issue response")
         reported = pagination.get("total")
-        if type(reported) is not int or reported < 0:
+        if not isinstance(reported, int) or isinstance(reported, bool) or reported < 0:
             raise AuditError("Codacy issue total missing or invalid")
         if total is not None and total != reported:
             raise AuditError("Codacy issue total changed during pagination")
@@ -123,7 +135,7 @@ def public_issue(issue, tracked_paths):
         rule == SAFE_REFERENCE_RULE and category == "ErrorProne"
         and tool == "Agentlinter" and path == "AGENTS.md"
     )
-    if not allowed or path not in tracked_paths or type(line) is not int or line < 1:
+    if not allowed or path not in tracked_paths or not isinstance(line, int) or isinstance(line, bool) or line < 1:
         return None
     return {"filePath": path, "lineNumber": line, "patternId": rule, "tool": tool}
 
