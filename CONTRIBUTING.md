@@ -58,6 +58,20 @@ uploader is version- and checksum-pinned; external reporting failures are
 visible but do not block APK signing or introduce a coverage threshold.
 Never commit tokens.
 
+The independent Codacy audit snapshot workflow uses the same repository secret
+for read-only branch queries. It pages through all issues, verifies the
+observed completed branch analysis matches the requested Git SHA before and
+after the search, and rejects incomplete or duplicate results. The branch
+search is not a transactional commit-specific API: use exact line and source
+review before interpreting findings. Only allowlisted non-sensitive rule,
+path and line metadata from tracked files is exported to the public
+repository's short-lived Actions artifact; other findings are counted but
+their details are withheld. No raw messages, source snippets, credentials,
+or security advisories are exported. Use the authenticated Codacy interface
+for withheld details. PRs execute offline exporter tests without secrets;
+main/dev pushes or manual runs query Codacy. Delayed analysis may require
+rerunning the independent workflow. No audit failure blocks APK signing.
+
 ## Engineering principles
 
 **Standardized.** Prefer Android, HyperOS, MIUIX and Modern Xposed contracts

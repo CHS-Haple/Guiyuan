@@ -1,0 +1,47 @@
+name: Codacy audit snapshot
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    paths:
+      - '.github/workflows/codacy-audit.yml'
+      - 'tools/codacy_audit.py'
+      - 'tools/test_codacy_audit.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test pagination and disclosure rules
+        run: python3 -m unittest discover -s tools -p test_codacy_audit.py
+
+  snapshot:
+    needs: validate
+    if: github.repository == 'CHS-Haple/Guiyuan' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read source-matched Codacy issues
+        env:
+          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+        run: python3 tools/codacy_audit.py
+      - name: Store sanitized audit snapshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codacy-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: codacy-audit.json
+          if-no-files-found: error
+          retention-days: 3

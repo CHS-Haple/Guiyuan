@@ -1,0 +1,85 @@
+"""Offline regression checks for Codacy audit pagination and disclosure boundaries."""
+
+import unittest
+
+from codacy_audit import AuditError, all_issues, public_issue, snapshot
+
+
+def item(key, rule="LongMethod", category="Complexity"):
+    return {
+        "issueId": key,
+        "filePath": "app/Test.kt",
+        "lineNumber": 12,
+        "patternInfo": {
+            "id": rule, "category": category,
+            "level": "Warning", "severityLevel": "Warning",
+        },
+        "toolInfo": {"name": "detekt"},
+        "message": "Do not disclose raw messages",
+        "lineText": "Do not disclose source text",
+    }
+
+
+class AuditTest(unittest.TestCase):
+    def test_pages_and_total(self):
+        calls = []
+
+        def request(endpoint, params, body):
+            calls.append((endpoint, params, body))
+            if "cursor" not in params:
+                return {"data": [item("a")], "pagination": {"total": 2, "cursor": "next"}}
+            return {"data": [item("b")], "pagination": {"total": 2}}
+
+        self.assertEqual(len(all_issues(request, "dev")), 2)
+        self.assertEqual(calls[1][1]["cursor"], "next")
+        self.assertEqual(calls[1][2], {"branchName": "dev"})
+
+    def test_incomplete_and_duplicate_results_fail(self):
+        for result in (
+            {"data": [item("a")], "pagination": {"total": 2}},
+            {"data": [item("a"), item("a")], "pagination": {"total": 2}},
+        ):
+            with self.assertRaises(AuditError):
+                all_issues(lambda *_: result, "dev")
+
+    def test_sensitive_and_untracked_entries_are_not_exported(self):
+        tracked = {"app/Test.kt"}
+        self.assertEqual(
+            public_issue(item("a"), tracked),
+            {"filePath": "app/Test.kt", "lineNumber": 12, "patternId": "LongMethod", "tool": "detekt"},
+        )
+        self.assertIsNone(public_issue(item("b", category="Security"), tracked))
+        self.assertIsNone(public_issue(item("c", rule="UnknownRule"), tracked))
+        self.assertIsNone(public_issue(item("d"), set()))
+        high = item("e")
+        high["patternInfo"]["severityLevel"] = "High"
+        self.assertIsNone(public_issue(high, tracked))
+
+    def test_source_changed_during_export_fails(self):
+        heads = iter(["expected", "different"])
+
+        def request(endpoint, params, body=None):
+            if endpoint == "/commits":
+                return {"data": [{"commit": {"sha": next(heads), "endedAnalysis": "timestamp"}}]}
+            return {"data": [], "pagination": {"total": 0}}
+
+        with self.assertRaises(AuditError):
+            snapshot(request, "dev", "expected", set(), lambda _: None)
+
+    def test_pending_scan_retries_and_only_safe_rows_are_exported(self):
+        heads = iter([None, "done", "done"])
+
+        def request(endpoint, params, body=None):
+            if endpoint == "/commits":
+                return {"data": [{"commit": {"sha": "expected", "endedAnalysis": next(heads)}}]}
+            return {"data": [item("a"), item("b", category="Security")], "pagination": {"total": 2}}
+
+        report = snapshot(request, "dev", "expected", {"app/Test.kt"}, lambda _: None)
+        self.assertEqual(report["reportedTotal"], 2)
+        self.assertEqual(report["exportedCount"], 1)
+        self.assertEqual(report["withheldCount"], 1)
+        self.assertEqual(report["observedAnalysisSha"], "expected")
+
+
+if __name__ == "__main__":
+    unittest.main()
