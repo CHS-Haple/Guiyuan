@@ -2,7 +2,6 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import android.os.SystemClock
-import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
