@@ -30,6 +30,6 @@ If a maintained, published effect API becomes available, assess that
 implementation and its compatibility independently. Only then replace
 the source copy atomically, retain the app-owned `GyBgEffect` adapter,
 and remove the vendored classes and this snapshot record. Validate
-Android/Compose ABI, OS3/OS4 *UI styles*, About collapse/restore,
+Android/Compose ABI, the current MIUIX interface, About collapse/restore,
 Onboarding resume, theme changes and Backdrop capture. This remains an
 isolated experimental migration outside the accepted dependency graph.
