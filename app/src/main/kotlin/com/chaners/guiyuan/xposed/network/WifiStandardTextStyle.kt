@@ -125,7 +125,8 @@ internal object WifiStandardNativeStyle {
         val standardHeight = previewDimension(context, "status_bar_wifi_standard_height")
         if (standardWidth <= 0f || standardHeight <= 0f) return null
         return WifiStandardPlacement.fromBottomRight(
-            width, height, standardWidth, standardHeight,
+            WifiStandardPlacement.Viewport(0f, 0f, width, height),
+            WifiStandardPlacement.BottomRightContainer(standardWidth, standardHeight),
             textSize = previewDimension(context, "statusbar_wifi_standard_size"),
         )
     }
@@ -161,10 +162,12 @@ internal object WifiStandardNativeStyle {
         ) return null
         val drawable = signal.drawable ?: return null
         return WifiStandardPlacement.fromBottomRight(
-            drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat(),
-            params.width.toFloat(), params.height.toFloat(),
-            rightInset = (params.rightMargin - signalParams.rightMargin - signal.paddingRight).toFloat(),
-            bottomInset = (params.bottomMargin - signalParams.bottomMargin - signal.paddingBottom).toFloat(),
+            WifiStandardPlacement.Viewport(0f, 0f, drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat()),
+            WifiStandardPlacement.BottomRightContainer(
+                params.width.toFloat(), params.height.toFloat(),
+                rightInset = (params.rightMargin - signalParams.rightMargin - signal.paddingRight).toFloat(),
+                bottomInset = (params.bottomMargin - signalParams.bottomMargin - signal.paddingBottom).toFloat(),
+            ),
             textSize = text.textSize,
         )
     }

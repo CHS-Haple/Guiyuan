@@ -16,44 +16,46 @@ internal object WifiStandardRestoreSeed {
     private const val INTERACTOR = "com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractorImpl"
     private const val MODEL = "com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel"
 
-    fun read(context: Context, home: Any): Int? = optionalNativeRead {
-        val app = context.applicationContext ?: return@optionalNativeRead null
+    fun read(context: Context, home: Any): Int? = optionalNativeRead { readNative(context, home) }
+
+    private fun readNative(context: Context, home: Any): Int? {
+        val app = context.applicationContext ?: return null
         val appType = context.classLoader.loadClass(APP)
-        if (!appType.isInstance(app)) return@optionalNativeRead null
+        if (!appType.isInstance(app)) return null
         val component = appType.getDeclaredField("mSysUIComponent").apply { isAccessible = true }
-            .get(app)?.takeIf { it.javaClass.name == COMPONENT } ?: return@optionalNativeRead null
+            .get(app)?.takeIf { it.javaClass.name == COMPONENT } ?: return null
 
         val common = home.javaClass.superclass.getDeclaredField("commonImpl").apply { isAccessible = true }.get(home)
-        if (common == null || initialized(component, "wifiViewModelProvider") !== common) return@optionalNativeRead null
+        if (common == null || initialized(component, "wifiViewModelProvider") !== common) return null
         val interactor = initialized(component, "wifiInteractorImplProvider")
-            ?.takeIf { it.javaClass.name == INTERACTOR } ?: return@optionalNativeRead null
+            ?.takeIf { it.javaClass.name == INTERACTOR } ?: return null
         val stateFlow = interactor.javaClass.getDeclaredField("wifiNetwork").type
         val value = stateFlow.getMethod("getValue").apply { isAccessible = true }
         fun current(flow: Any?): Any? = flow?.takeIf(stateFlow::isInstance)?.let { value.invoke(it) }
 
-        if (current(field(interactor, "isEnabled")) != true) return@optionalNativeRead null
+        if (current(field(interactor, "isEnabled")) != true) return null
         // The OEM map tests the native forceHiddenSlots set for ConnectivitySlot.WIFI.
-        val hidden = field(interactor, "isForceHidden") ?: return@optionalNativeRead null
+        val hidden = field(interactor, "isForceHidden") ?: return null
         val slots = current(field(hidden, "\$this_unsafeTransform\$inlined")) as? Set<*>
-            ?: return@optionalNativeRead null
+            ?: return null
         val wifiSlot = context.classLoader.loadClass(
             "com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot",
         ).getField("WIFI").get(null)
-        if (wifiSlot in slots) return@optionalNativeRead null
+        if (wifiSlot in slots) return null
 
-        val model = current(field(interactor, "wifiNetwork")) ?: return@optionalNativeRead null
-        if (!context.classLoader.loadClass(MODEL).isInstance(model)) return@optionalNativeRead null
+        val model = current(field(interactor, "wifiNetwork")) ?: return null
+        if (!context.classLoader.loadClass(MODEL).isInstance(model)) return null
         val standard = when (model.javaClass.name) {
             MODEL + "\$CarrierMerged" -> null
             MODEL + "\$Active" -> {
-                val ext = field(model, "ext") ?: return@optionalNativeRead null
-                if (field(ext, "meteredHint") != false) return@optionalNativeRead null
+                val ext = field(model, "ext") ?: return null
+                if (field(ext, "meteredHint") != false) return null
                 field(ext, "wifiStandard") as? Int
             }
             else -> {
                 if (current(field(interactor, "slaveEnabled")) != true ||
                     current(field(interactor, "slaveConnected")) != true
-                ) return@optionalNativeRead null
+                ) return null
                 val slave = context.classLoader.loadClass("com.miui.utils.SlaveWifiUtils")
                 val instance = slave.getMethod("getInstance", Context::class.java).invoke(null, context)
                 (slave.getMethod("getWifiSlaveConnectionInfo").invoke(instance) as? WifiInfo)?.wifiStandard
@@ -61,7 +63,7 @@ internal object WifiStandardRestoreSeed {
         }
         // Only the ambiguous native suppression needs reconstruction. 6/7 are
         // already available from the filtered StateFlow; unsupported values stay absent.
-        standard?.takeIf { it in 4..5 }
+        return standard?.takeIf { it in 4..5 }
     }
 
     private fun field(owner: Any, name: String): Any? =
