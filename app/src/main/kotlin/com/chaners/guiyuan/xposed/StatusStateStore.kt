@@ -24,7 +24,7 @@ internal object StatusStateStore {
     @Synchronized
     fun updateBatteryChargingIcon(resourceId: Int): Snapshot? {
         val battery = current.battery ?: return null
-        if (!battery.charging || resourceId == 0) return null
+        if (!battery.charging || resourceId <= 0) return null
 
         val next = battery.copy(chargingIconResId = resourceId)
         if (battery == next) {
