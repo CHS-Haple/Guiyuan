@@ -11,9 +11,10 @@ A customizable, unified status indicator for HyperOS 4.
 [![Build](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml)
 ![HyperOS 4](https://img.shields.io/badge/HyperOS-4%20only-0078D4)
 ![Modern Xposed API](https://img.shields.io/badge/Modern%20Xposed%20API-102-5965BB)
-[![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-238636)](LICENSE)
+![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-238636)
 
-[简体中文](#简体中文) · [English](#english) ·
+[简体中文](#简体中文) · [English](#english)
+
 [下载 / Download][releases] · [更新日志 / Changelog](CHANGELOG.md) ·
 [问题反馈 / Issues][issues]
 
@@ -28,8 +29,7 @@ A customizable, unified status indicator for HyperOS 4.
 整合为一个紧凑的状态栏图标。通过配套应用，可以按自己的使用习惯调整图标布局、
 颜色、尺寸、字重与显示场景。
 
-以下功能以当前分支源码为准；已发布 APK 的功能及变更请查看
-[正式版本][releases]与[更新日志](CHANGELOG.md)。
+以下功能以当前分支源码为准，已发布版本的实际功能以对应更新日志为准。
 
 ### 主要功能
 
@@ -77,7 +77,7 @@ SystemUI 实现可能存在差异，未验证的环境不保证兼容；当无�
 
 ### 安装与使用
 
-1. 从 [Releases][releases] 下载正式签名 APK 并安装。
+1. 通过顶部下载入口获取正式签名 APK 并安装。
 2. 在 LSPosed 管理器中启用归元，授权 SystemUI 作用域。
 3. 按框架要求重启相关系统进程，打开归元完成首次使用引导。
 4. 在功能页调整图标，在预览沙盒中查看效果，按需配置其他设置。
@@ -85,16 +85,10 @@ SystemUI 实现可能存在差异，未验证的环境不保证兼容；当无�
 升级归元或系统前建议备份配置。如遇 SystemUI 异常，请在 LSPosed 管理器中
 停用归元，并按框架要求重启相关进程以恢复原生显示。
 
-### 反馈与项目支持
+### 问题反馈
 
-- [问题反馈][issues]：请提供机型、HyperOS、SystemUI、归元版本及复现步骤，
-  必要时附上已移除敏感信息的诊断日志。
-- [安全漏洞][security-report]：请通过私密漏洞报告入口提交，不要公开披露。
-- [支持归元](docs/SUPPORT.md)：项目免费开源，支持完全自愿。
-
-[更新日志](CHANGELOG.md) · [开发文档](docs/README.md) ·
-[贡献指南](CONTRIBUTING.md) · [隐私政策](PRIVACY.md) ·
-[使用条款](TERMS.md) · [安全政策](SECURITY.md)
+反馈故障或兼容性问题时，请提供机型、HyperOS、SystemUI、归元版本及复现步骤，
+必要时附上已移除敏感信息的诊断日志。安全漏洞请通过文末私密入口报告。
 
 ---
 
@@ -104,8 +98,8 @@ Guiyuan is a free, open-source LSPosed module that combines battery, cellular
 and Wi-Fi information into one compact status indicator. Its companion app
 lets you customize the layout, colors, size, weight and display scenes.
 
-The features below describe the current branch. See
-[Releases][releases] and the [changelog](CHANGELOG.md) for published APKs.
+The features below describe the current branch. For published APKs, refer to
+the corresponding release notes.
 
 ### Features
 
@@ -160,7 +154,7 @@ operations require Root.
 
 ### Installation and usage
 
-1. Download and install the signed APK from [Releases][releases].
+1. Use the download link above to get and install the signed APK.
 2. Enable Guiyuan in your LSPosed manager and authorize the SystemUI scope.
 3. Restart the relevant system process as required by the framework, then
    open Guiyuan and complete the first-run guide.
@@ -171,29 +165,36 @@ Back up your configuration before upgrading Guiyuan or the OS. If SystemUI
 becomes unstable, disable Guiyuan in your LSPosed manager and restart the
 relevant process as required to restore native presentation.
 
-### Feedback and support
+### Feedback
 
-- [Issues][issues]: include device, HyperOS, SystemUI and Guiyuan versions,
-  reproduction steps, and relevant diagnostic logs with sensitive data removed.
-- [Security reports][security-report]: report vulnerabilities privately,
-  rather than through public issues.
-- [Support Guiyuan](docs/SUPPORT.md): the project is free and open source;
-  support is entirely voluntary.
-
-[Changelog](CHANGELOG.md) · [Developer docs](docs/README.md) ·
-[Contributing](CONTRIBUTING.md) · [Privacy](PRIVACY.md) ·
-[Terms](TERMS.md) · [Security](SECURITY.md)
+When reporting bugs or compatibility issues, include the device, HyperOS,
+SystemUI and Guiyuan versions, reproduction steps, and relevant diagnostic
+logs with sensitive data removed. Report vulnerabilities privately using the
+link in the resources section below.
 
 ---
 
-## License · 开源许可
+## 项目资源 · Project resources
 
-[GPL-3.0-only](LICENSE) · [Third-party notices / 第三方授权声明](third_party/NOTICE.md)
+| 分类 / Category | 入口 / Links | 说明 / Description |
+| --- | --- | --- |
+| 开发 / Development | [开发文档 / Developer docs](docs/README.md) · [贡献指南 / Contributing](CONTRIBUTING.md) | 了解架构、开发流程与贡献规范。 / Architecture, development workflow and contribution guidelines. |
+| 安全 / Security | [安全政策 / Security policy](SECURITY.md) · [私密漏洞报告 / Private vulnerability report][security-report] | 安全漏洞请私密报告，不要公开披露。 / Report vulnerabilities privately. |
+| 支持 / Support | [支持归元 / Support Guiyuan](docs/SUPPORT.md) | 免费开源，自愿支持。 / Free and open source; support is voluntary. |
+| 用户协议 / User policies | [隐私政策 / Privacy](PRIVACY.md) · [使用条款 / Terms](TERMS.md) | 数据处理与使用约定。 / Data handling and terms of use. |
+
+### 开源许可 · License
+
+归元采用 [GPL-3.0-only](LICENSE) 开源许可。第三方依赖与资源保留各自的许可，
+详见[第三方授权声明 / Third-party notices](third_party/NOTICE.md)。
+
+Guiyuan is licensed under GPL-3.0-only. Third-party dependencies and assets
+retain their respective licenses.
+
+归元是独立开源项目，不隶属于 Xiaomi、LSPosed 或 MIUIX，也不代表其官方立场。
 
 Guiyuan is an independent project, not affiliated with or endorsed by Xiaomi,
 LSPosed or MIUIX.
-
-归元是独立开源项目，不隶属于 Xiaomi、LSPosed 或 MIUIX，也不代表其官方立场。
 
 [releases]: https://github.com/CHS-Haple/Guiyuan/releases
 [issues]: https://github.com/CHS-Haple/Guiyuan/issues
