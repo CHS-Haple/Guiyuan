@@ -110,6 +110,7 @@ internal data class PreviewSandboxUiState(
     val batteryMode: PreviewBatteryMode = PreviewBatteryMode.BALANCED,
     val chargingState: PreviewChargingState = PreviewChargingState.NOT_CHARGING,
     val wifiStandard: PreviewWifiStandard = PreviewWifiStandard.SIX,
+    val vpnVisible: Boolean = false,
 ) {
     val sim1Active: Boolean
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM1_ONLY
@@ -351,6 +352,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
         dualMobileLevels = dualPresentationLevels(dualSignalEnabled),
         mobileUnavailableMark = airplaneMode || !hasSim,
         effectiveDataSubscriptionId = -1,
+        vpnVisible = vpnVisible,
         batterySemanticState = semanticState,
         batterySystemSemanticColor =
             previewBatterySemanticColor(

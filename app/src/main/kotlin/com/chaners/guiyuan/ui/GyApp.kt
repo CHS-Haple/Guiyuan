@@ -382,6 +382,7 @@ private fun previewSandboxActions(
         onWifiSignalLevelChange = { selection.value = selection.value.copy(wifiSignalLevel = it) },
         onWifiStandardChange = { selection.value = selection.value.copy(wifiStandard = it) },
         onNetworkActivityChange = { selection.value = selection.value.copy(networkActivity = it) },
+        onVpnVisibleChange = { selection.value = selection.value.copy(vpnVisible = it) },
     ),
     sims = PreviewSandboxSimActions(
         first = PreviewSandboxSim1Actions(

@@ -20,6 +20,7 @@ internal data class PreviewSandboxNetworkActions(
     val onWifiSignalLevelChange: (Int) -> Unit,
     val onWifiStandardChange: (PreviewWifiStandard) -> Unit,
     val onNetworkActivityChange: (PreviewNetworkActivity) -> Unit,
+    val onVpnVisibleChange: (Boolean) -> Unit,
 )
 
 internal data class PreviewSandboxSim1Actions(

@@ -125,6 +125,13 @@ private fun SandboxNetworkContents(
     SandboxWifiControls(state, visual, choices, actions)
     SandboxMobileControls(state, choices, actions)
     SandboxActivityControls(state, visual, choices, actions)
+    SwitchPreference(
+        checked = state.vpnVisible,
+        onCheckedChange = actions.network.onVpnVisibleChange,
+        title = stringResource(R.string.home_preview_vpn),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_shield) },
+        insideMargin = SandboxPreferenceInsideMargin,
+    )
 }
 
 @Composable

@@ -72,6 +72,7 @@
     <string name="home_preview_mobile_disabled_airplane">飞行模式下不可调节</string>
 
     <string name="home_preview_wifi_state_title">Wi-Fi 场景</string>
+    <string name="home_preview_vpn">VPN</string>
     <string name="home_preview_wifi_connected">普通 Wi-Fi</string>
     <string name="home_preview_wifi_hotspot">计费 Wi-Fi</string>
     <string name="home_preview_wifi_dual_acceleration">双 Wi-Fi / MLO</string>

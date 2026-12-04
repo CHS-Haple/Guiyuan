@@ -72,6 +72,7 @@
     <string name="home_preview_mobile_disabled_airplane">Unavailable while airplane mode is on</string>
 
     <string name="home_preview_wifi_state_title">Wi-Fi scenario</string>
+    <string name="home_preview_vpn">VPN</string>
     <string name="home_preview_wifi_connected">Normal Wi-Fi</string>
     <string name="home_preview_wifi_hotspot">Metered Wi-Fi</string>
     <string name="home_preview_wifi_dual_acceleration">Dual Wi-Fi / MLO</string>

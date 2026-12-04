@@ -22,16 +22,18 @@ internal fun encodePreviewSelection(state: PreviewSandboxUiState): List<Any> = l
     state.chargingState.ordinal,
     // Preserve the previous ordinal wire values; zero was the removed unknown choice.
     state.wifiStandard.number - 3,
+    if (state.vpnVisible) 1 else 0,
 )
 
 private fun <E : Enum<E>> List<E>.restoredOrdinal(index: Int): E =
     this[index.coerceIn(0, lastIndex)]
 
 internal fun decodePreviewSelection(values: List<Any>): PreviewSandboxUiState? {
-    if (values.size !in 14..15 || values[0] !is Boolean ||
+    if (values.size !in 14..16 || values[0] !is Boolean ||
         values.drop(1).any { it !is Int }
     ) return null
     fun number(index: Int) = values[index] as Int
+    if (values.size == 16 && number(15) !in 0..1) return null
     return PreviewSandboxUiState(
         airplaneMode = values[0] as Boolean,
         networkMode = PreviewNetworkMode.entries.restoredOrdinal(number(1)),
@@ -48,9 +50,10 @@ internal fun decodePreviewSelection(values: List<Any>): PreviewSandboxUiState? {
         batteryPercent = number(11),
         batteryMode = PreviewBatteryMode.entries.restoredOrdinal(number(12)),
         chargingState = PreviewChargingState.entries.restoredOrdinal(number(13)),
-        wifiStandard = if (values.size == 15) {
+        wifiStandard = if (values.size >= 15) {
             PreviewWifiStandard.entries.firstOrNull { it.number - 3 == number(14) } ?: PreviewWifiStandard.SIX
         } else PreviewWifiStandard.SIX,
+        vpnVisible = values.size == 16 && number(15) == 1,
     )
 }
 
