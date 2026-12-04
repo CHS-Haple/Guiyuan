@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.PagerDefaults
@@ -28,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,21 +58,6 @@ import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
-private data class SchemeDeckContext(
-    val library: BatteryColorSchemeLibrary,
-    val pages: List<BatterySchemePage>,
-    val pager: PagerState,
-    val scope: kotlinx.coroutines.CoroutineScope,
-    val canCreateCustom: Boolean,
-    val scrollStates: Map<String, ScrollState>,
-) {
-    val currentPage: BatterySchemePage? get() = pages.getOrNull(pager.currentPage)
-
-    fun scrollStateFor(page: BatterySchemePage): ScrollState? = scrollStates[page.key]
-
-    fun currentScrollState(): ScrollState? = currentPage?.let(::scrollStateFor)
-}
-
 internal data class SchemeNavigation(
     val onApply: (String) -> Unit,
     val onBuiltInSlot: (BatteryBuiltInColorScheme, BatteryColorSlot) -> Unit,
@@ -94,6 +77,13 @@ internal data class BatterySchemeOverviewModel(
     val canCreateCustom: Boolean,
 )
 
+internal data class BatterySchemeSheetPresentation(
+    val show: Boolean,
+    val backdrop: LayerBackdrop?,
+    val allowDismiss: Boolean,
+    val onDismissRequest: () -> Unit,
+)
+
 internal data class BatterySchemeOverviewActions(
     val onRequestedSchemeHandled: () -> Unit,
     val navigation: SchemeNavigation,
@@ -102,13 +92,11 @@ internal data class BatterySchemeOverviewActions(
 
 @Composable
 internal fun BatterySchemeOverview(
-    show: Boolean,
-    sheetBackdrop: LayerBackdrop?,
-    allowDismiss: Boolean,
-    onDismissRequest: () -> Unit,
+    presentation: BatterySchemeSheetPresentation,
     model: BatterySchemeOverviewModel,
     actions: BatterySchemeOverviewActions,
 ) {
+    val (show, sheetBackdrop, allowDismiss, onDismissRequest) = presentation
     // The header and pager share state outside the sheet body; retire it on native dismissal.
     var retained by remember { mutableStateOf(false) }
     if (!show && !retained) return
@@ -159,88 +147,6 @@ internal fun BatterySchemeOverview(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BatterySchemeDeck(context, navigation, catalog, innerPadding)
-            }
-        }
-    }
-}
-
-// Each scheme keeps its own scroll position, independent of pager index identity.
-@Composable
-private fun rememberSchemeDeckContext(
-    library: BatteryColorSchemeLibrary,
-    pages: List<BatterySchemePage>,
-    pager: PagerState,
-    scope: kotlinx.coroutines.CoroutineScope,
-    canCreateCustom: Boolean,
-): SchemeDeckContext {
-    val scrollStates = pages.associate { page ->
-        page.key to key(page.key) { rememberScrollState() }
-    }
-    return SchemeDeckContext(library, pages, pager, scope, canCreateCustom, scrollStates)
-}
-
-// Match the previous page order and keys; a new scheme remains immediately
-// before the Add page, so the native Pager's index identity stays unchanged.
-private fun buildSchemeDeckPages(
-    customSchemes: List<BatteryCustomColorScheme>,
-): List<BatterySchemePage> = buildList {
-    add(BatterySchemePage.BuiltIn(BatteryBuiltInColorScheme.HYPEROS))
-    add(BatterySchemePage.BuiltIn(BatteryBuiltInColorScheme.IOS))
-    add(BatterySchemePage.BuiltIn(BatteryBuiltInColorScheme.LOW_SATURATION))
-    customSchemes.forEach { add(BatterySchemePage.Custom(it)) }
-    add(BatterySchemePage.Add)
-}
-
-@Composable
-private fun BatterySchemeOverviewIndicator(
-    pages: List<BatterySchemePage>,
-    pagerState: PagerState,
-    target: androidx.compose.runtime.MutableIntState,
-) {
-    BatterySchemeIndicatorRail(
-        pages = pages,
-        pagerState = pagerState,
-        targetPage = target.intValue,
-        onPageSelect = { next ->
-            if (next != pagerState.currentPage || target.intValue >= 0 || pagerState.isScrollInProgress) {
-                target.intValue = next
-            }
-        },
-    )
-}
-
-@Composable
-private fun SchemeRequestedPageEffect(
-    requestedSchemeKey: String?,
-    pageKeys: List<String>,
-    pages: List<BatterySchemePage>,
-    pager: PagerState,
-    onHandled: () -> Unit,
-) {
-    LaunchedEffect(requestedSchemeKey, pageKeys) {
-        val requested = requestedSchemeKey
-        if (requested != null) {
-            val target = pages.indexOfFirst { it.key == requested }
-            if (target >= 0) {
-                if (target != pager.currentPage) pager.springAnimateToPage(target)
-                onHandled()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SchemeDotNavigationEffect(
-    target: Int,
-    pager: PagerState,
-    onSettled: (Int) -> Unit,
-) {
-    LaunchedEffect(target) {
-        if (target >= 0) {
-            try {
-                pager.springAnimateToPage(target)
-            } finally {
-                onSettled(target)
             }
         }
     }

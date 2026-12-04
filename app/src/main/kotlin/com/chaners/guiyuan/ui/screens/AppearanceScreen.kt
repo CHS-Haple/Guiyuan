@@ -51,15 +51,20 @@ internal data class AppearanceScaleUiState(
     val dialogOpen: MutableState<Boolean>,
 )
 
+internal data class AppearanceScreenDisplay(
+    val appearance: Appearance,
+    val dark: Boolean,
+    val previewVisitId: Int,
+)
+
 @Composable
 internal fun AppearanceScreen(
-    appearance: Appearance,
-    dark: Boolean,
-    previewVisitId: Int,
+    display: AppearanceScreenDisplay,
     themeActions: AppearanceThemeActions,
     visualActions: AppearanceVisualActions,
     onBack: () -> Unit,
 ) {
+    val (appearance, dark, previewVisitId) = display
     val scaleState = AppearanceScaleUiState(
         slider = remember(appearance.uiScalePercent) {
             mutableFloatStateOf(appearance.uiScalePercent.toFloat())
