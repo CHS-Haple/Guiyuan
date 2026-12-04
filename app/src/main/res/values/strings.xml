@@ -144,7 +144,7 @@
     <string name="performance_milliseconds">%1$d ms</string>
     <string name="performance_mebibytes">%1$.1f MiB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
-<string name="performance_export">Export report</string>
+    <string name="performance_export">Export report</string>
     <string name="performance_exported">Performance report exported</string>
     <string name="performance_export_failed">Unable to export performance report</string>
     <string name="performance_unavailable">Unavailable</string>
