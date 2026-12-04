@@ -94,13 +94,11 @@ internal data class AppSettingsActions(
 
 @Composable
 internal fun GyApp(
-    appearance: Appearance,
-    dark: Boolean,
-    lang: AppLang,
-    iconHidden: Boolean,
+    presentation: AppPresentation,
     sandbox: AppSandbox,
     actions: AppSettingsActions,
 ) {
+    val (appearance, _, lang, iconHidden) = presentation
     GyTheme(appearance) {
         val hostActivity = LocalContext.current as? android.app.Activity
         val context = LocalContext.current.applicationContext
@@ -121,7 +119,7 @@ internal fun GyApp(
             },
         ) { done ->
             if (done) {
-                MainApp(AppPresentation(appearance, dark, lang, iconHidden), sandbox, actions)
+                MainApp(presentation, sandbox, actions)
             } else {
                 OnboardingFlow(
                     config = OnboardingConfig(lang, iconHidden, appearance.swipeBack, agreementReviewOnly),
@@ -155,7 +153,7 @@ internal fun GyApp(
 }
 
 // A snapshot of Activity-provided presentation settings, not a second settings owner.
-private data class AppPresentation(
+internal data class AppPresentation(
     val appearance: Appearance,
     val dark: Boolean,
     val lang: AppLang,
