@@ -105,10 +105,12 @@
     <string name="appearance_summary">主题与界面效果</string>
     <string name="about_title">关于</string>
     <string name="about_summary">版本、项目与运行环境</string>
-    <string name="diagnostics_title">诊断</string>
-    <string name="diagnostics_summary">查看归元运行日志</string>
+    <string name="diagnostics_title">运行诊断</string>
+    <string name="diagnostics_summary">查看运行状态、日志与诊断报告</string>
+    <string name="section_debug_diagnostics_testing">测试工具</string>
+    <string name="section_debug_access">调试入口</string>
     <string name="debug_title">调试</string>
-    <string name="debug_summary">诊断、性能测试与初始引导</string>
+    <string name="debug_summary">运行诊断、性能测试与初始引导</string>
     <string name="performance_test_title">性能测试</string>
     <string name="performance_test_summary">按需测量 SystemUI CPU 时间</string>
     <string name="performance_cpu_section">CPU 测量</string>
@@ -128,8 +130,8 @@
     <string name="performance_cpu_scope_section">测量边界</string>
     <string name="performance_cpu_scope_title">全进程测量</string>
     <string name="performance_cpu_scope_summary">数据包含原生 SystemUI 及其他模块，不能单独归因于归元，也不是唤醒次数、帧耗时或电池实际能耗；单次结果不能证明节能。</string>
-    <string name="debug_onboarding_title">初始设置</string>
-    <string name="debug_onboarding_summary">重新查看初始引导，不重置完成状态</string>
+    <string name="debug_onboarding_title">首次使用引导（OOBE）</string>
+    <string name="debug_onboarding_summary">查看首次使用引导，不重置完成状态</string>
     <string name="restart_scope">重启作用域</string>
     <string name="restart_scope_summary">选择并重启已启用的作用域进程</string>
     <string name="restart_scope_dialog_summary">需要 Root 权限。将重启选中的作用域进程，设备不会重启。</string>
