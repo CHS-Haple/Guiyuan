@@ -95,7 +95,7 @@
     <string name="mobile_follow_battery_color_summary">四点与叉号跟随电量环颜色</string>
     <string name="center_follow_battery_color">网络状态跟随电量环颜色</string>
     <string name="center_follow_battery_color_summary">Wi-Fi、移动制式、飞行模式和无 SIM 等跟随电量环颜色</string>
-    <string name="vpn_network_color">代理网络颜色</string>
+    <string name="vpn_network_color">VPN 网络颜色</string>
     <string name="vpn_network_color_summary">VPN 启用时的 Wi-Fi 和移动制式颜色</string>
     <string name="vpn_color_style_default">默认</string>
     <string name="vpn_color_follow_network">沿用常规网络配色</string>

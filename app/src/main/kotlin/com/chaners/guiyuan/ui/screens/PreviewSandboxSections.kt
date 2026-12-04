@@ -129,7 +129,7 @@ private fun SandboxNetworkContents(
         checked = state.vpnVisible,
         onCheckedChange = actions.network.onVpnVisibleChange,
         title = stringResource(R.string.home_preview_vpn),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_shield) },
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_vpn_key) },
         insideMargin = SandboxPreferenceInsideMargin,
     )
 }
