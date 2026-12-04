@@ -21,6 +21,29 @@ preservation of subsequent real updates. This is an operation-count invariant,
 not a claim about allocation bytes or device CPU. Duplicate mobile signal and
 charging-resource receipts now return before copying state.
 
+## On-demand whole-SystemUI CPU probe (source candidate)
+
+The Performance testing screen offers a **manual**, fixed 5-second sample,
+reading /proc/<SystemUI PID>/stat and the aggregate /proc/stat at both ends
+through the already bounded RootShell transport. The sample is cancelled
+when its screen coroutine is disposed. It does not add any SystemUI hook,
+callback, persistent listener, preference or background collection.
+
+CPU time share = delta(SystemUI user+kernel ticks) /
+delta(all-core CPU ticks excluding duplicated guest columns). A separately
+read OS clock rate may convert process ticks to CPU milliseconds; if the
+rate cannot be verified, the time field is unavailable rather than guessed.
+Compare PID and process start ticks before calculating; reject missing,
+negative, decreasing or inconsistent counters. The denominator spans all
+logical CPUs, so the percentage is *not* one-core CPU utilization.
+
+This is a **whole SystemUI process** reading (including OEM and other
+modules), not a Guiyuan-only attribution. It does not measure battery
+energy, screen-off wakeups, frame times or power rails. It is a one-off
+observation, not a steady-state energy benchmark. Device Root and /proc
+access, positive CPU counters and the measured sampling lifecycle still
+require real-device verification before interpreting numbers.
+
 ## Device comparison protocol
 
 - Compare native-only (module disabled with fresh SystemUI process), an exact
