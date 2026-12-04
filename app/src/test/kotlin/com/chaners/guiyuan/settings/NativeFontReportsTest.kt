@@ -130,4 +130,47 @@ class NativeFontReportsTest {
             assertEquals(boundary, NativeFontReportCodec.readReport(valid + ("native_weight" to boundary), "").nativeWeight)
         }
     }
+
+    @Test
+    fun malformedWifiReportDoesNotBorrowAnotherSurfacesCapability() {
+        val prefix = "wifi_standard_"
+        val invalid = snapshot + mapOf(
+            prefix + "observed" to true,
+            prefix + METHOD_FIELD to "AUTO",
+            prefix + "family" to "unknown",
+            prefix + "min" to "200",
+            prefix + "default" to 400f,
+            prefix + "max" to 800f,
+            prefix + "native_weight" to "400",
+        )
+        val reports = NativeFontAxis.readReports(invalid, 7, selection)
+        val original = NativeFontAxis.readReports(snapshot, 7, selection)
+        assertEquals(original.mobile, reports.mobile)
+        assertEquals(original.battery, reports.battery)
+        assertEquals(NativeFontAxis.Report(NativeFontAxis.State.Unavailable), reports.wifiStandard)
+    }
+
+    @Test
+    fun persistedRequestedReportClearsPreviousDiscreteDomain() {
+        val prefs = VisualTestPreferences()
+        val prefix = "wifi_standard_"
+        val discrete = NativeFontAxis.Report(
+            NativeFontAxis.State.Discrete(listOf(400, 700)),
+            FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 400,
+        )
+        val requested = NativeFontAxis.Report(
+            NativeFontAxis.State.Requested,
+            FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 500,
+        )
+        val initial = prefs.edit()
+        NativeFontReportCodec.writeReport(initial, "", discrete)
+        NativeFontReportCodec.writeReport(initial, prefix, discrete)
+        initial.apply()
+        val editor = prefs.edit()
+        NativeFontReportCodec.writeReport(editor, prefix, requested)
+        editor.apply()
+        assertEquals(requested, NativeFontReportCodec.readReport(prefs.all, prefix))
+        assertFalse(prefs.contains(prefix + STEPS_FIELD))
+        assertEquals(discrete, NativeFontReportCodec.readReport(prefs.all, ""))
+    }
 }
