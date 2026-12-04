@@ -16,6 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private const val BATTERY_CHARGING_RESOURCE_KEY = "batteryChargingIconResId"
+
 /** Actual Android Bundle transfer without constructing SystemUI views. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37])
@@ -101,7 +103,7 @@ class HotReloadBundleCodecTest {
             putBoolean("batteryPresent", true)
             putInt("batteryPercent", 17)
             putString("batterySemantic", "unrecognized")
-            putInt("batteryChargingIconResId", 0)
+            putInt(BATTERY_CHARGING_RESOURCE_KEY, 0)
             putInt("batteryLowSystemColor", 0)
         }
         val battery = requireNotNull(HotReloadSnapshotCodec.restore(bundle).battery)
@@ -118,7 +120,7 @@ class HotReloadBundleCodecTest {
             putBoolean("batteryPresent", true)
             putInt("batteryPercent", 70)
             putBoolean("batteryCharging", true)
-            putInt("batteryChargingIconResId", -10)
+            putInt(BATTERY_CHARGING_RESOURCE_KEY, -10)
             putInt("wifiKind", 2)
             putInt("wifiResId", -12)
             putInt("wifiSignal", 2)
@@ -127,7 +129,7 @@ class HotReloadBundleCodecTest {
         assertNull(restored.battery?.chargingIconResId)
         assertEquals(WifiState.Visible(null, SignalStrength.Level(2), null), restored.wifi)
 
-        invalid.putInt("batteryChargingIconResId", 120)
+        invalid.putInt(BATTERY_CHARGING_RESOURCE_KEY, 120)
         invalid.putInt("wifiResId", 220)
         val accepted = HotReloadSnapshotCodec.restore(invalid)
         assertEquals(120, accepted.battery?.chargingIconResId)
