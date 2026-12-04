@@ -110,7 +110,7 @@ internal object SysUiCcSource {
         val handled = dispatchRuntimeCallback(
             callback = {
                 val visible = chain.getArg(0) as? Boolean
-                homeEligible = allowsHome(visible)
+                homeEligible = CcNativeEventPolicy.allowsHome(visible)
                 // One native header witness for this visibility event.
                 val contract = if (visible == true) anchorContract else null
                 val header =
@@ -191,7 +191,7 @@ internal object SysUiCcSource {
         val handled = dispatchRuntimeCallback(
             callback = {
                 fraction =
-                    nativeFraction(
+                    CcNativeEventPolicy.nativeFraction(
                         (chain.getArg(0) as? Number)?.toFloat(),
                     )
                 val contract = anchorContract
@@ -293,8 +293,6 @@ internal object SysUiCcSource {
         }
     }
 
-    internal fun nativeFraction(value: Float?): Float? =
-        value?.takeIf { it.isFinite() }
 
     fun currentHomeEligibility(): Boolean? =
         if (failedInstallHandles.isEmpty()) homeEligible else false
@@ -321,8 +319,6 @@ internal object SysUiCcSource {
         }
     }
 
-    internal fun allowsHome(visible: Boolean?): Boolean =
-        visible == false
 
     private fun resolveHeader(delegate: Any?, contract: AnchorContract?): Any? {
         delegate ?: return null
@@ -342,7 +338,7 @@ internal object SysUiCcSource {
         val realSystemIcons =
             contract.realSystemIcons(header)
                 ?: return SourceScene.UNKNOWN
-        return classifySourceScene(
+        return CcNativeEventPolicy.classifySourceScene(
             homeIdentityMatches =
                 SysUiPresentationOwner.ownsBatteryContainer(realSystemIcons),
             structuralScene =
@@ -350,15 +346,6 @@ internal object SysUiCcSource {
         )
     }
 
-    internal fun classifySourceScene(
-        homeIdentityMatches: Boolean,
-        structuralScene: SourceScene,
-    ): SourceScene =
-        if (homeIdentityMatches) {
-            SourceScene.HOME
-        } else {
-            structuralScene
-        }
 
     @Synchronized
     private fun emitDiagnostic(
@@ -388,7 +375,7 @@ internal object SysUiCcSource {
         }
 
         if (
-            !DiagnosticPolicy.shouldReport(
+            !CcNativeEventPolicy.shouldReport(
                 visibleChanged = visibleChanged,
                 sourceSceneChanged = sourceSceneChanged,
                 batteryIslandChanged = batteryIslandChanged,
@@ -432,16 +419,6 @@ internal object SysUiCcSource {
         val finalRoot: ViewGroup,
     )
 
-    internal object DiagnosticPolicy {
-        fun shouldReport(
-            visibleChanged: Boolean,
-            sourceSceneChanged: Boolean,
-            batteryIslandChanged: Boolean,
-        ): Boolean =
-            visibleChanged ||
-                sourceSceneChanged ||
-                batteryIslandChanged
-    }
 
     private data class ProbeState(
         var visible: Boolean? = null,

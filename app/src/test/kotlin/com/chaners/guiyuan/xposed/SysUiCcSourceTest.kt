@@ -61,18 +61,18 @@ class SysUiCcSourceTest {
 
     @Test
     fun nativeFractionPreservesFiniteHyperOsPayload() {
-        assertEquals(-0.2f, SysUiCcSource.nativeFraction(-0.2f))
-        assertEquals(0.5f, SysUiCcSource.nativeFraction(0.5f))
-        assertEquals(1.4f, SysUiCcSource.nativeFraction(1.4f))
-        assertNull(SysUiCcSource.nativeFraction(Float.NaN))
-        assertNull(SysUiCcSource.nativeFraction(Float.POSITIVE_INFINITY))
+        assertEquals(-0.2f, CcNativeEventPolicy.nativeFraction(-0.2f))
+        assertEquals(0.5f, CcNativeEventPolicy.nativeFraction(0.5f))
+        assertEquals(1.4f, CcNativeEventPolicy.nativeFraction(1.4f))
+        assertNull(CcNativeEventPolicy.nativeFraction(Float.NaN))
+        assertNull(CcNativeEventPolicy.nativeFraction(Float.POSITIVE_INFINITY))
     }
 
     @Test
     fun controlCenterHomeEligibilityRequiresNativeInvisibleSemantics() {
-        assertEquals(true, SysUiCcSource.allowsHome(false))
-        assertEquals(false, SysUiCcSource.allowsHome(true))
-        assertEquals(false, SysUiCcSource.allowsHome(null))
+        assertEquals(true, CcNativeEventPolicy.allowsHome(false))
+        assertEquals(false, CcNativeEventPolicy.allowsHome(true))
+        assertEquals(false, CcNativeEventPolicy.allowsHome(null))
     }
 
     @Test
@@ -95,28 +95,28 @@ class SysUiCcSourceTest {
     @Test
     fun diagnosticPolicyKeepsLifecycleAndSemanticEdges() {
         assertTrue(
-            SysUiCcSource.DiagnosticPolicy.shouldReport(
+            CcNativeEventPolicy.shouldReport(
                 visibleChanged = true,
                 sourceSceneChanged = false,
                 batteryIslandChanged = false,
             ),
         )
         assertTrue(
-            SysUiCcSource.DiagnosticPolicy.shouldReport(
+            CcNativeEventPolicy.shouldReport(
                 visibleChanged = false,
                 sourceSceneChanged = false,
                 batteryIslandChanged = true,
             ),
         )
         assertTrue(
-            SysUiCcSource.DiagnosticPolicy.shouldReport(
+            CcNativeEventPolicy.shouldReport(
                 visibleChanged = false,
                 sourceSceneChanged = true,
                 batteryIslandChanged = false,
             ),
         )
         assertFalse(
-            SysUiCcSource.DiagnosticPolicy.shouldReport(
+            CcNativeEventPolicy.shouldReport(
                 visibleChanged = false,
                 sourceSceneChanged = false,
                 batteryIslandChanged = false,
@@ -377,21 +377,21 @@ class SysUiCcGeometryTest {
     fun controlCenterSourceUsesHomeCarrierIdentityBeforeStructuralFallback() {
         assertEquals(
             SourceScene.HOME,
-            SysUiCcSource.classifySourceScene(
+            CcNativeEventPolicy.classifySourceScene(
                 homeIdentityMatches = true,
                 structuralScene = SourceScene.UNKNOWN,
             ),
         )
         assertEquals(
             SourceScene.KEYGUARD,
-            SysUiCcSource.classifySourceScene(
+            CcNativeEventPolicy.classifySourceScene(
                 homeIdentityMatches = false,
                 structuralScene = SourceScene.KEYGUARD,
             ),
         )
         assertEquals(
             SourceScene.UNKNOWN,
-            SysUiCcSource.classifySourceScene(
+            CcNativeEventPolicy.classifySourceScene(
                 homeIdentityMatches = false,
                 structuralScene = SourceScene.UNKNOWN,
             ),
