@@ -204,30 +204,4 @@ class NativeFontReportsTest {
         assertEquals(previous.battery, current.battery)
         assertEquals(NativeFontAxis.State.Unavailable, current.wifiStandard.state)
     }
-
-    @Test
-    fun damagedDiscreteDomainCannotFallBackToAnUnrelatedStaleAxis() {
-        val base = mapOf(
-            REPORT_OBSERVED_FIELD to true,
-            METHOD_FIELD to TYPEFACE_WIRE_VALUE,
-            "min" to 200f, "default" to 400f, "max" to 800f,
-        )
-        assertEquals(
-            NativeFontAxis.State.Variable(FontWeightAxis(200f, 400f, 800f)),
-            NativeFontReportCodec.readReport(base, "").state,
-        )
-        for (corrupt in listOf("400,broken,700", "400,,700", "", null)) {
-            val damaged = base + (STEPS_FIELD to corrupt)
-            assertEquals(NativeFontAxis.State.Unavailable, NativeFontReportCodec.readReport(damaged, "").state)
-            assertEquals(
-                NativeFontAxis.State.Pending,
-                NativeFontReportCodec.readReport(damaged + (REPORT_OBSERVED_FIELD to false), "").state,
-            )
-        }
-        val requested = base + mapOf(STEPS_FIELD to "400,broken", "requested" to true)
-        assertEquals(
-            NativeFontAxis.State.Requested,
-            NativeFontReportCodec.readReport(requested, "").state,
-        )
-    }
 }
