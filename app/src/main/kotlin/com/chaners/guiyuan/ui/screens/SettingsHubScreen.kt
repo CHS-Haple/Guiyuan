@@ -109,16 +109,16 @@ private fun LazyListScope.settingsHubMaintenanceSection(
                     onClick = { onNavigate(AppRoute.About) },
                 )
             },
-            PreferenceCardItem("diagnostics") {
+            PreferenceCardItem("debug") {
                 ArrowPreference(
-                    title = stringResource(R.string.diagnostics_title),
+                    title = stringResource(R.string.debug_title),
                     startAction = {
                         SemanticLeadingIcon(
-                            iconRes = R.drawable.ic_material_symbol_troubleshoot_outlined,
+                            iconRes = R.drawable.ic_material_symbol_folder_code,
                         )
                     },
-                    summary = stringResource(R.string.diagnostics_summary),
-                    onClick = { onNavigate(AppRoute.Diagnostics) },
+                    summary = stringResource(R.string.debug_summary),
+                    onClick = { onNavigate(AppRoute.Debug) },
                 )
             },
             PreferenceCardItem("restart") {

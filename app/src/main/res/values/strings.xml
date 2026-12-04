@@ -64,7 +64,7 @@
     <string name="settings_title">Settings</string>
     <string name="section_appearance_interaction">Appearance &amp; interaction</string>
     <string name="section_app">App</string>
-    <string name="section_diagnostics_maintenance">Diagnostics &amp; maintenance</string>
+    <string name="section_diagnostics_maintenance">Tools &amp; maintenance</string>
     <string name="section_other">Other</string>
     <string name="language_title">Language</string>
     <string name="language_summary">Use the system language or choose an app language</string>
@@ -108,6 +108,14 @@
     <string name="about_summary">Version, project, and runtime environment</string>
     <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_summary">View Guiyuan runtime logs</string>
+    <string name="debug_title">Debug</string>
+    <string name="debug_summary">Diagnostics, performance testing and setup guide</string>
+    <string name="performance_test_title">Performance testing</string>
+    <string name="performance_test_summary">On-demand performance measurements, coming soon</string>
+    <string name="performance_test_unavailable_title">Performance testing is not yet available</string>
+    <string name="performance_test_unavailable_summary">Independent bounded sampling and test reports are being developed. The existing render latency summary in detailed diagnostics does not measure CPU time or energy use.</string>
+    <string name="debug_onboarding_title">Setup guide</string>
+    <string name="debug_onboarding_summary">Revisit initial setup without resetting completion</string>
     <string name="restart_scope">Restart scopes</string>
     <string name="restart_scope_summary">Choose active targets to restart and apply changes</string>
     <string name="restart_scope_dialog_summary">Root access is required. Selected scope processes will restart. Your device will not reboot.</string>

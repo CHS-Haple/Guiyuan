@@ -34,4 +34,10 @@ internal sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Diagnostics : AppRoute
+
+    @Serializable
+    data object Debug : AppRoute
+
+    @Serializable
+    data object PerformanceTest : AppRoute
 }
