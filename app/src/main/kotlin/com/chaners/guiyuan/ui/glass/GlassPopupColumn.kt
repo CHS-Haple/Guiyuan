@@ -94,7 +94,6 @@ private object PopupColumnMeasurePolicy : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val placeables = arrayOfNulls<Placeable>(measurables.size)
         var height = 0
-        var width = 0
         var totalWeight = 0.0
         for (index in measurables.indices) {
             val measurable = measurables[index]
@@ -114,38 +113,17 @@ private object PopupColumnMeasurePolicy : MeasurePolicy {
                 )
                 placeables[index] = child
                 height += child.height
-                width = maxOf(width, child.width)
             }
         }
-        if (totalWeight > 0.0) {
-            // As with Column, weights have no available extra height inside verticalScroll.
-            val target = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
-            var remaining = (target - height).coerceAtLeast(0)
-            for (index in measurables.indices) {
-                if (placeables[index] != null) continue
-                val measurable = measurables[index]
-                val data = measurable.parentData as PopupColumnData
-                val allocated = (remaining * data.weight / totalWeight).fastRoundToInt().fastCoerceIn(0, remaining)
-                remaining -= allocated
-                totalWeight -= data.weight
-                val child = measurable.measure(
-                    Constraints(
-                        minHeight = if (data.fill) allocated else 0,
-                        maxHeight = allocated,
-                        maxWidth = constraints.maxWidth,
-                    ),
-                )
-                placeables[index] = child
-                height += child.height
-                width = maxOf(width, child.width)
-            }
-        }
+        height = measureWeightedChildren(measurables, constraints, placeables, height, totalWeight)
+        var width = 0
         var beforeLine = 0
         var afterLine = 0
         var lines: IntArray? = null
         for (index in measurables.indices) {
-            val data = measurables[index].parentData as? PopupColumnData ?: continue
             val child = placeables[index]!!
+            width = maxOf(width, child.width)
+            val data = measurables[index].parentData as? PopupColumnData ?: continue
             val line = data.line?.let { child[it] } ?: data.block?.invoke(child) ?: continue
             if (line != AlignmentLine.Unspecified) {
                 val positions = lines ?: IntArray(measurables.size) { AlignmentLine.Unspecified }.also { lines = it }
@@ -170,6 +148,39 @@ private object PopupColumnMeasurePolicy : MeasurePolicy {
                 y += child.height
             }
         }
+    }
+
+    /** Allocate remaining bounded height by weight, without changing measured child order. */
+    private fun MeasureScope.measureWeightedChildren(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+        placeables: Array<Placeable?>,
+        measuredHeight: Int,
+        totalWeight: Double,
+    ): Int {
+        if (totalWeight <= 0.0) return measuredHeight
+        val target = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+        var height = measuredHeight
+        var remaining = (target - height).coerceAtLeast(0)
+        var weightLeft = totalWeight
+        for (index in measurables.indices) {
+            if (placeables[index] != null) continue
+            val measurable = measurables[index]
+            val data = measurable.parentData as PopupColumnData
+            val allocated = (remaining * data.weight / weightLeft).fastRoundToInt().fastCoerceIn(0, remaining)
+            remaining -= allocated
+            weightLeft -= data.weight
+            val child = measurable.measure(
+                Constraints(
+                    minHeight = if (data.fill) allocated else 0,
+                    maxHeight = allocated,
+                    maxWidth = constraints.maxWidth,
+                ),
+            )
+            placeables[index] = child
+            height += child.height
+        }
+        return height
     }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int = probeWidth(measurables, height, minimum = true)
