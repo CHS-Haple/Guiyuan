@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +58,8 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBarAdapter
 import top.yukonga.miuix.kmp.basic.Scaffold
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassMotion
@@ -94,28 +97,13 @@ internal fun HubPage(
 ) {
     val search = pageSearch?.state
     val searchInNavigationBar = pageSearch?.inNavigationBar == true
-    // Browsing and filtered results must not overwrite each other's scroll position.
-    val browsingState = rememberLazyListState()
-    val resultsState = rememberLazyListState()
-    // A rotation invalidates row heights; search has separate list and cache owners.
-    val orientation = LocalConfiguration.current.orientation
-    val browsingIndicator = rememberStableLazyListScrollBarAdapter(browsingState, orientation)
-    val resultsIndicator = rememberStableLazyListScrollBarAdapter(resultsState, search?.query to orientation)
-    val filtering = search?.filtering == true
-    val listState = if (filtering) resultsState else browsingState
+    val scroll = rememberHubPageScroll(search)
+    val (filtering, listState, scrollBehavior, browsingScroll, indicator) = scroll
     val canScroll = listState.canScrollBackward || listState.canScrollForward
     val railProgress = LocalGlassRailProgress.current
     val density = LocalDensity.current
-    val browsingScroll = MiuixScrollBehavior()
-    val resultsScroll = MiuixScrollBehavior()
-    val scrollBehavior = if (filtering) resultsScroll else browsingScroll
     val onOverscrollChanged = rememberPageOverscrollCallback(scrollBehavior)
     val topBarBackdrop = rememberTopBarBackdrop()
-    LaunchedEffect(filtering, search?.query) {
-        if (filtering) {
-            resultsState.requestScrollToItem(0)
-        }
-    }
     val searchExpanded = search?.active == true
     val searchMotion = rememberOs4SearchMotion(searchExpanded)
     var revealTitleOnExit by remember { mutableStateOf(false) }
@@ -245,7 +233,7 @@ internal fun HubPage(
                 content = content,
             )
             VerticalScrollBar(
-                adapter = if (filtering) resultsIndicator else browsingIndicator,
+                adapter = indicator,
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
                 topAppBarScrollBehavior = scrollBehavior,
@@ -255,4 +243,40 @@ internal fun HubPage(
         overlay()
     }
     }
+}
+
+/** Pair each browse/search mode with its own scroll state, adapter and title behavior. */
+@OptIn(ExperimentalScrollBarApi::class)
+private data class HubPageScroll(
+    val filtering: Boolean,
+    val listState: LazyListState,
+    val scrollBehavior: ScrollBehavior,
+    val browsingScroll: ScrollBehavior,
+    val indicator: ScrollBarAdapter,
+)
+
+@OptIn(ExperimentalScrollBarApi::class)
+@Composable
+private fun rememberHubPageScroll(search: PageSearch?): HubPageScroll {
+    // Browsing and filtered results must not overwrite each other's scroll position.
+    val browsingState = rememberLazyListState()
+    val resultsState = rememberLazyListState()
+    // A rotation invalidates row heights; search has separate list and cache owners.
+    val orientation = LocalConfiguration.current.orientation
+    val browsingIndicator = rememberStableLazyListScrollBarAdapter(browsingState, orientation)
+    val resultsIndicator = rememberStableLazyListScrollBarAdapter(resultsState, search?.query to orientation)
+    val filtering = search?.filtering == true
+    val listState = if (filtering) resultsState else browsingState
+    val browsingScroll = MiuixScrollBehavior()
+    val resultsScroll = MiuixScrollBehavior()
+    val scrollBehavior = if (filtering) resultsScroll else browsingScroll
+    LaunchedEffect(filtering, search?.query) {
+        if (filtering) {
+            resultsState.requestScrollToItem(0)
+        }
+    }
+    return HubPageScroll(
+        filtering, listState, scrollBehavior, browsingScroll,
+        if (filtering) resultsIndicator else browsingIndicator,
+    )
 }
