@@ -158,7 +158,11 @@ android {
                 if (providers.gradleProperty("gy.coverage").orNull == "true") {
                     it.extensions.configure(
                         org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java,
-                    ) { isIncludeNoLocationClasses = true }
+                    ) {
+                        isIncludeNoLocationClasses = true
+                        // JDK-generated serialization accessors cannot be instrumented safely.
+                        excludes = listOf("jdk.internal.*")
+                    }
                 }
             }
         }
