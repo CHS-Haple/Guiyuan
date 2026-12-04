@@ -73,7 +73,7 @@ class NativeStatusTintWitnessTest {
     }
 
     @Test
-    fun invalidTintAreaOrMissingViewCannotClaimLocationAwareAuthority() {
+    fun missingViewCannotClaimLocationAwareAuthority() {
         val manager = NativeManager(0xff102030.toInt(), NativeDispatcher(0xff204060.toInt()))
         assertNull(NativeStatusTintResolver.resolveLocationAwareManagerTint(null, null))
         assertNull(NativeStatusTintResolver.resolveLocationAwareManagerTint(manager, null))
