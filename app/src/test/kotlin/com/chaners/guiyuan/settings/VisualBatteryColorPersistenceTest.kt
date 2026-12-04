@@ -29,6 +29,20 @@ class VisualBatteryColorPersistenceTest {
     }
 
     @Test
+    fun absentColorAndExplicitTransparentStoredColorAreDistinct() {
+        val prefs = VisualTestPreferences()
+        val key = batteryColorOverrideKey(BatteryColorSlot.CHARGING)
+        assertEquals(null, prefs.optionalColor(key))
+        prefs.edit().putInt(key, 0x00123456).apply()
+        assertEquals(0xFF123456.toInt(), prefs.optionalColor(key))
+        assertEquals(0xFF123456.toInt(), prefs.readVisualCfg().batteryColorOverrides.charging)
+        prefs.edit().putInt(key, 0).apply()
+        assertEquals(0xFF000000.toInt(), prefs.optionalColor(key))
+        prefs.edit().remove(key).apply()
+        assertEquals(null, prefs.optionalColor(key))
+    }
+
+    @Test
     fun legacyBatteryColorWithoutExplicitModeKeepsCustomFallbackForEverySlot() {
         for (slot in BatteryColorSlot.entries) {
             val prefs = VisualTestPreferences()
