@@ -102,6 +102,8 @@ android {
 
     buildTypes {
         debug {
+            // Coverage is opt-in for JVM tests; distributable variants stay unchanged.
+            enableUnitTestCoverage = providers.gradleProperty("gy.coverage").orNull == "true"
             if (os4DebugSuffix != null) {
                 require(Regex("""\.[a-z][a-z0-9_]*""").matches(os4DebugSuffix)) {
                     "gy.os4.debugSuffix must be one simple lowercase application ID segment"
