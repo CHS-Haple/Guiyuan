@@ -12,7 +12,8 @@ grouped here by ownership, not by build number.
 | [Decisions](development/DECISIONS.md) | Stable design decisions and their technical rationale |
 | [Architecture](architecture/README.md) | Runtime ownership, layout, scene, and native fallback contracts |
 | [SystemUI reference](reference/systemui-contracts.md) | Public and reusable host contracts; sensitive binary analysis remains private |
-| [OS4 glass integration](../third_party/miuix-glass/README.md) | Pinned upstream provenance, adaptation boundary and license upkeep |
+| [MIUIX Glass integration](../third_party/miuix-glass/README.md) | Pinned upstream provenance, adaptation boundary and license upkeep |
+| [MIUIX background effect](../third_party/miuix-effect/README.md) | Experimental source snapshot, integration and replacement conditions |
 
 User-facing policies: [CHANGELOG](../CHANGELOG.md), [TERMS](../TERMS.md),
 [PRIVACY](../PRIVACY.md), [SECURITY](../SECURITY.md),
