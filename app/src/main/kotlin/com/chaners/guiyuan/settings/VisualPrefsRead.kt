@@ -22,12 +22,7 @@ internal fun SharedPreferences.readVisualCfg(
 
     val dualStyle = readDualDotStyle(dual, layout, legacyDualBank)
     val singleStyle = readSingleDotStyle(layout, legacyDualBank, dualStyle)
-    // The canonical setting is shared by curved/horizontal and both SIM modes.
-    // Read the released style-specific fields only until the one-time migration.
-    val oldCurved = size(CURVED_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT)
-    val oldHorizontal = size(HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT)
-    val legacyOffset = movableSignalDotOffset(dual, dualStyle, singleStyle, oldCurved, oldHorizontal)
-    val dotOffset = size(MOBILE_SIGNAL_DOT_OFFSET_Y_KEY, legacyOffset)
+    val dotOffset = readSignalDotOffset(dual, layout, legacyDualBank, dualStyle, singleStyle)
 
     return VisualCfg(
         layout = layout,
@@ -82,6 +77,21 @@ internal fun SharedPreferences.readVisualCfg(
         batteryColorModes = readBatteryColorModes(),
         batteryColorOverrides = readBatteryColorOverrides(),
     ).normalized()
+}
+
+// The canonical setting is shared by curved/horizontal and both SIM modes.
+private fun SharedPreferences.readSignalDotOffset(
+    dual: Boolean,
+    layout: ContentLayout,
+    legacyDualBank: Boolean,
+    dualStyle: SignalDotArrangement,
+    singleStyle: SignalDotArrangement,
+): Float {
+    // Read the released style-specific fields only until the one-time migration.
+    val oldCurved = profileFloat(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT, legacyDualBank)
+    val oldHorizontal = profileFloat(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT, legacyDualBank)
+    val legacyOffset = movableSignalDotOffset(dual, dualStyle, singleStyle, oldCurved, oldHorizontal)
+    return profileFloat(layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY, legacyOffset, legacyDualBank)
 }
 
 private fun SharedPreferences.usesLegacyVisualBank(

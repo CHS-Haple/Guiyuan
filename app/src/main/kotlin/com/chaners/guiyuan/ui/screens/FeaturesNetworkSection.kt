@@ -41,28 +41,32 @@ internal data class NetworkFeatureState(
     val standardWeight: FeatureWeightUi,
 )
 
-internal data class NetworkWeightDialog(
+internal data class NetworkOverlay(
     val open: Boolean,
     val onOpen: () -> Unit,
+)
+
+internal data class NetworkFeatureDialogs(
+    val mobileWeight: NetworkOverlay,
+    val wifiStandardWeight: NetworkOverlay,
+    val vpnColor: NetworkOverlay,
 )
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSection(
     search: PageSearch,
     state: NetworkFeatureState,
     visualRepo: VisualRepo,
-    weightDialog: NetworkWeightDialog,
-    standardWeightDialog: NetworkWeightDialog,
-    vpnColorDialog: NetworkWeightDialog,
+    dialogs: NetworkFeatureDialogs,
 ) {
     val visual = state.visual
     val enabled = state.enabled
     val weight = state.weight
     GroupedPreferenceSection(R.string.section_network, "features-network", buildList {
         networkWifiControls(search, visual, visualRepo, enabled)
-        networkWifiStandardControls(search, state, visualRepo, standardWeightDialog)
+        networkWifiStandardControls(search, state, visualRepo, dialogs.wifiStandardWeight)
         networkAirplaneControls(search, visual, visualRepo, enabled)
         networkSimTypeControls(search, visual, visualRepo, enabled)
-        networkMobileWeight(search, visual, visualRepo, weight, weightDialog)
+        networkMobileWeight(search, visual, visualRepo, weight, dialogs.mobileWeight)
         networkFollowBatteryColor(search, visual, visualRepo, enabled)
         if (search.matches(R.string.vpn_network_color)) add(PreferenceCardItem("vpn_network_color") {
             ArrowPreference(
@@ -70,8 +74,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_vpn_key, enabled, R.drawable.ic_material_symbol_palette) },
                 summary = stringResource(R.string.vpn_network_color_summary),
                 enabled = enabled,
-                holdDownState = vpnColorDialog.open,
-                onClick = vpnColorDialog.onOpen,
+                holdDownState = dialogs.vpnColor.open,
+                onClick = dialogs.vpnColor.onOpen,
                 endActions = {
                     val color = visual.vpnNetworkColor
                     if (color == null) BatteryColorMosaic(size = SETTINGS_COLOR_PREVIEW_SIZE)
@@ -111,7 +115,7 @@ private fun MutableList<PreferenceCardItem>.networkWifiStandardControls(
     search: PageSearch,
     state: NetworkFeatureState,
     visualRepo: VisualRepo,
-    dialog: NetworkWeightDialog,
+    dialog: NetworkOverlay,
 ) {
     val (visual, enabled, _, standardWeight) = state
     val standardVisible = visual.wifiStandardMode != WifiStandardMode.OFF
@@ -220,7 +224,7 @@ private fun MutableList<PreferenceCardItem>.networkMobileWeight(
     visual: VisualCfg,
     visualRepo: VisualRepo,
     weight: FeatureWeightUi,
-    dialog: NetworkWeightDialog,
+    dialog: NetworkOverlay,
 ) {
     if (search.matches(R.string.mobile_type_weight)) add(PreferenceCardItem("mobile_type_weight") {
         NativeWeightSlider(
