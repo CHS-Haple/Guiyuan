@@ -3,6 +3,7 @@ package com.chaners.guiyuan.system
 import com.chaners.guiyuan.performance.ActivityRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -59,6 +60,30 @@ class PerformanceActivityClientTest {
         assertNull(parseModuleActivitySummary(
             listOf(event().replace("schema=2", "schema=1")), request, 4321,
         ))
+    }
+
+    @Test
+    fun incompleteOrFailedLogReadCannotProduceMeasuredActivity() {
+        fun snapshot(result: RootShell.Result): DiagLogReader.Snapshot =
+            DiagLogReader.Snapshot(
+                source = DiagLogReader.Source.LspModules,
+                result = result,
+                lines = listOf(event()),
+                sessionLines = listOf(event()),
+            )
+
+        val valid = RootShell.Result(
+            exitCode = 0,
+            output = event(),
+            timedOut = false,
+            error = null,
+        )
+        assertNotNull(parseVerifiedModuleActivitySummary(snapshot(valid), request, 4321))
+        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(truncated = true)), request, 4321))
+        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(exitCode = 1)), request, 4321))
+        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(timedOut = true)), request, 4321))
+        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(error = "access-denied")), request, 4321))
+        assertTrue(valid.isSuccess)
     }
 
     @Test

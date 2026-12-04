@@ -58,7 +58,7 @@ internal class PerformanceActivityClient(
         val remaining = request.expiresElapsedMs - SystemClock.elapsedRealtime() + 750L
         if (remaining > 0L) delay(remaining)
         val log = DiagLogReader.read(context)
-        val evidence = parseModuleActivitySummary(log.sessionLines, request, currentPid)
+        val evidence = parseVerifiedModuleActivitySummary(log, request, currentPid)
         return if (evidence != null) {
             ModuleActivityOutcome.Measured(evidence)
         } else {
@@ -95,6 +95,15 @@ internal class PerformanceActivityClient(
  */
 private fun rethrowPerformanceFatal(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath) throw error
+}
+
+internal fun parseVerifiedModuleActivitySummary(
+    snapshot: DiagLogReader.Snapshot,
+    request: ActivityRequest,
+    currentPid: Int,
+): ModuleActivitySample? {
+    if (!snapshot.result.isSuccess || snapshot.result.truncated) return null
+    return parseModuleActivitySummary(snapshot.sessionLines, request, currentPid)
 }
 
 internal fun parseModuleActivitySummary(
