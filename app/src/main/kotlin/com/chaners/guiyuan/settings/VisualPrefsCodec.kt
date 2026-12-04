@@ -30,6 +30,7 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
         .putString(WIFI_STANDARD_MODE_KEY, cfg.wifiStandardMode.persistedValue)
         .putFloat(WIFI_STANDARD_SIZE_SCALE_KEY, cfg.wifiStandardScale)
         .putInt(WIFI_STANDARD_WEIGHT_KEY, cfg.wifiStandardWeight)
+        .apply { cfg.vpnNetworkColor?.let { putInt(VPN_NETWORK_COLOR_KEY, it.opaqueArgb()) } ?: remove(VPN_NETWORK_COLOR_KEY) }
         .putBatteryColors(cfg)
         .putCurrentVisualSchema()
 

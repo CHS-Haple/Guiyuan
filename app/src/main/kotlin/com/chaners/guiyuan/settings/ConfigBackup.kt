@@ -141,6 +141,7 @@ internal object ConfigBackupFormat {
                 val color = cfg.batteryColorOverrides.colorFor(slot)
                 isOpaqueOrAbsent(color)
             }) { "Invalid visual battery color" }
+            require(isOpaqueOrAbsent(cfg.vpnNetworkColor)) { "Invalid VPN network color" }
             require(cfg.hasFiniteScalars()) { "Nonfinite visual setting" }
         }
         val currentMode = backup.visual.dualEnabled && backup.visual.dualInitialized

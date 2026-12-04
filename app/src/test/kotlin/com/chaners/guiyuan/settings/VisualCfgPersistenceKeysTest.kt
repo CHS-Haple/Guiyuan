@@ -27,6 +27,7 @@ class VisualCfgPersistenceKeysTest {
                 BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY,
                 BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY,
                 CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY,
+                VPN_NETWORK_COLOR_KEY,
                 WIFI_VERTICAL_OFFSET_KEY,
                 MOBILE_TYPE_VERTICAL_OFFSET_KEY,
             )

@@ -270,6 +270,24 @@ class ColorPolicyTest {
         }
     }
 
+    @Test
+    fun vpnTintChangesOnlyNetworkGlyphsAndReturnsToNormal() {
+        val foreground = 0xff112233.toInt()
+        val vpn = 0xff445566.toInt()
+        val visual = VisualCfg(vpnNetworkColor = vpn)
+        val model = model().copy(vpnVisible = true)
+        val tint = TintState(appliedTint = foreground)
+        val colors = ColorPolicy.resolve(model, tint, visual)
+        assertEquals(vpn, colors.centerTintFor(model.centerIndicator))
+        assertEquals(foreground, colors.centerTintFor(CenterIndicator.Airplane))
+        assertEquals(foreground, colors.centerTintFor(CenterIndicator.Empty))
+        assertEquals(foreground, colors.centerTint)
+        assertEquals(foreground, colors.mobileTint)
+        assertEquals(foreground, colors.batteryTint)
+        assertEquals(foreground, ColorPolicy.resolve(model.copy(vpnVisible = false), tint, visual).centerTintFor(model.centerIndicator))
+        assertEquals(foreground, ColorPolicy.resolve(model, tint, VisualCfg()).centerTintFor(model.centerIndicator))
+    }
+
     private fun model(
         state: BatterySemanticState =
             BatterySemanticState.NORMAL,

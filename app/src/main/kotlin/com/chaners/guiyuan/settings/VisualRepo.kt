@@ -219,6 +219,12 @@ internal class VisualRepo(context: Context) {
         ))
     }
 
+    fun setVpnNetworkColor(color: Int?) {
+        preferences.edit().apply {
+            if (color == null) remove(VPN_NETWORK_COLOR_KEY) else putInt(VPN_NETWORK_COLOR_KEY, color.opaqueArgb())
+        }.apply()
+    }
+
     fun setWifiStandardMode(mode: WifiStandardMode) {
         preferences.edit().putString(WIFI_STANDARD_MODE_KEY, mode.persistedValue).apply()
     }
