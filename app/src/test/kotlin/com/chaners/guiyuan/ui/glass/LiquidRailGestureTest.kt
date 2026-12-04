@@ -41,4 +41,21 @@ class LiquidRailGestureTest {
         assertEquals(0f, liquidRailPreviewAt(50f, centres.size, centres::get), 0.001f)
         assertEquals(1.5f, liquidRailPreviewAt(90f, centres.size, centres::get), 0.001f)
     }
+
+    @Test fun collapsedRailDoesNotStealVerticalScrollWhenAnAncestorCanScroll() {
+        assertEquals(
+            RailGestureDecision.Cancel,
+            liquidRailGestureDecision(2f, 12f, 8f, horizontal = true, verticalScrollAvailable = true),
+        )
+        assertEquals(
+            RailGestureDecision.Drag,
+            liquidRailGestureDecision(12f, 2f, 8f, horizontal = true, verticalScrollAvailable = true),
+        )
+    }
+
+    @Test fun reversedDiagonalMotionRemainsPendingUntilDominanceIsEstablished() {
+        assertEquals(RailGestureDecision.Pending, liquidRailGestureDecision(-8f, -8f, 8f, false))
+        assertEquals(RailGestureDecision.Cancel, liquidRailGestureDecision(-9f, -9f, 8f, false))
+        assertEquals(RailGestureDecision.Drag, liquidRailGestureDecision(-3f, -10f, 8f, false))
+    }
 }
