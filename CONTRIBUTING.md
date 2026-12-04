@@ -35,6 +35,29 @@ For an ordinary code checkpoint:
 Keep credentials, signing material, local SDK paths, generated APK/AAB artifacts
 and machine-specific configuration out of the repository.
 
+### Unit-test coverage
+
+Use AGP's native JaCoCo report for the Debug JVM unit tests:
+
+~~~bash
+./gradlew -Pgy.coverage=true :app:createDebugUnitTestCoverageReport
+~~~
+
+The HTML and XML reports are under `app/build/reports/coverage/test/debug/`.
+Android CI generates the report using the accepted MIUIX source graph without
+a second unit-test invocation. Protected main/dev pushes also run the tests
+for documentation-only changes, without assembling additional APKs. Reports
+are attached to CI runs, with their tested Git SHA and JaCoCo counters in
+the job summary. These counters are JVM unit-test evidence, not device or
+SystemUI runtime coverage; AGP/JaCoCo's default class filtering applies.
+
+Only protected main/dev push or manual runs upload to Codacy, in an isolated
+job with the repository's `CODACY_PROJECT_TOKEN` Actions secret. Android
+validation PRs produce local reports but do not receive that secret. The
+uploader is version- and checksum-pinned; external reporting failures are
+visible but do not block APK signing or introduce a coverage threshold.
+Never commit tokens.
+
 ## Engineering principles
 
 **Standardized.** Prefer Android, HyperOS, MIUIX and Modern Xposed contracts

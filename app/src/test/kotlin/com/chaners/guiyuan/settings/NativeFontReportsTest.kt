@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 private const val TYPEFACE_WIRE_VALUE = "TYPEFACE"
@@ -76,5 +77,54 @@ class NativeFontReportsTest {
         assertEquals(pending, NativeFontAxis.readReports(snapshot, 7, selection.copy(mode = FontWeightMode.AUTO)))
         assertEquals(pending, NativeFontAxis.readReports(snapshot, 7, selection.copy(family = FontFamilyChoice.SYSTEM)))
         assertEquals(pending, NativeFontAxis.readReports(emptyMap<String, Any>(), 7, selection))
+    }
+
+    @Test
+    fun persistedWifiReportReplacesOldCapabilityWithoutChangingOtherSurface() {
+        val prefs = VisualTestPreferences()
+        val prefix = "wifi_standard_"
+        val variable = NativeFontAxis.Report(
+            NativeFontAxis.State.Variable(FontWeightAxis(200f, 400f, 800f)),
+            FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 400,
+        )
+        val discrete = NativeFontAxis.Report(
+            NativeFontAxis.State.Discrete(listOf(400, 700)),
+            FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 700,
+        )
+        val mobile = NativeFontAxis.Report(
+            NativeFontAxis.State.Discrete(listOf(400, 700)),
+            FontWeightMode.TYPEFACE, FontFamilyChoice.SANS, 400,
+        )
+        val editor = prefs.edit()
+        NativeFontReportCodec.writeReport(editor, "", mobile)
+        NativeFontReportCodec.writeReport(editor, prefix, variable)
+        editor.apply()
+        assertEquals(variable, NativeFontReportCodec.readReport(prefs.all, prefix))
+
+        val next = prefs.edit()
+        NativeFontReportCodec.writeReport(next, prefix, discrete)
+        next.apply()
+        assertEquals(discrete, NativeFontReportCodec.readReport(prefs.all, prefix))
+        for (field in listOf("min", "default", "max")) {
+            assertFalse(prefs.contains(prefix + field))
+        }
+
+        val reset = prefs.edit()
+        NativeFontReportCodec.writeReport(reset, prefix, NativeFontAxis.Report())
+        reset.apply()
+        assertEquals(NativeFontAxis.Report(), NativeFontReportCodec.readReport(prefs.all, prefix))
+        assertFalse(prefs.contains(prefix + "steps"))
+        assertEquals(mobile, NativeFontReportCodec.readReport(prefs.all, ""))
+    }
+
+    @Test
+    fun persistedReportDoesNotTreatInvalidNativeWeightAsObservedWeight() {
+        val valid = mapOf("observed" to true, "steps" to "400,700", "method" to TYPEFACE_WIRE_VALUE)
+        for (invalid in listOf(0, -1, 1001, "400")) {
+            assertEquals(null, NativeFontReportCodec.readReport(valid + ("native_weight" to invalid), "").nativeWeight)
+        }
+        for (boundary in listOf(1, 1000)) {
+            assertEquals(boundary, NativeFontReportCodec.readReport(valid + ("native_weight" to boundary), "").nativeWeight)
+        }
     }
 }
