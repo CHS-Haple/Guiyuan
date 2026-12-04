@@ -37,4 +37,27 @@ class ParticipantVisualSnapshotAlphaTest {
 
         assertNull(center)
     }
+
+    @Test
+    fun lowAlphaNoiseDoesNotShiftNativeInkCenter() {
+        val center = requireNotNull(
+            ParticipantPixelGeometry.resolveAlphaWeightedCenter(
+                pixels = intArrayOf(0x08000000, 0xff000000.toInt(), 0x08000000, 0x08000000),
+                width = 2,
+                height = 2,
+            ),
+        )
+        assertEquals(0.75f, center.x, 0.0001f)
+        assertEquals(0.25f, center.y, 0.0001f)
+        assertNull(ParticipantPixelGeometry.resolveAlphaWeightedCenter(IntArray(4) { 0x08000000 }, 2, 2))
+    }
+
+    @Test
+    fun invalidBitmapDimensionsFailWithoutReadingBeyondPixelBuffer() {
+        val pixel = intArrayOf(0xff000000.toInt())
+        assertNull(ParticipantPixelGeometry.resolveAlphaWeightedCenter(pixel, 0, 1))
+        assertNull(ParticipantPixelGeometry.resolveAlphaWeightedCenter(pixel, 1, -1))
+        assertNull(ParticipantPixelGeometry.resolveAlphaWeightedCenter(pixel, 2, 2))
+        assertNull(ParticipantPixelGeometry.resolveAlphaWeightedCenter(pixel, Int.MAX_VALUE, Int.MAX_VALUE))
+    }
 }
