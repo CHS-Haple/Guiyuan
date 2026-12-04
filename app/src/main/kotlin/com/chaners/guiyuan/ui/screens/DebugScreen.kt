@@ -31,7 +31,7 @@ internal fun DebugScreen(
                 title = stringResource(R.string.performance_test_title),
                 startAction = {
                     SemanticLeadingIcon(
-                        iconRes = R.drawable.ic_material_symbol_donut_large,
+                        iconRes = R.drawable.ic_material_symbol_speed,
                     )
                 },
                 summary = stringResource(R.string.performance_test_summary),
@@ -41,7 +41,7 @@ internal fun DebugScreen(
                 title = stringResource(R.string.debug_onboarding_title),
                 startAction = {
                     SemanticLeadingIcon(
-                        iconRes = R.drawable.ic_material_symbol_fact_check,
+                        iconRes = R.drawable.ic_material_symbol_view_carousel,
                     )
                 },
                 summary = stringResource(R.string.debug_onboarding_summary),
