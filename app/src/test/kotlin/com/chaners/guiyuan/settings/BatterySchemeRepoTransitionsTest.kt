@@ -81,4 +81,37 @@ class BatterySchemeRepoTransitionsTest {
         assertEquals(0xFF1DCD3A.toInt(), prefs.readVisualCfg().batteryColorOverrides.charging)
         assertTrue(prefs.contains(batteryColorModeKey(BatteryColorSlot.CHARGING)))
     }
+
+    @Test
+    fun invalidSchemeActivationReturnsToHyperosWithoutDeletingCustomEntries() {
+        val prefs = VisualTestPreferences()
+        val repo = BatterySchemeRepo(prefs)
+        val id = requireNotNull(repo.createCustom("Saved", BATTERY_COLOR_SCHEME_IOS_KEY))
+        repo.activateScheme(customSchemeKey(id))
+        repo.setCustomColor(id, BatteryColorSlot.CHARGING, 0x00123456)
+        repo.activateScheme("custom:missing")
+        assertEquals(BATTERY_COLOR_SCHEME_HYPEROS_KEY, repo.current().activeSchemeKey)
+        assertEquals(BatteryColorPreset.HYPEROS, prefs.readVisualCfg().batteryColorPreset)
+        assertEquals(BatteryColorMode.PRESET, prefs.readVisualCfg().batteryColorModes.charging)
+        assertNull(prefs.readVisualCfg().batteryColorOverrides.charging)
+        assertEquals(0xFF123456.toInt(), requireNotNull(repo.current().customById(id)).entries.charging.customColor)
+    }
+
+    @Test
+    fun removingInactiveCustomKeepsActiveProjectionAndNamespace() {
+        val prefs = VisualTestPreferences()
+        val repo = BatterySchemeRepo(prefs)
+        val active = requireNotNull(repo.createCustom("Active", BATTERY_COLOR_SCHEME_IOS_KEY))
+        val inactive = requireNotNull(repo.createCustom("Inactive", BATTERY_COLOR_SCHEME_HYPEROS_KEY))
+        repo.activateScheme(customSchemeKey(active))
+        repo.setCustomColor(active, BatteryColorSlot.CHARGING, 0x002468AC)
+        repo.setCustomColor(inactive, BatteryColorSlot.CHARGING, 0x00123456)
+        repo.deleteCustom(inactive)
+        assertEquals(customSchemeKey(active), repo.current().activeSchemeKey)
+        assertNull(repo.current().customById(inactive))
+        assertEquals(0xFF2468AC.toInt(), prefs.readVisualCfg().batteryColorOverrides.charging)
+        assertEquals(BatteryColorMode.CUSTOM, prefs.readVisualCfg().batteryColorModes.charging)
+        assertTrue(prefs.all.keys.any { it.startsWith(customPrefix(active)) })
+        assertFalse(prefs.all.keys.any { it.startsWith(customPrefix(inactive)) })
+    }
 }

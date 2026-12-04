@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.settings.Appearance
 import com.chaners.guiyuan.settings.NavContent
 import com.chaners.guiyuan.ui.components.NavContentItem
+import com.chaners.guiyuan.ui.components.NavContentDisplay
 import com.chaners.guiyuan.ui.components.NavTouchStripGeometry
 import com.chaners.guiyuan.ui.components.NavTouchTrailingAction
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
@@ -363,10 +364,8 @@ private fun HubFloatingNavItems(
     items.forEachIndexed { index, item ->
         val selected = pageSelection.selectedPage == index
         NavContentItem(
-            content = appearance.navContent,
-            selected = selected,
+            display = NavContentDisplay(appearance.navContent, selected, item),
             onClick = { pageSelection.select(index) },
-            item = item,
             modifier = if (appearance.navTouchExtension) {
                 Modifier.onGloballyPositioned { coordinates ->
                     val bounds = coordinates.boundsInRoot()
