@@ -67,6 +67,60 @@ class DiagEvidenceSummaryTest {
         assertFalse(report.contains("[Diagnostic evidence]"))
     }
 
+
+    @Test
+    fun renderLatencyUsesUniqueCurrentSystemUiTracesAndSeparatesInvalidStages() {
+        fun sample(id: Int, elapsed: String, stage: String = "null", session: String = TEST_SESSION_CURRENT) =
+            event(
+                "I", "pipeline.latency", "renderLatency", session,
+                "traceId" to id.toString(),
+                "sampling" to "latest-visible-change-only",
+                "sourceToDrawUs" to elapsed,
+                "stateToModelUs" to stage,
+            )
+
+        val lines = listOf(
+            sample(1, "99999", session = "old"),
+            sample(1, "100", "-5"),
+            sample(2, "200", "bad"),
+            sample(2, "200", "bad"),
+            sample(3, "400", "20"),
+        )
+        val captured = snapshot(lines)
+        val current = captured.copy(log = captured.log.copy(
+            source = DiagLogReader.Source.LogcatFallback,
+            liveSystemUiPids = setOf("17495"),
+        ))
+        val report = DiagReport.build(current)
+        assertTrue(report.contains("[Render latency summary]"))
+        assertTrue(report.contains("uniqueTraces=3"))
+        assertTrue(report.contains("sourceToDrawUs n=3 missingOrMalformed=0 negative=0 p50=200 p95=400 p99=400 max=400"))
+        assertTrue(report.contains("stateToModelUs n=1 missingOrMalformed=1 negative=1 p50=20 p95=20 p99=20 max=20"))
+        assertFalse(report.contains("max=99999"))
+        assertTrue(RenderLatencySummary.reportLines(captured).contains("status=unavailable"))
+        assertFalse(DiagReport.build(current.copy(level = DiagLevel.General)).contains("[Render latency summary]"))
+    }
+
+    @Test
+    fun renderLatencyKeepsOnlyLatestBoundedTraceWindow() {
+        val lines = (1..1100).map { id ->
+            event(
+                "I", "pipeline.latency", "renderLatency", TEST_SESSION_CURRENT,
+                "traceId" to id.toString(),
+                "sampling" to "latest-visible-change-only",
+                "sourceToDrawUs" to id.toString(),
+            )
+        }
+        val captured = snapshot(lines)
+        val result = RenderLatencySummary.reportLines(captured.copy(log = captured.log.copy(
+            source = DiagLogReader.Source.LogcatFallback,
+            liveSystemUiPids = setOf("17495"),
+        )))
+        assertTrue(result.contains("uniqueTraces=1024"))
+        assertTrue(result.contains("sampleLimitReached=true"))
+        assertTrue(result.contains("sourceToDrawUs n=1024 missingOrMalformed=0 negative=0 p50=588 p95=1049 p99=1090 max=1100"))
+    }
+
     private fun event(
         level: String,
         event: String,
