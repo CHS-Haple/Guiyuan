@@ -4,7 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import com.chaners.guiyuan.settings.FontFamilyChoice
-import com.chaners.guiyuan.settings.FontSelection
+import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.xposed.network.WifiStandardTextStyle
 
 /** One text layout is used for the digit and its actual ink avoidance envelope. */
@@ -24,8 +24,7 @@ internal class WifiStandardPainter {
         style: WifiStandardTextStyle,
         viewport: StatusPainter.TransitionBounds,
         scale: Float,
-        requestedWeight: Int,
-        selection: FontSelection,
+        visual: VisualCfg,
     ): Glyph? {
         val placement = style.placement ?: return null
         val position = placement.inViewport(
@@ -33,11 +32,11 @@ internal class WifiStandardPainter {
         )
         if (!position.textSize.isFinite() || position.textSize <= 0f) return null
         // A stale report must not apply a previous font or weight method.
-        val typography = style.typography.takeIf { it.selection == selection }
+        val typography = style.typography.takeIf { it.selection == visual.typography }
         val font = typography?.font
         val selectedFace = font?.takeIf { it.family != FontFamilyChoice.SYSTEM }?.face
         style.applyTo(paint, position.textSize, selectedFace)
-        val requested = requestedWeight.takeIf { it > 0 }
+        val requested = visual.wifiStandardWeight.takeIf { it > 0 }
             ?: typography?.nativeWeight?.takeIf { selectedFace != null }
         if (requested != null && font != null && !applyWeight(font, requested)) {
             style.applyTo(paint, position.textSize, selectedFace)

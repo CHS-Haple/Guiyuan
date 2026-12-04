@@ -291,7 +291,9 @@ internal object SysUiNetworkSource {
             installOptionalWifiActivity(module, classLoader, active, sinks, diagnostics)
                 ?.let { created += it }
 
-            created += installOptionalWifiStandard(module, classLoader, active, sinks, diagnostics, optionalFailures)
+            val standard = installOptionalWifiStandard(module, classLoader, active, sinks, diagnostics)
+            created += standard.handles
+            optionalFailures += standard.failures
             active.set(true)
             BranchInstallResult(
                 handles = created.toList(),
@@ -334,6 +336,11 @@ internal object SysUiNetworkSource {
         }.onFailure(::rethrowFatal).getOrNull()
     }
 
+    private data class OptionalStandardInstall(
+        val handles: List<HookHandle>,
+        val failures: List<InstallFailure>,
+    )
+
     // Optional native standard observers; no result/argument/Flow replacement.
     private fun installOptionalWifiStandard(
         module: XposedModule,
@@ -341,11 +348,11 @@ internal object SysUiNetworkSource {
         active: AtomicBoolean,
         sinks: Sinks,
         diagnostics: Diagnostics,
-        failures: MutableList<InstallFailure>,
-    ): List<HookHandle> {
+    ): OptionalStandardInstall {
+        val failures = mutableListOf<InstallFailure>()
         val contract = optionalStandardStage("wifi.standard.resolve", failures) {
             WifiStandardNativeContract.resolve(loader)
-        } ?: return emptyList()
+        } ?: return OptionalStandardInstall(emptyList(), failures)
         wifiStandardContract = contract
         val observation = wifiStandardObservation
         val publish = sinks.onWifiStandard
@@ -367,7 +374,7 @@ internal object SysUiNetworkSource {
                     publish(observation.seedNativeStyle(contract, root, flow))
                 })
         }
-        return listOfNotNull(producer, collector)
+        return OptionalStandardInstall(listOfNotNull(producer, collector), failures)
     }
 
     private inline fun <T> optionalStandardStage(
@@ -413,8 +420,9 @@ internal object SysUiNetworkSource {
                 val text = optionalNativeRead { field.get(chain.thisObject) as? TextView }
                 val binding = currentHomeWifiBinding()
                 if (text != null && binding != null && NativeStatusIdentity.isInSubtree(text, binding.first)) {
-                    val flow = contract.homeFlow(binding.second) ?: return@Hooker result
-                    onObserved(binding.first, flow)
+                    contract.homeFlow(binding.second)?.let { flow ->
+                        onObserved(binding.first, flow)
+                    }
                 }
             } catch (error: Throwable) {
                 callbackFailed("wifi-standard", error, diagnostics.onRuntimeFailure)

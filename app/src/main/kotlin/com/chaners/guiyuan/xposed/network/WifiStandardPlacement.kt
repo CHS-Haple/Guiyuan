@@ -23,18 +23,27 @@ internal data class WifiStandardPlacement(
         val hasValidSize: Boolean get() = positiveFinite(width) && positiveFinite(height)
     }
 
+    /** Native standard container dimensions and margins in the signal viewport. */
+    data class BottomRightContainer(
+        val width: Float,
+        val height: Float,
+        val rightInset: Float = 0f,
+        val bottomInset: Float = 0f,
+    )
+
     companion object {
         // The OEM standard container is fixed-size and bottom-right anchored;
         // intrinsic signal geometry remains available for an excluded native slot.
         fun fromBottomRight(
-            width: Float, height: Float, standardWidth: Float, standardHeight: Float,
-            rightInset: Float = 0f, bottomInset: Float = 0f, textSize: Float,
+            viewport: Viewport,
+            container: BottomRightContainer,
+            textSize: Float,
         ): WifiStandardPlacement? {
-            if (!positiveFinite(standardWidth) || !positiveFinite(standardHeight)) return null
+            if (!positiveFinite(container.width) || !positiveFinite(container.height)) return null
             return fromNativeViewport(
-                Viewport(0f, 0f, width, height),
-                width - rightInset - standardWidth / 2f,
-                height - bottomInset - standardHeight / 2f,
+                viewport,
+                viewport.left + viewport.width - container.rightInset - container.width / 2f,
+                viewport.top + viewport.height - container.bottomInset - container.height / 2f,
                 textSize,
             )
         }

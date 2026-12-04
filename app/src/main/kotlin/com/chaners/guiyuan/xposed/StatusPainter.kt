@@ -2692,7 +2692,7 @@ internal class StatusPainter(
         val resourceId = indicator.nativeResourceId ?: return null
         if (!wifiStandardEligible(resourceId)) return null
         val size = visual.wifiStandardScale + (1f - visual.wifiStandardScale) * progress.coerceIn(0f, 1f)
-        return wifiStandardPainter.layout(number, style, viewport, size, visual.wifiStandardWeight, visual.typography)
+        return wifiStandardPainter.layout(number, style, viewport, size, visual)
     }
 
     private fun wifiStandardEligible(resourceId: Int): Boolean {
