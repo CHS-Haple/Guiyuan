@@ -135,9 +135,11 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
                 standardWeight = resources.wifiStandardWeight,
             ),
             visualRepo = visualRepo,
-            weightDialog = NetworkWeightDialog(ui.mobileWeightOpen, actions.openMobileWeight),
-            standardWeightDialog = NetworkWeightDialog(ui.wifiStandardWeightOpen, actions.openWifiStandardWeight),
-            vpnColorDialog = NetworkWeightDialog(ui.vpnColorSheetOpen, actions.openVpnColorSheet),
+            dialogs = NetworkFeatureDialogs(
+                mobileWeight = NetworkOverlay(ui.mobileWeightOpen, actions.openMobileWeight),
+                wifiStandardWeight = NetworkOverlay(ui.wifiStandardWeightOpen, actions.openWifiStandardWeight),
+                vpnColor = NetworkOverlay(ui.vpnColorSheetOpen, actions.openVpnColorSheet),
+            ),
         )
     }
 }

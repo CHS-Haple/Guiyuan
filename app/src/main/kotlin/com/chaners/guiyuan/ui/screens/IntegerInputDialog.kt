@@ -63,26 +63,7 @@ internal fun IntegerInputDialog(
         }
         val validValue = integerInputValue(input.text.toString(), range)
         Column {
-            GlassTextField(
-                state = input,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (range.first < 0) KeyboardType.Text else KeyboardType.Number,
-                ),
-                trailingIcon =
-                    if (suffix != null) {
-                        {
-                            Text(
-                                text = suffix,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-            )
+            IntegerValueField(input, range, suffix)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(dialogActionGap()),
@@ -104,6 +85,30 @@ internal fun IntegerInputDialog(
             }
         }
     }
+}
+
+@Composable
+private fun IntegerValueField(input: TextFieldState, range: IntRange, suffix: String?) {
+    GlassTextField(
+        state = input,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (range.first < 0) KeyboardType.Text else KeyboardType.Number,
+        ),
+        trailingIcon =
+            if (suffix != null) {
+                {
+                    Text(
+                        text = suffix,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                }
+            } else {
+                null
+            },
+    )
 }
 
 internal fun integerInputValue(text: String, range: IntRange): Int? =
