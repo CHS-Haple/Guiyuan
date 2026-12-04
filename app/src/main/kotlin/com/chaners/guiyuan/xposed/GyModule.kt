@@ -2087,7 +2087,7 @@ class GyModule : XposedModule() {
     ): NativeMobileFont? {
         val host = SysUiHostRegistry.current() as? View ?: return null
         val face = networkType?.typeface
-        val coverage = NativeFontWeightProbe.mobileCoverage(networkType?.label.orEmpty())
+        val coverage = NativeFontInputEvidence.mobileCoverage(networkType?.label.orEmpty())
         val batteryFont = SysUiBatterySource.readHostNumberFont(host)
         val batteryFace = batteryFont?.first
         val configuration = host.resources.configuration.hashCode()
@@ -2129,7 +2129,7 @@ class GyModule : XposedModule() {
             else -> null
         }
 
-        val mobileFileAxis = NativeFontWeightProbe.fileAxis(mobileSource?.second, selection.mode)
+        val mobileFileAxis = NativeFontInputEvidence.fileAxis(mobileSource?.second, selection.mode)
         val mobileFont = if (sameMobile) reportedMobileFont else {
             NativeFontWeightProbe.mobile(mobileSource?.first, coverage, selection, mobileFileAxis)
         }
@@ -2140,7 +2140,7 @@ class GyModule : XposedModule() {
             val fileAxis = if (!sameMobile && batteryPath != null && batteryPath == mobileSource?.second) {
                 mobileFileAxis
             } else {
-                NativeFontWeightProbe.fileAxis(batteryPath, selection.mode)
+                NativeFontInputEvidence.fileAxis(batteryPath, selection.mode)
             }
             NativeFontWeightProbe.battery(batteryFace, selection, fileAxis)
         }
