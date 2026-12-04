@@ -153,6 +153,17 @@ android {
                     "--add-opens=java.base/java.text=ALL-UNNAMED",
                     "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
                 )
+                // Robolectric loads app classes in a sandbox without a code-source URL.
+                // JaCoCo omits those executions unless this agent option is enabled.
+                if (providers.gradleProperty("gy.coverage").orNull == "true") {
+                    it.extensions.configure(
+                        org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java,
+                    ) {
+                        isIncludeNoLocationClasses = true
+                        // JDK-generated serialization accessors cannot be instrumented safely.
+                        excludes = listOf("jdk.internal.*")
+                    }
+                }
             }
         }
     }
