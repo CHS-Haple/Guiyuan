@@ -37,6 +37,8 @@ internal fun DebugScreen(
                 summary = stringResource(R.string.performance_test_summary),
                 onClick = onOpenPerformance,
             )
+        }
+        Section(key = "debug-onboarding") {
             ArrowPreference(
                 title = stringResource(R.string.debug_onboarding_title),
                 startAction = {
