@@ -5,6 +5,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 private const val TYPEFACE_WIRE_VALUE = "TYPEFACE"
+private const val STEPS_WIRE_VALUE = "400,700"
+private const val STEPS_FIELD = "steps"
+private const val METHOD_FIELD = "method"
 
 class NativeFontReportsTest {
     private val selection = FontSelection(FontFamilyChoice.SANS, FontWeightMode.TYPEFACE)
@@ -13,8 +16,8 @@ class NativeFontReportsTest {
         "selection_mode" to TYPEFACE_WIRE_VALUE,
         "selection_family" to "SANS",
         "observed" to true,
-        "steps" to "400,700",
-        "method" to TYPEFACE_WIRE_VALUE,
+        STEPS_FIELD to STEPS_WIRE_VALUE,
+        METHOD_FIELD to TYPEFACE_WIRE_VALUE,
         "family" to "SANS",
         "battery_observed" to true,
         "battery_min" to 200f,
@@ -43,7 +46,7 @@ class NativeFontReportsTest {
         assertEquals(NativeFontAxis.Report(), legacy.wifiStandard)
         val wifi = snapshot + mapOf(
             "wifi_standard_observed" to true,
-            "wifi_standard_steps" to "400,700",
+            "wifi_standard_steps" to STEPS_WIRE_VALUE,
             "wifi_standard_method" to TYPEFACE_WIRE_VALUE,
             "wifi_standard_family" to "SYSTEM",
             "wifi_standard_native_weight" to 660,
@@ -59,12 +62,12 @@ class NativeFontReportsTest {
 
     @Test
     fun requestedDomainIsExplicitAndDoesNotChangeOtherSurface() {
-        val values = snapshot - "steps" + ("requested" to true)
+        val values = snapshot - STEPS_FIELD + ("requested" to true)
         val reports = NativeFontAxis.readReports(values, 7, selection)
         assertEquals(NativeFontAxis.State.Requested, reports.mobile.state)
         assertEquals(NativeFontAxis.State.Variable(FontWeightAxis(200f, 400f, 800f)), reports.battery.state)
         assertEquals(NativeFontAxis.State.Unavailable,
-            NativeFontAxis.readReports(values + ("method" to "OVERRIDE"), 7, selection).mobile.state)
+            NativeFontAxis.readReports(values + (METHOD_FIELD to "OVERRIDE"), 7, selection).mobile.state)
         assertEquals(NativeFontAxis.State.Unavailable,
             NativeFontAxis.readReports(values - "requested", 7, selection).mobile.state)
     }
@@ -113,13 +116,13 @@ class NativeFontReportsTest {
         NativeFontReportCodec.writeReport(reset, prefix, NativeFontAxis.Report())
         reset.apply()
         assertEquals(NativeFontAxis.Report(), NativeFontReportCodec.readReport(prefs.all, prefix))
-        assertFalse(prefs.contains(prefix + "steps"))
+        assertFalse(prefs.contains(prefix + STEPS_FIELD))
         assertEquals(mobile, NativeFontReportCodec.readReport(prefs.all, ""))
     }
 
     @Test
     fun persistedReportDoesNotTreatInvalidNativeWeightAsObservedWeight() {
-        val valid = mapOf("observed" to true, "steps" to "400,700", "method" to TYPEFACE_WIRE_VALUE)
+        val valid = mapOf("observed" to true, STEPS_FIELD to STEPS_WIRE_VALUE, METHOD_FIELD to TYPEFACE_WIRE_VALUE)
         for (invalid in listOf(0, -1, 1001, "400")) {
             assertEquals(null, NativeFontReportCodec.readReport(valid + ("native_weight" to invalid), "").nativeWeight)
         }
