@@ -54,8 +54,8 @@ internal class PerformanceActivityClient(
         request: ActivityRequest,
         currentPid: Int,
     ): ModuleActivityOutcome {
-        // The module's single expiry callback is scheduled at an absolute deadline.
-        val remaining = request.expiresElapsedMs - SystemClock.elapsedRealtime() + 150L
+        // Wait for the module's bounded deadline plus one log-flush grace period.
+        val remaining = request.expiresElapsedMs - SystemClock.elapsedRealtime() + 750L
         if (remaining > 0L) delay(remaining)
         val log = DiagLogReader.read(context)
         val evidence = parseModuleActivitySummary(log.sessionLines, request, currentPid)

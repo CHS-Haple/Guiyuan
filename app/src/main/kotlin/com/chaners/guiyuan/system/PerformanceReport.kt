@@ -18,7 +18,7 @@ internal object PerformanceReport {
         appBuild: String = BuildConfig.BUILD_ID,
     ): String = buildString {
         appendLine("Guiyuan Performance Report")
-        appendLine("schemaVersion=1")
+        appendLine("schemaVersion=2")
         appendLine("generatedAt=$generatedAt")
         appendLine("[Scope]")
         appendLine("installedAppBuild=$appBuild")
