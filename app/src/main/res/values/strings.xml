@@ -117,7 +117,7 @@
     <string name="performance_test_unavailable_title">Performance testing is not yet available</string>
     <string name="performance_test_unavailable_summary">Independent bounded sampling and test reports are being developed. The existing render latency summary in detailed diagnostics does not measure CPU time or energy use.</string>
     <string name="debug_onboarding_title">Initial setup guide (OOBE)</string>
-    <string name="debug_onboarding_summary">Revisit the initial setup guide without resetting completion status</string>
+    <string name="debug_onboarding_summary">View the initial setup guide without resetting completion status</string>
     <string name="restart_scope">Restart scopes</string>
     <string name="restart_scope_summary">Choose active targets to restart and apply changes</string>
     <string name="restart_scope_dialog_summary">Root access is required. Selected scope processes will restart. Your device will not reboot.</string>

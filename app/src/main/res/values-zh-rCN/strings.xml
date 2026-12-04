@@ -116,7 +116,7 @@
     <string name="performance_test_unavailable_title">性能测试尚未开放</string>
     <string name="performance_test_unavailable_summary">独立有界采样与测试报告功能正在开发。现有详细诊断中的渲染延迟摘要不代表 CPU 时间或实际能耗。</string>
     <string name="debug_onboarding_title">首次使用引导（OOBE）</string>
-    <string name="debug_onboarding_summary">重新查看首次使用引导，不重置完成状态</string>
+    <string name="debug_onboarding_summary">查看首次使用引导，不重置完成状态</string>
     <string name="restart_scope">重启作用域</string>
     <string name="restart_scope_summary">选择并重启已启用的作用域进程</string>
     <string name="restart_scope_dialog_summary">需要 Root 权限。将重启选中的作用域进程，设备不会重启。</string>
