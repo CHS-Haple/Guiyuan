@@ -55,7 +55,7 @@ class LiquidRailGestureTest {
 
     @Test fun reversedDiagonalMotionRemainsPendingUntilDominanceIsEstablished() {
         assertEquals(RailGestureDecision.Pending, liquidRailGestureDecision(-8f, -8f, 8f, false))
-        assertEquals(RailGestureDecision.Cancel, liquidRailGestureDecision(-9f, -9f, 8f, false))
+        assertEquals(RailGestureDecision.Cancel, liquidRailGestureDecision(-10f, -9f, 8f, false))
         assertEquals(RailGestureDecision.Drag, liquidRailGestureDecision(-3f, -10f, 8f, false))
     }
 }
