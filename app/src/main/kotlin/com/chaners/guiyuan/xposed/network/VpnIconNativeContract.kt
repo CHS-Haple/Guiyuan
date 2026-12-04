@@ -15,15 +15,18 @@ internal class VpnIconNativeContract private constructor(
     private val holder: Field,
     private val isVisible: Method,
 ) {
-    fun visible(controller: Any?): Boolean = optionalNativeRead {
-        if (!iconList.declaringClass.isInstance(controller)) return@optionalNativeRead false
-        val list = iconList.get(controller) ?: return@optionalNativeRead false
-        val nativeSlots = slots.get(list) as? List<*> ?: return@optionalNativeRead false
+    fun visible(controller: Any?): Boolean =
+        optionalNativeRead { readVisibility(controller) } == true
+
+    private fun readVisibility(controller: Any?): Boolean {
+        if (!iconList.declaringClass.isInstance(controller)) return false
+        val list = iconList.get(controller) ?: return false
+        val nativeSlots = slots.get(list) as? List<*> ?: return false
         val slot = nativeSlots.firstOrNull { it != null && name.get(it) == VPN_SLOT }
-            ?: return@optionalNativeRead false
-        val value = holder.get(slot) ?: return@optionalNativeRead false
-        isVisible.invoke(value) == true
-    } == true
+            ?: return false
+        val value = holder.get(slot) ?: return false
+        return isVisible.invoke(value) == true
+    }
 
     companion object {
         fun resolve(loader: ClassLoader): VpnIconNativeContract {
