@@ -3,9 +3,9 @@
 
 # 归元 · Guiyuan
 
-**为 HyperOS 4 打造的一体化状态栏图标**
+为 HyperOS 4 打造的一体化状态栏图标
 
-*A customizable, unified status indicator for HyperOS 4.*
+A customizable, unified status indicator for HyperOS 4.
 
 [![Release](https://img.shields.io/github/v/release/CHS-Haple/Guiyuan?label=release)](https://github.com/CHS-Haple/Guiyuan/releases/latest)
 [![Build](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml)
@@ -29,7 +29,7 @@
 颜色、尺寸、字重与显示场景。
 
 以下功能以当前分支源码为准；已发布 APK 的功能及变更请查看
-[正式版本与更新日志][releases]。
+[正式版本][releases]与[更新日志](CHANGELOG.md)。
 
 ### 主要功能
 
