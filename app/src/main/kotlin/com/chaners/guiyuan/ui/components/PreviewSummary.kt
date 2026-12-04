@@ -229,18 +229,18 @@ private fun SummaryLine(
             painter = painterResource(icon),
             contentDescription = null,
             colorFilter = ColorFilter.tint(primary),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
         )
         Text(
             text = value,
-            style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
+            modifier = if (alongside != null) Modifier.weight(1f, fill = false) else Modifier,
+            style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium),
             color = primary,
         )
         if (alongside != null) {
             Text(
                 text = alongside,
-                modifier = Modifier.weight(1f, fill = false),
-                style = MiuixTheme.textStyles.body2,
+                style = MiuixTheme.textStyles.footnote1,
                 color = companion,
             )
         }
