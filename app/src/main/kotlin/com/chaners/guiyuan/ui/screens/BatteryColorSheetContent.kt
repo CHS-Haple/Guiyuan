@@ -202,12 +202,8 @@ internal fun BatteryColorDetailSheet(
                     contentPadding = innerPadding,
                     scrollState = scrollState,
                     actions = BatteryCustomModeActions(
-                        onSourceChange = { source ->
-                            repository.setCustomSource(detailCustom.id, detailSlot, source)
-                        },
-                        onColorChange = { color ->
-                            repository.setCustomColor(detailCustom.id, detailSlot, color)
-                        },
+                        onSourceChange = { repository.setCustomSource(detailCustom.id, detailSlot, it) },
+                        onColorChange = { repository.setCustomColor(detailCustom.id, detailSlot, it) },
                     ),
                 )
             }
