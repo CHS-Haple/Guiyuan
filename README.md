@@ -18,13 +18,23 @@ A customizable, unified status indicator for HyperOS 4.
 [下载 / Download][releases] · [更新日志 / Changelog](CHANGELOG.md) ·
 [问题反馈 / Issues][issues] · [支持归元 / Support](docs/SUPPORT.md)
 
-[开发文档 / Docs](docs/README.md) · [贡献指南 / Contributing](CONTRIBUTING.md) ·
-[安全政策 / Security](SECURITY.md) · [私密漏洞报告 / Report][security-report]
-
-[隐私政策 / Privacy](PRIVACY.md) · [使用条款 / Terms](TERMS.md) ·
-[第三方许可 / Notices](third_party/NOTICE.md)
-
 </div>
+
+<details>
+<summary>项目资源 / Project resources</summary>
+
+- 开发 / Development:
+  [开发文档 / Docs](docs/README.md) ·
+  [贡献指南 / Contributing](CONTRIBUTING.md)
+- 安全 / Security:
+  [安全政策 / Security](SECURITY.md) ·
+  [私密漏洞报告 / Report][security-report]
+- 协议与许可 / Policies and licenses:
+  [隐私政策 / Privacy](PRIVACY.md) ·
+  [使用条款 / Terms](TERMS.md) ·
+  [第三方许可 / Notices](third_party/NOTICE.md)
+
+</details>
 <!-- markdownlint-enable MD033 MD041 -->
 
 ---
@@ -94,7 +104,7 @@ SystemUI 实现可能存在差异，未验证的环境不保证兼容；当无�
 ### 问题反馈
 
 反馈故障或兼容性问题时，请提供机型、HyperOS、SystemUI、归元版本及复现步骤，
-必要时附上已移除敏感信息的诊断日志。安全漏洞请通过顶部私密漏洞报告入口提交。
+必要时附上已移除敏感信息的诊断日志。安全漏洞请展开顶部「项目资源」，通过私密漏洞报告入口提交。
 
 ---
 
@@ -175,8 +185,8 @@ relevant process as required to restore native presentation.
 
 When reporting bugs or compatibility issues, include the device, HyperOS,
 SystemUI and Guiyuan versions, reproduction steps, and relevant diagnostic
-logs with sensitive data removed. Report vulnerabilities privately using the
-private reporting link above.
+logs with sensitive data removed. For vulnerabilities, expand Project resources
+above and use the private reporting link.
 
 ---
 
