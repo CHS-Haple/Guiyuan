@@ -7,23 +7,29 @@ internal fun SharedPreferences.readVisualCfg(
     layoutOverride: ContentLayout? = null,
 ): VisualCfg {
     val layout = layoutOverride ?: readLayout()
-    // SystemUI can bind an older remote snapshot before the app migrates it.
-    // Only read the retired dual bank when that bank actually exists.
+    // SystemUI may read an old remote snapshot before the app migrates its profile bank.
     val legacyDualBank = usesLegacyVisualBank(dual, layout)
-    fun flag(key: String, default: Boolean) =
-        profileBoolean(layout, key, default, legacyDualBank)
-    fun size(key: String, default: Float) =
-        profileFloat(layout, key, default, legacyDualBank)
-    fun weight(key: String, default: Int) =
-        profileInt(layout, key, default, legacyDualBank)
-    val topOffset = size(BATTERY_TOP_VERTICAL_OFFSET_KEY, topOffsetYDefault(layout))
-    // Preserve existing battery-centered network position when split keys are first read.
-    val oldNetworkOffset = legacyNetworkOffset(layout, topOffset)
+    val topOffset = profileFloat(layout, BATTERY_TOP_VERTICAL_OFFSET_KEY, topOffsetYDefault(layout), legacyDualBank)
+    return readNetworkProfileVisualCfg(dual, layout, legacyDualBank, topOffset)
+        .let { readBatteryProfileVisualCfg(it, layout, legacyDualBank, topOffset) }
+        .let { readSharedVisualCfg(it) }
+        .normalized()
+}
 
+// Layout-scoped network fields retain their retired dual-bank fallback.
+private fun SharedPreferences.readNetworkProfileVisualCfg(
+    dual: Boolean,
+    layout: ContentLayout,
+    legacyDualBank: Boolean,
+    topOffset: Float,
+): VisualCfg {
+    fun flag(key: String, default: Boolean) = profileBoolean(layout, key, default, legacyDualBank)
+    fun size(key: String, default: Float) = profileFloat(layout, key, default, legacyDualBank)
+    fun weight(key: String, default: Int) = profileInt(layout, key, default, legacyDualBank)
+    val oldNetworkOffset = legacyNetworkOffset(layout, topOffset)
     val dualStyle = readDualDotStyle(dual, layout, legacyDualBank)
     val singleStyle = readSingleDotStyle(layout, legacyDualBank, dualStyle)
     val dotOffset = readSignalDotOffset(dual, layout, legacyDualBank, dualStyle, singleStyle)
-
     return VisualCfg(
         layout = layout,
         dualSignal = dual,
@@ -37,24 +43,11 @@ internal fun SharedPreferences.readVisualCfg(
         bothSidesChargingOffsetY = size(BOTH_SIDES_CHARGING_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
         fixedLowerOpening = flag(LOWER_FIXED_OPENING_KEY, false),
         mobileTypeBottomOffsetY = size(MOBILE_TYPE_BOTTOM_OFFSET_Y_KEY, mobileTypeBottomOffsetDefault(layout)),
-        mobileFollowsBatteryColor = flag(MOBILE_FOLLOWS_BATTERY_COLOR_KEY, false),
-        centerFollowsBatteryColor = flag(CENTER_FOLLOWS_BATTERY_COLOR_KEY, false),
-        showTopReadout = flag(BATTERY_TOP_READOUT_ENABLED_KEY, topReadoutDefault(layout)),
-        topTextFollowsBatteryColor = flag(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, true),
-        showChargingIcon = flag(BATTERY_TOP_CHARGING_ICON_ENABLED_KEY, true),
-        topChargingIconOnLeft = flag(BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY, false),
-        topChargingIconFollowsBatteryColor = flag(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, true),
-        fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, true),
-        ccTintTransition = getBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, true),
-        topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, BATTERY_TOP_TEXT_SCALE_DEFAULT),
-        topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
-        topOffsetY = topOffset,
         wifiOffsetY = size(WIFI_VERTICAL_OFFSET_KEY, oldNetworkOffset),
         mobileTypeOffsetY = size(MOBILE_TYPE_VERTICAL_OFFSET_KEY, oldNetworkOffset),
         curvedSignalDotOffsetY = dotOffset,
         horizontalSignalDotOffsetY = dotOffset,
         bothSidesSignalDotOffsetY = size(BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
-        topChargingIconScale = size(BATTERY_TOP_CHARGING_ICON_SCALE_KEY, BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT),
         combinedScale = size(COMBINED_SCALE_KEY, COMBINED_SCALE_DEFAULT),
         outerWeightScale = size(OUTER_WEIGHT_SCALE_KEY, OUTER_WEIGHT_SCALE_DEFAULT),
         wifiScale = size(WIFI_SIZE_SCALE_KEY, WIFI_SIZE_SCALE_DEFAULT),
@@ -64,6 +57,39 @@ internal fun SharedPreferences.readVisualCfg(
         noSimScale = size(NO_SIM_SIZE_SCALE_KEY, NO_SIM_SIZE_SCALE_DEFAULT),
         mobileTypeScale = size(MOBILE_TYPE_SIZE_SCALE_KEY, mobileTypeScaleDefault(layout)),
         mobileTypeWeight = weight(MOBILE_TYPE_WEIGHT_KEY, MOBILE_TYPE_WEIGHT_DEFAULT),
+    )
+}
+
+// Battery display options use the same layout bank, not shared SIM/global keys.
+private fun SharedPreferences.readBatteryProfileVisualCfg(
+    profile: VisualCfg,
+    layout: ContentLayout,
+    legacyDualBank: Boolean,
+    topOffset: Float,
+): VisualCfg {
+    fun flag(key: String, default: Boolean) = profileBoolean(layout, key, default, legacyDualBank)
+    fun size(key: String, default: Float) = profileFloat(layout, key, default, legacyDualBank)
+    fun weight(key: String, default: Int) = profileInt(layout, key, default, legacyDualBank)
+    return profile.copy(
+        mobileFollowsBatteryColor = flag(MOBILE_FOLLOWS_BATTERY_COLOR_KEY, false),
+        centerFollowsBatteryColor = flag(CENTER_FOLLOWS_BATTERY_COLOR_KEY, false),
+        showTopReadout = flag(BATTERY_TOP_READOUT_ENABLED_KEY, topReadoutDefault(layout)),
+        topTextFollowsBatteryColor = flag(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, true),
+        showChargingIcon = flag(BATTERY_TOP_CHARGING_ICON_ENABLED_KEY, true),
+        topChargingIconOnLeft = flag(BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY, false),
+        topChargingIconFollowsBatteryColor = flag(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, true),
+        topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, BATTERY_TOP_TEXT_SCALE_DEFAULT),
+        topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
+        topOffsetY = topOffset,
+        topChargingIconScale = size(BATTERY_TOP_CHARGING_ICON_SCALE_KEY, BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT),
+    )
+}
+
+// Shared options must not silently become layout- or SIM-specific.
+private fun SharedPreferences.readSharedVisualCfg(profile: VisualCfg): VisualCfg =
+    profile.copy(
+        fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, true),
+        ccTintTransition = getBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, true),
         wifiStandardMode = WifiStandardMode.fromPersisted(getString(WIFI_STANDARD_MODE_KEY, null)),
         wifiStandardScale = getFloat(WIFI_STANDARD_SIZE_SCALE_KEY, WIFI_STANDARD_SIZE_SCALE_DEFAULT),
         wifiStandardWeight = getInt(WIFI_STANDARD_WEIGHT_KEY, WIFI_STANDARD_WEIGHT_DEFAULT),
@@ -76,8 +102,7 @@ internal fun SharedPreferences.readVisualCfg(
         batteryColorPreset = readBatteryColorPreset(),
         batteryColorModes = readBatteryColorModes(),
         batteryColorOverrides = readBatteryColorOverrides(),
-    ).normalized()
-}
+    )
 
 // The canonical setting is shared by curved/horizontal and both SIM modes.
 private fun SharedPreferences.readSignalDotOffset(
