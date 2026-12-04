@@ -108,7 +108,7 @@
     <string name="about_summary">Version, project, and runtime environment</string>
     <string name="diagnostics_title">Runtime diagnostics</string>
     <string name="diagnostics_summary">View runtime status, logs and diagnostic reports</string>
-    <string name="section_debug_diagnostics_testing">Diagnostics &amp; testing</string>
+    <string name="section_debug_diagnostics_testing">Testing tools</string>
     <string name="section_debug_guides">Setup &amp; guidance</string>
     <string name="debug_title">Debug</string>
     <string name="debug_summary">Runtime diagnostics, performance testing and setup guide</string>
