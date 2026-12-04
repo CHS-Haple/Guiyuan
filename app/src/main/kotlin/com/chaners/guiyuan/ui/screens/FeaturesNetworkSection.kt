@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.AIRPLANE_SIZE_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.AIRPLANE_SIZE_SCALE_MAX
@@ -67,11 +68,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureNetworkSectio
         if (search.matches(R.string.vpn_network_color)) add(PreferenceCardItem("vpn_network_color") {
             ArrowPreference(
                 title = stringResource(R.string.vpn_network_color),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_shield, enabled, R.drawable.ic_material_symbol_colorize) },
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_vpn_key, enabled, R.drawable.ic_material_symbol_palette) },
                 summary = stringResource(R.string.vpn_network_color_summary),
                 enabled = enabled,
                 holdDownState = vpnColorDialog.open,
                 onClick = vpnColorDialog.onOpen,
+                endActions = {
+                    val color = visual.vpnNetworkColor
+                    if (color == null) BatteryColorMosaic(size = 12.dp)
+                    else BatteryColorDot(color = color, size = 12.dp)
+                },
             )
         })
     })

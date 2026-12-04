@@ -56,6 +56,7 @@ internal object ConfigBackupGuards {
                     cfg.wifiStandardScale == first.wifiStandardScale &&
                     cfg.wifiStandardWeight == first.wifiStandardWeight &&
                     cfg.vpnNetworkColor == first.vpnNetworkColor &&
+                    cfg.vpnNetworkLastColor == first.vpnNetworkLastColor &&
                     cfg.batteryColorPreset == first.batteryColorPreset &&
                     cfg.batteryColorModes == first.batteryColorModes &&
                     cfg.batteryColorOverrides == first.batteryColorOverrides

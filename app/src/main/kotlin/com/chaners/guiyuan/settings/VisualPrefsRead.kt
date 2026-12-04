@@ -73,6 +73,7 @@ internal fun SharedPreferences.readVisualCfg(
         wifiStandardScale = getFloat(WIFI_STANDARD_SIZE_SCALE_KEY, WIFI_STANDARD_SIZE_SCALE_DEFAULT),
         wifiStandardWeight = getInt(WIFI_STANDARD_WEIGHT_KEY, WIFI_STANDARD_WEIGHT_DEFAULT),
         vpnNetworkColor = optionalColor(VPN_NETWORK_COLOR_KEY),
+        vpnNetworkLastColor = optionalColor(VPN_NETWORK_LAST_COLOR_KEY),
         typography = FontSelection(
             FontFamilyChoice.fromStored(getString(FONT_FAMILY_KEY, null)),
             FontWeightMode.fromStored(getString(FONT_WEIGHT_MODE_KEY, null)),
@@ -158,7 +159,7 @@ private fun SharedPreferences.batteryColorMode(slot: BatteryColorSlot): BatteryC
         hasStoredColor = contains(batteryColorOverrideKey(slot)),
     )
 
-private fun SharedPreferences.optionalColor(key: String): Int? =
+internal fun SharedPreferences.optionalColor(key: String): Int? =
     if (contains(key)) {
         getInt(key, 0) or 0xFF000000.toInt()
     } else {

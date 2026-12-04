@@ -96,7 +96,8 @@
     <string name="center_follow_battery_color">网络状态跟随电量环颜色</string>
     <string name="center_follow_battery_color_summary">Wi-Fi、移动制式、飞行模式和无 SIM 等跟随电量环颜色</string>
     <string name="vpn_network_color">代理网络颜色</string>
-    <string name="vpn_network_color_summary">系统显示 VPN 状态时应用于 Wi-Fi 和移动制式</string>
+    <string name="vpn_network_color_summary">VPN 启用时的 Wi-Fi 和移动制式颜色</string>
+    <string name="vpn_color_style_default">默认</string>
     <string name="appearance_title">外观</string>
     <string name="ui_scale_title">界面缩放</string>
     <string name="ui_scale_summary">调整归元界面的显示比例</string>

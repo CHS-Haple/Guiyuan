@@ -216,3 +216,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.ColorCommonGrid(
         }
     }
 }
+
+/** Shared style row for the battery detail editor and simpler single-color editors. */
+@Composable
+internal fun ColorStylePreference(
+    items: List<String>,
+    selectedIndex: Int,
+    summary: String,
+    color: Int?,
+    onSelectedIndexChange: (Int) -> Unit,
+) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        UiDropdownPreference(
+            items = items,
+            selectedIndex = selectedIndex,
+            title = stringResource(R.string.battery_color_source),
+            summary = summary,
+            startAction = {
+                if (color == null) BatteryColorMosaic(size = 24.dp)
+                else BatteryColorDot(color = color, size = 24.dp)
+            },
+            onSelectedIndexChange = onSelectedIndexChange,
+        )
+    }
+}

@@ -76,7 +76,7 @@ internal fun BatteryColorPreference(
 ) {
     ArrowPreference(
         title = stringResource(R.string.battery_colors),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_palette, enabled) },
+        startAction = { SemanticLeadingIcon(R.drawable.ic_battery_ring_outline, enabled, R.drawable.ic_material_symbol_palette) },
         summary =
             stringResource(
                 R.string.battery_color_scheme_summary,

@@ -73,6 +73,7 @@ internal const val WIFI_STANDARD_MODE_KEY = "wifi_standard_mode"
 internal const val WIFI_STANDARD_SIZE_SCALE_KEY = "wifi_standard_size_scale"
 internal const val WIFI_STANDARD_WEIGHT_KEY = "wifi_standard_weight"
 internal const val VPN_NETWORK_COLOR_KEY = "vpn_network_color"
+internal const val VPN_NETWORK_LAST_COLOR_KEY = "vpn_network_last_color"
 // Zero preserves the native face without a weight override.
 internal const val WIFI_STANDARD_WEIGHT_DEFAULT = 0
 internal const val LEGACY_FONT_WEIGHT_TEST_MODE_KEY = "font_weight_test_mode"
@@ -147,6 +148,7 @@ internal val GLOBAL_VISUAL_KEYS =
         WIFI_STANDARD_SIZE_SCALE_KEY,
         WIFI_STANDARD_WEIGHT_KEY,
         VPN_NETWORK_COLOR_KEY,
+        VPN_NETWORK_LAST_COLOR_KEY,
     ) + BATTERY_COLOR_KEYS
 
 // Persisted text scale is physical; UI percentages use the 1.3x reference.

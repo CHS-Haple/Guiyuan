@@ -14,6 +14,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun VpnNetworkColorSheet(
     show: Boolean,
     color: Int?,
+    rememberedColor: Int?,
     onColorChange: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -30,6 +31,7 @@ internal fun VpnNetworkColorSheet(
     ) { padding ->
         val state = rememberColorEditorState(color)
         ColorEditorLayout(padding, scrollState) {
+            VpnColorStyleSelector(rememberedColor, state, onColorChange)
             ColorEditorFields(
                 state = state,
                 selected = { it == state.wheel.editing.value },
@@ -38,4 +40,31 @@ internal fun VpnNetworkColorSheet(
             )
         }
     }
+}
+
+@Composable
+private fun VpnColorStyleSelector(
+    rememberedColor: Int?,
+    state: ColorEditorState,
+    onColorChange: (Int?) -> Unit,
+) {
+    val activeColor = state.wheel.editing.value
+    ColorStylePreference(
+        items = listOf(
+            stringResource(R.string.vpn_color_style_default),
+            stringResource(R.string.battery_color_source_custom),
+        ),
+        selectedIndex = if (activeColor == null) 0 else 1,
+        summary = activeColor?.let(::batteryColorHex)
+            ?: stringResource(R.string.battery_color_follow_inversion),
+        color = activeColor,
+        onSelectedIndexChange = { index ->
+            if (index == 0 && activeColor != null) {
+                state.showForeground()
+                onColorChange(null)
+            } else if (index == 1 && activeColor == null) {
+                state.applyColor(rememberedColor ?: 0xFF007AFF.toInt(), onColorChange = onColorChange)
+            }
+        },
+    )
 }
