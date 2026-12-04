@@ -50,6 +50,8 @@ import com.chaners.guiyuan.ui.screens.AppearanceScreenDisplay
 import com.chaners.guiyuan.ui.screens.AppearanceThemeActions
 import com.chaners.guiyuan.ui.screens.AppearanceVisualActions
 import com.chaners.guiyuan.ui.screens.DiagnosticsScreen
+import com.chaners.guiyuan.ui.screens.DebugScreen
+import com.chaners.guiyuan.ui.screens.PerformanceTestScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxBatteryActions
 import com.chaners.guiyuan.ui.screens.PreviewSandboxSimSelectionActions
@@ -324,6 +326,17 @@ private fun NavEntryBuilder.registerInformationRoutes(
     }
     entry<AppRoute.StaticScopes>(swipeDismiss = swipeBack) {
         StaticScopeScreen(onBack = navigation::back)
+    }
+    entry<AppRoute.Debug>(swipeDismiss = swipeBack) {
+        DebugScreen(
+            onBack = navigation::back,
+            onOpenDiagnostics = { navigation.navigate(AppRoute.Diagnostics) },
+            onOpenPerformance = { navigation.navigate(AppRoute.PerformanceTest) },
+            onOpenOnboarding = { navigation.navigate(AppRoute.Onboarding) },
+        )
+    }
+    entry<AppRoute.PerformanceTest>(swipeDismiss = swipeBack) {
+        PerformanceTestScreen(onBack = navigation::back)
     }
     entry<AppRoute.Diagnostics>(swipeDismiss = swipeBack) {
         DiagnosticsScreen(
