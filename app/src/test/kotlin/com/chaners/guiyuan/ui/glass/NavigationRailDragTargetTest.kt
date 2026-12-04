@@ -45,4 +45,38 @@ class NavigationRailDragTargetTest {
     fun dragWidthInterpolatesWithoutJumpingAcrossDifferentSlots() {
         assertEquals(30f, navigationDragWidth(25f, listOf(20f, 40f)), 0.001f)
     }
+
+    @Test
+    fun overlappingRailSlotsSelectTheNearestVisibleCentre() {
+        val first = NavigationRailSlot().apply {
+            left = 0f
+            top = 0f
+            width = 40f
+            height = 40f
+        }
+        val second = NavigationRailSlot().apply {
+            left = 20f
+            top = 0f
+            width = 40f
+            height = 40f
+        }
+        val slots = listOf(first, second)
+        assertEquals(0, navigationRailHitIndex(slots, 25f, 20f))
+        assertEquals(1, navigationRailHitIndex(slots, 35f, 20f))
+    }
+
+    @Test
+    fun railHitTestingRejectsOutsideAndUnmeasuredGeometry() {
+        val unmeasured = NavigationRailSlot()
+        val measured = NavigationRailSlot().apply {
+            left = 10f
+            top = 0f
+            width = 50f
+            height = 30f
+        }
+        val slots = listOf(unmeasured, measured)
+        assertEquals(1, navigationRailHitIndex(slots, 25f, 10f))
+        assertEquals(-1, navigationRailHitIndex(slots, 60f, 10f))
+        assertEquals(-1, navigationRailHitIndex(slots, 25f, 30f))
+    }
 }
