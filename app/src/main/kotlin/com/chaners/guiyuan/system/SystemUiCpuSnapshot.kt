@@ -56,14 +56,10 @@ private val whitespace = Regex("\\s+")
 
 /** Linux proc_pid_stat(5): after comm, field 3 is index zero. */
 internal fun parseCpuSnapshot(output: String): CpuSnapshot? {
-    val lines = output.lineSequence().filter(String::isNotBlank).toList()
-    if (lines.size != 3 || !lines[0].startsWith("pid=")) return null
-    val pid = lines[0].substringAfter('=').toIntOrNull()?.takeIf { it > 0 } ?: return null
-    val stat = lines[1]
-    val open = stat.indexOf('(')
-    val close = stat.lastIndexOf(')')
-    if (open < 1 || close <= open || stat.substring(0, open).trim() != pid.toString()) return null
-    val fields = stat.substring(close + 1).trim().split(whitespace)
+    val lines = output.lineSequence().filter(String::isNotBlank).take(4).toList()
+    if (lines.size != 3) return null
+    val pid = parsePidLine(lines[0]) ?: return null
+    val fields = processStatFields(lines[1], pid) ?: return null
     val processTicks = readProcessTicks(fields) ?: return null
     val startTicks = fields.getOrNull(19)?.toLongOrNull()?.takeIf { it > 0L } ?: return null
     val systemTicks = readSystemTicks(lines[2]) ?: return null
@@ -75,6 +71,20 @@ internal fun parseCpuSnapshot(output: String): CpuSnapshot? {
         rssPages = fields.getOrNull(21)?.toLongOrNull()?.takeIf { it >= 0L },
         threads = fields.getOrNull(17)?.toIntOrNull()?.takeIf { it > 0 },
     )
+}
+
+private fun parsePidLine(line: String): Int? =
+    line.takeIf { it.startsWith("pid=") }
+        ?.substringAfter('=')
+        ?.toIntOrNull()
+        ?.takeIf { it > 0 }
+
+private fun processStatFields(stat: String, pid: Int): List<String>? {
+    val open = stat.indexOf('(')
+    val close = stat.lastIndexOf(')')
+    if (open < 1 || close <= open) return null
+    if (stat.substring(0, open).trim() != pid.toString()) return null
+    return stat.substring(close + 1).trim().split(whitespace)
 }
 
 private fun readProcessTicks(fields: List<String>): Long? {

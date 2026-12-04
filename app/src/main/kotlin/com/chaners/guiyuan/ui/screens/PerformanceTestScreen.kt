@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,7 +42,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var pendingReport by remember { mutableStateOf<String?>(null) }
+    var pendingReport by rememberSaveable { mutableStateOf<String?>(null) }
     val successText = stringResource(R.string.performance_exported)
     val failureText = stringResource(R.string.performance_export_failed)
 
