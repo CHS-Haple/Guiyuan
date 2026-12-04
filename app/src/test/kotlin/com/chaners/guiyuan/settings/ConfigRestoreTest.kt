@@ -208,4 +208,22 @@ class ConfigRestoreTest {
         assertTrue(thrown === cancellation)
         assertTrue(restored)
     }
+
+    @Test
+    fun writeCancellationRemainsPrimaryWhenBothCompensationsFail() {
+        val cancellation = CancellationException("restore cancelled")
+        val featureFailure = IOException(TEST_FEATURE_ROLLBACK)
+        val visualFailure = CancellationException("visual rollback cancelled")
+        val thrown = assertThrows(CancellationException::class.java) {
+            restoreBackupStores(
+                restoreVisual = { true },
+                restoreFeature = { throw cancellation },
+                rollbackVisual = { throw visualFailure },
+                rollbackFeature = { throw featureFailure },
+            )
+        }
+        assertTrue(thrown === cancellation)
+        assertEquals(listOf(visualFailure), thrown.suppressed.toList())
+        assertEquals(listOf(featureFailure), visualFailure.suppressed.toList())
+    }
 }
