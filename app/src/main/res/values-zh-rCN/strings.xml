@@ -108,7 +108,7 @@
     <string name="diagnostics_title">运行诊断</string>
     <string name="diagnostics_summary">查看运行状态、日志与诊断报告</string>
     <string name="section_debug_diagnostics_testing">测试工具</string>
-    <string name="section_debug_guides">调试入口</string>
+    <string name="section_debug_access">调试入口</string>
     <string name="debug_title">调试</string>
     <string name="debug_summary">运行诊断、性能测试与初始引导</string>
     <string name="performance_test_title">性能测试</string>
