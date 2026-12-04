@@ -154,10 +154,12 @@ internal object HotReloadSnapshotCodec {
         var offset = 0
         while (offset + MOBILE_STRIDE <= flattened.size) {
             val subscriptionId = flattened[offset]
-            mobile[subscriptionId] =
-                MobileState(
-                    signal = decodeSignal(flattened[offset + 2]),
-                )
+            if (subscriptionId >= 0) {
+                mobile[subscriptionId] =
+                    MobileState(
+                        signal = decodeSignal(flattened[offset + 2]),
+                    )
+            }
             offset += MOBILE_STRIDE
         }
 
@@ -195,11 +197,13 @@ internal object HotReloadSnapshotCodec {
             is SignalStrength.Level -> signal.value.coerceIn(0, 4)
         }
 
-    private fun decodeSignal(value: Int): SignalStrength =
+    // Unrecognized wire values are not evidence of a strong native signal.
+    internal fun decodeSignal(value: Int): SignalStrength =
         when (value) {
             SIGNAL_UNKNOWN -> SignalStrength.Unknown
             SIGNAL_UNAVAILABLE -> SignalStrength.Unavailable
-            else -> SignalStrength.Level(value.coerceIn(0, 4))
+            in 0..4 -> SignalStrength.Level(value)
+            else -> SignalStrength.Unknown
         }
 
     private const val KEY_BATTERY_PRESENT = "batteryPresent"
