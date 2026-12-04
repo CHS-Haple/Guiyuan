@@ -2,6 +2,7 @@ package com.chaners.guiyuan.performance
 
 internal const val PERFORMANCE_REQUEST_KEY = "performance.activity.request"
 internal const val MAX_ACTIVITY_LEASE_MS = 75_000L
+internal const val ACTIVITY_FINISH_GRACE_MS = 2_000L
 
 /**
  * A transient, bounded command delivered via existing runtime preference transport.
@@ -19,6 +20,12 @@ internal data class ActivityRequest(
     // replayed after SystemUI Hot Reload. Old activity observations are retired.
     fun belongsToGeneration(generationBeganElapsedMs: Long): Boolean =
         generationBeganElapsedMs >= 0L && createdElapsedMs >= generationBeganElapsedMs
+
+    // Handler uses uptime, not elapsed realtime: a sleeping device can deliver
+    // its expiry callback late. Drop late/early summaries instead of extending
+    // the observation window or pretending that sampling remained bounded.
+    fun isTimelyCompletion(nowMs: Long): Boolean =
+        nowMs >= expiresElapsedMs && nowMs - expiresElapsedMs <= ACTIVITY_FINISH_GRACE_MS
 
     fun isValid(nowMs: Long): Boolean =
         token.matches(TOKEN_PATTERN) &&

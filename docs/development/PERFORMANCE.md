@@ -107,6 +107,11 @@ from resurrecting old collection activity after Hot Reload; an interrupted
 test is therefore unavailable rather than partly sampled by a new loader.
 The App rejects failed or truncated log captures explicitly and preserves
 distinct missing-evidence reasons in both the result UI and the report.
+Android Handler expiry callbacks are uptime-based, while requests use
+elapsed realtime. If a device sleeps or the main Looper stalls past the
+2-second completion grace, module-side counters are discarded and the App
+rejects summaries finishing before the requested expiry. No wake lock,
+alarm or new background observer is added to force an exact deadline.
 End-to-end Xposed transport behavior and real-device accuracy are still
 unverified; the combined integration source is not an accepted release.
 

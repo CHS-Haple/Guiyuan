@@ -54,6 +54,7 @@ class PerformanceActivityClientTest {
     @Test
     fun rejectsMissingOrLateObservationAndPartialCounters() {
         assertNull(parseModuleActivitySummary(listOf(event(start = "9000")), request, 4321))
+        assertNull(parseModuleActivitySummary(listOf(event(end = "41500")), request, 4321))
         assertNull(parseModuleActivitySummary(listOf(event(end = "50000")), request, 4321))
         assertNull(parseModuleActivitySummary(listOf(event().replace("modelChanges=6", "modelChanges=-1")), request, 4321))
         assertNull(parseModuleActivitySummary(emptyList(), request, 4321))

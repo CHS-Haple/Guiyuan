@@ -2,6 +2,7 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import android.os.SystemClock
+import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
@@ -147,7 +148,7 @@ private fun parseMatchingActivity(
     val start = event.fields["observedFromElapsedMs"]?.toLongOrNull() ?: return null
     val end = event.fields["observedUntilElapsedMs"]?.toLongOrNull() ?: return null
     if (start < request.createdElapsedMs || end <= start ||
-        end > request.expiresElapsedMs + 2_000L) return null
+        !request.isTimelyCompletion(end)) return null
     val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
     return ModuleActivitySample(

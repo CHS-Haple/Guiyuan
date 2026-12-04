@@ -44,6 +44,14 @@ class PerformanceActivityCountersTest {
     }
 
     @Test
+    fun wakingLateAfterSleepDiscardsExpiredCounters() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.modelEvaluated()
+        assertNull(PerformanceActivityCounters.finish(token, 34_000L))
+        assertNull(PerformanceActivityCounters.finish(token, 34_100L))
+    }
+
+    @Test
     fun generationRetirementDiscardsCountersWithoutPublishing() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
         PerformanceActivityCounters.modelEvaluated()

@@ -27,6 +27,15 @@ class ActivityRequestTest {
     }
 
     @Test
+    fun expiryCallbackCannotReportEarlyOrAfterElapsedClockSleep() {
+        val request = ActivityRequest(token, 10_000L, 40_000L)
+        assertFalse(request.isTimelyCompletion(39_999L))
+        assertTrue(request.isTimelyCompletion(40_000L))
+        assertTrue(request.isTimelyCompletion(42_000L))
+        assertFalse(request.isTimelyCompletion(42_001L))
+    }
+
+    @Test
     fun rejectsExpiredFutureOversizedAndMalformedRequests() {
         assertNull(ActivityRequest.decode(null, 15_000L))
         assertNull(ActivityRequest.decode("1|" + token + "|x|40000", 15_000L))
