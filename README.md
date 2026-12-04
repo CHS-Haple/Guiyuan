@@ -196,15 +196,6 @@ reporting link under Project resources above.
 
 ---
 
-## 代码质量 · Code quality
-
-[![Unit-test coverage](https://app.codacy.com/project/badge/Coverage/63ec257a80af481bb4647e7a04137422)](https://app.codacy.com/gh/CHS-Haple/Guiyuan/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
-
-覆盖率基于 JVM 单元测试，不代表实机测试覆盖范围。
-Coverage reflects JVM unit tests, not on-device validation.
-
----
-
 ## 开源许可 · License
 
 归元是独立开源项目，采用 GPL-3.0-only 开源许可。第三方依赖与资源保留各自的许可。
