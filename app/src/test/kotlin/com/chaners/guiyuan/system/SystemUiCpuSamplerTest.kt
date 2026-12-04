@@ -59,7 +59,8 @@ class SystemUiCpuSamplerTest {
         val slow = timed(counters, 30_100).copy(afterMs = 32_000)
         val suspended = timed(counters, 30_100).copy(uptimeAfterMs = 29_000)
         val late = timed(counters, 34_000)
-        for (second in listOf(slow, suspended, late)) {
+        val backwardsRead = timed(counters, 30_100).copy(afterMs = 30_000)
+        for (second in listOf(slow, suspended, late, backwardsRead)) {
             assertEquals(CpuOutcome.Unavailable(CpuFailure.TIMING_UNCERTAIN), calculate(first, second))
         }
     }

@@ -148,12 +148,12 @@ internal fun calculateCpuMeasurement(
     )
 }
 
-private fun safeScale(value: Long?, factor: Long?): Long? =
-    if (value != null && factor != null && value >= 0L && factor > 0L && value <= Long.MAX_VALUE / factor) {
-        value * factor
-    } else {
-        null
-    }
+private fun safeScale(value: Long?, factor: Long?): Long? {
+    if (value == null || factor == null) return null
+    if (value < 0L || factor <= 0L) return null
+    if (value > Long.MAX_VALUE / factor) return null
+    return value * factor
+}
 
 private fun validSampleTiming(
     first: TimedCpuSnapshot,
@@ -161,13 +161,14 @@ private fun validSampleTiming(
     duration: PerformanceDuration,
 ): Boolean {
     val requested = duration.seconds * 1_000L
-    val elapsed = second.midpointMs - first.midpointMs
     val readBudget = requested / 20L // At most 5% combined endpoint brackets.
+    if (first.uncertaintyMs < 0L || second.uncertaintyMs < 0L) return false
+    if (first.uncertaintyMs + second.uncertaintyMs > readBudget) return false
+
+    val elapsed = second.midpointMs - first.midpointMs
+    if (elapsed !in requested..(requested + 2_000L)) return false
+
     val suspended = (second.afterMs - first.beforeMs) -
         (second.uptimeAfterMs - first.uptimeBeforeMs)
-    return first.uncertaintyMs >= 0L &&
-        second.uncertaintyMs >= 0L &&
-        first.uncertaintyMs + second.uncertaintyMs <= readBudget &&
-        elapsed in requested..(requested + 2_000L) &&
-        suspended in -20L..250L
+    return suspended in -20L..250L
 }
