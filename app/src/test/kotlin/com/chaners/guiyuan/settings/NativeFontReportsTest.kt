@@ -173,4 +173,32 @@ class NativeFontReportsTest {
         assertFalse(prefs.contains(prefix + STEPS_FIELD))
         assertEquals(discrete, NativeFontReportCodec.readReport(prefs.all, ""))
     }
+
+    @Test
+    fun malformedDiscreteWireDomainFailsClosedInsteadOfPartiallyParsing() {
+        val valid = mapOf("observed" to true, STEPS_FIELD to STEPS_WIRE_VALUE, METHOD_FIELD to TYPEFACE_WIRE_VALUE)
+        val expected = NativeFontAxis.State.Discrete(listOf(400, 700))
+        assertEquals(expected, NativeFontReportCodec.readReport(valid, "").state)
+        for (encoded in listOf("400,broken,700", "400,,700", "400,700,", "400,2147483648,700")) {
+            assertEquals(
+                "malformed steps: $encoded",
+                NativeFontAxis.State.Unavailable,
+                NativeFontReportCodec.readReport(valid + (STEPS_FIELD to encoded), "").state,
+            )
+        }
+    }
+
+    @Test
+    fun invalidDiscreteWireDomainDoesNotLeakAcrossFontSurfaces() {
+        val values = snapshot + mapOf(
+            "wifi_standard_observed" to true,
+            "wifi_standard_steps" to "400,oops,700",
+            "wifi_standard_method" to TYPEFACE_WIRE_VALUE,
+        )
+        val previous = NativeFontAxis.readReports(snapshot, 7, selection)
+        val current = NativeFontAxis.readReports(values, 7, selection)
+        assertEquals(previous.mobile, current.mobile)
+        assertEquals(previous.battery, current.battery)
+        assertEquals(NativeFontAxis.State.Unavailable, current.wifiStandard.state)
+    }
 }
