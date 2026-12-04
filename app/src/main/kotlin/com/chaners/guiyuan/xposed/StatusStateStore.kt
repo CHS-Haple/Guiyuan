@@ -210,6 +210,7 @@ internal object StatusStateStore {
         subscriptionId: Int,
         signal: SignalStrength,
     ): Snapshot? {
+        if (subscriptionId < 0) return null
         val previous = current.mobile[subscriptionId] ?: MobileState()
         val next = previous.copy(signal = signal)
         if (previous == next) {
