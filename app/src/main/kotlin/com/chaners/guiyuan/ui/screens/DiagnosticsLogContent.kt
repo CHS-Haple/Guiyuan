@@ -26,6 +26,10 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalDensity
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
@@ -37,6 +41,26 @@ internal class DiagnosticsLogMotion(
     val risePx: Float,
     val placementSpec: FiniteAnimationSpec<IntOffset>,
 )
+
+@Composable
+internal fun rememberDiagnosticsLogMotion(
+    snapshot: DiagSnapshot?,
+    cachedSnapshot: DiagSnapshot?,
+): DiagnosticsLogMotion {
+    val placementSpec = remember { folmeSpring<IntOffset>(damping = 1f, response = 0.3f) }
+    val initialSnapshot = remember { cachedSnapshot }
+    val rise = remember(snapshot) {
+        Animatable(if (snapshot == null || snapshot === initialSnapshot) 1f else 0f)
+    }
+    LaunchedEffect(rise) {
+        if (rise.value == 0f) {
+            withFrameNanos { } // Paint the initial position before the spring starts.
+            rise.animateTo(1f, folmeSpring(damping = 1f, response = 0.55f))
+        }
+    }
+    val risePx = with(LocalDensity.current) { 28.dp.toPx() }
+    return DiagnosticsLogMotion(rise, risePx, placementSpec)
+}
 
 internal class DiagnosticsLogPresentation(
     val snapshot: DiagSnapshot?,
