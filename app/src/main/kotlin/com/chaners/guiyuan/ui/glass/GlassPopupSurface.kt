@@ -255,13 +255,11 @@ internal fun GlassPopupSurface(
         val safeRight = (windowWidth - safeInsets.getRight(this, layoutDirection)).coerceIn(safeLeft, windowWidth)
         val safeBottom = (windowHeight - safeInsets.getBottom(this)).coerceIn(safeTop, windowHeight)
         val origin = hostOrigin.value
-        val left = maxOf(safeLeft.toFloat(), origin.x)
-        val top = maxOf(safeTop.toFloat(), origin.y)
-        val placementBounds = Rect(
-            left = left,
-            top = top,
-            right = minOf(safeRight.toFloat(), origin.x + constraints.maxWidth).coerceAtLeast(left),
-            bottom = minOf(safeBottom.toFloat(), origin.y + constraints.maxHeight).coerceAtLeast(top),
+        val placementBounds = popupHostBounds(
+            safeWindow = Rect(safeLeft.toFloat(), safeTop.toFloat(), safeRight.toFloat(), safeBottom.toFloat()),
+            origin = origin,
+            hostWidth = constraints.maxWidth,
+            hostHeight = constraints.maxHeight,
         )
         val margins = sizing.safeMargin.toPx() * 2f
         val availableWidth = (placementBounds.width - margins).toInt().coerceAtLeast(0)
