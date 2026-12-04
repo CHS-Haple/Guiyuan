@@ -139,4 +139,18 @@ class StatusStateStoreBatteryTest {
             ).battery,
         )
     }
+
+    @Test
+    fun negativeChargingResourceCannotOverrideValidNativeGlyph() {
+        StatusStateStore.restoreHotReloadState(null)
+        StatusStateStore.updateBattery(
+            StatusStateStore.BatteryState(percent = 80, charging = true, chargingIconResId = 42),
+        )
+        val before = StatusStateStore.snapshot()
+        assertNull(StatusStateStore.updateBatteryChargingIcon(-1))
+        assertNull(StatusStateStore.updateBatteryChargingIcon(Int.MIN_VALUE))
+        assertEquals(42, StatusStateStore.snapshot().battery?.chargingIconResId)
+        org.junit.Assert.assertSame(before, StatusStateStore.snapshot())
+        StatusStateStore.restoreHotReloadState(null)
+    }
 }

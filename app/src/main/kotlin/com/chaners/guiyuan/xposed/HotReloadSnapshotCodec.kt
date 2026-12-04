@@ -99,7 +99,7 @@ internal object HotReloadSnapshotCodec {
                 charging = bundle.getBoolean(KEY_BATTERY_CHARGING),
                 chargingIconResId =
                     bundle.getInt(KEY_BATTERY_CHARGING_ICON_RES_ID)
-                        .takeIf { it != 0 },
+                        .takeIf { it > 0 },
                 semanticState =
                     bundle.getString(KEY_BATTERY_SEMANTIC)?.let { name ->
                         runCatching {
@@ -124,7 +124,7 @@ internal object HotReloadSnapshotCodec {
             WIFI_KIND_HIDDEN -> WifiState.Hidden
             WIFI_KIND_VISIBLE ->
                 WifiState.Visible(
-                    iconResId = bundle.getInt(KEY_WIFI_RES_ID).takeIf { it != 0 },
+                    iconResId = bundle.getInt(KEY_WIFI_RES_ID).takeIf { it > 0 },
                     signal = decodeSignal(bundle.getInt(KEY_WIFI_SIGNAL, SIGNAL_UNKNOWN)),
                     internetValidated =
                         when (

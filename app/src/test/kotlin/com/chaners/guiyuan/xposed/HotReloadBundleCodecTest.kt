@@ -111,4 +111,26 @@ class HotReloadBundleCodecTest {
         assertNull(battery.chargingIconResId)
         assertEquals(0, battery.lowSystemColor)
     }
+
+    @Test
+    fun invalidTransferredNativeResourceIdsDoNotBecomeDrawableReferences() {
+        val invalid = Bundle().apply {
+            putBoolean("batteryPresent", true)
+            putInt("batteryPercent", 70)
+            putBoolean("batteryCharging", true)
+            putInt("batteryChargingIconResId", -10)
+            putInt("wifiKind", 2)
+            putInt("wifiResId", -12)
+            putInt("wifiSignal", 2)
+        }
+        val restored = HotReloadSnapshotCodec.restore(invalid)
+        assertNull(restored.battery?.chargingIconResId)
+        assertEquals(WifiState.Visible(null, SignalStrength.Level(2), null), restored.wifi)
+
+        invalid.putInt("batteryChargingIconResId", 120)
+        invalid.putInt("wifiResId", 220)
+        val accepted = HotReloadSnapshotCodec.restore(invalid)
+        assertEquals(120, accepted.battery?.chargingIconResId)
+        assertEquals(WifiState.Visible(220, SignalStrength.Level(2), null), accepted.wifi)
+    }
 }
