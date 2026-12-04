@@ -58,24 +58,6 @@ internal class NavigationRailInteraction(
     var previewRow by mutableFloatStateOf(selectedIndex.toFloat())
         private set
 
-    fun indexAt(x: Float, y: Float): Int {
-        var nearest = -1
-        var distance = Float.POSITIVE_INFINITY
-        for (index in slots.indices) {
-            val slot = slots[index]
-            if (x < slot.left || x >= slot.left + slot.width || y < slot.top || y >= slot.top + slot.height) continue
-            // Flying rows can cross. Prefer the visible slot centre, never the hidden icon column.
-            val dx = (x - slot.left - slot.width / 2f) / slot.width.coerceAtLeast(1f)
-            val dy = (y - slot.top - slot.height / 2f) / slot.height.coerceAtLeast(1f)
-            val candidate = dx * dx + dy * dy
-            if (candidate < distance) {
-                nearest = index
-                distance = candidate
-            }
-        }
-        return nearest
-    }
-
     fun positionAt(index: Int, x: Float): Float {
         val slot = slots[index]
         return starts[index] + ((x - slot.left) / slot.width.coerceAtLeast(1f)).coerceIn(0f, 1f) * widths[index]
