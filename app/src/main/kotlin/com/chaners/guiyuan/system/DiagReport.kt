@@ -40,6 +40,9 @@ internal object DiagReport {
                 appendLine("[Diagnostic evidence]")
                 DiagEvidenceSummary.reportLines(snapshot).forEach(::appendLine)
                 appendLine()
+                appendLine("[Render latency summary]")
+                RenderLatencySummary.reportLines(snapshot).forEach(::appendLine)
+                appendLine()
             }
             appendRuntimeLog(log, logLines, omitted)
             appendLine("[Report]")
