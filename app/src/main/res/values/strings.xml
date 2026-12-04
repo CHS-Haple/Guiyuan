@@ -144,6 +144,9 @@
     <string name="performance_milliseconds">%1$d ms</string>
     <string name="performance_mebibytes">%1$.1f MiB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
+<string name="performance_export">Export report</string>
+    <string name="performance_exported">Performance report exported</string>
+    <string name="performance_export_failed">Unable to export performance report</string>
     <string name="performance_unavailable">Unavailable</string>
     <string name="performance_cpu_scope_title">Measurement scope</string>
     <string name="performance_cpu_scope_summary">Measures the entire SystemUI process, including native code and other modules. RSS is approximate. These readings do not isolate Guiyuan or estimate battery energy. Screen-off and AOD tests require external tracing.</string>

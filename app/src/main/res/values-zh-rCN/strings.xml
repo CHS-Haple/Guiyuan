@@ -143,6 +143,9 @@
     <string name="performance_milliseconds">%1$d ms</string>
     <string name="performance_mebibytes">%1$.1f MiB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
+<string name="performance_export">导出报告</string>
+    <string name="performance_exported">性能报告已导出</string>
+    <string name="performance_export_failed">无法导出性能报告</string>
     <string name="performance_unavailable">不可用</string>
     <string name="performance_cpu_scope_title">测量范围</string>
     <string name="performance_cpu_scope_summary">测量整个 SystemUI 进程，包含原生功能与其他模块。RSS 为近似值，结果不能单独归因于归元，也不代表电池能耗。息屏及 AOD 需使用外部跟踪工具。</string>

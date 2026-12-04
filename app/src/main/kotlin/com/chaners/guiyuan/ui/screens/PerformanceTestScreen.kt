@@ -1,10 +1,17 @@
 package com.chaners.guiyuan.ui.screens
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -14,27 +21,64 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.CpuFailure
 import com.chaners.guiyuan.system.CpuMeasurement
 import com.chaners.guiyuan.system.CpuOutcome
+import com.chaners.guiyuan.system.DiagFiles
 import com.chaners.guiyuan.system.PerformanceDuration
+import com.chaners.guiyuan.system.PerformanceReport
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun PerformanceTestScreen(onBack: () -> Unit) {
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
     val state by session.state.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var pendingReport by remember { mutableStateOf<String?>(null) }
+    val successText = stringResource(R.string.performance_exported)
+    val failureText = stringResource(R.string.performance_export_failed)
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        val report = pendingReport
+        pendingReport = null
+        if (uri != null && report != null) {
+            scope.launch {
+                val success = DiagFiles.write(context, uri, report)
+                snackbar.showSnackbar(if (success) successText else failureText)
+            }
+        }
+    }
+
+    fun exportReport() {
+        val finished = state as? PerformanceState.Finished ?: return
+        if (pendingReport != null) return
+        pendingReport = PerformanceReport.build(finished)
+        try {
+            exportLauncher.launch(PerformanceReport.fileName())
+        } catch (_: ActivityNotFoundException) {
+            pendingReport = null
+            scope.launch { snackbar.showSnackbar(failureText) }
+        }
+    }
     SettingsPage(
         title = stringResource(R.string.performance_test_title),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(state = snackbar) },
     ) {
         Section(titleRes = R.string.performance_configuration, key = "performance-config") {
             PerformanceConfiguration(state, session)
         }
         Section(titleRes = R.string.performance_results, key = "performance-results") {
-            PerformanceResult(state)
+            PerformanceResult(state, onExport = ::exportReport, exportEnabled = pendingReport == null)
         }
         Section(key = "performance-scope") {
             BasicComponent(
@@ -79,7 +123,7 @@ private fun PerformanceConfiguration(state: PerformanceState, session: Performan
 }
 
 @Composable
-private fun PerformanceResult(state: PerformanceState) {
+private fun PerformanceResult(state: PerformanceState, onExport: () -> Unit, exportEnabled: Boolean) {
     when (state) {
         is PerformanceState.Idle -> BasicComponent(
             title = stringResource(R.string.performance_empty),
@@ -91,20 +135,34 @@ private fun PerformanceResult(state: PerformanceState) {
         )
         is PerformanceState.Cancelling -> BasicComponent(title = stringResource(R.string.performance_cancelling))
         is PerformanceState.Cancelled -> BasicComponent(title = stringResource(R.string.performance_cancelled))
-        is PerformanceState.Finished -> when (val outcome = state.outcome) {
-            is CpuOutcome.Measured -> CpuResultRows(outcome.value)
-            is CpuOutcome.Unavailable -> BasicComponent(
-                title = stringResource(R.string.performance_cpu_failed),
-                summary = stringResource(
-                    when (outcome.reason) {
-                        CpuFailure.READ_UNAVAILABLE -> R.string.performance_cpu_read_failed
-                        CpuFailure.PROCESS_RESTARTED -> R.string.performance_cpu_restarted
-                        CpuFailure.INVALID_COUNTERS -> R.string.performance_cpu_invalid
-                        CpuFailure.TIMING_UNCERTAIN -> R.string.performance_timing_uncertain
-                    },
-                ),
+        is PerformanceState.Finished -> {
+            PerformanceFinishedOutcome(state.outcome)
+            TextButton(
+                text = stringResource(R.string.performance_export),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                colors = ButtonDefaults.textButtonColors(),
+                enabled = exportEnabled,
+                onClick = onExport,
             )
         }
+    }
+}
+
+@Composable
+private fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
+    when (outcome) {
+        is CpuOutcome.Measured -> CpuResultRows(outcome.value)
+        is CpuOutcome.Unavailable -> BasicComponent(
+            title = stringResource(R.string.performance_cpu_failed),
+            summary = stringResource(
+                when (outcome.reason) {
+                    CpuFailure.READ_UNAVAILABLE -> R.string.performance_cpu_read_failed
+                    CpuFailure.PROCESS_RESTARTED -> R.string.performance_cpu_restarted
+                    CpuFailure.INVALID_COUNTERS -> R.string.performance_cpu_invalid
+                    CpuFailure.TIMING_UNCERTAIN -> R.string.performance_timing_uncertain
+                },
+            ),
+        )
     }
 }
 

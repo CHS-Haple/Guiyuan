@@ -48,6 +48,13 @@ start-tick changes and inconsistent CPU counters. Exclude guest columns
 already represented in user/nice. Endpoint observations are not atomic;
 RSS and thread count are snapshots, not peak or leak measurements.
 
+The user may export only the immutable completed sample through Android's
+standard CreateDocument picker. The report is formatted after a user action,
+does not trigger another probe, and is written by the existing DiagFiles.write
+helper only to the selected URI. It labels the installed app Build but leaves
+the actually loaded SystemUI module Build and generation unverified. No
+automatic upload, file history or performance ranking is added.
+
 This layer measures the whole process, not Guiyuan-exclusive CPU, memory,
 runtime Build, module generation, wakeups, frame latency or battery energy.
 Module-specific counters and runtime identity need a separate, generation-
