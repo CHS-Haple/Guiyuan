@@ -180,10 +180,11 @@ private fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
         is ModuleActivityOutcome.Unavailable -> BasicComponent(
             title = stringResource(R.string.performance_activity_unavailable),
             summary = stringResource(
-                if (outcome.reason == ModuleActivityFailure.SERVICE_UNAVAILABLE) {
-                    R.string.performance_activity_service_unavailable
-                } else {
-                    R.string.performance_activity_no_evidence
+                when (outcome.reason) {
+                    ModuleActivityFailure.SERVICE_UNAVAILABLE -> R.string.performance_activity_service_unavailable
+                    ModuleActivityFailure.LOG_CAPTURE_FAILED -> R.string.performance_activity_log_failed
+                    ModuleActivityFailure.LOG_OUTPUT_TRUNCATED -> R.string.performance_activity_log_truncated
+                    ModuleActivityFailure.RESULT_NOT_OBSERVED -> R.string.performance_activity_no_evidence
                 },
             ),
         )

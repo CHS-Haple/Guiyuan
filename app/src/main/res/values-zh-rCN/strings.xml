@@ -150,6 +150,8 @@
     <string name="performance_activity_title">归元运行活动</string>
     <string name="performance_activity_unavailable">运行活动数据不可用</string>
     <string name="performance_activity_service_unavailable">未连接兼容的 Xposed 服务或未启用 SystemUI 作用域。</string>
+    <string name="performance_activity_log_failed">无法读取本次 SystemUI 诊断日志。</string>
+    <string name="performance_activity_log_truncated">诊断日志输出已截断，本次活动数据已舍弃。</string>
     <string name="performance_activity_no_evidence">未找到令牌及运行代际匹配的 SystemUI 活动摘要。</string>
     <string name="performance_activity_runtime">运行中模块 Build（来自运行日志）</string>
     <string name="performance_activity_window">实际活动观察窗口</string>

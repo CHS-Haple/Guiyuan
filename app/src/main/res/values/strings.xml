@@ -151,6 +151,8 @@
     <string name="performance_activity_title">Guiyuan runtime activity</string>
     <string name="performance_activity_unavailable">Activity measurements unavailable</string>
     <string name="performance_activity_service_unavailable">No compatible Xposed service or SystemUI scope was available.</string>
+    <string name="performance_activity_log_failed">Unable to capture SystemUI diagnostic logs for this test.</string>
+    <string name="performance_activity_log_truncated">Diagnostic log output was truncated; activity results are discarded.</string>
     <string name="performance_activity_no_evidence">No matching, generation-scoped SystemUI activity summary was found.</string>
     <string name="performance_activity_runtime">Loaded module Build (from runtime event)</string>
     <string name="performance_activity_window">Observed activity window</string>

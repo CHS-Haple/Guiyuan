@@ -84,6 +84,12 @@ class PerformanceActivityClientTest {
         assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(timedOut = true)), request, 4321))
         assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(error = "access-denied")), request, 4321))
         assertTrue(valid.isSuccess)
+        assertEquals(ModuleActivityOutcome.Unavailable(ModuleActivityFailure.LOG_OUTPUT_TRUNCATED),
+            interpretModuleActivityLog(snapshot(valid.copy(truncated = true)), request, 4321))
+        assertEquals(ModuleActivityOutcome.Unavailable(ModuleActivityFailure.LOG_CAPTURE_FAILED),
+            interpretModuleActivityLog(snapshot(valid.copy(exitCode = 1)), request, 4321))
+        assertEquals(ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED),
+            interpretModuleActivityLog(snapshot(valid).copy(sessionLines = emptyList()), request, 4321))
     }
 
     @Test

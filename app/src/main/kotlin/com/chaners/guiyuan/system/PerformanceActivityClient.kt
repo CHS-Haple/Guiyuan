@@ -23,6 +23,8 @@ internal data class ModuleActivitySample(
 
 internal enum class ModuleActivityFailure {
     SERVICE_UNAVAILABLE,
+    LOG_CAPTURE_FAILED,
+    LOG_OUTPUT_TRUNCATED,
     RESULT_NOT_OBSERVED,
 }
 
@@ -58,12 +60,7 @@ internal class PerformanceActivityClient(
         val remaining = request.expiresElapsedMs - SystemClock.elapsedRealtime() + 750L
         if (remaining > 0L) delay(remaining)
         val log = DiagLogReader.read(context)
-        val evidence = parseVerifiedModuleActivitySummary(log, request, currentPid)
-        return if (evidence != null) {
-            ModuleActivityOutcome.Measured(evidence)
-        } else {
-            ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
-        }
+        return interpretModuleActivityLog(log, request, currentPid)
     }
 
     suspend fun clear(request: ActivityRequest) {
@@ -95,6 +92,25 @@ internal class PerformanceActivityClient(
  */
 private fun rethrowPerformanceFatal(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath) throw error
+}
+
+internal fun interpretModuleActivityLog(
+    snapshot: DiagLogReader.Snapshot,
+    request: ActivityRequest,
+    currentPid: Int,
+): ModuleActivityOutcome {
+    if (!snapshot.result.isSuccess) {
+        return ModuleActivityOutcome.Unavailable(ModuleActivityFailure.LOG_CAPTURE_FAILED)
+    }
+    if (snapshot.result.truncated) {
+        return ModuleActivityOutcome.Unavailable(ModuleActivityFailure.LOG_OUTPUT_TRUNCATED)
+    }
+    val summary = parseVerifiedModuleActivitySummary(snapshot, request, currentPid)
+    return if (summary == null) {
+        ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+    } else {
+        ModuleActivityOutcome.Measured(summary)
+    }
 }
 
 internal fun parseVerifiedModuleActivitySummary(
