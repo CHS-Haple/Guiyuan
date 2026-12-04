@@ -10,6 +10,7 @@ import io.github.libxposed.service.XposedService
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -45,7 +46,7 @@ internal class PerformanceActivityClient(
         if (!request.isValid(now)) return@withContext null
         runCatching {
             remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, request.encode())?.commit() == true
-        }.getOrDefault(false).takeIf { it }?.let { request }
+        }.onFailure(::rethrowPerformanceFatal).getOrDefault(false).takeIf { it }?.let { request }
     }
 
     suspend fun read(
@@ -70,11 +71,13 @@ internal class PerformanceActivityClient(
         // expiry on the module side is the final safety bound if Binder is unavailable.
         withContext(NonCancellable + Dispatchers.IO) {
             runCatching {
-                val remote = remotePreferences() ?: return@runCatching
-                if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
-                    remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+                withTimeout(2_000L) {
+                    val remote = remotePreferences() ?: return@withTimeout
+                    if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
+                        remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+                    }
                 }
-            }
+            }.onFailure(::rethrowPerformanceFatal)
         }
     }
 
@@ -83,13 +86,17 @@ internal class PerformanceActivityClient(
             ?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
             ?: return@runCatching null
         remoteService.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
-    }.getOrNull()
+    }.onFailure(::rethrowPerformanceFatal).getOrNull()
 }
 
 /**
  * Parse only current-session lines from DiagLogReader; do not reconstruct data
  * from unrelated module or app logs. No trustworthy matched result means no data.
  */
+private fun rethrowPerformanceFatal(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath) throw error
+}
+
 internal fun parseModuleActivitySummary(
     lines: List<String>,
     request: ActivityRequest,
@@ -107,13 +114,14 @@ private fun parseMatchingActivity(
     request: ActivityRequest,
     currentPid: Int,
 ): ModuleActivitySample? {
+    if (event.schemaVersion < DiagProtocol.SchemaVersion) return null
     if (event.state != "complete" || event.fields["requestToken"] != request.token) return null
     val build = event.fields["build"]?.takeIf { it.isNotBlank() } ?: return null
     val session = event.fields["sessionId"] ?: return null
     if (!session.startsWith("$build-$currentPid-")) return null
     val start = event.fields["observedFromElapsedMs"]?.toLongOrNull() ?: return null
     val end = event.fields["observedUntilElapsedMs"]?.toLongOrNull() ?: return null
-    if (start < request.createdElapsedMs || end < start ||
+    if (start < request.createdElapsedMs || end <= start ||
         end > request.expiresElapsedMs + 2_000L) return null
     val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }

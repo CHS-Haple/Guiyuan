@@ -80,7 +80,7 @@ internal class PerformanceSession(
     private suspend fun sampleSafely(duration: PerformanceDuration): PerformanceState.Finished {
         val client = activityClient
         val context = applicationContext
-        val request = client?.start(duration)
+        val request = startActivitySafely(client, duration)
         try {
             val outcome = measureSafely(duration)
             val activity = when {
@@ -94,6 +94,18 @@ internal class PerformanceSession(
         } finally {
             if (request != null) client?.clear(request)
         }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun startActivitySafely(
+        client: PerformanceActivityClient?,
+        duration: PerformanceDuration,
+    ): com.chaners.guiyuan.performance.ActivityRequest? = try {
+        client?.start(duration)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     @Suppress("TooGenericExceptionCaught")

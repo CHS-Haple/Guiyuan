@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 
@@ -57,7 +58,12 @@ internal object PerformanceActivityHost {
         activeToken = null
         onComplete = null
         PerformanceActivityCounters.finish(token, SystemClock.elapsedRealtime())?.let { result ->
-            callback?.invoke(result)
+            try {
+                callback?.invoke(result)
+            } catch (error: Throwable) {
+                SysUiHotReload.rethrowFatal(error)
+                Log.w("CombinedStatus", "Unable to publish optional performance summary", error)
+            }
         }
     }
 }
