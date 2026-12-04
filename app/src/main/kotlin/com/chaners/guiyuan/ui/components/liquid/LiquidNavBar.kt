@@ -63,7 +63,6 @@ import com.chaners.guiyuan.settings.LiquidMode
 import com.chaners.guiyuan.settings.NavContent
 import com.chaners.guiyuan.ui.MainNavItem
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -310,9 +309,7 @@ internal fun LiquidNavBar(
                         shape = { pillShape },
                         effects = {
                             padding = maxOf(padding, 40.dp.toPx())
-                            vibrancy()
-                            blur(params.blur.toPx(), params.blur.toPx())
-                            lens(params.refractionHeight.toPx(), params.refractionAmount.toPx())
+                            liquidPanelOptics(params)
                         },
                         onDrawFront = {
                             drawEdgeStroke(
@@ -380,9 +377,7 @@ internal fun LiquidNavBar(
                                 backdrop = backdrop,
                                 shape = { pillShape },
                                 effects = {
-                                    vibrancy()
-                                    blur(params.blur.toPx(), params.blur.toPx())
-                                    lens(params.refractionHeight.toPx(), params.refractionAmount.toPx())
+                                    liquidPanelOptics(params)
                                 },
                                 onDrawSurface = { drawRect(containerColor) },
                             )
