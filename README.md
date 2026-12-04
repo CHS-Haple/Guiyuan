@@ -41,7 +41,7 @@ A customizable, unified status indicator for HyperOS 4.
 归元是一款免费开源的 LSPosed 模块，将电量、移动网络和 Wi-Fi 整合为一体化
 状态栏图标，支持自定义布局、颜色、尺寸、字重与显示场景。
 
-以下介绍基于当前源码，正式版功能详见对应更新日志。
+以下介绍包含开发版功能，正式版功能详见对应更新日志。
 
 ### 主要功能
 
@@ -54,8 +54,8 @@ A customizable, unified status indicator for HyperOS 4.
 | 视觉调节 | 按适用布局调整图标大小、字重、偏移及电量环避让；可选择字体家族和字重调节方案。 |
 | 显示场景 | 支持状态栏、锁屏和息屏显示（AOD），后两者可独立控制。控制中心完全展开时保留原生显示。 |
 
-- **Wi-Fi 标准：** 支持关闭、跟随系统和始终显示三种模式，仅在获得有效代数信息时显示。
-- **VPN 网络颜色：** VPN 启用时，Wi-Fi 与移动制式可共用自定义颜色，默认保持原有配色。
+- **Wi-Fi 标准（开发版）：** 支持关闭、跟随系统和始终显示三种模式，仅在获得有效代数信息时显示。
+- **VPN 网络颜色（开发版）：** VPN 启用时，Wi-Fi 与移动制式可共用自定义颜色，默认保持原有配色。
 - **底部指示器：** 双卡双侧分布支持底部网络活动指示器和充电闪电，充电闪电优先显示。
 - **电量配色：** 支持预设与自定义方案，分别设置常规、省电、性能、超级省电、充电及低电量颜色。
 
@@ -76,7 +76,7 @@ A customizable, unified status indicator for HyperOS 4.
 | --- | --- |
 | 系统 | Xiaomi HyperOS 4 |
 | 框架 | 兼容 Modern Xposed API 102 的 LSPosed 环境 |
-| 当前适配基线 | Xiaomi 15 Pro · HyperOS `4.0.5.0` · SystemUI `17.03.260226.r` |
+| 当前开发适配基线 | Xiaomi 15 Pro · HyperOS `4.0.5.0` · SystemUI `17.03.260226.r` |
 | 必需作用域 | SystemUI |
 | 可选作用域 | 设置（仅用于系统设置快捷入口） |
 
@@ -114,7 +114,7 @@ Guiyuan is a free, open-source LSPosed module that combines battery, cellular
 and Wi-Fi information into a unified status indicator with customizable
 layouts, colors, size, weight and display scenes.
 
-Features below reflect the current source. See the corresponding release
+The overview includes development features. See the corresponding release
 notes for stable releases.
 
 ### Features
@@ -128,9 +128,9 @@ notes for stable releases.
 | Visual controls | Layout-specific size, weight, offsets and battery-ring clearance; selectable font family and weight adjustment method. |
 | Display scenes | Status bar, with independent lock screen and always-on display (AOD) controls. Fully expanded Control Center retains native presentation. |
 
-- **Wi-Fi standard:** Off, Follow system and Always show modes; displayed
+- **Wi-Fi standard (development):** Off, Follow system and Always show modes; displayed
   only when valid generation information is available.
-- **VPN network color:** Wi-Fi and mobile network type can share a custom
+- **VPN network color (development):** Wi-Fi and mobile network type can share a custom
   color while VPN is active; existing colors are retained by default.
 - **Bottom indicators:** two-sided dual-SIM layouts support network activity
   and charging indicators, with charging taking priority.
@@ -156,7 +156,7 @@ Available controls depend on the layout, icon state and font capabilities.
 | --- | --- |
 | OS | Xiaomi HyperOS 4 |
 | Framework | LSPosed compatible with Modern Xposed API 102 |
-| Current compatibility baseline | Xiaomi 15 Pro · HyperOS `4.0.5.0` · SystemUI `17.03.260226.r` |
+| Current development baseline | Xiaomi 15 Pro · HyperOS `4.0.5.0` · SystemUI `17.03.260226.r` |
 | Required scope | SystemUI |
 | Optional scope | Settings (only for the system Settings shortcut) |
 
