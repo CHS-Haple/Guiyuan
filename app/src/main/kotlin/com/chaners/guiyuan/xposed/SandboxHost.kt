@@ -11,6 +11,7 @@ import com.chaners.guiyuan.sandbox.SandboxLease
 import com.chaners.guiyuan.sandbox.rethrowSandboxFatal
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
 import com.chaners.guiyuan.ui.screens.PreviewSysUiResources
+import com.chaners.guiyuan.ui.screens.PreviewRenderOptions
 import com.chaners.guiyuan.ui.screens.toRenderModel
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
@@ -105,11 +106,13 @@ internal object SandboxHost {
             } else {
                 val model = lease.state.toRenderModel(
                     resolver,
-                    dualSignalEnabled = VisualPrefsOwner.current().dualSignal,
-                    mobileFont = native,
-                    lowBatteryThreshold = FeaturePrefsOwner.current().lowBatteryThreshold,
-                    nativeLowColor = StatusStateStore.snapshot().battery?.lowSystemColor,
-                    fontSelection = VisualPrefsOwner.current().typography,
+                    PreviewRenderOptions(
+                        dualSignalEnabled = VisualPrefsOwner.current().dualSignal,
+                        mobileFont = native,
+                        lowBatteryThreshold = FeaturePrefsOwner.current().lowBatteryThreshold,
+                        nativeLowColor = StatusStateStore.snapshot().battery?.lowSystemColor,
+                        fontSelection = VisualPrefsOwner.current().typography,
+                    ),
                 )
                 val center = model.centerIndicator as? com.chaners.guiyuan.xposed.network.CenterIndicator.Wifi
                 val nativeStyle = StatusStateStore.snapshot().wifiStandard.style
