@@ -37,11 +37,14 @@ internal fun BatterySheetSmallTitle(
     )
 }
 
+internal val SETTINGS_COLOR_PREVIEW_SIZE = 16.dp
+private val SETTINGS_COLOR_PREVIEW_SPACING = 4.dp
+
 @Composable
 internal fun BatterySchemePreviewStrip(
     page: BatterySchemePage?,
-    size: Dp = 12.dp,
-    spacing: Dp = 6.dp,
+    size: Dp = SETTINGS_COLOR_PREVIEW_SIZE,
+    spacing: Dp = SETTINGS_COLOR_PREVIEW_SPACING,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(spacing),
@@ -69,7 +72,7 @@ internal fun BatterySchemePreviewStrip(
 }
 
 @Composable
-private fun batteryCommonColorName(color: Int?): String {
+private fun batteryCommonColorName(color: Int?, foregroundLabel: Int): String {
     val label = when (color) {
         0xFFFF3B30.toInt() -> R.string.battery_common_color_red
         0xFFFF9500.toInt() -> R.string.battery_common_color_orange
@@ -80,7 +83,7 @@ private fun batteryCommonColorName(color: Int?): String {
         0xFF5856D6.toInt() -> R.string.battery_common_color_indigo
         0xFFAF52DE.toInt() -> R.string.battery_common_color_purple
         0xFFFF2D55.toInt() -> R.string.battery_common_color_pink
-        null -> R.string.battery_color_follow_inversion
+        null -> foregroundLabel
         else -> return batteryColorHex(color)
     }
     return stringResource(label)
@@ -90,9 +93,10 @@ private fun batteryCommonColorName(color: Int?): String {
 internal fun BatteryCommonColorButton(
     color: Int?,
     selected: Boolean,
+    foregroundLabel: Int = R.string.battery_color_follow_inversion,
     onClick: () -> Unit,
 ) {
-    val label = batteryCommonColorName(color)
+    val label = batteryCommonColorName(color, foregroundLabel)
     TooltipBox(text = label) {
         Surface(
             onClick = onClick,

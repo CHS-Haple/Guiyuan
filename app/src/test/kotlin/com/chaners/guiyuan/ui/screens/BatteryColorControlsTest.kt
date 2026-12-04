@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import com.chaners.guiyuan.settings.BatteryColorSchemeEntry
 import com.chaners.guiyuan.settings.BatteryColorSchemeSource
 import com.chaners.guiyuan.settings.BatteryColorSlot
@@ -10,6 +13,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BatteryColorControlsTest {
+    @Test
+    fun paletteEdgesPreserveOpaqueColorAndUnwrappedHue() {
+        val left = batteryPaletteSample(Offset(-1f, 200f), 100, 100)
+        val right = batteryPaletteSample(Offset(101f, 200f), 100, 100)
+        assertEquals(Color.Red.toArgb(), left.first.toArgb())
+        assertEquals(Color.Red.toArgb(), right.first.toArgb())
+        assertEquals(0f, left.second, 0f)
+        assertEquals(360f, right.second, 0f)
+        val top = batteryPaletteSample(Offset(50f, -1f), 100, 100)
+        assertEquals(Color.White.toArgb(), top.first.toArgb())
+        assertEquals(180f, top.second, 0f)
+    }
+
     @Test
     fun hexParsingProducesOpaqueColorsAndRejectsInvalidInput() {
         assertEquals(0xFF34C759.toInt(), batteryColorFromHex("#34C759"))

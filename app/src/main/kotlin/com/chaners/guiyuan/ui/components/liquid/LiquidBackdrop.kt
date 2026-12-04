@@ -152,6 +152,13 @@ internal fun BackdropEffectScope.vibrancy() {
     colorControls(brightness = 0f, contrast = 1f, saturation = 1.5f)
 }
 
+/** Shared optical coefficients; the caller retains layer padding and geometry. */
+internal fun BackdropEffectScope.liquidPanelOptics(params: LiquidParams) {
+    vibrancy()
+    blur(params.blur.toPx(), params.blur.toPx())
+    lens(params.refractionHeight.toPx(), params.refractionAmount.toPx())
+}
+
 @Stable
 internal class CombinedBackdrop(
     private val first: Backdrop,
@@ -198,12 +205,7 @@ internal fun Modifier.liquidRailSurface(
         shape = { shape },
         effects = {
             padding = maxOf(padding, 40.dp.toPx())
-            vibrancy()
-            blur(params.blur.toPx(), params.blur.toPx())
-            lens(
-                params.refractionHeight.toPx(),
-                params.refractionAmount.toPx(),
-            )
+            liquidPanelOptics(params)
         },
         onDrawFront = {
             // Match portrait Liquid's panel optics; the rail owns its panel silhouette.

@@ -71,17 +71,27 @@ internal fun rememberMarkPressMotion(): MarkPressMotion {
     return remember(press, scale) { MarkPressMotion(press, scale) }
 }
 
+/** One remembered wave and press owner per brand surface, never shared between pages. */
+internal class BrandMarkMotion(val pressMotion: MarkPressMotion) {
+    val animation = Animatable(0f)
+    var phase by mutableFloatStateOf(0f)
+}
+
+@Composable
+internal fun rememberBrandMarkMotion(): BrandMarkMotion {
+    val pressMotion = rememberMarkPressMotion()
+    return remember(pressMotion) { BrandMarkMotion(pressMotion) }
+}
+
 @Composable
 internal fun GuiyuanAnimatedIdentityMark(
-    wave: Animatable<Float, AnimationVector1D>,
-    wavePhase: Float,
-    onWaveRelease: (Float) -> Unit,
+    motion: BrandMarkMotion,
     interactive: Boolean = false,
     active: Boolean = true,
     effectModifier: Modifier = Modifier,
     renderWave: Boolean = true,
-    pressMotion: MarkPressMotion = rememberMarkPressMotion(),
 ) {
+    val pressMotion = motion.pressMotion
     val press = pressMotion.state
     val speed = animateFloatAsState(
         targetValue = if (press.boosted) 20f else 1f,
@@ -90,7 +100,7 @@ internal fun GuiyuanAnimatedIdentityMark(
     )
     val pressScale by pressMotion.scale
     val rotation = rememberMarkRotation(active, speed)
-    TriggerMarkWave(wave, press.boosted, active, MarkOrbitMotion(speed, rotation), onWaveRelease)
+    TriggerMarkWave(motion, press.boosted, active, MarkOrbitMotion(speed, rotation))
 
     val pressModifier = if (interactive) {
         Modifier.pointerInput(Unit) {
@@ -115,7 +125,7 @@ internal fun GuiyuanAnimatedIdentityMark(
         },
         contentAlignment = Alignment.Center,
     ) {
-        if (renderWave) IdentityMarkWave(wave, wavePhase, effectModifier)
+        if (renderWave) IdentityMarkWave(motion.animation, motion.phase, effectModifier)
         IdentityMarkArtwork(effectModifier, rotation.value)
     }
 }
@@ -140,22 +150,21 @@ private fun rememberMarkRotation(active: Boolean, speed: State<Float>): State<Fl
 
 @Composable
 private fun TriggerMarkWave(
-    wave: Animatable<Float, AnimationVector1D>,
+    motion: BrandMarkMotion,
     boosted: Boolean,
     active: Boolean,
     orbit: MarkOrbitMotion,
-    onWaveRelease: (Float) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(boosted, active) {
         if (boosted && active) {
             snapshotFlow { orbit.speed.value }.first { it >= 19f }
-            onWaveRelease(orbit.rotation.value * (PI / 180).toFloat())
+            motion.phase = orbit.rotation.value * (PI / 180).toFloat()
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             scope.launch {
-                wave.snapTo(0f)
-                wave.animateTo(1f, tween(durationMillis = 1150, easing = FastOutSlowInEasing))
+                motion.animation.snapTo(0f)
+                motion.animation.animateTo(1f, tween(durationMillis = 1150, easing = FastOutSlowInEasing))
             }
         }
     }

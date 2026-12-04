@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -65,11 +66,7 @@ internal fun PreviewSandboxScreen(
     val choices = previewSandboxOptions()
 
     val scrollState = rememberScrollState()
-    var previewHeightPx by remember { mutableIntStateOf(0) }
-    // The first preview and its title scroll together; use their measured height.
-    val showDock by remember(scrollState) {
-        derivedStateOf { previewHeightPx > 0 && scrollState.value >= previewHeightPx }
-    }
+    val dockLayout = remember(scrollState) { SandboxDockLayout(scrollState) }
     val scope = rememberCoroutineScope()
 
     val canScroll = scrollState.canScrollBackward || scrollState.canScrollForward
@@ -85,16 +82,14 @@ internal fun PreviewSandboxScreen(
         }
     }
     val onOverscrollChanged = rememberPageOverscrollCallback(scrollBehavior)
-    var dockHeightPx by remember { mutableIntStateOf(0) }
-    var nativeBarHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val dockHeight = with(density) { dockHeightPx.toDp() }
+    val dockHeight = with(density) { dockLayout.dockHeightPx.toDp() }
     val dock: @Composable () -> Unit = {
         SandboxFloatingDock(
-            display = SandboxDockDisplay(showDock, renderModel, visual, topBarBackdrop),
+            display = SandboxDockDisplay(dockLayout.showDock, renderModel, visual, topBarBackdrop),
             actions = SandboxDockActions(
                 onScrollToTop = scrollToTop,
-                onHeightChanged = { dockHeightPx = it },
+                onHeightChanged = { dockLayout.dockHeightPx = it },
             ),
         )
     }
@@ -111,12 +106,12 @@ internal fun PreviewSandboxScreen(
                         onBack = actions.ui.onBack,
                         onToggleTheme = actions.ui.onToggleTheme,
                     ),
-                    onHeightChanged = { nativeBarHeightPx = it },
+                    onHeightChanged = { dockLayout.nativeBarHeightPx = it },
                 )
             },
             // Retain MIUIX's one native popup host; it draws above this dock.
             popupHost = {
-                SandboxPopupHost(with(density) { nativeBarHeightPx.toDp() }, dock)
+                SandboxPopupHost(with(density) { dockLayout.nativeBarHeightPx.toDp() }, dock)
             },
     ) { paddingValues ->
         val contentPadding = pageContentPadding(
@@ -133,7 +128,7 @@ internal fun PreviewSandboxScreen(
                         .verticalScroll(scrollState, overscrollEffect = if (canScroll) null else rememberOverscrollEffect())
                         .padding(contentPadding),
             ) {
-                Box(Modifier.fillMaxWidth().onSizeChanged { previewHeightPx = it.height }) {
+                Box(Modifier.fillMaxWidth().onSizeChanged { dockLayout.previewHeightPx = it.height }) {
                     PreviewSandboxPrimarySection(state, renderModel, visual)
                 }
                 previewSandboxRows(display, choices, visual, actions)
@@ -146,6 +141,18 @@ internal fun PreviewSandboxScreen(
             )
          }
     }
+    }
+}
+
+/** Measurements belong to the dock and title, not to a second scroll owner. */
+private class SandboxDockLayout(scrollState: ScrollState) {
+    var previewHeightPx by mutableIntStateOf(0)
+    var dockHeightPx by mutableIntStateOf(0)
+    var nativeBarHeightPx by mutableIntStateOf(0)
+
+    // The first preview and its title scroll together; use their measured height.
+    val showDock by derivedStateOf {
+        previewHeightPx > 0 && scrollState.value >= previewHeightPx
     }
 }
 

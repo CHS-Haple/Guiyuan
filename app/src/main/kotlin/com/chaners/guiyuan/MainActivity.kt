@@ -36,6 +36,7 @@ import com.chaners.guiyuan.settings.NavContent
 import com.chaners.guiyuan.settings.NavStyle
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.AppSandbox
+import com.chaners.guiyuan.ui.AppPresentation
 import com.chaners.guiyuan.ui.AppSettingsActions
 import com.chaners.guiyuan.ui.GyApp
 import com.chaners.guiyuan.ui.screens.AppearanceThemeActions
@@ -119,10 +120,7 @@ class MainActivity : ComponentActivity() {
             progressiveBlur = appearance.topBarProgressiveBlur,
         ) {
             GyApp(
-                appearance = appearance,
-                dark = dark,
-                lang = lang,
-                iconHidden = iconHidden,
+                presentation = AppPresentation(appearance, dark, lang, iconHidden),
                 sandbox = sandboxActions(sandboxActive) { previewBarDark = it },
                 actions = appSettingsActions(
                     repo = repo,

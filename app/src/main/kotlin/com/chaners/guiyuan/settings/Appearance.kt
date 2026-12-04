@@ -145,6 +145,58 @@ internal fun migrateAppearance(prefs: MutablePreferences) {
     prefs.remove(os4UpgradeKey)
 }
 
+private val themeKey = stringPreferencesKey("theme_mode")
+private val dynamicKey = booleanPreferencesKey("dynamic_color_enabled")
+private val customPaletteKey = booleanPreferencesKey("custom_palette_enabled")
+private val presetSeedEnabledKey = booleanPreferencesKey("palette_preset_seed_enabled")
+private val paletteSeedKey = stringPreferencesKey("palette_preset_seed")
+private val colorSpecKey = stringPreferencesKey("theme_color_spec")
+private val paletteStyleKey = stringPreferencesKey("theme_palette_style")
+private val legacyBlurKey = booleanPreferencesKey("blur_enabled")
+private val legacyGlassKey = booleanPreferencesKey("glass_bottom_bar_enabled")
+private val navEnabledKey = booleanPreferencesKey("floating_navigation_bar_enabled")
+private val navTouchExtensionKey = booleanPreferencesKey("floating_navigation_touch_extension")
+private val liquidModeKey = stringPreferencesKey("floating_navigation_liquid_mode")
+private val legacyNavBlurKey = booleanPreferencesKey("floating_navigation_blur_enabled")
+private val swipeBackKey = booleanPreferencesKey("swipe_back_enabled")
+private val uiScaleKey = intPreferencesKey("ui_scale_percent")
+
+/** Decode the persisted snapshot without running migrations or writing preferences. */
+internal fun readAppearance(prefs: Preferences): Appearance {
+    val theme =
+        decodeTheme(
+            storedMode = prefs[themeKey],
+            storedDynamicColorEnabled = prefs[dynamicKey],
+        )
+    val style =
+        decodeNavStyle(
+            storedStyle = prefs[navStyleKey],
+            storedFloatingBlurEnabled = prefs[legacyNavBlurKey],
+            legacyBlurEnabled = prefs[legacyBlurKey],
+            legacyGlassEnabled = prefs[legacyGlassKey],
+        )
+    val colorSpec = decodeColorSpec(prefs[colorSpecKey])
+    return Appearance(
+        theme = theme.mode,
+        topBarProgressiveBlur = prefs[topBarProgressiveBlurKey] ?: true,
+        dynamicColor = theme.dynamicColor,
+        paletteSource = paletteSource(
+            decodeCustomPalette(prefs[customPaletteKey], colorSpec),
+            prefs[presetSeedEnabledKey] ?: false,
+        ),
+        paletteSeedPreset = decodePaletteSeedPreset(prefs[paletteSeedKey]),
+        colorSpec = colorSpec ?: ThemeColorSpec.Spec2021,
+        paletteStyle = decodePalette(prefs[paletteStyleKey]),
+        navEnabled = prefs[navEnabledKey] ?: true,
+        navTouchExtension = prefs[navTouchExtensionKey] ?: true,
+        navStyle = style,
+        navContent = decodeNavContent(prefs[navContentKey]),
+        liquidMode = decodeLiquidMode(prefs[liquidModeKey]),
+        swipeBack = prefs[swipeBackKey] ?: true,
+        uiScalePercent = uiScalePercent(prefs[uiScaleKey]),
+    )
+}
+
 internal class AppearanceRepo(context: Context) {
     private val store = context.applicationContext.appearanceStore
 
@@ -157,40 +209,7 @@ internal class AppearanceRepo(context: Context) {
                 throw error
             }
         }
-        .map { prefs ->
-            val theme =
-                decodeTheme(
-                    storedMode = prefs[themeKey],
-                    storedDynamicColorEnabled = prefs[dynamicKey],
-                )
-            val style =
-                decodeNavStyle(
-                    storedStyle = prefs[navStyleKey],
-                    storedFloatingBlurEnabled = prefs[legacyNavBlurKey],
-                    legacyBlurEnabled = prefs[legacyBlurKey],
-                    legacyGlassEnabled = prefs[legacyGlassKey],
-                )
-            val colorSpec = decodeColorSpec(prefs[colorSpecKey])
-            Appearance(
-                theme = theme.mode,
-                topBarProgressiveBlur = prefs[topBarProgressiveBlurKey] ?: true,
-                dynamicColor = theme.dynamicColor,
-                paletteSource = paletteSource(
-                    decodeCustomPalette(prefs[customPaletteKey], colorSpec),
-                    prefs[presetSeedEnabledKey] ?: false,
-                ),
-                paletteSeedPreset = decodePaletteSeedPreset(prefs[paletteSeedKey]),
-                colorSpec = colorSpec ?: ThemeColorSpec.Spec2021,
-                paletteStyle = decodePalette(prefs[paletteStyleKey]),
-                navEnabled = prefs[navEnabledKey] ?: true,
-                navTouchExtension = prefs[navTouchExtensionKey] ?: true,
-                navStyle = style,
-                navContent = decodeNavContent(prefs[navContentKey]),
-                liquidMode = decodeLiquidMode(prefs[liquidModeKey]),
-                swipeBack = prefs[swipeBackKey] ?: true,
-                uiScalePercent = uiScalePercent(prefs[uiScaleKey]),
-            )
-        }
+        .map(::readAppearance)
 
     suspend fun setTopBarProgressiveBlur(enabled: Boolean) {
         store.edit { prefs -> prefs[topBarProgressiveBlurKey] = enabled }
@@ -271,23 +290,7 @@ internal class AppearanceRepo(context: Context) {
         }
     }
 
-    private companion object {
-        val themeKey = stringPreferencesKey("theme_mode")
-        val dynamicKey = booleanPreferencesKey("dynamic_color_enabled")
-        val customPaletteKey = booleanPreferencesKey("custom_palette_enabled")
-        val presetSeedEnabledKey = booleanPreferencesKey("palette_preset_seed_enabled")
-        val paletteSeedKey = stringPreferencesKey("palette_preset_seed")
-        val colorSpecKey = stringPreferencesKey("theme_color_spec")
-        val paletteStyleKey = stringPreferencesKey("theme_palette_style")
-        val legacyBlurKey = booleanPreferencesKey("blur_enabled")
-        val legacyGlassKey = booleanPreferencesKey("glass_bottom_bar_enabled")
-        val navEnabledKey = booleanPreferencesKey("floating_navigation_bar_enabled")
-        val navTouchExtensionKey = booleanPreferencesKey("floating_navigation_touch_extension")
-        val liquidModeKey = stringPreferencesKey("floating_navigation_liquid_mode")
-        val legacyNavBlurKey = booleanPreferencesKey("floating_navigation_blur_enabled")
-        val swipeBackKey = booleanPreferencesKey("swipe_back_enabled")
-        val uiScaleKey = intPreferencesKey("ui_scale_percent")
-    }
+
 }
 
 private const val LEGACY_DYNAMIC_THEME_MODE = "Dynamic"

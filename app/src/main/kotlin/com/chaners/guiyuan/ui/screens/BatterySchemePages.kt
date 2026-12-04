@@ -67,7 +67,13 @@ private data class SchemeDeckContext(
     val scope: kotlinx.coroutines.CoroutineScope,
     val canCreateCustom: Boolean,
     val scrollStates: Map<String, ScrollState>,
-)
+) {
+    val currentPage: BatterySchemePage? get() = pages.getOrNull(pager.currentPage)
+
+    fun scrollStateFor(page: BatterySchemePage): ScrollState? = scrollStates[page.key]
+
+    fun currentScrollState(): ScrollState? = currentPage?.let(::scrollStateFor)
+}
 
 internal data class SchemeNavigation(
     val onApply: (String) -> Unit,
@@ -123,15 +129,10 @@ internal fun BatterySchemeOverview(
     SchemeDotNavigationEffect(target.intValue, pagerState) {
         if (target.intValue == it) target.intValue = -1
     }
-    val scrollStates = pages.associate { page ->
-        page.key to key(page.key) { rememberScrollState() }
+    val context = rememberSchemeDeckContext(library, pages, pagerState, scope, canCreateCustom)
+    val currentScrollOffset: () -> Float = remember(pages, pagerState, context.scrollStates) {
+        { context.currentScrollState()?.value?.toFloat() ?: 0f }
     }
-    val currentScrollOffset: () -> Float = remember(pages, pagerState, scrollStates) {
-        { pages.getOrNull(pagerState.currentPage)?.let { scrollStates[it.key]?.value }?.toFloat() ?: 0f }
-    }
-    val context = SchemeDeckContext(
-        library, pages, pagerState, scope, canCreateCustom, scrollStates,
-    )
     UiOverlayBottomSheet(
         show = show,
         modifier = Modifier.fillMaxHeight(BATTERY_COLOR_SHEET_HEIGHT_FRACTION)
@@ -161,6 +162,21 @@ internal fun BatterySchemeOverview(
             }
         }
     }
+}
+
+// Each scheme keeps its own scroll position, independent of pager index identity.
+@Composable
+private fun rememberSchemeDeckContext(
+    library: BatteryColorSchemeLibrary,
+    pages: List<BatterySchemePage>,
+    pager: PagerState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    canCreateCustom: Boolean,
+): SchemeDeckContext {
+    val scrollStates = pages.associate { page ->
+        page.key to key(page.key) { rememberScrollState() }
+    }
+    return SchemeDeckContext(library, pages, pager, scope, canCreateCustom, scrollStates)
 }
 
 // Match the previous page order and keys; a new scheme remains immediately
@@ -275,8 +291,8 @@ private fun androidx.compose.foundation.layout.BoxScope.BatterySchemeDeckScrollB
     context: SchemeDeckContext,
     contentPadding: PaddingValues,
 ) {
-    val page = context.pages.getOrNull(context.pager.currentPage) ?: return
-    val activeScroll = context.scrollStates[page.key] ?: return
+    val page = context.currentPage ?: return
+    val activeScroll = context.scrollStateFor(page) ?: return
     key(page.key) {
         VerticalScrollBar(
             adapter = rememberScrollBarAdapter(activeScroll),

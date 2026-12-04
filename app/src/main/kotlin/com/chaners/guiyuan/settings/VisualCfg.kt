@@ -240,7 +240,7 @@ internal data class VisualCfg(
     val topChargingIconFollowsBatteryColor: Boolean = true,
     val fillFollowsRetract: Boolean = true,
     val ccTintTransition: Boolean = true,
-    val topTextScale: Float = topTextScaleDefault(layout),
+    val topTextScale: Float = BATTERY_TOP_TEXT_SCALE_DEFAULT,
     val topTextWeight: Int = BATTERY_TOP_TEXT_WEIGHT_DEFAULT,
     val topOffsetY: Float = topOffsetYDefault(layout),
     val wifiOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
@@ -253,7 +253,7 @@ internal data class VisualCfg(
     @SerialName("leftRightSignalDotOffsetY")
     val bothSidesSignalDotOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     val topChargingIconScale: Float =
-        topChargingIconScaleDefault(layout),
+        BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT,
     val combinedScale: Float = COMBINED_SCALE_DEFAULT,
     val outerWeightScale: Float = OUTER_WEIGHT_SCALE_DEFAULT,
     val wifiScale: Float = WIFI_SIZE_SCALE_DEFAULT,
@@ -264,6 +264,11 @@ internal data class VisualCfg(
     val mobileTypeScale: Float = mobileTypeScaleDefault(layout),
     val mobileTypeWeight: Int = MOBILE_TYPE_WEIGHT_DEFAULT,
     val typography: FontSelection = FontSelection(),
+    val wifiStandardMode: WifiStandardMode = WifiStandardMode.OFF,
+    val wifiStandardScale: Float = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+    val wifiStandardWeight: Int = WIFI_STANDARD_WEIGHT_DEFAULT,
+    val vpnNetworkColor: Int? = null,
+    val vpnNetworkLastColor: Int? = null,
     val batteryColorPreset: BatteryColorPreset =
         BatteryColorPreset.HYPEROS,
     val batteryColorModes: BatteryColorModes =
@@ -331,7 +336,7 @@ private fun VisualCfg.normalizedReadoutAndNetwork(): VisualCfg =
             topTextScale.finiteIn(
                 BATTERY_TOP_TEXT_SCALE_MIN,
                 BATTERY_TOP_TEXT_SCALE_MAX,
-                topTextScaleDefault(layout),
+                BATTERY_TOP_TEXT_SCALE_DEFAULT,
             ),
         topTextWeight =
             topTextWeight.coerceIn(
@@ -371,7 +376,7 @@ private fun VisualCfg.normalizedSignalsAndBattery(): VisualCfg =
             topChargingIconScale.finiteIn(
                 BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
                 BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
-                topChargingIconScaleDefault(layout),
+                BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT,
             ),
         combinedScale =
             combinedScale.finiteIn(
@@ -395,6 +400,10 @@ private fun VisualCfg.normalizedSymbolDimensions(): VisualCfg =
                 WIFI_SIZE_SCALE_DEFAULT,
             ),
         wifiWeight = wifiWeight.coerceIn(WIFI_WEIGHT_MIN, WIFI_WEIGHT_MAX),
+        wifiStandardWeight = wifiStandardWeight.coerceIn(0, 1000),
+        wifiStandardScale = wifiStandardScale.finiteIn(
+            WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+        ),
         airplaneScale =
             airplaneScale.finiteIn(
                 AIRPLANE_SIZE_SCALE_MIN,
@@ -417,4 +426,6 @@ private fun VisualCfg.normalizedSymbolDimensions(): VisualCfg =
         mobileTypeWeight =
             mobileTypeWeight.coerceIn(MOBILE_TYPE_WEIGHT_MIN, MOBILE_TYPE_WEIGHT_MAX),
         batteryColorOverrides = batteryColorOverrides.normalized(),
+        vpnNetworkColor = vpnNetworkColor?.opaqueArgb(),
+        vpnNetworkLastColor = vpnNetworkLastColor?.opaqueArgb()?.takeIf { vpnNetworkColor == null },
     )

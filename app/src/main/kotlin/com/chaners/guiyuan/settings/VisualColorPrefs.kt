@@ -27,3 +27,24 @@ private fun SharedPreferences.Editor.applyBatteryColorModes(
     }
     return this
 }
+
+/** The active nullable color stays the runtime contract. Remember a fixed color only while inactive. */
+internal fun SharedPreferences.Editor.putVpnNetworkColors(
+    color: Int?,
+    remembered: Int?,
+): SharedPreferences.Editor =
+    putOptionalOpaqueColor(VPN_NETWORK_COLOR_KEY, color)
+        .putOptionalOpaqueColor(VPN_NETWORK_LAST_COLOR_KEY, remembered.takeIf { color == null })
+
+internal fun SharedPreferences.writeVpnNetworkColor(color: Int?) {
+    val remembered = if (color == null) {
+        optionalColor(VPN_NETWORK_COLOR_KEY) ?: optionalColor(VPN_NETWORK_LAST_COLOR_KEY)
+    } else null
+    edit().putVpnNetworkColors(color, remembered).apply()
+}
+
+private fun SharedPreferences.Editor.putOptionalOpaqueColor(
+    key: String,
+    color: Int?,
+): SharedPreferences.Editor =
+    if (color == null) remove(key) else putInt(key, color.opaqueArgb())

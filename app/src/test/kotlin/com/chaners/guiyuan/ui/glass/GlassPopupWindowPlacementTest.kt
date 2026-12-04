@@ -5,6 +5,7 @@ package com.chaners.guiyuan.ui.glass
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
@@ -68,6 +69,22 @@ class GlassPopupWindowPlacementTest {
             Alignment.Start,
         )
         assertEquals(348f, result.rect.left, 0f)
+    }
+
+    @Test
+    fun offsetHostIntersectsTheWindowSafeArea() {
+        assertEquals(
+            Rect(100f, 40f, 400f, 540f),
+            popupHostBounds(window, Offset(100f, 20f), 300, 520),
+        )
+    }
+
+    @Test
+    fun hostBeyondSafeAreaCollapsesWithoutInvertedBounds() {
+        assertEquals(
+            Rect(500f, 700f, 500f, 700f),
+            popupHostBounds(window, Offset(500f, 700f), 100, 100),
+        )
     }
 
     // Native MIUIX now owns GlassDropdownPopup positioning; its upstream tests cover that path.

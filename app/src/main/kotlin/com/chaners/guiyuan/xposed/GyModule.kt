@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -129,6 +130,7 @@ class GyModule : XposedModule() {
     private var reportedFontConfiguration: Int? = null
     private var reportedFontSelection: FontSelection? = null
     private var fontAxisReported = false
+    private var reportedWifiStandard: NativeFontAxis.Report? = null
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         inSettings = param.processName == SETTINGS_PACKAGE
@@ -572,6 +574,7 @@ class GyModule : XposedModule() {
         reportedMobileFont = null
         reportedBatteryFont = null
         reportedBatteryFontPath = null
+        reportedWifiStandard = null
         reportedFontHost = null
         reportedFontConfiguration = null
         reportedFontSelection = null
@@ -627,6 +630,28 @@ class GyModule : XposedModule() {
                 }
             }
 
+            val standard = SysUiNetworkSource.seedRestoredWifiStandard(recoverSuppressed = true)
+            standard?.let {
+                StatusStateStore.updateWifiStandard(it)?.let { snapshot -> restoredSnapshot = snapshot }
+            }
+            val standardMode = VisualPrefsOwner.current().wifiStandardMode
+            logDiagnostic(
+                level = Log.INFO,
+                event = "source.observe",
+                component = "wifiStandard",
+                state = when {
+                    standard == null -> "unavailable"
+                    standard.hasNumberAndPlacementEvidence -> "ready"
+                    else -> "partial"
+                },
+                "mode" to standardMode.name,
+                "displayed" to standard?.displayed(standardMode),
+                "raw" to standard?.raw,
+                "system" to standard?.system,
+                "font" to (standard?.style != null),
+                "placement" to (standard?.style?.placement != null),
+                "source" to "hotReloadRestore",
+            )
             val nativeMobileSubscriptions =
                 SysUiNetworkSource.mobilePresentationBindings().map { it.subscriptionId }
             if (!SysUiHotReload.mobileTransferReady(restoredSnapshot, nativeMobileSubscriptions)) {
@@ -875,6 +900,7 @@ class GyModule : XposedModule() {
                             )
                         }
                     },
+                    onWifiStandard = { standard -> publishWifiStandard(standard, "wifiStandard") },
                     onWifiActivity = { resourceId ->
                         StatusStateStore.updateWifiActivity(resourceId)?.let { snapshot ->
                             onCombinedStateChanged(
@@ -938,6 +964,7 @@ class GyModule : XposedModule() {
                 ),
             )
         }.onSuccess { result ->
+            SysUiNetworkSource.seedRestoredWifiStandard()?.let(StatusStateStore::updateWifiStandard)
             refreshStatusIconObservation("network-source:" + source)
             val hookCount = SysUiNetworkRuntime.installedHookCount
             val fullyReady =
@@ -2072,7 +2099,26 @@ class GyModule : XposedModule() {
             reportedFontPath == networkType?.fontPath && reportedFontCoverage == coverage
         val sameBattery = sameHost && reportedBatteryFont == batteryFace &&
             reportedBatteryFontPath == batteryFont?.second
-        if (sameMobile && sameBattery && fontAxisReported) return reportedMobileFont
+        val wifiReport = wifiStandardFontReport(selection)
+        val sameWifi = reportedWifiStandard == wifiReport
+        if (sameMobile && sameBattery && sameWifi && fontAxisReported) return reportedMobileFont
+        if (!sameWifi) {
+            logDiagnostic(
+                level = Log.INFO,
+                event = "font.selection",
+                component = "wifiStandardFont",
+                state = when (wifiReport.state) {
+                    NativeFontAxis.State.Pending -> "pending"
+                    NativeFontAxis.State.Unavailable -> "unavailable"
+                    else -> "ready"
+                },
+                "method" to wifiReport.method?.name,
+                "family" to wifiReport.family?.name,
+                "nativeWeight" to wifiReport.nativeWeight,
+                "source" to if (StatusStateStore.snapshot().wifiStandard.style?.typography?.selection == selection)
+                    "native-text-view" else "native-setter",
+            )
+        }
         // A live face without a verified file must not borrow the static font's axis.
         val mobileSource = when {
             sameMobile -> null
@@ -2107,6 +2153,7 @@ class GyModule : XposedModule() {
         reportedMobileFont = mobileFont
         reportedBatteryFont = batteryFace
         reportedBatteryFontPath = batteryPath
+        reportedWifiStandard = wifiReport
         reportedFontHost = host
         reportedFontConfiguration = configuration
         reportedFontSelection = selection
@@ -2132,6 +2179,7 @@ class GyModule : XposedModule() {
             selection,
             mobileFont?.report() ?: NativeFontAxis.Report(),
             selectedBattery?.report() ?: NativeFontAxis.Report(),
+            wifiReport,
         )
         runCatching {
             val options = BroadcastOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
@@ -2163,6 +2211,44 @@ class GyModule : XposedModule() {
 
     private fun refreshStatusIconObservation(source: String) {
         NativeStatusObserver.refreshObservation(source)
+        // Reuse the existing Home observation boundary after native layout changes.
+        SysUiNetworkSource.seedRestoredWifiStandard()?.let { publishWifiStandard(it, "wifiStandardLayout") }
+    }
+
+    private fun wifiStandardFontReport(selection: FontSelection): NativeFontAxis.Report {
+        val live = StatusStateStore.snapshot().wifiStandard.style?.typography
+            ?.takeIf { it.selection == selection }
+        if (live != null) return live.report()
+        val host = SysUiHostRegistry.current() as? View ?: return NativeFontAxis.Report()
+        return WifiStandardNativeStyle.systemTypography(host.context, selection)?.report()
+            ?: NativeFontAxis.Report(NativeFontAxis.State.Unavailable)
+    }
+
+    private fun publishWifiStandard(standard: com.chaners.guiyuan.xposed.network.WifiStandardState, source: String) {
+        val before = StatusStateStore.snapshot().wifiStandard
+        val snapshot = StatusStateStore.updateWifiStandard(standard) ?: return
+        if (before.raw != standard.raw || before.system != standard.system ||
+            (before.style?.placement != null) != (standard.style?.placement != null) ||
+            (before.style != null) != (standard.style != null)
+        ) {
+            logDiagnostic(
+                level = Log.INFO,
+                event = "source.observe",
+                component = "wifiStandard",
+                state = if (standard.hasNumberAndPlacementEvidence)
+                    "ready" else "partial",
+                "raw" to standard.raw,
+                "system" to standard.system,
+                "font" to (standard.style != null),
+                "placement" to (standard.style?.placement != null),
+                "source" to source,
+            )
+        }
+        val report = wifiStandardFontReport(VisualPrefsOwner.current().typography)
+        if (report != reportedWifiStandard) {
+            reportFontAxis(PresentationStore.snapshot().mobilePresentation?.networkType)
+        }
+        onCombinedStateChanged(snapshot, markStateCommitted(beginRenderTrace(source)))
     }
 
     private fun onStatusPresentationChanged(
@@ -5007,6 +5093,8 @@ class GyModule : XposedModule() {
         }
 
         if (reportedFontSelection != visual.typography) {
+            // Refresh the native Wi-Fi receipt before publishing the new selection's report.
+            SysUiNetworkSource.seedRestoredWifiStandard()?.let(StatusStateStore::updateWifiStandard)
             refreshMobilePresentation(forceRefresh = true, forceFontReport = true)
         }
         HomeRenderSession.onVisualCfgChanged(visual)

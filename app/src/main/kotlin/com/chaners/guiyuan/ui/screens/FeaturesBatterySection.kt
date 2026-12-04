@@ -19,9 +19,9 @@ import com.chaners.guiyuan.settings.LOW_BATTERY_THRESHOLD_MIN
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 import com.chaners.guiyuan.settings.topChargingIconUiScale
-import com.chaners.guiyuan.settings.topChargingIconUiScaleDefault
+import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.topTextUiScale
-import com.chaners.guiyuan.settings.topTextUiScaleDefault
+import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_DEFAULT
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -166,7 +166,7 @@ private fun ColumnScope.batteryTopReadout(
             BatteryTopScaleSlider(
                 row = BatteryTopScaleRow.TEXT,
                 value = textUiScale,
-                defaultValue = topTextUiScaleDefault(visual.layout),
+                defaultValue = BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
                 enabled = enabled && visual.showTopReadout,
                 onValueChange = visualRepo::setTopTextScale,
             )
@@ -232,7 +232,7 @@ private fun ColumnScope.batteryChargingIcon(
             BatteryTopScaleSlider(
                 row = BatteryTopScaleRow.CHARGING_ICON,
                 value = chargingIconUiScale,
-                defaultValue = topChargingIconUiScaleDefault(visual.layout),
+                defaultValue = BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
                 enabled = enabled && visual.showChargingIcon,
                 onValueChange = visualRepo::setTopChargingIconScale,
             )

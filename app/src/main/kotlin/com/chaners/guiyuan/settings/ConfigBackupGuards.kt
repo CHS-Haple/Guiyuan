@@ -12,7 +12,7 @@ internal fun VisualCfg.hasFiniteScalars(): Boolean =
         curvedSignalDotOffsetY, horizontalSignalDotOffsetY, mobileTypeBottomOffsetY,
         bothSidesActivityScale, bothSidesActivityOffsetY, bothSidesChargingOffsetY,
         topChargingIconScale, combinedScale, outerWeightScale,
-        wifiScale, airplaneScale, noSimScale, mobileTypeScale,
+        wifiScale, wifiStandardScale, airplaneScale, noSimScale, mobileTypeScale,
     ).all(Float::isFinite)
 
 // One rule applies to both visual overrides and custom scheme colors.
@@ -52,6 +52,11 @@ internal object ConfigBackupGuards {
                 cfg.fillFollowsRetract == first.fillFollowsRetract &&
                     cfg.ccTintTransition == first.ccTintTransition &&
                     cfg.typography == first.typography &&
+                    cfg.wifiStandardMode == first.wifiStandardMode &&
+                    cfg.wifiStandardScale == first.wifiStandardScale &&
+                    cfg.wifiStandardWeight == first.wifiStandardWeight &&
+                    cfg.vpnNetworkColor == first.vpnNetworkColor &&
+                    cfg.vpnNetworkLastColor == first.vpnNetworkLastColor &&
                     cfg.batteryColorPreset == first.batteryColorPreset &&
                     cfg.batteryColorModes == first.batteryColorModes &&
                     cfg.batteryColorOverrides == first.batteryColorOverrides

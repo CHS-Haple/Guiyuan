@@ -7,13 +7,17 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The pinned graph targets `0.9.5-66f39e7e-SNAPSHOT` at
-  `66f39e7e89a460d0df4d4b0ffd75c1c7d97c7a5c`.
-  Upstream [Publish #46928397059](https://github.com/compose-miuix-ui/miuix/actions/runs/46928397059),
-  [full tests #46928397043](https://github.com/compose-miuix-ui/miuix/actions/runs/46928397043)
-  and [example app #46928397100](https://github.com/compose-miuix-ui/miuix/actions/runs/46928397100)
-  succeeded on that exact revision. Both Guiyuan's source-matched build and
-  independent published Maven build must pass before integration.
+- The pinned graph targets `0.9.5-02da3840-SNAPSHOT` at
+  `02da384033196e9e26cf1e2c663634e848383c5a`.
+  Upstream [Publish #47016464033](https://github.com/compose-miuix-ui/miuix/actions/runs/47016464033),
+  [full tests #47016463991](https://github.com/compose-miuix-ui/miuix/actions/runs/47016463991)
+  and [example app #47016464036](https://github.com/compose-miuix-ui/miuix/actions/runs/47016464036)
+  succeeded on that exact revision. The subsequent documentation-only revision
+  does not provide a new published graph. Relative to `66f39e7e`, this update
+  corrects two unused Symbol names and updates the upstream Nucleus dependency
+  from 3.0.0 to 3.0.1; no Glass implementation changes are present.
+  Both Guiyuan's source-matched build and independent published Maven build
+  must pass before integration.
   Relative to `0a4929ff`, this graph upgrades Kotlin to 2.5.0 and Compose
   Multiplatform to 1.13.0 (including Kotlin Archive publishing); Guiyuan
   matches its Kotlin Compose and serialization plugins. AGP and Gradle remain

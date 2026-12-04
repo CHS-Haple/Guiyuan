@@ -15,6 +15,7 @@ internal object NativeFontReportCodec {
     private const val DEFAULT = "default"
     private const val MAX = "max"
     private const val STEPS = "steps"
+    private const val NATIVE_WEIGHT = "native_weight"
 
     fun readReport(values: Map<String, *>, prefix: String): Report {
         val observed = values[prefix + OBSERVED] as? Boolean ?: false
@@ -31,6 +32,7 @@ internal object NativeFontReportCodec {
             ),
             method = method,
             family = actualFamily(values[prefix + FAMILY] as? String),
+            nativeWeight = (values[prefix + NATIVE_WEIGHT] as? Int)?.takeIf { it in 1..1000 },
         )
     }
 
@@ -39,6 +41,7 @@ internal object NativeFontReportCodec {
         intent.putExtra(prefix + REQUESTED, report.state == State.Requested)
         intent.putExtra(prefix + METHOD, report.method?.name)
         intent.putExtra(prefix + FAMILY, report.family?.name)
+        intent.putExtra(prefix + NATIVE_WEIGHT, report.nativeWeight ?: 0)
         when (val state = report.state) {
             is State.Variable -> intent.putExtra(prefix + MIN, state.axis.min)
                 .putExtra(prefix + DEFAULT, state.axis.default)
@@ -69,6 +72,7 @@ internal object NativeFontReportCodec {
             ),
             method = method,
             family = actualFamily(intent.getStringExtra(prefix + FAMILY)),
+            nativeWeight = intent.getIntExtra(prefix + NATIVE_WEIGHT, 0).takeIf { it in 1..1000 },
         )
     }
 
@@ -79,6 +83,7 @@ internal object NativeFontReportCodec {
             .putBoolean(prefix + REQUESTED, report.state == State.Requested)
             .putString(prefix + METHOD, report.method?.name)
             .putString(prefix + FAMILY, report.family?.name)
+            .putInt(prefix + NATIVE_WEIGHT, report.nativeWeight ?: 0)
         when (val state = report.state) {
             is State.Variable -> editor.putFloat(prefix + MIN, state.axis.min)
                 .putFloat(prefix + DEFAULT, state.axis.default)

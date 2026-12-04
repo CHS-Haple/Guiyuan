@@ -96,6 +96,10 @@
     <string name="mobile_follow_battery_color_summary">Signal dots and the unavailable mark follow the battery ring color</string>
     <string name="center_follow_battery_color">Match network status color to battery ring</string>
     <string name="center_follow_battery_color_summary">Wi-Fi, mobile type, airplane, no-SIM, and other network states follow the battery ring color</string>
+    <string name="vpn_network_color">VPN network color</string>
+    <string name="vpn_network_color_summary">Wi-Fi and mobile type colors when VPN is active</string>
+    <string name="vpn_color_style_default">Default</string>
+    <string name="vpn_color_follow_network">Follow normal network colors</string>
     <string name="appearance_title">Appearance</string>
     <string name="ui_scale_title">Page Scale</string>
     <string name="ui_scale_summary">Adjust the Guiyuan interface scale.</string>
@@ -120,6 +124,16 @@
     <string name="control_center_tint_transition_summary">When opening Control Center, smoothly transition battery-colored elements to the native icon tint</string>
     <string name="wifi_size">Wi-Fi size</string>
     <string name="wifi_weight">Wi-Fi stroke weight</string>
+    <string name="wifi_standard_display">Wi-Fi standard display</string>
+    <string name="wifi_standard_display_summary">Control the standard number beside the Wi-Fi icon</string>
+    <string name="wifi_standard_off">Off</string>
+    <string name="wifi_standard_follow_system">Follow system</string>
+    <string name="wifi_standard_always">Always show</string>
+    <string name="wifi_standard_size">Wi-Fi standard size</string>
+    <string name="wifi_standard_weight">Wi-Fi standard weight</string>
+    <string name="font_weight_default">Default</string>
+    <string name="home_preview_wifi_standard_title">Wi-Fi standard</string>
+    <string name="home_preview_wifi_standard_disabled">Enable Wi-Fi standard display in Features</string>
     <string name="airplane_size">Airplane mode size</string>
     <string name="airplane_weight">Airplane mode weight</string>
     <string name="no_sim_size">No SIM size</string>

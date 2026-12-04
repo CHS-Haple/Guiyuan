@@ -100,38 +100,7 @@ internal fun HubGlassBottomBar(
             )
         }
     }
-    // The published MIUIX bar owns drawing, dragging, item motion and show/hide transitions.
-    // Only the extra bottom hit strip belongs to Guiyuan; it is outside the bar's capsule.
-    val touchExtension = if (appearance.navTouchExtension && barVisible) {
-        val systemBottom = with(LocalDensity.current) {
-            maxOf(WindowInsets.navigationBars.getBottom(this), WindowInsets.captionBar.getBottom(this)).toDp()
-        }
-        // Match MIUIX's Android defaultWindowInsetsPadding bounds for hit testing only.
-        val bottomPadding = when {
-            systemBottom <= 16.dp -> 20.dp
-            systemBottom >= 28.dp -> systemBottom
-            else -> 12.dp + systemBottom
-        }
-        Modifier.navTouchExtension(
-            geometry = NavTouchStripGeometry(
-                bottomPadding = bottomPadding,
-                horizontalPadding = 0.dp,
-                contentPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal,
-                itemCount = glassItems.size,
-                rtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
-            ),
-            onSelect = pageSelection::select,
-            trailing = navigationAction?.let { action ->
-                NavTouchTrailingAction(
-                    width = GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing,
-                    size = GlassNavigationBarDefaults.Height,
-                    onTap = actionControls.callbackFor(action),
-                )
-            } ?: NavTouchTrailingAction(),
-        )
-    } else {
-        Modifier
-    }
+    val touchExtension = glassTouchExtension(bar, barVisible)
     GlassNavigationBar(
         items = glassItems,
         selectedIndex = selectedPage,
@@ -154,6 +123,43 @@ internal fun HubGlassBottomBar(
             .padding(start = HubBottomBarSpacing.horizontal, end = HubBottomBarSpacing.horizontal, top = HubBottomBarSpacing.top)
             .then(touchExtension),
     )
+}
+
+/** Only Guiyuan's extra hit strip; MIUIX retains the navigation surface and motion. */
+@Composable
+private fun glassTouchExtension(bar: HubNavigation, visible: Boolean): Modifier {
+    // The published MIUIX bar owns drawing, dragging, item motion and show/hide transitions.
+    // Only the extra bottom hit strip belongs to Guiyuan; it is outside the bar's capsule.
+    return if (bar.appearance.navTouchExtension && visible) {
+        val systemBottom = with(LocalDensity.current) {
+            maxOf(WindowInsets.navigationBars.getBottom(this), WindowInsets.captionBar.getBottom(this)).toDp()
+        }
+        // Match MIUIX's Android defaultWindowInsetsPadding bounds for hit testing only.
+        val bottomPadding = when {
+            systemBottom <= 16.dp -> 20.dp
+            systemBottom >= 28.dp -> systemBottom
+            else -> 12.dp + systemBottom
+        }
+        Modifier.navTouchExtension(
+            geometry = NavTouchStripGeometry(
+                bottomPadding = bottomPadding,
+                horizontalPadding = 0.dp,
+                contentPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal,
+                itemCount = bar.items.size,
+                rtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
+            ),
+            onSelect = bar.pageSelection::select,
+            trailing = bar.navigationAction?.let { action ->
+                NavTouchTrailingAction(
+                    width = GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing,
+                    size = GlassNavigationBarDefaults.Height,
+                    onTap = bar.actionControls.callbackFor(action),
+                )
+            } ?: NavTouchTrailingAction(),
+        )
+    } else {
+        Modifier
+    }
 }
 
 @Composable

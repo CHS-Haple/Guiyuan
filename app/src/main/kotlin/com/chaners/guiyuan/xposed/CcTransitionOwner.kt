@@ -1326,6 +1326,7 @@ internal object CcTransitionOwner {
                             )
 
                         currentSnapshot.colors.copy(
+                            vpnNetworkTint = currentSnapshot.colors.vpnNetworkTint?.let { resolveTint(it, true) },
                             centerTint =
                                 resolveTint(
                                     source = currentSnapshot.colors.centerTint,

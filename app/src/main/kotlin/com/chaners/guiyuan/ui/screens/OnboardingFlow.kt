@@ -18,11 +18,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,12 +47,8 @@ import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import com.chaners.guiyuan.system.RootShell
 import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.system.XposedStatus
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.LifecycleEventObserver
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -81,6 +75,12 @@ private sealed interface GuidePage : NavKey {
     @Serializable data object Welcome : GuidePage
     @Serializable data class Stage(val number: Int) : GuidePage
     @Serializable data object Complete : GuidePage
+}
+
+private fun GuidePage.stepNumber(): Int = when (this) {
+    GuidePage.Welcome -> 0
+    is GuidePage.Stage -> number
+    GuidePage.Complete -> 4
 }
 
 private enum class PermissionWarningPhase {
@@ -178,24 +178,15 @@ internal fun OnboardingFlow(
             if (agreementReviewOnly) GuidePage.Stage(2) else GuidePage.Welcome,
         )
     }
-    val step = when (val current = pages.lastOrNull()) {
-        GuidePage.Welcome -> 0
-        is GuidePage.Stage -> current.number
-        GuidePage.Complete -> 4
-        else -> 0 // NavBackStack stores NavKey, not GuidePage.
-    }
+    // NavBackStack stores NavKey, not GuidePage.
+    val step = (pages.lastOrNull() as? GuidePage)?.stepNumber() ?: 0
     var permissionWarning by remember { mutableStateOf(PermissionWarningPhase.Hidden) }
     val permissionHelp = rememberGuidePermissionHelp()
     fun advanceFrom(source: GuidePage) {
         // A retained page can invoke an older callback after navigation changes.
         // Only the page currently on top may advance the guide.
         if (!active || pages.lastOrNull() != source) return
-        val sourceStep = when (source) {
-            GuidePage.Welcome -> 0
-            is GuidePage.Stage -> source.number
-            GuidePage.Complete -> return
-        }
-        val next = when (val nextStep = nextGuideStage(sourceStep)) {
+        val next = when (val nextStep = nextGuideStage(source.stepNumber())) {
             1, 2, 3 -> GuidePage.Stage(nextStep)
             4 -> GuidePage.Complete
             else -> return
@@ -205,7 +196,6 @@ internal fun OnboardingFlow(
     val requiredReading = remember(context) { OnboardingPrefs.readingRequirements(context) }
     // One existing Compose lifetime owns the whole document/consent interaction.
     val agreement = remember { GuideAgreementSession() }
-    fun showAgreement(document: AgreementDocument) = agreement.show(document)
     fun requestAcknowledgment(checked: Boolean) {
         val requiredMessage = agreement.acknowledge(checked, requiredReading)
         if (requiredMessage != null) Toast.makeText(context, requiredMessage, Toast.LENGTH_SHORT).show()
@@ -217,9 +207,7 @@ internal fun OnboardingFlow(
         if (step != 1) permissionHelp.dismiss()
     }
     var scopeRequestFailed by remember { mutableStateOf(false) }
-    var rootChecking by remember { mutableStateOf(false) }
-    var rootAccess by remember { mutableStateOf<Boolean?>(null) }
-    var rootRefresh by remember { mutableIntStateOf(0) }
+    val rootCheck = remember { GuideRootCheck() }
     fun back() {
         if (!active) return
         if (permissionHelp.show) {
@@ -232,39 +220,11 @@ internal fun OnboardingFlow(
     }
     fun refreshPermissionStatus() {
         app.refreshXposedStatus()
-        rootRefresh++
+        rootCheck.refresh()
     }
     val entryState = rememberAppSettingsEntryState(runtimeBusy = false)
 
-    val activityLifecycle = LocalLifecycleOwner.current.lifecycle
-    // MainActivity refreshes framework status on resume. Returning from an
-    // external manager also retries Root without adding a polling loop.
-    DisposableEffect(activityLifecycle, step) {
-        if (step == 1) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) rootRefresh++
-            }
-            activityLifecycle.addObserver(observer)
-            onDispose { activityLifecycle.removeObserver(observer) }
-        } else {
-            onDispose {}
-        }
-    }
-    LaunchedEffect(step) {
-        if (step == 1) app.refreshXposedStatus()
-    }
-    // Leaving the step cancels RootShell.execute and its temporary su process.
-    LaunchedEffect(step, rootRefresh) {
-        if (step == 1) {
-            rootChecking = true
-            try {
-                val result = RootShell.execute(context, "id -u", 15L)
-                rootAccess = result.isSuccess && result.output.trim() == "0"
-            } finally {
-                rootChecking = false
-            }
-        }
-    }
+    GuideRootCheckEffects(step, app, rootCheck)
     // MIUIX's BottomSheetContentLayout owns Back/drag dismissal and predictive motion.
 
     NavDisplay(
@@ -342,7 +302,7 @@ internal fun OnboardingFlow(
                                 status = GuideFrameworkSnapshot(
                                     framework, sysUiInScope, canRequestScope, scopeBusy, scopeRequestFailed,
                                 ),
-                                root = GuideRootSnapshot(rootChecking, rootAccess),
+                                root = rootCheck.snapshot(),
                                 help = permissionHelp,
                                 onRequestScope = {
                                     scopeRequestFailed = false
@@ -356,7 +316,7 @@ internal fun OnboardingFlow(
                                 importantScroll = importantScroll,
                                 termsViewed = agreement.termsViewed,
                                 privacyViewed = agreement.privacyViewed,
-                                onOpen = ::showAgreement,
+                                onOpen = agreement::show,
                             )
                             3 -> GuideAppSettingsStage(config, handlers, entryState)
                         }
@@ -374,7 +334,7 @@ internal fun OnboardingFlow(
                     GuidePrivacyAcknowledgment(
                         accepted = agreement.policyAccepted,
                         onCheckedChange = ::requestAcknowledgment,
-                        onOpenDocument = ::showAgreement,
+                        onOpenDocument = agreement::show,
                     )
                 }
                 GuideStageContinueButton(

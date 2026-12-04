@@ -5,18 +5,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.screens.PreviewBatteryMode
@@ -35,20 +35,27 @@ internal fun PreviewSummary(
     state: PreviewSandboxUiState,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val network = previewNetworkSummary(state)
+    val battery = previewBatterySummary(state)
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        PreviewNetworkSummary(state, modifier = Modifier.weight(1f))
-        PreviewBatterySummary(state, modifier = Modifier.width(IntrinsicSize.Max))
+        repeat(maxOf(network.size, battery.size)) { index ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                SummaryLine(network.getOrNull(index), Modifier.weight(3f))
+                SummaryLine(battery.getOrNull(index), Modifier.weight(2f))
+            }
+        }
     }
 }
 
 @Composable
-private fun PreviewNetworkSummary(
-    state: PreviewSandboxUiState,
-    modifier: Modifier,
-) {
+private fun previewNetworkSummary(state: PreviewSandboxUiState): List<SummaryDetail> {
     val center = state.previewCenterSource()
     val network = previewCenterLabel(state, center)
     val mobileSignal =
@@ -59,7 +66,7 @@ private fun PreviewNetworkSummary(
                 state.sim2SignalLevel,
             )
         } else {
-            signalValueText(state.displayedSignalLevel)
+            signalValueText(state.dataSignalLevel)
         }
     val networkSignal =
         when (center) {
@@ -76,20 +83,17 @@ private fun PreviewNetworkSummary(
             PreviewCenterSource.NO_SIM -> R.drawable.ic_material_symbol_sim_card
         }
     val networkDetails = previewNetworkDetails(state, center, mobileSignal)
-    SummaryField(
-        icon = networkIcon,
-        value = network,
-        alongside = networkSignal,
-        details = networkDetails,
-        modifier = modifier,
-    )
+    return listOf(
+        SummaryDetail(
+            icon = networkIcon,
+            value = network,
+            alongside = networkSignal?.replace(' ', '\u00A0'),
+        ),
+    ) + networkDetails
 }
 
 @Composable
-private fun PreviewBatterySummary(
-    state: PreviewSandboxUiState,
-    modifier: Modifier,
-) {
+private fun previewBatterySummary(state: PreviewSandboxUiState): List<SummaryDetail> {
     val batteryMode =
         when (state.batteryMode) {
             PreviewBatteryMode.BALANCED -> R.string.home_preview_battery_mode_balanced
@@ -104,18 +108,16 @@ private fun PreviewBatterySummary(
             PreviewChargingState.SUPER_FAST_CHARGING -> R.string.home_preview_charging_super_fast_compact
         }
 
-    SummaryField(
-        icon = R.drawable.ic_material_symbol_battery_5_bar,
-        value = stringResource(R.string.home_preview_battery_percent, state.batteryPercent),
-        alongside = stringResource(batteryMode),
-        details =
-            listOf(
-                SummaryDetail(
-                    icon = R.drawable.ic_material_symbol_bolt,
-                    value = stringResource(charging),
-                ),
-            ),
-        modifier = modifier,
+    return listOf(
+        SummaryDetail(
+            icon = R.drawable.ic_material_symbol_battery_5_bar,
+            value = stringResource(R.string.home_preview_battery_percent, state.batteryPercent),
+            alongside = stringResource(batteryMode),
+        ),
+        SummaryDetail(
+            icon = R.drawable.ic_material_symbol_bolt,
+            value = stringResource(charging),
+        ),
     )
 }
 
@@ -128,9 +130,9 @@ private fun previewCenterLabel(
         PreviewCenterSource.WIFI ->
             when (state.wifiState) {
                 PreviewWifiState.CONNECTED -> stringResource(R.string.home_preview_network_mode_wifi)
-                PreviewWifiState.NO_INTERNET -> stringResource(R.string.home_preview_wifi_no_internet)
                 PreviewWifiState.HOTSPOT -> stringResource(R.string.home_preview_wifi_hotspot)
                 PreviewWifiState.DUAL_WIFI -> stringResource(R.string.home_preview_wifi_dual_acceleration)
+                PreviewWifiState.DUAL_WIFI_METERED -> stringResource(R.string.home_preview_wifi_dual_metered)
             }
         PreviewCenterSource.AIRPLANE -> stringResource(R.string.home_preview_airplane_title)
         PreviewCenterSource.NO_SIM -> stringResource(R.string.home_preview_sim_absent)
@@ -160,7 +162,7 @@ private fun previewNetworkDetails(
             SummaryDetail(
                 icon = R.drawable.ic_material_symbol_signal_cellular_alt,
                 value = stringResource(R.string.home_preview_summary_mobile_title),
-                alongside = mobileSignal,
+                alongside = mobileSignal.replace(' ', '\u00A0'),
             )
         } else {
             null
@@ -190,60 +192,43 @@ private data class SummaryDetail(
 )
 
 @Composable
-private fun SummaryField(
-    @DrawableRes icon: Int,
-    value: String,
-    alongside: String?,
-    details: List<SummaryDetail>,
+private fun SummaryLine(
+    detail: SummaryDetail?,
     modifier: Modifier,
 ) {
-    val primary = MiuixTheme.colorScheme.onSurfaceContainer
-    val companion = primary.copy(alpha = 0.76f)
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        SummaryLine(icon, value, alongside, primary, companion)
-        details.forEach { detail ->
-            SummaryLine(detail.icon, detail.value, detail.alongside, primary, companion)
-        }
+    if (detail == null) {
+        Spacer(modifier)
+        return
     }
-}
-
-@Composable
-private fun SummaryLine(
-    @DrawableRes icon: Int,
-    value: String,
-    alongside: String?,
-    primary: Color,
-    companion: Color,
-) {
+    val primary = MiuixTheme.colorScheme.onSurfaceContainer
+    val primaryStyle = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Medium)
+    val secondaryStyle = MiuixTheme.textStyles.footnote1.toSpanStyle().copy(
+        color = primary.copy(alpha = 0.76f),
+        fontWeight = FontWeight.Normal,
+    )
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         Image(
-            painter = painterResource(icon),
+            painter = painterResource(detail.icon),
             contentDescription = null,
             colorFilter = ColorFilter.tint(primary),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
         )
         Text(
-            text = value,
-            style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
+            text = buildAnnotatedString {
+                append(detail.value)
+                detail.alongside?.let {
+                    append(' ')
+                    withStyle(secondaryStyle) { append(it) }
+                }
+            },
+            modifier = Modifier.weight(1f),
+            style = primaryStyle,
             color = primary,
         )
-        if (alongside != null) {
-            Text(
-                text = alongside,
-                modifier = Modifier.weight(1f, fill = false),
-                style = MiuixTheme.textStyles.body2,
-                color = companion,
-            )
-        }
     }
 }
 

@@ -9,8 +9,13 @@ internal object HotReloadSnapshotMergePolicy {
         // Fresh recovery must survive handoff; an active airplane mode cancels it.
         val mobileRecoveryPending =
             airplaneMode != true && (saved.mobileRecoveryPending || fresh.mobileRecoveryPending)
+        val battery = fresh.battery?.withRetainedChargingIcon(saved.battery)
+            ?.takeUnless { it == saved.battery } ?: saved.battery
         return saved.copy(
+            battery = battery,
             wifi = wifi,
+            // The standard is not a transferable scalar; only current-generation receipts count.
+            wifiStandard = fresh.wifiStandard,
             // A fresh native resource can predate WifiIcon.Visible. Honor
             // that observation even if the semantic icon is still Hidden;
             // never resurrect an older saved drawable without a new receipt.

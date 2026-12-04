@@ -22,12 +22,7 @@ internal fun SharedPreferences.readVisualCfg(
 
     val dualStyle = readDualDotStyle(dual, layout, legacyDualBank)
     val singleStyle = readSingleDotStyle(layout, legacyDualBank, dualStyle)
-    // The canonical setting is shared by curved/horizontal and both SIM modes.
-    // Read the released style-specific fields only until the one-time migration.
-    val oldCurved = size(CURVED_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT)
-    val oldHorizontal = size(HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT)
-    val legacyOffset = movableSignalDotOffset(dual, dualStyle, singleStyle, oldCurved, oldHorizontal)
-    val dotOffset = size(MOBILE_SIGNAL_DOT_OFFSET_Y_KEY, legacyOffset)
+    val dotOffset = readSignalDotOffset(dual, layout, legacyDualBank, dualStyle, singleStyle)
 
     return VisualCfg(
         layout = layout,
@@ -51,7 +46,7 @@ internal fun SharedPreferences.readVisualCfg(
         topChargingIconFollowsBatteryColor = flag(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, true),
         fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, true),
         ccTintTransition = getBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, true),
-        topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, topTextScaleDefault(layout)),
+        topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, BATTERY_TOP_TEXT_SCALE_DEFAULT),
         topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
         topOffsetY = topOffset,
         wifiOffsetY = size(WIFI_VERTICAL_OFFSET_KEY, oldNetworkOffset),
@@ -59,7 +54,7 @@ internal fun SharedPreferences.readVisualCfg(
         curvedSignalDotOffsetY = dotOffset,
         horizontalSignalDotOffsetY = dotOffset,
         bothSidesSignalDotOffsetY = size(BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
-        topChargingIconScale = size(BATTERY_TOP_CHARGING_ICON_SCALE_KEY, topChargingIconScaleDefault(layout)),
+        topChargingIconScale = size(BATTERY_TOP_CHARGING_ICON_SCALE_KEY, BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT),
         combinedScale = size(COMBINED_SCALE_KEY, COMBINED_SCALE_DEFAULT),
         outerWeightScale = size(OUTER_WEIGHT_SCALE_KEY, OUTER_WEIGHT_SCALE_DEFAULT),
         wifiScale = size(WIFI_SIZE_SCALE_KEY, WIFI_SIZE_SCALE_DEFAULT),
@@ -69,6 +64,11 @@ internal fun SharedPreferences.readVisualCfg(
         noSimScale = size(NO_SIM_SIZE_SCALE_KEY, NO_SIM_SIZE_SCALE_DEFAULT),
         mobileTypeScale = size(MOBILE_TYPE_SIZE_SCALE_KEY, mobileTypeScaleDefault(layout)),
         mobileTypeWeight = weight(MOBILE_TYPE_WEIGHT_KEY, MOBILE_TYPE_WEIGHT_DEFAULT),
+        wifiStandardMode = WifiStandardMode.fromPersisted(getString(WIFI_STANDARD_MODE_KEY, null)),
+        wifiStandardScale = getFloat(WIFI_STANDARD_SIZE_SCALE_KEY, WIFI_STANDARD_SIZE_SCALE_DEFAULT),
+        wifiStandardWeight = getInt(WIFI_STANDARD_WEIGHT_KEY, WIFI_STANDARD_WEIGHT_DEFAULT),
+        vpnNetworkColor = optionalColor(VPN_NETWORK_COLOR_KEY),
+        vpnNetworkLastColor = optionalColor(VPN_NETWORK_LAST_COLOR_KEY),
         typography = FontSelection(
             FontFamilyChoice.fromStored(getString(FONT_FAMILY_KEY, null)),
             FontWeightMode.fromStored(getString(FONT_WEIGHT_MODE_KEY, null)),
@@ -77,6 +77,21 @@ internal fun SharedPreferences.readVisualCfg(
         batteryColorModes = readBatteryColorModes(),
         batteryColorOverrides = readBatteryColorOverrides(),
     ).normalized()
+}
+
+// The canonical setting is shared by curved/horizontal and both SIM modes.
+private fun SharedPreferences.readSignalDotOffset(
+    dual: Boolean,
+    layout: ContentLayout,
+    legacyDualBank: Boolean,
+    dualStyle: SignalDotArrangement,
+    singleStyle: SignalDotArrangement,
+): Float {
+    // Read the released style-specific fields only until the one-time migration.
+    val oldCurved = profileFloat(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT, legacyDualBank)
+    val oldHorizontal = profileFloat(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT, legacyDualBank)
+    val legacyOffset = movableSignalDotOffset(dual, dualStyle, singleStyle, oldCurved, oldHorizontal)
+    return profileFloat(layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY, legacyOffset, legacyDualBank)
 }
 
 private fun SharedPreferences.usesLegacyVisualBank(
@@ -154,7 +169,7 @@ private fun SharedPreferences.batteryColorMode(slot: BatteryColorSlot): BatteryC
         hasStoredColor = contains(batteryColorOverrideKey(slot)),
     )
 
-private fun SharedPreferences.optionalColor(key: String): Int? =
+internal fun SharedPreferences.optionalColor(key: String): Int? =
     if (contains(key)) {
         getInt(key, 0) or 0xFF000000.toInt()
     } else {

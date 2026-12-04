@@ -11,16 +11,20 @@ import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_MIN
 internal data class FeaturesOverlayToggles(
     val mobileWeight: MutableState<Boolean>,
     val batteryWeight: MutableState<Boolean>,
+    val wifiStandardWeight: MutableState<Boolean>,
     val reset: MutableState<Boolean>,
     val colors: MutableState<Boolean>,
+    val vpnColor: MutableState<Boolean>,
 )
 
 @Composable
 internal fun rememberFeaturesOverlayToggles(): FeaturesOverlayToggles = FeaturesOverlayToggles(
     mobileWeight = rememberSaveable { mutableStateOf(false) },
     batteryWeight = rememberSaveable { mutableStateOf(false) },
+    wifiStandardWeight = rememberSaveable { mutableStateOf(false) },
     reset = rememberSaveable { mutableStateOf(false) },
     colors = rememberSaveable { mutableStateOf(false) },
+    vpnColor = rememberSaveable { mutableStateOf(false) },
 )
 
 @Composable
@@ -41,6 +45,13 @@ internal fun FeaturesScreenOverlays(
         library = resources.battery.schemes,
         repository = resources.battery.repository,
         onDismiss = { toggles.colors.value = false },
+    )
+    VpnNetworkColorSheet(
+        show = toggles.vpnColor.value,
+        color = resources.settings.visual.vpnNetworkColor,
+        rememberedColor = resources.settings.visual.vpnNetworkLastColor,
+        onColorChange = resources.settings.visualRepo::setVpnNetworkColor,
+        onDismiss = { toggles.vpnColor.value = false },
     )
     FeaturesScreenWeightOverlays(resources, toggles)
     FeaturesConfirmationDialog(
@@ -72,6 +83,19 @@ private fun FeaturesScreenWeightOverlays(
         ),
         onDismiss = { toggles.mobileWeight.value = false },
         onConfirmed = resources.settings.visualRepo::setMobileTypeWeight,
+    )
+    val wifi = resources.battery.wifiStandardWeight
+    FeaturesWeightDialog(
+        show = toggles.wifiStandardWeight.value && wifi.enabled,
+        model = FeaturesWeightDialogModel(
+            R.string.wifi_standard_weight, wifi,
+            resources.settings.visual.wifiStandardWeight.takeIf { it != 0 } ?: wifi.nativeDefault ?: 400,
+            1..1000,
+        ),
+        onDismiss = { toggles.wifiStandardWeight.value = false },
+        onConfirmed = { value -> resources.settings.visualRepo.setWifiStandardWeight(
+            if (value == wifi.nativeDefault) 0 else value,
+        ) },
     )
     FeaturesWeightDialog(
         show = toggles.batteryWeight.value,

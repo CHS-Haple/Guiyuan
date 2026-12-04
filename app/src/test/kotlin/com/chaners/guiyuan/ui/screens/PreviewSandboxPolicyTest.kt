@@ -1,12 +1,31 @@
 package com.chaners.guiyuan.ui.screens
 
 import com.chaners.guiyuan.xposed.DualMobileLevels
+import com.chaners.guiyuan.settings.WifiStandardMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PreviewSandboxPolicyTest {
+    @Test
+    fun wifiStandardMockHonorsNativeFilterAndFeatureMode() {
+        for (standard in PreviewWifiStandard.entries) {
+            val state = PreviewSandboxUiState(wifiStandard = standard)
+            val sample = state.previewWifiStandard()
+            assertEquals(null, sample.displayed(WifiStandardMode.OFF))
+            assertEquals(standard.number.takeIf { it >= 6 }, sample.displayed(WifiStandardMode.FOLLOW_SYSTEM))
+            assertEquals(standard.number.takeIf { it >= 4 }, sample.displayed(WifiStandardMode.ALWAYS))
+            assertEquals(sample, state.copy(wifiState = PreviewWifiState.DUAL_WIFI).previewWifiStandard())
+            assertEquals(null, state.copy(networkMode = PreviewNetworkMode.NONE)
+                .previewWifiStandard().displayed(WifiStandardMode.ALWAYS))
+            assertEquals(null, state.copy(wifiState = PreviewWifiState.HOTSPOT)
+                .previewWifiStandard().displayed(WifiStandardMode.ALWAYS))
+            val meteredDual = state.copy(wifiState = PreviewWifiState.DUAL_WIFI_METERED).previewWifiStandard()
+            assertEquals(null, meteredDual.displayed(WifiStandardMode.FOLLOW_SYSTEM))
+            assertEquals(null, meteredDual.displayed(WifiStandardMode.ALWAYS))
+        }
+    }
     @Test
     fun simPresenceDrivesPhysicalRowsWithoutChangingSignalStyle() {
         val basic = PreviewSandboxUiState(networkMode = PreviewNetworkMode.MOBILE)
@@ -35,7 +54,7 @@ class PreviewSandboxPolicyTest {
         assertEquals(DualMobileLevels(4, 1), both.dualLevels)
         assertEquals(null, both.dualPresentationLevels(false))
         assertEquals(DualMobileLevels(4, 1), both.dualPresentationLevels(true))
-        assertEquals(1, both.displayedSignalLevel)
+        assertEquals(1, both.dataSignalLevel)
         assertEquals(null, both.copy(simCards = PreviewSimCards.SIM1_ONLY).dualPresentationLevels(true))
         assertEquals(null, both.copy(simCards = PreviewSimCards.SIM2_ONLY).dualPresentationLevels(true))
         assertEquals(null, both.copy(airplaneMode = true).dualPresentationLevels(true))
@@ -61,19 +80,20 @@ class PreviewSandboxPolicyTest {
         val sim1Only = sim2Data.copy(simCards = PreviewSimCards.SIM1_ONLY)
         assertEquals(PreviewDataSim.SIM1, sim1Only.effectiveDataSim)
         assertEquals(PreviewMobileNetwork.FIVE_G, sim1Only.dataMobileNetwork)
-        assertEquals(4, sim1Only.displayedSignalLevel)
+        assertEquals(4, sim1Only.dataSignalLevel)
         assertEquals(PreviewCenterSource.MOBILE, sim1Only.previewCenterSource())
         assertEquals(null, sim1Only.dualLevels)
 
         val sim2Only = both.copy(simCards = PreviewSimCards.SIM2_ONLY)
         assertEquals(PreviewDataSim.SIM2, sim2Only.effectiveDataSim)
         assertEquals(PreviewMobileNetwork.FOUR_G, sim2Only.dataMobileNetwork)
-        assertEquals(1, sim2Only.displayedSignalLevel)
+        assertEquals(1, sim2Only.dataSignalLevel)
         assertEquals(PreviewCenterSource.MOBILE, sim2Only.previewCenterSource())
         assertEquals(null, sim2Only.dualLevels)
 
         val neither = both.copy(simCards = PreviewSimCards.NONE)
         assertEquals(null, neither.effectiveDataSim)
+        assertEquals(0, neither.dataSignalLevel)
         assertFalse(neither.hasSim)
         assertFalse(neither.mobileControlsEnabled)
         assertEquals(PreviewCenterSource.NO_SIM, neither.previewCenterSource())

@@ -7,10 +7,13 @@ import android.graphics.Paint
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -20,6 +23,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -32,9 +36,8 @@ internal fun SemanticLeadingIcon(
     @DrawableRes iconRes: Int,
     enabled: Boolean = true,
     @DrawableRes detailRes: Int? = null,
+    detailAtTop: Boolean = false,
 ) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
     val tint = ColorFilter.tint(
         MiuixTheme.colorScheme.onSurfaceContainer.copy(
             alpha = if (enabled) 1f else 0.38f,
@@ -53,45 +56,62 @@ internal fun SemanticLeadingIcon(
                 colorFilter = tint,
             )
         } else {
-            // 12×12 occupies one quarter of the shared 24×24 optical box.
-            val badgeSize = 12.dp
-            val badge = painterResource(detailRes)
-            val gap = with(density) { 1.dp.roundToPx() }
-            val cutout = remember(context, density.density, detailRes) {
-                badgeCutout(
-                    materialIcon(context, detailRes, with(density) { badgeSize.roundToPx() }),
-                    gap,
-                )
-            }
-            Image(
-                painter = main,
-                contentDescription = null,
-                modifier =
-                    Modifier
-                        .size(22.dp)
-                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                        .drawWithContent {
-                            drawContent()
-                            // Erase only the badge outline; keep the MIUIX surface untouched.
-                            drawImage(
-                                image = cutout,
-                                topLeft = Offset(
-                                    23.dp.toPx() - badgeSize.toPx() - gap,
-                                    23.dp.toPx() - badgeSize.toPx() - gap,
-                                ),
-                                blendMode = BlendMode.DstOut,
-                            )
-                        },
-                colorFilter = tint,
-            )
-            Image(
-                painter = badge,
-                contentDescription = null,
-                modifier = Modifier.align(Alignment.BottomEnd).size(badgeSize),
-                colorFilter = tint,
-            )
+            CompositeLeadingIcon(main, detailRes, detailAtTop, tint)
         }
     }
+}
+
+@Composable
+private fun BoxScope.CompositeLeadingIcon(
+    main: Painter,
+    @DrawableRes detailRes: Int,
+    detailAtTop: Boolean,
+    tint: ColorFilter,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    // Standard symbols reserve their lower-right ink for the numeral.
+    // Use the same detail size for both corners; inset the top detail to align visible ink.
+    val badgeSize = 12.dp
+    val topInset = if (detailAtTop) 4.2.dp else 0.dp
+    val badge = painterResource(detailRes)
+    val gap = with(density) { 1.dp.roundToPx() }
+    val cutout = remember(context, density.density, detailRes, badgeSize) {
+        badgeCutout(
+            materialIcon(context, detailRes, with(density) { badgeSize.roundToPx() }),
+            gap,
+        )
+    }
+    Image(
+        painter = main,
+        contentDescription = null,
+        modifier =
+            Modifier
+                .size(22.dp)
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    // Erase only the badge outline; keep the MIUIX surface untouched.
+                    drawImage(
+                        image = cutout,
+                        topLeft = Offset(
+                            23.dp.toPx() - badgeSize.toPx() - gap,
+                            if (detailAtTop) (topInset - 1.dp).toPx() - gap
+                            else 23.dp.toPx() - badgeSize.toPx() - gap,
+                        ),
+                        blendMode = BlendMode.DstOut,
+                    )
+                },
+        colorFilter = tint,
+    )
+    Image(
+        painter = badge,
+        contentDescription = null,
+        modifier = Modifier.align(
+            if (detailAtTop) AbsoluteAlignment.TopRight else Alignment.BottomEnd,
+        ).absoluteOffset(y = topInset).size(badgeSize),
+        colorFilter = tint,
+    )
 }
 
 // Only the composite cutout needs pixels; the displayed glyphs stay vector.

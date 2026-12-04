@@ -167,6 +167,28 @@ class ConnectivityWifiReplacementTest {
     }
 
     @Test
+    fun nativeDualWifiArtworkRemainsReadyAcrossDefaultTransports() {
+        for (level in 0..3) {
+            val resource = "stat_sys_slave_wifi_signal_$level"
+            val wifi = StatusStateStore.WifiState.Visible(
+                iconResId = level + 1,
+                signal = SysUiSignalParser.wifi(resource),
+                internetValidated = SysUiSignalParser.wifiInternetValidated(resource),
+            )
+            for (transport in SysUiConnectivitySource.Transport.entries) {
+                val connectivity = SysUiConnectivitySource.State.Unknown.copy(
+                    known = true, transport = transport,
+                )
+                assertEquals(true, ConnectivityPolicy.wifiReplacementReady(wifi, connectivity))
+                assertEquals(
+                    CenterIndicator.Wifi(level, InternetState.VALIDATED, level + 1),
+                    ConnectivityPolicy.resolve(wifi, false, connectivity, null),
+                )
+            }
+        }
+    }
+
+    @Test
     fun unknownWifiSignalWithoutNativeResourceNeverClaimsReplacement() {
         val ready =
             ConnectivityPolicy.wifiReplacementReady(

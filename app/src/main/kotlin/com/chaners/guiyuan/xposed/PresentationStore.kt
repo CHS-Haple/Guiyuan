@@ -55,6 +55,7 @@ internal object PresentationStore {
         val appliedTint: Int? = null,
         val noSimVisible: Boolean = false,
         val noSimIcon: NativeIconResource? = null,
+        val vpnVisible: Boolean = false,
     )
 
     internal data class Snapshot(

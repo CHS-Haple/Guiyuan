@@ -7,9 +7,32 @@ import org.junit.Test
 
 class PreviewSandboxStatePersistenceTest {
     @Test
+    fun removedUnknownRestoresDefaultWithoutShiftingOldOrdinals() {
+        val initial = PreviewSandboxUiState()
+        val encoded = encodePreviewSelection(initial)
+        assertEquals(PreviewWifiStandard.SIX, decodePreviewSelection(encoded.take(14) + 0)?.wifiStandard)
+        for (standard in PreviewWifiStandard.entries) {
+            assertEquals(standard, decodePreviewSelection(encoded.take(14) + (standard.number - 3))?.wifiStandard)
+        }
+    }
+
+    @Test
+    fun retiredNoInternetSelectionRestoresOrdinaryWifi() {
+        val encoded = encodePreviewSelection(PreviewSandboxUiState()).toMutableList()
+        encoded[8] = 1
+        assertEquals(PreviewWifiState.CONNECTED, decodePreviewSelection(encoded)?.wifiState)
+        for (wifi in PreviewWifiState.entries) {
+            val state = PreviewSandboxUiState(wifiState = wifi)
+            assertEquals(state, decodePreviewSelection(encodePreviewSelection(state)))
+        }
+    }
+
+    @Test
     fun defaultValuesRoundTripThroughSaveablePayload() {
         val initial = PreviewSandboxUiState()
-        assertEquals(14, encodePreviewSelection(initial).size)
+        assertEquals(16, encodePreviewSelection(initial).size)
+        assertEquals(initial, decodePreviewSelection(encodePreviewSelection(initial).take(14)))
+        assertEquals(initial, decodePreviewSelection(encodePreviewSelection(initial).take(15)))
         assertEquals(initial, decodePreviewSelection(encodePreviewSelection(initial)))
     }
 
@@ -26,6 +49,8 @@ class PreviewSandboxStatePersistenceTest {
             simCards = PreviewSimCards.SIM2_ONLY,
             wifiState = PreviewWifiState.DUAL_WIFI,
             wifiSignalLevel = 2,
+            wifiStandard = PreviewWifiStandard.FOUR,
+            vpnVisible = true,
             networkActivity = PreviewNetworkActivity.IDLE,
             batteryPercent = 31,
             batteryMode = PreviewBatteryMode.SUPER_POWER_SAVE,

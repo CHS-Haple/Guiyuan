@@ -1,8 +1,8 @@
 package com.chaners.guiyuan.ui.screens
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,12 +15,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.DiagSettings
 import com.chaners.guiyuan.settings.DiagRepo
@@ -32,7 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
@@ -49,7 +44,6 @@ internal fun DiagnosticsScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
-    val placementSpec = remember { folmeSpring<IntOffset>(damping = 1f, response = 0.3f) }
     val diagRepo =
         remember(context.applicationContext) {
             DiagRepo(context.applicationContext)
@@ -60,17 +54,7 @@ internal fun DiagnosticsScreen(
         )
 
     var snapshot by remember { mutableStateOf(cachedSnapshot) }
-    val initialSnapshot = remember { cachedSnapshot }
-    val rise = remember(snapshot) {
-        Animatable(if (snapshot == null || snapshot === initialSnapshot) 1f else 0f)
-    }
-    LaunchedEffect(rise) {
-        if (rise.value == 0f) {
-            withFrameNanos { } // Paint the initial position before the spring starts.
-            rise.animateTo(1f, folmeSpring(damping = 1f, response = 0.55f))
-        }
-    }
-    val risePx = with(LocalDensity.current) { 28.dp.toPx() }
+    val logMotion = rememberDiagnosticsLogMotion(snapshot, cachedSnapshot)
     var loading by remember { mutableStateOf(true) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }
@@ -83,6 +67,9 @@ internal fun DiagnosticsScreen(
     var categoryFilter by rememberSaveable {
         mutableIntStateOf(CAT_ALL)
     }
+
+    // Re-read the live Compose state at every admission point, including retained menu callbacks.
+    fun canStartOperation(): Boolean = !loading && !clearingHistory && !reportBusy && !exportOpen
 
     val exportOkMsg = stringResource(R.string.diagnostic_report_exported)
     val exportFailMsg = stringResource(R.string.diagnostic_report_export_failed)
@@ -129,16 +116,16 @@ internal fun DiagnosticsScreen(
     }
 
     fun reloadSnapshot() {
-        if (loading) return
+        if (!canStartOperation()) return
         loading = true
         scope.launch { refreshSnapshot() }
     }
 
-    fun withReport(onReady: suspend (String) -> Unit) {
-        if (snapshot == null || reportBusy || loading) return
+    fun withReport(onReady: suspend (String) -> String?) {
+        if (snapshot == null || !canStartOperation()) return
         reportBusy = true
         scope.launch {
-            try {
+            val feedback = try {
                 runCatchingUiOperation {
                     // Share/export must capture the current SystemUI session, not the
                     // screen snapshot taken when Diagnostics was opened.
@@ -148,20 +135,22 @@ internal fun DiagnosticsScreen(
                         DiagReport.build(captured)
                     }
                     onReady(report)
-                }.onFailure { error ->
+                }.getOrElse { error ->
                     if (error !is Exception) throw error
-                    snackbarHostState.showSnackbar(refreshFailedMsg)
+                    refreshFailedMsg
                 }
             } finally {
                 reportBusy = false
             }
+            // Snackbar lifetime must not hold the capture/export admission gate.
+            feedback?.let { snackbarHostState.showSnackbar(it) }
         }
     }
 
     fun clearHistory() {
-        if (clearingHistory || loading) return
+        if (!canStartOperation()) return
+        clearingHistory = true
         scope.launch {
-            clearingHistory = true
             val feedback = try {
                 val cleared = runCatchingUiOperation {
                     DiagLogReader.clearHistory(context.applicationContext)
@@ -197,9 +186,7 @@ internal fun DiagnosticsScreen(
                             uri = uri,
                             report = report,
                         )
-                    snackbarHostState.showSnackbar(
-                        if (success) exportOkMsg else exportFailMsg,
-                    )
+                    if (success) exportOkMsg else exportFailMsg
                 }
             }
         }
@@ -210,11 +197,8 @@ internal fun DiagnosticsScreen(
         refreshSnapshot()
     }
 
-    val reportEnabled =
-        snapshot != null &&
-            !loading &&
-            !reportBusy &&
-            !exportOpen
+    val operationsAvailable = canStartOperation()
+    val reportEnabled = snapshot != null && operationsAvailable
     // The preference write is synchronous; do not wait for the observer flow while switching.
     val selectedLevel = if (loading) diagRepo.current() else diagSettings.level
     val filteredLog = diagnosticsFilteredLog(
@@ -256,14 +240,22 @@ internal fun DiagnosticsScreen(
         actions = {
             DiagnosticsReportAction(
                 onExport = {
-                    exportOpen = true
-                    exportLauncher.launch(DiagFiles.fileName())
+                    if (snapshot != null && canStartOperation()) {
+                        exportOpen = true
+                        var launched = false
+                        try {
+                            exportLauncher.launch(DiagFiles.fileName())
+                            launched = true
+                        } catch (_: ActivityNotFoundException) {
+                            scope.launch { snackbarHostState.showSnackbar(exportFailMsg) }
+                        } finally {
+                            if (!launched) exportOpen = false
+                        }
+                    }
                 },
                 onShare = {
                     withReport { report ->
-                        if (!shareDiagnosticReport(context, report, shareTitle)) {
-                            snackbarHostState.showSnackbar(shareFailMsg)
-                        }
+                        if (shareDiagnosticReport(context, report, shareTitle)) null else shareFailMsg
                     }
                 },
                 shareTitle = shareTitle,
@@ -273,15 +265,14 @@ internal fun DiagnosticsScreen(
                 title = menuTitle,
                 status = DiagMenuStatus(
                     diagnosticsLevel = selectedLevel,
-                    canChangeLevel = !loading && !clearingHistory,
+                    canChangeLevel = operationsAvailable,
                     canScrollTop = !loading && listState.canScrollBackward,
                     canScrollBottom = !loading && listState.canScrollForward,
-                    canClear = !loading && !clearingHistory && !reportBusy && !exportOpen &&
-                        snapshot?.log?.sessionLines?.isNotEmpty() == true,
+                    canClear = operationsAvailable && snapshot?.log?.sessionLines?.isNotEmpty() == true,
                 ),
                 actions = DiagMenuActions(
                     onDiagLevelChange = { level ->
-                        if (!loading && level != diagRepo.current()) {
+                        if (canStartOperation() && level != diagRepo.current()) {
                             diagRepo.setLevel(level)
                             reloadSnapshot()
                         }
@@ -295,7 +286,7 @@ internal fun DiagnosticsScreen(
                             if (lastIndex >= 0) listState.animateScrollToItem(lastIndex)
                         }
                     },
-                    onClear = { clearConfirmOpen = true },
+                    onClear = { if (canStartOperation()) clearConfirmOpen = true },
                 ),
             )
         },
@@ -326,11 +317,7 @@ internal fun DiagnosticsScreen(
                 captureStatus = captureStatus,
                 loading = loading,
                 expandedKey = expandedKey,
-                motion = DiagnosticsLogMotion(
-                    rise = rise,
-                    risePx = risePx,
-                    placementSpec = placementSpec,
-                ),
+                motion = logMotion,
             ),
             context = context,
             onToggle = { rowKey -> expandedKey = if (expandedKey == rowKey) null else rowKey },

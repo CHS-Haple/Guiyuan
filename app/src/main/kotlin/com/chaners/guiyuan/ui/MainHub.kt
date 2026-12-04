@@ -2,14 +2,6 @@ package com.chaners.guiyuan.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.captionBar
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,22 +17,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.NavStyle
 import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
-import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
-import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
-import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -50,10 +36,7 @@ import com.chaners.guiyuan.ui.components.UiDialogButton
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import com.chaners.guiyuan.ui.components.UiOverlayDialog
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val TopLevelPageCount = 3
 
@@ -85,52 +68,8 @@ internal fun MainHub(
     val onRestart = {
         restartDialog.openIfAllowed(app = app, blocked = runtimeBusy())
     }
-    val shaderSupported = isRuntimeShaderSupported()
-    val glassNavigation = appearance.navEnabled && appearance.navStyle == NavStyle.Glass
-    val miuixMaterialActive =
-        appearance.navEnabled &&
-            appearance.navStyle.requiresTextureBackdrop &&
-            shaderSupported
-    val liquidMaterialActive =
-        appearance.navEnabled &&
-            appearance.navStyle == NavStyle.Liquid &&
-            shaderSupported
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    // The root dialog needs a clean page source even with native/hidden navigation.
-    val miuixBackdrop =
-        if (shaderSupported) {
-            rememberLayerBackdrop(onDrawUnderlay = { drawRect(surfaceColor) })
-        } else {
-            null
-        }
-    val navBackdrop = miuixBackdrop.takeIf { miuixMaterialActive }
-    // Reserve the rail's physical panel width and margins plus a usable phone-width page.
-    // Use the actual window, not orientation or device classification, for foldable/split-screen.
-    val railSafePadding = WindowInsets.systemBars
-        .union(WindowInsets.captionBar)
-        .union(WindowInsets.displayCutout)
-        .asPaddingValues()
-    val railStartInset = railSafePadding.calculateStartPadding(LocalLayoutDirection.current)
-    val railEndInset = railSafePadding.calculateEndPadding(LocalLayoutDirection.current)
-    val railTopInset = railSafePadding.calculateTopPadding()
-    val railBottomInset = railSafePadding.calculateBottomPadding()
-    val railVerticalInsets = railTopInset + railBottomInset
-    val railContentWidth = GlassNavigationRailDefaults.ExpandedWidth +
-        GlassNavigationRailDefaults.Margin * 2 + railStartInset
-    val liquidBackdrop =
-        if (liquidMaterialActive) rememberLiquidNavBackdrop(surfaceColor) else null
-    val railBackdrop = if (glassNavigation) navBackdrop else liquidBackdrop
-    // The Glass rail owns geometry; Liquid changes only its material.
-    val useGlassRail = railBackdrop != null && canPlaceGlassRail(
-        LocalWindowInfo.current.containerDpSize, railStartInset, railEndInset, railVerticalInsets,
-    )
-    val useNativeRail = useNativeRailFor(
-        appearance = appearance,
-        glassBackdropAvailable = navBackdrop != null || liquidBackdrop != null,
-        window = LocalWindowInfo.current.containerDpSize,
-        safePadding = railSafePadding,
-        direction = LocalLayoutDirection.current,
-    )
+    val (glassNavigation, miuixBackdrop, navBackdrop, liquidBackdrop, railBackdrop, useGlassRail, useNativeRail, railContentWidth) =
+        rememberHubNavigationLayout(appearance)
     val railState = rememberGlassNavigationRailState()
     val snapPageTransitions = rememberUpdatedState(useGlassRail && railState.expanded)
     val pageSelection = remember(pagerState, scope) {

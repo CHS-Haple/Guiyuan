@@ -46,11 +46,8 @@ internal fun BatteryColorField(
                         val down = awaitFirstDown()
                         if (size.width <= 0 || size.height <= 0) return@awaitEachGesture
 
-                        fun sample(point: Offset): Pair<Color, Float> {
-                            val hue = (point.x / size.width).coerceIn(0f, 1f) * 360f
-                            val saturation = (point.y / size.height).coerceIn(0f, 1f)
-                            return Color.hsv(hue % 360f, saturation, 1f) to hue
-                        }
+                        fun sample(point: Offset): Pair<Color, Float> =
+                            batteryPaletteSample(point, size.width, size.height)
 
                         var last = sample(down.position)
                         onColorChangedNow(last.first, last.second)
@@ -71,6 +68,13 @@ internal fun BatteryColorField(
         drawBatteryPaletteBackground(outlineColor)
         if (color != null) drawBatteryPaletteCursor(color, hue, saturation)
     }
+}
+
+/** The pointer owner validates the measured area before sampling. Preserve the 360° edge hue. */
+internal fun batteryPaletteSample(point: Offset, width: Int, height: Int): Pair<Color, Float> {
+    val hue = (point.x / width).coerceIn(0f, 1f) * 360f
+    val saturation = (point.y / height).coerceIn(0f, 1f)
+    return Color.hsv(hue % 360f, saturation, 1f) to hue
 }
 
 private fun DrawScope.drawBatteryPaletteBackground(outlineColor: Color) {

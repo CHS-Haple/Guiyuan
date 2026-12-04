@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import android.os.Bundle
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.xposed.network.SignalStrength
+import com.chaners.guiyuan.xposed.network.WifiStandardState
 
 internal object StatusStateStore {
     @Volatile
@@ -13,12 +14,7 @@ internal object StatusStateStore {
     @Synchronized
     fun updateBattery(state: BatteryState): Snapshot? {
         val previous = current.battery
-        val next =
-            if (state.charging && state.chargingIconResId == null && previous?.charging == true) {
-                state.copy(chargingIconResId = previous.chargingIconResId)
-            } else {
-                state
-            }
+        val next = state.withRetainedChargingIcon(previous)
         if (previous == next) return null
 
         current = current.copy(battery = next)
@@ -49,7 +45,15 @@ internal object StatusStateStore {
             wifi = state,
             wifiActivityResId = if (state is WifiState.Visible) current.wifiActivityResId else null,
             wifiActivityObserved = current.wifiActivityObserved || state is WifiState.Hidden,
+            wifiStandard = if (state is WifiState.Hidden) WifiStandardState() else current.wifiStandard,
         )
+        return current
+    }
+
+    @Synchronized
+    fun updateWifiStandard(state: WifiStandardState): Snapshot? {
+        if (current.wifiStandard == state) return null
+        current = current.copy(wifiStandard = state)
         return current
     }
 
@@ -72,68 +76,68 @@ internal object StatusStateStore {
     }
 
     @Synchronized
-    fun updateMobileActivity(subscriptionId: Int, resourceId: Int?): Snapshot? {
-        if (subscriptionId < 0) return null
-        val nextResourceId = resourceId?.takeIf { it > 0 }
-        val changed = current.mobileActivityResIds[subscriptionId] != nextResourceId
-        val firstObservation = subscriptionId !in current.mobileActivityObservedIds
-        if (!changed && !firstObservation) return null
+    fun updateMobileActivity(subscriptionId: Int, resourceId: Int?): Snapshot? =
+        commitMobileActivityReceipt(subscriptionId, resourceId, observeResource = true, visible = null)
 
-        val nextResources = if (changed) {
-            current.mobileActivityResIds.toSortedMap().apply {
-                if (nextResourceId == null) remove(subscriptionId)
-                else put(subscriptionId, nextResourceId)
-            }
-        } else current.mobileActivityResIds
-        current = current.copy(
-            mobileActivityResIds = nextResources,
-            mobileActivityObservedIds = if (firstObservation) {
-                current.mobileActivityObservedIds + subscriptionId
-            } else current.mobileActivityObservedIds,
-        )
-        return current.takeIf { changed }
-    }
-
-    // Only the resource collector can explicitly clear the drawable; coalesce
-    // its paired visibility receipt before notifying the renderer.
+    // The resource collector supplies a paired drawable and visibility receipt.
     @Synchronized
     fun updateMobileActivityResource(
         subscriptionId: Int,
         resourceId: Int?,
         visible: Boolean,
-    ): Snapshot? {
-        if (subscriptionId < 0) return null
-        val before = current
-        updateMobileActivity(subscriptionId, resourceId)
-        updateMobileActivityVisibility(subscriptionId, visible)
-        return current.takeIf { it != before }
-    }
+    ): Snapshot? =
+        commitMobileActivityReceipt(subscriptionId, resourceId, observeResource = true, visible = visible)
 
-    // The native activity drawable and the native visibility Flow have separate collectors.
-    // Preserve their independent observations so a later drawable update cannot
-    // resurrect activity while the native mobile root remains hidden.
+    // Visibility-only observations cannot change drawable identity.
     @Synchronized
     fun updateMobileActivityVisibility(
         subscriptionId: Int,
         visible: Boolean,
+    ): Snapshot? =
+        commitMobileActivityReceipt(subscriptionId, null, observeResource = false, visible = visible)
+
+    // All callers hold the writer monitor. Publish one complete snapshot even
+    // when the native collector reports both resource and visibility together.
+    // A null resource is explicit absence only when observeResource is true.
+    private fun commitMobileActivityReceipt(
+        subscriptionId: Int,
+        resourceId: Int?,
+        observeResource: Boolean,
+        visible: Boolean?,
     ): Snapshot? {
         if (subscriptionId < 0) return null
         val before = current
-        val wasShown = subscriptionId in before.mobileActivityShownIds
-        val wasObserved = subscriptionId in before.mobileActivityVisibilityObservedIds
-        if (wasShown == visible && wasObserved) return null
+        val nextResourceId = resourceId?.takeIf { it > 0 }
+        val resourceChanged = observeResource && before.mobileActivityResIds[subscriptionId] != nextResourceId
+        val firstResourceObservation = observeResource && subscriptionId !in before.mobileActivityObservedIds
+        val visibilityChanged = visible != null && (subscriptionId in before.mobileActivityShownIds) != visible
+        val firstVisibilityObservation = visible != null && subscriptionId !in before.mobileActivityVisibilityObservedIds
+        if (!resourceChanged && !firstResourceObservation && !visibilityChanged && !firstVisibilityObservation) {
+            return null
+        }
 
-        // Only the native resource collector may change drawable identity.
+        val nextResources = if (resourceChanged) {
+            before.mobileActivityResIds.toSortedMap().apply {
+                if (nextResourceId == null) remove(subscriptionId)
+                else put(subscriptionId, nextResourceId)
+            }
+        } else before.mobileActivityResIds
         current = before.copy(
-            mobileActivityShownIds =
-                if (wasShown == visible) before.mobileActivityShownIds
-                else if (visible) before.mobileActivityShownIds + subscriptionId
-                else before.mobileActivityShownIds - subscriptionId,
-            mobileActivityVisibilityObservedIds =
-                if (wasObserved) before.mobileActivityVisibilityObservedIds
-                else before.mobileActivityVisibilityObservedIds + subscriptionId,
+            mobileActivityResIds = nextResources,
+            mobileActivityObservedIds = if (firstResourceObservation) {
+                before.mobileActivityObservedIds + subscriptionId
+            } else before.mobileActivityObservedIds,
+            mobileActivityShownIds = when {
+                !visibilityChanged -> before.mobileActivityShownIds
+                visible == true -> before.mobileActivityShownIds + subscriptionId
+                else -> before.mobileActivityShownIds - subscriptionId
+            },
+            mobileActivityVisibilityObservedIds = if (firstVisibilityObservation) {
+                before.mobileActivityVisibilityObservedIds + subscriptionId
+            } else before.mobileActivityVisibilityObservedIds,
         )
-        return current
+        // Preserve the resource-only API's observation-without-render-change result.
+        return current.takeIf { resourceChanged || visible != null }
     }
 
     @Synchronized
@@ -234,7 +238,6 @@ internal object StatusStateStore {
             saved = HotReloadSnapshotCodec.restore(bundle),
             fresh = observed,
         )
-        observed.battery?.let(::updateBattery)
         return current
     }
 
@@ -250,6 +253,7 @@ internal object StatusStateStore {
         val mobileActivityVisibilityObservedIds: Set<Int> = emptySet(),
         val airplaneMode: Boolean? = null,
         val mobileRecoveryPending: Boolean = false,
+        val wifiStandard: WifiStandardState = WifiStandardState(),
     )
 
     internal data class BatteryState(
@@ -259,7 +263,14 @@ internal object StatusStateStore {
         val systemSemanticColor: Int? = null,
         val chargingIconResId: Int? = null,
         val lowSystemColor: Int? = null,
-    )
+    ) {
+        fun withRetainedChargingIcon(previous: BatteryState?): BatteryState =
+            if (charging && chargingIconResId == null && previous?.charging == true) {
+                copy(chargingIconResId = previous.chargingIconResId)
+            } else {
+                this
+            }
+    }
 
     internal sealed interface WifiState {
         data object Unknown : WifiState

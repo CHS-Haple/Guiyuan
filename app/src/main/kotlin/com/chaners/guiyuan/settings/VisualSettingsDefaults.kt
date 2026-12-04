@@ -69,6 +69,13 @@ internal const val MOBILE_TYPE_SIZE_SCALE_KEY = "mobile_type_size_scale"
 internal const val MOBILE_TYPE_WEIGHT_KEY = "mobile_type_weight"
 internal const val FONT_FAMILY_KEY = "status_font_family"
 internal const val FONT_WEIGHT_MODE_KEY = "font_weight_mode"
+internal const val WIFI_STANDARD_MODE_KEY = "wifi_standard_mode"
+internal const val WIFI_STANDARD_SIZE_SCALE_KEY = "wifi_standard_size_scale"
+internal const val WIFI_STANDARD_WEIGHT_KEY = "wifi_standard_weight"
+internal const val VPN_NETWORK_COLOR_KEY = "vpn_network_color"
+internal const val VPN_NETWORK_LAST_COLOR_KEY = "vpn_network_last_color"
+// Zero preserves the native face without a weight override.
+internal const val WIFI_STANDARD_WEIGHT_DEFAULT = 0
 internal const val LEGACY_FONT_WEIGHT_TEST_MODE_KEY = "font_weight_test_mode"
 internal const val BATTERY_COLOR_PRESET_KEY = "battery_color_preset"
 internal const val BATTERY_COLOR_MODE_NORMAL_KEY = "battery_color_mode_normal"
@@ -137,14 +144,20 @@ internal val GLOBAL_VISUAL_KEYS =
         CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY,
         FONT_FAMILY_KEY,
         FONT_WEIGHT_MODE_KEY,
+        WIFI_STANDARD_MODE_KEY,
+        WIFI_STANDARD_SIZE_SCALE_KEY,
+        WIFI_STANDARD_WEIGHT_KEY,
+        VPN_NETWORK_COLOR_KEY,
+        VPN_NETWORK_LAST_COLOR_KEY,
     ) + BATTERY_COLOR_KEYS
 
 // Persisted text scale is physical; UI percentages use the 1.3x reference.
 internal const val BATTERY_TOP_TEXT_UI_SCALE_REFERENCE = 1.3f
 internal const val BATTERY_TOP_TEXT_UI_SCALE_MIN = 0.4f
 internal const val BATTERY_TOP_TEXT_UI_SCALE_MAX = 1.6f
+internal const val BATTERY_TOP_TEXT_UI_SCALE_DEFAULT = 1.2f
 internal const val BATTERY_TOP_TEXT_SCALE_DEFAULT =
-    BATTERY_TOP_TEXT_UI_SCALE_REFERENCE
+    BATTERY_TOP_TEXT_UI_SCALE_REFERENCE * BATTERY_TOP_TEXT_UI_SCALE_DEFAULT
 internal const val BATTERY_TOP_TEXT_SCALE_MIN =
     BATTERY_TOP_TEXT_UI_SCALE_REFERENCE * BATTERY_TOP_TEXT_UI_SCALE_MIN
 internal const val BATTERY_TOP_TEXT_SCALE_MAX =
@@ -166,12 +179,15 @@ internal const val NETWORK_TOP_OFFSET_DEFAULT = 0f
 internal const val NETWORK_TOP_OFFSET_MIN = -10f
 internal const val NETWORK_TOP_OFFSET_MAX = 10f
 
-// Physical 1.65x reference is the released 1.0.0 representation.
-internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE = 1.65f
+// Stored values use the original physical scale. The new UI baseline is old 105%.
+internal const val BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE = 1.65f
+internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE =
+    BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE * 1.05f
 internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN = 0.4f
 internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX = 1.6f
+internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT = 1f
 internal const val BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT =
-    BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE
+    BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE * BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT
 internal const val BATTERY_TOP_CHARGING_ICON_SCALE_MIN =
     BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE * BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN
 internal const val BATTERY_TOP_CHARGING_ICON_SCALE_MAX =
@@ -198,6 +214,9 @@ internal const val WIFI_WEIGHT_MAX = 130
 internal const val WIFI_SIZE_SCALE_DEFAULT = 1f
 internal const val WIFI_SIZE_SCALE_MIN = 0.40f
 internal const val WIFI_SIZE_SCALE_MAX = 1.25f
+internal const val WIFI_STANDARD_SIZE_SCALE_DEFAULT = 1f
+internal const val WIFI_STANDARD_SIZE_SCALE_MIN = WIFI_SIZE_SCALE_MIN
+internal const val WIFI_STANDARD_SIZE_SCALE_MAX = WIFI_SIZE_SCALE_MAX
 internal const val AIRPLANE_WEIGHT_DEFAULT = 100
 internal const val AIRPLANE_WEIGHT_MIN = 60
 internal const val AIRPLANE_WEIGHT_MAX = 130

@@ -101,19 +101,24 @@ internal object SysUiPresentationContracts {
             .firstOrNull()
             ?.apply { isAccessible = true }
 
-    // Both native ignored-slot mutations require the same unique List contract.
+    // JVM method identity includes the return type; preserve the exact declared
+    // signature without accepting an inherited method or a different overload.
+    private fun declaredVoidMethod(
+        type: Class<*>,
+        name: String,
+        vararg parameters: Class<*>,
+    ): Method? =
+        type.declaredMethods.singleOrNull { method ->
+            method.name == name &&
+                method.parameterTypes.contentEquals(parameters) &&
+                method.returnType == Void.TYPE
+        }?.apply { isAccessible = true }
+
     fun ignoredSlotsMethod(
         containerClass: Class<*>,
         name: String,
     ): Method? =
-        containerClass.declaredMethods
-            .filter { method ->
-                method.name == name &&
-                    method.parameterTypes.contentEquals(arrayOf(List::class.java)) &&
-                    method.returnType == Void.TYPE
-            }
-            .singleOrNull()
-            ?.apply { isAccessible = true }
+        declaredVoidMethod(containerClass, name, List::class.java)
 
     fun batteryHideField(batteryContainerClass: Class<*>): Field? =
         inheritedField(batteryContainerClass, "mIsHideBattery") { type ->
@@ -121,15 +126,7 @@ internal object SysUiPresentationContracts {
         }
 
     fun batteryHideMethod(batteryContainerClass: Class<*>): Method? =
-        batteryContainerClass.declaredMethods
-            .firstOrNull { method ->
-                method.name == "setIsHideBattery" &&
-                    method.parameterTypes.contentEquals(
-                        arrayOf(Boolean::class.javaObjectType),
-                    ) &&
-                    method.returnType == Void.TYPE
-            }
-            ?.apply { isAccessible = true }
+        declaredVoidMethod(batteryContainerClass, "setIsHideBattery", Boolean::class.javaObjectType)
 
     fun privacyField(batteryContainerClass: Class<*>): Field? =
         batteryContainerClass.declaredFields.singleOrNull { candidate ->
@@ -139,42 +136,16 @@ internal object SysUiPresentationContracts {
         }?.apply { isAccessible = true }
 
     fun privacyMethod(batteryContainerClass: Class<*>, nativePrivacyField: Field): Method? =
-        batteryContainerClass.declaredMethods.singleOrNull { method ->
-            method.name == "setPrivacyState" &&
-                method.parameterTypes.contentEquals(arrayOf(nativePrivacyField.type)) &&
-                method.returnType == Void.TYPE
-        }?.apply { isAccessible = true }
+        declaredVoidMethod(batteryContainerClass, "setPrivacyState", nativePrivacyField.type)
 
     fun measureMethod(containerClass: Class<*>): Method? =
-        containerClass.declaredMethods
-            .firstOrNull { method ->
-                method.name == "onMeasure" &&
-                    method.parameterTypes.contentEquals(
-                        arrayOf(
-                            Int::class.javaPrimitiveType,
-                            Int::class.javaPrimitiveType,
-                        ),
-                    ) &&
-                    method.returnType == Void.TYPE
-            }
-            ?.apply { isAccessible = true }
+        declaredVoidMethod(containerClass, "onMeasure", Integer.TYPE, Integer.TYPE)
 
     fun layoutMethod(containerClass: Class<*>): Method? =
-        containerClass.declaredMethods
-            .firstOrNull { method ->
-                method.name == "onLayout" &&
-                    method.parameterTypes.contentEquals(
-                        arrayOf(
-                            Boolean::class.javaPrimitiveType,
-                            Int::class.javaPrimitiveType,
-                            Int::class.javaPrimitiveType,
-                            Int::class.javaPrimitiveType,
-                            Int::class.javaPrimitiveType,
-                        ),
-                    ) &&
-                    method.returnType == Void.TYPE
-            }
-            ?.apply { isAccessible = true }
+        declaredVoidMethod(
+            containerClass, "onLayout", java.lang.Boolean.TYPE,
+            Integer.TYPE, Integer.TYPE, Integer.TYPE, Integer.TYPE,
+        )
 
     fun islandShowingMethod(containerClass: Class<*>): Method? =
         generateSequence(containerClass) { clazz -> clazz.superclass }

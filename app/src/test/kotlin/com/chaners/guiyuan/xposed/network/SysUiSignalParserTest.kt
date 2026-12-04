@@ -23,6 +23,30 @@ class SysUiSignalParserTest {
     }
 
     @Test
+    fun nativeWifiFamiliesShareLevelParsingWithSeparateStandardEligibility() {
+        for (level in 0..3) {
+            val wifi = "stat_sys_wifi_signal_$level"
+            val hotspot = "stat_sys_hotspot_signal_$level"
+            val slave = "stat_sys_slave_wifi_signal_$level"
+            assertEquals(SignalStrength.Level(level), SysUiSignalParser.wifi(wifi))
+            assertEquals(SignalStrength.Level(level), SysUiSignalParser.wifi(hotspot))
+            assertEquals(true, SysUiSignalParser.supportsWifiStandard(wifi))
+            assertEquals(true, SysUiSignalParser.supportsWifiStandard("pkg:drawable/${wifi}_tint"))
+            assertEquals(false, SysUiSignalParser.supportsWifiStandard(hotspot))
+            assertEquals(SignalStrength.Level(level), SysUiSignalParser.wifi(slave))
+            assertEquals(true, SysUiSignalParser.isWifiFamilyResource(slave))
+            assertEquals(true, SysUiSignalParser.supportsWifiStandard(slave))
+            assertEquals(true, SysUiSignalParser.supportsWifiStandard("pkg:drawable/${slave}_tint"))
+            assertEquals(true, SysUiSignalParser.wifiInternetValidated(slave))
+        }
+        assertEquals(SignalStrength.Unknown, SysUiSignalParser.wifi("stat_sys_wifi_signal_10"))
+        assertEquals(SignalStrength.Unknown, SysUiSignalParser.wifi("stat_sys_hotspot_signal_4"))
+        assertEquals(SignalStrength.Unknown, SysUiSignalParser.wifi("stat_sys_slave_wifi_signal_4"))
+        assertEquals(false, SysUiSignalParser.supportsWifiStandard("stat_sys_signal_3"))
+        assertEquals(false, SysUiSignalParser.supportsWifiStandard(null))
+    }
+
+    @Test
     fun wifiVariantResourcesPreserveSignalLevel() {
         assertEquals(
             SignalStrength.Level(2),

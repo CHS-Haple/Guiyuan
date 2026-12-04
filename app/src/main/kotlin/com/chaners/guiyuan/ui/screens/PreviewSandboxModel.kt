@@ -11,6 +11,10 @@ import com.chaners.guiyuan.xposed.PresentationStore
 import com.chaners.guiyuan.xposed.DualMobileLevels
 import com.chaners.guiyuan.xposed.RenderModel
 import com.chaners.guiyuan.xposed.network.InternetState
+import com.chaners.guiyuan.settings.FontSelection
+import com.chaners.guiyuan.xposed.network.WifiStandardState
+import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
+import com.chaners.guiyuan.xposed.network.WifiStandardTextStyle
 
 internal enum class PreviewNetworkMode {
     MOBILE,
@@ -49,11 +53,16 @@ internal enum class PreviewSimCards {
     NONE,
 }
 
-internal enum class PreviewWifiState {
-    CONNECTED,
-    NO_INTERNET,
-    HOTSPOT,
-    DUAL_WIFI,
+internal enum class PreviewWifiState(val savedOrdinal: Int, val allowsStandard: Boolean) {
+    CONNECTED(0, true),
+    HOTSPOT(2, false),
+    DUAL_WIFI(3, true),
+    DUAL_WIFI_METERED(4, false),
+}
+
+// Sandbox-only negotiated standard; the pinned OEM filter suppresses 4 and 5.
+internal enum class PreviewWifiStandard(val number: Int) {
+    FOUR(4), FIVE(5), SIX(6), SEVEN(7),
 }
 
 // Sandbox-only selection; real status-bar activity still comes from native collectors.
@@ -100,6 +109,8 @@ internal data class PreviewSandboxUiState(
     val batteryPercent: Int = 87,
     val batteryMode: PreviewBatteryMode = PreviewBatteryMode.BALANCED,
     val chargingState: PreviewChargingState = PreviewChargingState.NOT_CHARGING,
+    val wifiStandard: PreviewWifiStandard = PreviewWifiStandard.SIX,
+    val vpnVisible: Boolean = false,
 ) {
     val sim1Active: Boolean
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM1_ONLY
@@ -108,7 +119,7 @@ internal data class PreviewSandboxUiState(
         get() = simCards == PreviewSimCards.BOTH || simCards == PreviewSimCards.SIM2_ONLY
 
     val hasSim: Boolean
-        get() = sim1Active || sim2Active
+        get() = simCards != PreviewSimCards.NONE
 
     val mobileControlsEnabled: Boolean
         get() = hasSim && !airplaneMode
@@ -135,17 +146,9 @@ internal data class PreviewSandboxUiState(
             null -> 0
         }
 
-    val displayedSignalLevel: Int
-        get() =
-            when {
-                sim1Active && !sim2Active -> mobileSignalLevel
-                sim2Active && !sim1Active -> sim2SignalLevel
-                else -> dataSignalLevel
-            }
-
     val dualLevels: DualMobileLevels?
         get() =
-            if (mobileControlsEnabled && sim1Active && sim2Active) {
+            if (mobileControlsEnabled && simCards == PreviewSimCards.BOTH) {
                 DualMobileLevels(
                     sim1 = mobileSignalLevel.coerceIn(0, 4),
                     sim2 = sim2SignalLevel.coerceIn(0, 4),
@@ -153,7 +156,7 @@ internal data class PreviewSandboxUiState(
             } else null
 
     fun dualPresentationLevels(dualSignalEnabled: Boolean): DualMobileLevels? =
-        dualLevels.takeIf { dualSignalEnabled }
+        if (dualSignalEnabled) dualLevels else null
 
     val mobileOptionsVisible: Boolean
         get() = networkMode == PreviewNetworkMode.MOBILE && mobileControlsEnabled
@@ -162,12 +165,27 @@ internal data class PreviewSandboxUiState(
 internal class PreviewSysUiResources(
     context: Context,
 ) {
-    private val resources: Resources? =
-        runCatching {
-            context
-                .createPackageContext(SYSTEM_UI_PACKAGE, 0)
-                .resources
-        }.onFailure(::rethrowSandboxFatal).getOrNull()
+    private val systemContext = runCatching {
+        context.createPackageContext(SYSTEM_UI_PACKAGE, 0)
+    }.onFailure(::rethrowSandboxFatal).getOrNull()
+    private val resources: Resources? = systemContext?.resources
+    private val standardStyles = mutableMapOf<Int, WifiStandardTextStyle?>()
+    private var configuration = resources?.configuration?.hashCode()
+    private var fontSelection: FontSelection? = null
+    private var standardNativeWeight: Int? = null
+
+    fun wifiStandardStyle(resourceId: Int?, selection: FontSelection, nativeWeight: Int?): WifiStandardTextStyle? {
+        val native = systemContext ?: return null
+        val id = resourceId ?: return null
+        val current = resources?.configuration?.hashCode()
+        if (configuration != current || fontSelection != selection || standardNativeWeight != nativeWeight) {
+            standardStyles.clear()
+            configuration = current
+            fontSelection = selection
+            standardNativeWeight = nativeWeight
+        }
+        return standardStyles.getOrPut(id) { WifiStandardNativeStyle.preview(native, id, selection, nativeWeight) }
+    }
 
     fun drawableId(names: List<String>): Int? =
         resources
@@ -218,25 +236,33 @@ internal fun PreviewSandboxUiState.previewCenterSource(): PreviewCenterSource =
         else -> PreviewCenterSource.MOBILE
     }
 
+internal fun PreviewSandboxUiState.previewWifiStandard(): WifiStandardState {
+    val number = wifiStandard.number.takeIf {
+        networkMode == PreviewNetworkMode.WIFI && wifiState.allowsStandard
+    } ?: 0
+    return WifiStandardState(system = number.takeIf { it >= 6 } ?: 0, raw = number)
+}
+
 // Sandbox-only center glyph selection; native SystemUI observations are not changed.
 private fun PreviewSandboxUiState.previewCenterIndicator(
     resources: PreviewSysUiResources,
     mobileFont: NativeMobileFont?,
+    fontSelection: FontSelection,
+    wifiStandardNativeWeight: Int?,
 ): CenterIndicator {
     val wifiLevel = wifiSignalLevel.coerceIn(0, 3)
     return when (previewCenterSource()) {
-        PreviewCenterSource.WIFI ->
+        PreviewCenterSource.WIFI -> {
+            val resourceId = resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel))
             CenterIndicator.Wifi(
                 segments = wifiLevel,
-                internet =
-                    if (wifiState == PreviewWifiState.NO_INTERNET) {
-                        InternetState.NO_INTERNET
-                    } else {
-                        InternetState.VALIDATED
-                    },
-                nativeResourceId =
-                    resources.drawableId(previewWifiResourceNames(wifiState, wifiLevel)),
+                internet = InternetState.VALIDATED,
+                nativeResourceId = resourceId,
+                standard = previewWifiStandard().copy(style = resources.wifiStandardStyle(
+                    resourceId, fontSelection, wifiStandardNativeWeight,
+                )),
             )
+        }
 
         PreviewCenterSource.AIRPLANE -> CenterIndicator.Airplane
 
@@ -296,15 +322,17 @@ internal fun PreviewSandboxUiState.toRenderModel(
     mobileFont: NativeMobileFont? = null,
     lowBatteryThreshold: Int = LOW_BATTERY_THRESHOLD_DEFAULT,
     nativeLowColor: Int? = null,
+    fontSelection: FontSelection = FontSelection(),
+    wifiStandardNativeWeight: Int? = null,
 ): RenderModel {
     val mobileLevel =
         if (mobileControlsEnabled) {
-            displayedSignalLevel.coerceIn(0, 4)
+            dataSignalLevel.coerceIn(0, 4)
         } else {
             null
         }
     val charging = chargingState != PreviewChargingState.NOT_CHARGING
-    val center = previewCenterIndicator(resources, mobileFont)
+    val center = previewCenterIndicator(resources, mobileFont, fontSelection, wifiStandardNativeWeight)
     val semanticState = previewBatterySemanticState(lowBatteryThreshold)
 
     return RenderModel(
@@ -324,6 +352,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
         dualMobileLevels = dualPresentationLevels(dualSignalEnabled),
         mobileUnavailableMark = airplaneMode || !hasSim,
         effectiveDataSubscriptionId = -1,
+        vpnVisible = vpnVisible,
         batterySemanticState = semanticState,
         batterySystemSemanticColor =
             previewBatterySemanticColor(
@@ -340,16 +369,14 @@ internal fun previewWifiResourceNames(
     level: Int,
 ): List<String> =
     when (state) {
+        // Ordinary connected Wi-Fi uses this family regardless of Internet reachability.
         PreviewWifiState.CONNECTED ->
             listOf("stat_sys_wifi_signal_$level")
-
-        PreviewWifiState.NO_INTERNET ->
-            listOf("stat_sys_wifi_signal_unavailable_$level")
 
         PreviewWifiState.HOTSPOT ->
             listOf("stat_sys_hotspot_signal_$level")
 
-        PreviewWifiState.DUAL_WIFI ->
+        PreviewWifiState.DUAL_WIFI, PreviewWifiState.DUAL_WIFI_METERED ->
             listOf("stat_sys_slave_wifi_signal_$level")
     }
 

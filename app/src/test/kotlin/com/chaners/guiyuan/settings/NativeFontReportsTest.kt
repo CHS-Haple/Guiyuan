@@ -37,6 +37,26 @@ class NativeFontReportsTest {
     }
 
     @Test
+    fun wifiUsesIndependentNativeBaselineAndCapability() {
+        val legacy = NativeFontAxis.readReports(snapshot, 7, selection)
+        assertEquals(NativeFontAxis.Report(), legacy.wifiStandard)
+        val wifi = snapshot + mapOf(
+            "wifi_standard_observed" to true,
+            "wifi_standard_steps" to "400,700",
+            "wifi_standard_method" to TYPEFACE_WIRE_VALUE,
+            "wifi_standard_family" to "SYSTEM",
+            "wifi_standard_native_weight" to 660,
+        )
+        val reports = NativeFontAxis.readReports(wifi, 7, selection)
+        assertEquals(legacy.mobile, reports.mobile)
+        assertEquals(legacy.battery, reports.battery)
+        assertEquals(NativeFontAxis.Report(
+            NativeFontAxis.State.Discrete(listOf(400, 700)),
+            FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 660,
+        ), reports.wifiStandard)
+    }
+
+    @Test
     fun requestedDomainIsExplicitAndDoesNotChangeOtherSurface() {
         val values = snapshot - "steps" + ("requested" to true)
         val reports = NativeFontAxis.readReports(values, 7, selection)
