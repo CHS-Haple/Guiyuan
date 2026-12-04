@@ -9,6 +9,7 @@ A customizable, unified status indicator for HyperOS 4.
 
 [![Release](https://img.shields.io/github/v/release/CHS-Haple/Guiyuan?label=release)](https://github.com/CHS-Haple/Guiyuan/releases/latest)
 [![Build](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/CHS-Haple/Guiyuan/actions/workflows/build.yml)
+[![Codacy grade](https://app.codacy.com/project/badge/Grade/63ec257a80af481bb4647e7a04137422)](https://app.codacy.com/gh/CHS-Haple/Guiyuan/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 ![HyperOS 4](https://img.shields.io/badge/HyperOS-4%20only-0078D4)
 ![Modern Xposed API](https://img.shields.io/badge/Modern%20Xposed%20API-102-5965BB)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-238636)](LICENSE)
@@ -192,6 +193,15 @@ When reporting bugs or compatibility issues, include the device, HyperOS,
 SystemUI and Guiyuan versions, reproduction steps, and relevant diagnostic
 logs with sensitive data removed. Report vulnerabilities through the private
 reporting link under Project resources above.
+
+---
+
+## 代码质量 · Code quality
+
+[![Unit-test coverage](https://app.codacy.com/project/badge/Coverage/63ec257a80af481bb4647e7a04137422)](https://app.codacy.com/gh/CHS-Haple/Guiyuan/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
+
+覆盖率基于 JVM 单元测试，不代表实机测试覆盖范围。
+Coverage reflects JVM unit tests, not on-device validation.
 
 ---
 
