@@ -21,28 +21,41 @@ preservation of subsequent real updates. This is an operation-count invariant,
 not a claim about allocation bytes or device CPU. Duplicate mobile signal and
 charging-resource receipts now return before copying state.
 
-## On-demand whole-SystemUI CPU probe (source candidate)
+## On-demand SystemUI resource measurement
 
-The Performance testing screen offers a **manual**, fixed 5-second sample,
-reading /proc/<SystemUI PID>/stat and the aggregate /proc/stat at both ends
-through the already bounded RootShell transport. The sample is cancelled
-when its screen coroutine is disposed. It does not add any SystemUI hook,
-callback, persistent listener, preference or background collection.
+The companion app owns a single manual test session. It offers 15, 30 and 60
+second windows (default 30). Navigating away does not restart or cancel the
+bounded job; cancellation keeps admission closed until RootShell completes
+cleanup. Process death loses the in-memory result. No foreground service,
+wake lock, permanent Hook, sampling thread or background polling is added.
 
-CPU time share = delta(SystemUI user+kernel ticks) /
-delta(all-core CPU ticks excluding duplicated guest columns). A separately
-read OS clock rate may convert process ticks to CPU milliseconds; if the
-rate cannot be verified, the time field is unavailable rather than guessed.
-Compare PID and process start ticks before calculating; reject missing,
-negative, decreasing or inconsistent counters. The denominator spans all
-logical CPUs, so the percentage is *not* one-core CPU utilization.
+Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
+verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
+The existing RootShell transport uses short-lived private temporary capture
+files; the test adds no persistent history or automatic report writes.
+Both endpoint reads have independent three-second timeouts. Endpoint brackets
+use elapsed realtime and uptime; the combined read time may not exceed 5%
+of the requested duration. The actual midpoint interval must be within
+the requested duration plus two seconds. Observable suspend beyond 250 ms
+invalidates a normal screen-on result. These conservative initial timing
+budgets are engineering proposals pending target-device verification.
 
-This is a **whole SystemUI process** reading (including OEM and other
-modules), not a Guiyuan-only attribution. It does not measure battery
-energy, screen-off wakeups, frame times or power rails. It is a one-off
-observation, not a steady-state energy benchmark. Device Root and /proc
-access, positive CPU counters and the measured sampling lifecycle still
-require real-device verification before interpreting numbers.
+Report CPU ticks converted with `_SC_CLK_TCK`, one-core equivalent CPU time
+per actual elapsed interval, all-core CPU time share, approximate RSS
+(convert with `_SC_PAGESIZE`) and thread count before/after. Missing clock
+rate or page size makes only the affected result unavailable. Reject PID or
+start-tick changes and inconsistent CPU counters. Exclude guest columns
+already represented in user/nice. Endpoint observations are not atomic;
+RSS and thread count are snapshots, not peak or leak measurements.
+
+This layer measures the whole process, not Guiyuan-exclusive CPU, memory,
+runtime Build, module generation, wakeups, frame latency or battery energy.
+Module-specific counters and runtime identity need a separate, generation-
+scoped protocol verified against the existing Xposed contract. Do not
+label them available or infer them from installed app version. Use external
+tracing for AOD, suspend and energy; no automatic diagnosis or score.
+The current source candidate still needs exact-head CI and physical-device
+validation, including background suspension and Root authorization latency.
 
 ## Device comparison protocol
 

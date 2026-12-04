@@ -22,6 +22,7 @@ import com.chaners.guiyuan.settings.isVisualPreferenceKey
 import com.chaners.guiyuan.settings.migrateVisualPrefsIfNeeded
 import com.chaners.guiyuan.sandbox.SandboxClient
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
+import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.RestartTarget
 import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.system.XposedStatus
@@ -61,6 +62,8 @@ class GyApplication :
     private var lastMirror: Pair<XposedService, RuntimeSnapshot>? = null
 
     private val fontAxisRequestId = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
+
+    internal val performanceSession by lazy { PerformanceSession(this) }
 
     private val sandbox = SandboxClient { xposedService }
     internal val sandboxActive = sandbox.active
