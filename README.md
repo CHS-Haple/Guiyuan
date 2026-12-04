@@ -23,9 +23,6 @@ A customizable, unified status indicator for HyperOS 4.
 <details>
 <summary>项目资源 / Project resources</summary>
 
-- 开发 / Development:
-  [开发文档 / Docs](docs/README.md) ·
-  [贡献指南 / Contributing](CONTRIBUTING.md)
 - 安全 / Security:
   [安全政策 / Security](SECURITY.md) ·
   [私密漏洞报告 / Report][security-report]
@@ -53,14 +50,14 @@ A customizable, unified status indicator for HyperOS 4.
 | --- | --- |
 | 内容布局 | 网络信息居中、电量数字居中、信号强度居中，三种布局独立记忆设置。 |
 | 信号与双卡 | 支持单卡、双卡信号显示，提供弧形、横向及双侧分布等适用样式。 |
-| 网络状态 | 根据系统状态显示 Wi-Fi、移动制式、热点、飞行模式、无 SIM 卡等信息。支持 Wi-Fi 标准标识和 VPN 网络颜色设置。 |
-| 电量与充电 | 电量环、可选电量数字、充电闪电；支持电量配色方案、低电量阈值及充电图标位置调整。 |
+| 网络状态 | 根据系统状态显示 Wi-Fi、移动制式、热点、飞行模式及无 SIM 卡等信息。 |
+| 电量与充电 | 电量环、可选电量数字、充电闪电，支持充电图标位置与低电量阈值调整。 |
 | 视觉调节 | 按适用布局调整图标大小、字重、偏移及电量环避让；可选择字体家族和字重调节方案。 |
 | 多场景显示 | 支持状态栏，以及独立控制的锁屏和 AOD 显示。控制中心完全展开时保留系统原生状态栏。 |
 
 **网络显示。** Wi-Fi 标准提供关闭、跟随系统、始终显示三种模式，
-仅在能够取得有效系统信息时显示相应代数。VPN 网络颜色可为 Wi-Fi 和移动制式
-设置独立颜色；双卡双侧分布支持底部网络活动指示器及底部充电闪电，
+仅在能够取得有效系统信息时显示相应代数。VPN 启用时，可为 Wi-Fi 和移动制式
+应用同一自定义颜色；默认沿用原有配色。双卡双侧分布支持底部网络活动指示器及底部充电闪电，
 两者同时适用时优先显示充电闪电。
 
 **电量配色。** 可使用内置配色方案或自定义方案，分别设置常规、省电、
@@ -69,7 +66,7 @@ A customizable, unified status indicator for HyperOS 4.
 
 ### 配套应用
 
-- **预览沙盒：** 模拟电量、充电、Wi-Fi、移动信号等状态，
+- **预览沙盒：** 模拟电量、充电、Wi-Fi、移动信号和 VPN 等状态，
   预览不同组合下的显示效果，不修改真实的电池与网络状态。
 - **外观设置：** MIUIX 界面，支持浅色、深色、动态配色、界面缩放、
   顶栏渐进模糊，以及标准、模糊、柔光玻璃和液态玻璃导航样式。
@@ -101,6 +98,13 @@ SystemUI 实现可能存在差异，未验证的环境不保证兼容；当无�
 升级归元或系统前建议备份配置。如遇 SystemUI 异常，请在 LSPosed 管理器中
 停用归元，并按框架要求重启相关进程以恢复原生显示。
 
+### 常见问题
+
+- **启用后没有生效？** 检查模块是否启用、SystemUI 作用域是否生效，并按框架要求
+  重启相关进程。未适配的宿主可能保留原生显示。
+- **热重载能代替重启吗？** 热重载依赖兼容的框架服务，不能替代所有场景下的
+  SystemUI 重启。热重载失败或框架要求重启时，请按提示操作。
+
 ### 问题反馈
 
 反馈故障或兼容性问题时，请提供机型、HyperOS、SystemUI、归元版本及复现步骤，
@@ -123,14 +127,15 @@ the corresponding release notes.
 | --- | --- |
 | Content layouts | Network info centered, battery number centered and signal strength centered, with independently remembered settings. |
 | Signal and dual SIM | Single- and dual-SIM presentation, with curved, horizontal and two-sided arrangements where applicable. |
-| Network status | System-aware Wi-Fi, mobile network type, hotspot, airplane mode and no-SIM states; configurable Wi-Fi standard and VPN network color. |
-| Battery and charging | Battery ring, optional numeric readout and charging bolt; battery color schemes, low-battery threshold and charging icon placement. |
+| Network status | System-aware Wi-Fi, mobile network type, hotspot, airplane mode and no-SIM states. |
+| Battery and charging | Battery ring, optional numeric readout and charging bolt, with charging icon placement and low-battery threshold controls. |
 | Visual controls | Layout-specific size, weight, offsets and battery-ring clearance; selectable font family and weight adjustment method. |
 | Display scenes | Status bar, independently configurable lock screen and AOD. Fully expanded Control Center retains the native status presentation. |
 
 **Network display.** Wi-Fi standard display offers Off, Follow system and
-Always show modes, subject to valid system information. A VPN network color
-can override the Wi-Fi and mobile network type colors. Two-sided dual-SIM
+Always show modes, subject to valid system information. When VPN is active,
+one optional custom color applies to both Wi-Fi and mobile network type;
+by default, existing colors are retained. Two-sided dual-SIM
 layouts support a bottom network activity indicator and charging bolt,
 with charging taking priority when both apply.
 
@@ -141,11 +146,11 @@ actual system font capabilities.
 
 ### Companion app
 
-- **Preview Sandbox:** simulate battery, charging, Wi-Fi and cellular signal
-  states without changing the real battery or network state.
+- **Preview Sandbox:** simulate battery, charging, Wi-Fi, cellular signal
+  and VPN states without changing the real battery or network state.
 - **Appearance:** MIUIX interface, light and dark themes, dynamic colors,
-  UI scaling, progressive top-bar blur, and standard, blur, glass and
-  liquid glass navigation styles.
+  UI scaling, progressive top-bar blur, and Standard, Blur, Soft Glass and
+  Liquid Glass navigation styles.
 - **Configuration:** feature search, settings backup and restore, and reset
   to defaults.
 - **Maintenance:** on-demand diagnostics, log export, Hot Reload with a
@@ -181,6 +186,15 @@ Back up your configuration before upgrading Guiyuan or the OS. If SystemUI
 becomes unstable, disable Guiyuan in your LSPosed manager and restart the
 relevant process as required to restore native presentation.
 
+### Frequently asked questions
+
+- **Why is the indicator not showing?** Check that the module is enabled
+  and its SystemUI scope is active, then restart the relevant process as
+  required by the framework. Unsupported hosts may keep native presentation.
+- **Can Hot Reload replace a restart?** Hot Reload requires a compatible
+  framework service and cannot replace a SystemUI restart in every scenario.
+  Follow the prompt if Hot Reload fails or the framework requires a restart.
+
 ### Feedback
 
 When reporting bugs or compatibility issues, include the device, HyperOS,
@@ -192,15 +206,10 @@ above and use the private reporting link.
 
 ## 开源许可 · License
 
-归元采用 GPL-3.0-only 开源许可，第三方依赖与资源保留各自的许可。
+归元是独立开源项目，采用 GPL-3.0-only 开源许可。第三方依赖与资源保留各自的许可。
 
-Guiyuan is licensed under GPL-3.0-only. Third-party dependencies and assets
-retain their respective licenses.
-
-归元是独立开源项目，不隶属于 Xiaomi、LSPosed 或 MIUIX，也不代表其官方立场。
-
-Guiyuan is an independent project, not affiliated with or endorsed by Xiaomi,
-LSPosed or MIUIX.
+Guiyuan is an independent open-source project licensed under GPL-3.0-only.
+Third-party dependencies and assets retain their respective licenses.
 
 [releases]: https://github.com/CHS-Haple/Guiyuan/releases
 [issues]: https://github.com/CHS-Haple/Guiyuan/issues

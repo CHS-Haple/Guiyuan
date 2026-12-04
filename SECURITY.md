@@ -3,12 +3,11 @@
 Guiyuan's stable release line began at 1.0.0; the currently supported stable
 version is the latest signed stable release published on GitHub Releases. The
 officially supported OS family is Xiaomi HyperOS 4 with a compatible LSPosed /
-Modern Xposed API 102 environment. The current compatibility baseline is
-Xiaomi 15 Pro on HyperOS `4.0.3.0.XOBCNXM.D02` / SystemUI `17.03.260226.r`.
-The target APK's static contracts have been checked; full device testing is
-not yet complete. Other HyperOS 4 builds have not all been independently
-tested. Reports may concern the
-latest published `main` release or the active `dev` line. Unsupported platforms
+Modern Xposed API 102 environment. See the [README](README.md) for the
+current compatibility baseline and supported scope. Compatibility is not
+guaranteed across all HyperOS 4 devices or SystemUI builds. Reports may
+concern the latest signed stable release or the active `dev` line.
+Unsupported platforms
 can be reported, but are not automatically within the supported
 security-maintenance scope.
 
@@ -63,9 +62,8 @@ policy may be revised in a later stable release.
 ## 简体中文
 
 归元（Guiyuan）目前支持 **Xiaomi HyperOS 4** 和兼容 Modern Xposed API 102 的 LSPosed
-环境。当前唯一兼容基线为 Xiaomi 15 Pro、HyperOS `4.0.3.0.XOBCNXM.D02`、SystemUI
-`17.03.260226.r`（静态契约已核验，完整实机验证待完成）。其他设备和版本尚未全部验证。
-可以报告最新正式版或开发版中的安全问题。
+环境。当前适配基线及支持范围以 [README](README.md) 为准，不保证所有 HyperOS 4
+机型及 SystemUI 版本均兼容。可以报告最新签名正式版或当前开发版中的安全问题。
 
 ### 如何报告安全漏洞
 
