@@ -1,0 +1,125 @@
+package com.chaners.guiyuan.system
+
+import android.content.Context
+import android.os.SystemClock
+import com.chaners.guiyuan.performance.ActivityRequest
+import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
+import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
+import io.github.libxposed.service.XposedService
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+/** Read-only evidence for one matching module activity session. */
+internal data class ModuleActivitySample(
+    val summary: ActivitySummary,
+    val runtimeBuild: String,
+    val runtimeSessionId: String,
+)
+
+internal enum class ModuleActivityFailure {
+    SERVICE_UNAVAILABLE,
+    RESULT_NOT_OBSERVED,
+}
+
+internal sealed interface ModuleActivityOutcome {
+    data class Measured(val value: ModuleActivitySample) : ModuleActivityOutcome
+    data class Unavailable(val reason: ModuleActivityFailure) : ModuleActivityOutcome
+}
+
+/** No permanently running work: one request, one bounded wait, one log snapshot. */
+internal class PerformanceActivityClient(
+    private val service: () -> XposedService?,
+) {
+    suspend fun start(duration: PerformanceDuration): ActivityRequest? = withContext(Dispatchers.IO) {
+        val remote = remotePreferences() ?: return@withContext null
+        val now = SystemClock.elapsedRealtime()
+        val request = ActivityRequest(
+            token = UUID.randomUUID().toString(),
+            createdElapsedMs = now,
+            expiresElapsedMs = now + duration.seconds * 1_000L + 2_000L,
+        )
+        if (!request.isValid(now)) return@withContext null
+        runCatching {
+            remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, request.encode())?.commit() == true
+        }.getOrDefault(false).takeIf { it }?.let { request }
+    }
+
+    suspend fun read(
+        context: Context,
+        request: ActivityRequest,
+        currentPid: Int,
+    ): ModuleActivityOutcome {
+        // The module's single expiry callback is scheduled at an absolute deadline.
+        val remaining = request.expiresElapsedMs - SystemClock.elapsedRealtime() + 150L
+        if (remaining > 0L) delay(remaining)
+        val log = DiagLogReader.read(context)
+        val evidence = parseModuleActivitySummary(log.sessionLines, request, currentPid)
+        return if (evidence != null) {
+            ModuleActivityOutcome.Measured(evidence)
+        } else {
+            ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+        }
+    }
+
+    suspend fun clear(request: ActivityRequest) {
+        // An interrupted app must not keep the module's observer alive; absolute
+        // expiry on the module side is the final safety bound if Binder is unavailable.
+        withContext(NonCancellable + Dispatchers.IO) {
+            runCatching {
+                val remote = remotePreferences() ?: return@runCatching
+                if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
+                    remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+                }
+            }
+        }
+    }
+
+    private fun remotePreferences() = runCatching {
+        val remoteService = service()
+            ?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
+            ?: return@runCatching null
+        remoteService.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
+    }.getOrNull()
+}
+
+/**
+ * Parse only current-session lines from DiagLogReader; do not reconstruct data
+ * from unrelated module or app logs. No trustworthy matched result means no data.
+ */
+internal fun parseModuleActivitySummary(
+    lines: List<String>,
+    request: ActivityRequest,
+    currentPid: Int,
+): ModuleActivitySample? {
+    if (currentPid <= 0) return null
+    return lines.asReversed().asSequence()
+        .mapNotNull(DiagProtocol::parse)
+        .filter { it.component == "performance" && it.event == "performance.activitySummary" }
+        .firstNotNullOfOrNull { event -> parseMatchingActivity(event, request, currentPid) }
+}
+
+private fun parseMatchingActivity(
+    event: DiagEvent,
+    request: ActivityRequest,
+    currentPid: Int,
+): ModuleActivitySample? {
+    if (event.state != "complete" || event.fields["requestToken"] != request.token) return null
+    val build = event.fields["build"]?.takeIf { it.isNotBlank() } ?: return null
+    val session = event.fields["sessionId"] ?: return null
+    if (!session.startsWith("$build-$currentPid-")) return null
+    val start = event.fields["observedFromElapsedMs"]?.toLongOrNull() ?: return null
+    val end = event.fields["observedUntilElapsedMs"]?.toLongOrNull() ?: return null
+    if (start < request.createdElapsedMs || end < start ||
+        end > request.expiresElapsedMs + 2_000L) return null
+    val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
+    val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
+    return ModuleActivitySample(
+        summary = ActivitySummary(request.token, start, end, values[0], values[1], values[2], values[3]),
+        runtimeBuild = build,
+        runtimeSessionId = session,
+    )
+}

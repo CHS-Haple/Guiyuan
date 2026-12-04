@@ -1,0 +1,67 @@
+package com.chaners.guiyuan.system
+
+import com.chaners.guiyuan.performance.ActivityRequest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PerformanceActivityClientTest {
+    private val token = "123e4567-e89b-42d3-a456-426614174000"
+    private val request = ActivityRequest(token, 10_000L, 42_000L)
+
+    private fun event(
+        tokenValue: String = token,
+        build: String = "20261204-2041",
+        session: String = "20261204-2041-4321-abc",
+        start: String = "10300",
+        end: String = "42000",
+    ): String = DiagProtocol.format(
+        event = "performance.activitySummary",
+        component = "performance",
+        state = "complete",
+        fields = mapOf(
+            "requestToken" to tokenValue,
+            "sessionId" to session,
+            "build" to build,
+            "observedFromElapsedMs" to start,
+            "observedUntilElapsedMs" to end,
+            "modelEvaluations" to "99",
+            "modelChanges" to "6",
+            "redrawRequests" to "12",
+            "completedDraws" to "9",
+        ),
+    )
+
+    @Test
+    fun parsesMatchingTokenCurrentSystemUiPidAndRuntimeGeneration() {
+        val observed = parseModuleActivitySummary(listOf(event()), request, 4321)
+        assertNotNull(observed)
+        assertEquals("20261204-2041", observed?.runtimeBuild)
+        assertEquals("20261204-2041-4321-abc", observed?.runtimeSessionId)
+        assertEquals(99L, observed?.summary?.modelEvaluations)
+        assertEquals(9L, observed?.summary?.completedDraws)
+    }
+
+    @Test
+    fun rejectsDifferentTokenPidOrRuntimeSession() {
+        assertNull(parseModuleActivitySummary(listOf(event(tokenValue = "other")), request, 4321))
+        assertNull(parseModuleActivitySummary(listOf(event()), request, 1234))
+        assertNull(parseModuleActivitySummary(listOf(event(session = "missing-4321-x")), request, 4321))
+    }
+
+    @Test
+    fun rejectsMissingOrLateObservationAndPartialCounters() {
+        assertNull(parseModuleActivitySummary(listOf(event(start = "9000")), request, 4321))
+        assertNull(parseModuleActivitySummary(listOf(event(end = "50000")), request, 4321))
+        assertNull(parseModuleActivitySummary(listOf(event().replace("modelChanges=6", "modelChanges=-1")), request, 4321))
+        assertNull(parseModuleActivitySummary(emptyList(), request, 4321))
+    }
+
+    @Test
+    fun selectsLatestMatchingSummaryWithoutCombiningGenerations() {
+        val wrong = event(tokenValue = "different")
+        val observed = parseModuleActivitySummary(listOf(wrong, event()), request, 4321)
+        assertEquals(99L, observed?.summary?.modelEvaluations)
+    }
+}

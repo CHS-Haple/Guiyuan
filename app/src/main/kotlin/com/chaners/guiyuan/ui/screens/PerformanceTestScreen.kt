@@ -23,6 +23,8 @@ import com.chaners.guiyuan.system.CpuFailure
 import com.chaners.guiyuan.system.CpuMeasurement
 import com.chaners.guiyuan.system.CpuOutcome
 import com.chaners.guiyuan.system.DiagFiles
+import com.chaners.guiyuan.system.ModuleActivityOutcome
+import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.PerformanceDuration
 import com.chaners.guiyuan.system.PerformanceReport
 import com.chaners.guiyuan.system.PerformanceSession
@@ -138,6 +140,7 @@ private fun PerformanceResult(state: PerformanceState, onExport: () -> Unit, exp
         is PerformanceState.Cancelled -> BasicComponent(title = stringResource(R.string.performance_cancelled))
         is PerformanceState.Finished -> {
             PerformanceFinishedOutcome(state.outcome)
+            ModuleActivityRows(state.activity)
             TextButton(
                 text = stringResource(R.string.performance_export),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -164,6 +167,53 @@ private fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
                 },
             ),
         )
+    }
+}
+
+@Composable
+private fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
+    BasicComponent(title = stringResource(R.string.performance_activity_title))
+    when (outcome) {
+        is ModuleActivityOutcome.Unavailable -> BasicComponent(
+            title = stringResource(R.string.performance_activity_unavailable),
+            summary = stringResource(
+                if (outcome.reason == ModuleActivityFailure.SERVICE_UNAVAILABLE) {
+                    R.string.performance_activity_service_unavailable
+                } else {
+                    R.string.performance_activity_no_evidence
+                },
+            ),
+        )
+        is ModuleActivityOutcome.Measured -> {
+            val sample = outcome.value
+            BasicComponent(
+                title = stringResource(R.string.performance_activity_runtime),
+                summary = sample.runtimeBuild,
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_activity_window),
+                summary = stringResource(
+                    R.string.performance_milliseconds,
+                    sample.summary.observedUntilElapsedMs - sample.summary.observedFromElapsedMs,
+                ),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_activity_evaluations),
+                summary = sample.summary.modelEvaluations.toString(),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_activity_model_changes),
+                summary = sample.summary.modelChanges.toString(),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_activity_redraws),
+                summary = sample.summary.redrawRequests.toString(),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_activity_draws),
+                summary = sample.summary.completedDraws.toString(),
+            )
+        }
     }
 }
 

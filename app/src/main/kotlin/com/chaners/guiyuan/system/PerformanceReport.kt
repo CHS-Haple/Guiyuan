@@ -22,8 +22,9 @@ internal object PerformanceReport {
         appendLine("generatedAt=$generatedAt")
         appendLine("[Scope]")
         appendLine("installedAppBuild=$appBuild")
-        appendLine("systemUiRuntimeBuild=unverified")
-        appendLine("systemUiModuleGeneration=unverified")
+        val module = (state.activity as? ModuleActivityOutcome.Measured)?.value
+        appendLine("systemUiRuntimeBuild=${module?.runtimeBuild ?: "unverified"}")
+        appendLine("systemUiModuleGeneration=${module?.runtimeSessionId ?: "unverified"}")
         appendLine("target=whole-SystemUI-process")
         appendLine("guiyuanExclusiveAttribution=false")
         appendLine("batteryEnergyMeasured=false")
@@ -35,11 +36,33 @@ internal object PerformanceReport {
             }
             is CpuOutcome.Measured -> appendSample(outcome.value)
         }
+        appendActivity(state.activity)
         appendLine("[Limitations]")
         appendLine("cpuTimesAreProcessCountersNotEnergy")
         appendLine("rssIsAnEndpointSnapshotNotALeakMeasurement")
-        appendLine("noModuleSpecificActivityOrFrameData")
+        appendLine("moduleActivityCountsNotCpuEnergyOrFrameTime")
         appendLine("noScreenOffWakeupOrAodEnergyClaims")
+    }
+
+    private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
+        appendLine("[Guiyuan runtime activity]")
+        when (activity) {
+            is ModuleActivityOutcome.Unavailable -> {
+                appendLine("activityStatus=unavailable")
+                appendLine("activityReason=${activity.reason.name}")
+            }
+            is ModuleActivityOutcome.Measured -> {
+                val summary = activity.value.summary
+                appendLine("activityStatus=measured")
+                appendLine("activityRequestToken=${summary.token}")
+                appendLine("activityObservedFromElapsedMs=${summary.observedFromElapsedMs}")
+                appendLine("activityObservedUntilElapsedMs=${summary.observedUntilElapsedMs}")
+                appendLine("modelEvaluations=${summary.modelEvaluations}")
+                appendLine("modelChanges=${summary.modelChanges}")
+                appendLine("redrawRequests=${summary.redrawRequests}")
+                appendLine("completedDraws=${summary.completedDraws}")
+            }
+        }
     }
 
     private fun StringBuilder.appendSample(sample: CpuMeasurement) {

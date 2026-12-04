@@ -147,6 +147,16 @@
     <string name="performance_exported">性能报告已导出</string>
     <string name="performance_export_failed">无法导出性能报告</string>
     <string name="performance_unavailable">不可用</string>
+    <string name="performance_activity_title">归元运行活动</string>
+    <string name="performance_activity_unavailable">运行活动数据不可用</string>
+    <string name="performance_activity_service_unavailable">未连接兼容的 Xposed 服务或未启用 SystemUI 作用域。</string>
+    <string name="performance_activity_no_evidence">未找到令牌及运行代际匹配的 SystemUI 活动摘要。</string>
+    <string name="performance_activity_runtime">运行中模块 Build（来自运行日志）</string>
+    <string name="performance_activity_window">实际活动观察窗口</string>
+    <string name="performance_activity_evaluations">模型评估次数</string>
+    <string name="performance_activity_model_changes">模型变更次数</string>
+    <string name="performance_activity_redraws">重绘请求次数</string>
+    <string name="performance_activity_draws">完成绘制次数</string>
     <string name="performance_cpu_scope_title">测量范围</string>
     <string name="performance_cpu_scope_summary">测量整个 SystemUI 进程，包含原生功能与其他模块。RSS 为近似值，结果不能单独归因于归元，也不代表电池能耗。息屏及 AOD 需使用外部跟踪工具。</string>
     <string name="debug_onboarding_title">首次使用引导（OOBE）</string>

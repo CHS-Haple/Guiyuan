@@ -21,6 +21,7 @@ internal sealed interface PerformanceState {
     data class Finished(
         override val duration: PerformanceDuration,
         val outcome: CpuOutcome,
+        val activity: ModuleActivityOutcome = ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE),
     ) : PerformanceState
 }
 
@@ -28,10 +29,14 @@ internal sealed interface PerformanceState {
 internal class PerformanceSession(
     private val measure: suspend (PerformanceDuration) -> CpuOutcome,
     private val scope: CoroutineScope,
+    private val activityClient: PerformanceActivityClient? = null,
+    private val applicationContext: Context? = null,
 ) {
-    constructor(context: Context) : this(
+    constructor(context: Context, activityClient: PerformanceActivityClient) : this(
         measure = { SystemUiCpuSampler.measure(context.applicationContext, it) },
         scope = CoroutineScope(Dispatchers.Main.immediate),
+        activityClient = activityClient,
+        applicationContext = context.applicationContext,
     )
 
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(PerformanceDuration.STANDARD))
@@ -50,9 +55,9 @@ internal class PerformanceSession(
         val duration = mutableState.value.duration
         mutableState.value = PerformanceState.Running(duration)
         val next = scope.launch(start = CoroutineStart.LAZY) {
-            val outcome = measureSafely(duration)
+            val finished = sampleSafely(duration)
             if (mutableState.value is PerformanceState.Running) {
-                mutableState.value = PerformanceState.Finished(duration, outcome)
+                mutableState.value = finished
             }
         }
         job = next
@@ -70,6 +75,39 @@ internal class PerformanceSession(
         if (mutableState.value !is PerformanceState.Running) return
         mutableState.value = PerformanceState.Cancelling(mutableState.value.duration)
         active.cancel()
+    }
+
+    private suspend fun sampleSafely(duration: PerformanceDuration): PerformanceState.Finished {
+        val client = activityClient
+        val context = applicationContext
+        val request = client?.start(duration)
+        try {
+            val outcome = measureSafely(duration)
+            val activity = when {
+                client == null || context == null || request == null ->
+                    ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
+                outcome !is CpuOutcome.Measured ->
+                    ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+                else -> readActivitySafely(client, context, request, outcome.value.pid)
+            }
+            return PerformanceState.Finished(duration, outcome, activity)
+        } finally {
+            if (request != null) client?.clear(request)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun readActivitySafely(
+        client: PerformanceActivityClient,
+        context: Context,
+        request: com.chaners.guiyuan.performance.ActivityRequest,
+        pid: Int,
+    ): ModuleActivityOutcome = try {
+        client.read(context, request, pid)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
     }
 
     @Suppress("TooGenericExceptionCaught")

@@ -86,11 +86,23 @@ The existing VisualPrefsOwner remote-preference listener multiplexes one
 listener or hook. The command includes a random session token and absolute
 elapsed-realtime deadline. The transport technically persists its last value
 until cleared, so the receiver validates strict bounds and ignores expired
-requests; it never treats the value as a durable setting. App-side issuance,
-result capture, cohort/Build matching and real-device verification are
-separate integration gates. No module-local result should be displayed
-until an exact session-token match is observed and its generation verified.
+requests; it never treats the value as a durable setting. The App-side candidate now issues a UUIDv4 request through the existing
+XposedService remote-preference writer, waits for the absolute expiry boundary,
+and reads an existing bounded diagnostic snapshot **after** the CPU sample.
+A result is accepted only when its request token, current SystemUI PID,
+module runtime session marker, expiry bounds and nonnegative counters match.
+Missing, truncated, delayed, mismatched or retired summaries remain unavailable,
+not zero. The request is cleared in the test job's cleanup; the module's
+absolute deadline independently stops counting after an App crash.
+
+The module summary declares its runtime Build, but this is not a source SHA or
+a substitute for identifying the installed signed APK at a device checkpoint.
+The module counting interval is separate from the whole-SystemUI CPU interval;
+the four raw work counters cannot establish Guiyuan-exclusive CPU or battery
+savings. Log capture can involve Root work and happens only after sampling.
 Hot Reload retires pending counters without publishing a successful result.
+End-to-end Xposed transport behavior and real-device accuracy are still
+unverified; the combined integration source is not an accepted release.
 
 ## Device comparison protocol
 

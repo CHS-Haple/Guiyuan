@@ -148,6 +148,16 @@
     <string name="performance_exported">Performance report exported</string>
     <string name="performance_export_failed">Unable to export performance report</string>
     <string name="performance_unavailable">Unavailable</string>
+    <string name="performance_activity_title">Guiyuan runtime activity</string>
+    <string name="performance_activity_unavailable">Activity measurements unavailable</string>
+    <string name="performance_activity_service_unavailable">No compatible Xposed service or SystemUI scope was available.</string>
+    <string name="performance_activity_no_evidence">No matching, generation-scoped SystemUI activity summary was found.</string>
+    <string name="performance_activity_runtime">Loaded module Build (from runtime event)</string>
+    <string name="performance_activity_window">Observed activity window</string>
+    <string name="performance_activity_evaluations">Model evaluations</string>
+    <string name="performance_activity_model_changes">Changed models</string>
+    <string name="performance_activity_redraws">Redraw requests</string>
+    <string name="performance_activity_draws">Completed draws</string>
     <string name="performance_cpu_scope_title">Measurement scope</string>
     <string name="performance_cpu_scope_summary">Measures the entire SystemUI process, including native code and other modules. RSS is approximate. These readings do not isolate Guiyuan or estimate battery energy. Screen-off and AOD tests require external tracing.</string>
     <string name="debug_onboarding_title">Initial setup guide (OOBE)</string>

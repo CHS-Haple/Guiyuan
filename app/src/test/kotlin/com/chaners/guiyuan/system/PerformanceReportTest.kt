@@ -57,4 +57,37 @@ class PerformanceReportTest {
         assertFalse(report.contains("processCpuMs=0"))
         assertFalse(report.contains("pid="))
     }
+
+    @Test
+    fun matchedModuleActivityIsReportedButNotConfusedWithCpuAttribution() {
+        val sample = ModuleActivitySample(
+            summary = com.chaners.guiyuan.performance.ActivitySummary(
+                token = "123e4567-e89b-42d3-a456-426614174000",
+                observedFromElapsedMs = 1500L,
+                observedUntilElapsedMs = 31500L,
+                modelEvaluations = 40L,
+                modelChanges = 8L,
+                redrawRequests = 9L,
+                completedDraws = 11L,
+            ),
+            runtimeBuild = "LOADED-BUILD",
+            runtimeSessionId = "LOADED-BUILD-4321-abc",
+        )
+        val report = PerformanceReport.build(
+            PerformanceState.Finished(
+                PerformanceDuration.STANDARD,
+                CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
+                ModuleActivityOutcome.Measured(sample),
+            ),
+            generatedAt = "2026-12-05T03:00:00+08:00",
+            appBuild = "INSTALLED-BUILD",
+        )
+        assertTrue(report.contains("systemUiRuntimeBuild=LOADED-BUILD"))
+        assertTrue(report.contains("installedAppBuild=INSTALLED-BUILD"))
+        assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))
+        assertTrue(report.contains("modelEvaluations=40"))
+        assertTrue(report.contains("completedDraws=11"))
+        assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
+        assertTrue(report.contains("moduleActivityCountsNotCpuEnergyOrFrameTime"))
+    }
 }
