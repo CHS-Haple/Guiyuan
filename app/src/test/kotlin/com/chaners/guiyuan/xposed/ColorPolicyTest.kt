@@ -288,6 +288,27 @@ class ColorPolicyTest {
         assertEquals(foreground, ColorPolicy.resolve(model, tint, VisualCfg()).centerTintFor(model.centerIndicator))
     }
 
+    @Test
+    fun vpnOverrideTakesPriorityOverBatteryLinkedNetworkColor() {
+        val foreground = 0xFF112233.toInt()
+        val vpn = 0xFF445566.toInt()
+        val battery = HyperOsBatteryPalette.CHARGING
+        val model = model(state = BatterySemanticState.CHARGING)
+        val tint = TintState(appliedTint = foreground)
+        val linked = VisualCfg(centerFollowsBatteryColor = true, vpnNetworkColor = vpn)
+        val active = ColorPolicy.resolve(model.copy(vpnVisible = true), tint, linked)
+        assertEquals(vpn, active.centerTintFor(model.centerIndicator))
+        assertEquals(battery, active.centerTintFor(CenterIndicator.Airplane))
+        assertEquals(foreground, active.mobileTint)
+        assertEquals(battery, active.batteryTint)
+        val inactive = ColorPolicy.resolve(model.copy(vpnVisible = false), tint, linked)
+        assertEquals(battery, inactive.centerTintFor(model.centerIndicator))
+        val default = ColorPolicy.resolve(
+            model.copy(vpnVisible = true), tint, linked.copy(vpnNetworkColor = null),
+        )
+        assertEquals(battery, default.centerTintFor(model.centerIndicator))
+    }
+
     private fun model(
         state: BatterySemanticState =
             BatterySemanticState.NORMAL,

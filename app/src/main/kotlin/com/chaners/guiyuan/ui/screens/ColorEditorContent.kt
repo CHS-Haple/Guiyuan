@@ -174,9 +174,10 @@ internal fun androidx.compose.foundation.layout.ColumnScope.ColorEditorFields(
     selected: (Int?) -> Boolean,
     onColorChange: (Int) -> Unit,
     onForeground: () -> Unit,
+    foregroundLabel: Int = R.string.battery_color_follow_inversion,
 ) {
     ObserveColorChannelEdits(state, onColorChange)
-    ColorCommonGrid(selected) { color ->
+    ColorCommonGrid(selected, foregroundLabel) { color ->
         if (color == null) {
             state.showForeground()
             onForeground()
@@ -191,6 +192,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.ColorEditorFields(
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.ColorCommonGrid(
     selected: (Int?) -> Boolean,
+    foregroundLabel: Int,
     onSelect: (Int?) -> Unit,
 ) {
     val rows = remember { COMMON_BATTERY_COLORS.chunked(5) }
@@ -210,6 +212,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ColorCommonGrid(
                         color = color,
                         selected = selected(color),
                         onClick = { onSelect(color) },
+                        foregroundLabel = foregroundLabel,
                     )
                 }
             }

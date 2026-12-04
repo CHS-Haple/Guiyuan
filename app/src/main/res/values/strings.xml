@@ -99,6 +99,7 @@
     <string name="vpn_network_color">VPN network color</string>
     <string name="vpn_network_color_summary">Wi-Fi and mobile type colors when VPN is active</string>
     <string name="vpn_color_style_default">Default</string>
+    <string name="vpn_color_follow_network">Follow normal network colors</string>
     <string name="appearance_title">Appearance</string>
     <string name="ui_scale_title">Page Scale</string>
     <string name="ui_scale_summary">Adjust the Guiyuan interface scale.</string>

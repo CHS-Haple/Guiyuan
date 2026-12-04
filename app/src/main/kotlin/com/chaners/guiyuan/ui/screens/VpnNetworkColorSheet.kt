@@ -37,6 +37,7 @@ internal fun VpnNetworkColorSheet(
                 selected = { it == state.wheel.editing.value },
                 onColorChange = { onColorChange(it) },
                 onForeground = { onColorChange(null) },
+                foregroundLabel = R.string.vpn_color_follow_network,
             )
         }
     }
@@ -56,7 +57,7 @@ private fun VpnColorStyleSelector(
         ),
         selectedIndex = if (activeColor == null) 0 else 1,
         summary = activeColor?.let(::batteryColorHex)
-            ?: stringResource(R.string.battery_color_follow_inversion),
+            ?: stringResource(R.string.vpn_color_follow_network),
         color = activeColor,
         onSelectedIndexChange = { index ->
             if (index == 0 && activeColor != null) {
