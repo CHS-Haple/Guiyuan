@@ -131,4 +131,48 @@ class NativeMobileReplacementTest {
 
         assertEquals(false, snapshot.nativeMobileReplacementReady)
     }
+
+    @Test
+    fun equalSizeButDifferentPlatformSubscriptionSetCannotReplaceNativeRoot() {
+        val snapshot = NativePresentationResolver.Snapshot(
+            mode = NativePresentationResolver.Mode.DUAL_AGGREGATED,
+            boundRoots = 2,
+            visibleRoots = 1,
+            activeSubscriptionIds = listOf(1, 4),
+            activeSubsAuthoritative = true,
+            platformActiveSubscriptionIds = setOf(1, 7),
+            presentationRootSubscriptionId = 1,
+            effectiveDataSubscriptionId = 7,
+            networkTypeSubscriptionId = 1,
+            networkType = null,
+        )
+        assertFalse(snapshot.nativeMobileReplacementReady)
+        assertTrue(snapshot.copy(platformActiveSubscriptionIds = setOf(1, 4)).nativeMobileReplacementReady)
+    }
+
+    @Test
+    fun transitionalVisibilityNeverAdmitsAnAbsentOrAdditionalMobileRoot() {
+        val snapshot = NativePresentationResolver.Snapshot(
+            mode = NativePresentationResolver.Mode.SINGLE,
+            boundRoots = 1,
+            visibleRoots = 1,
+            activeSubscriptionIds = listOf(4),
+            presentationRootSubscriptionId = 4,
+            effectiveDataSubscriptionId = 4,
+            networkTypeSubscriptionId = 4,
+            networkType = null,
+        )
+        for (state in listOf(
+            snapshot,
+            snapshot.copy(
+                mode = NativePresentationResolver.Mode.DUAL_AGGREGATED,
+                boundRoots = 2,
+                activeSubscriptionIds = listOf(4, 7),
+            ),
+        )) {
+            assertTrue(state.nativeMobileReplacementReady)
+            assertFalse(state.copy(visibleRoots = 0).nativeMobileReplacementReady)
+            assertFalse(state.copy(visibleRoots = 2).nativeMobileReplacementReady)
+        }
+    }
 }
