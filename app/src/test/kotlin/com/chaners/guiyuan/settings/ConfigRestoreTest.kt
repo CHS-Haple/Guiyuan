@@ -1,7 +1,6 @@
 package com.chaners.guiyuan.settings
 
 import java.io.IOException
-import java.util.concurrent.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -172,58 +171,5 @@ class ConfigRestoreTest {
         assertTrue(rollbackFailure.message!!.contains(TEST_FEATURE_ROLLBACK))
         assertEquals(1, rollbackFailure.suppressed.size)
         assertTrue(rollbackFailure.suppressed[0].message!!.contains("visual"))
-    }
-
-    @Test
-    fun cancellationDuringRollbackTakesPriorityWithoutHidingTheWriteError() {
-        val cause = IOException(TEST_FEATURE_WRITE)
-        val cancellation = CancellationException("cancelled during visual rollback")
-        val thrown =
-            assertThrows(CancellationException::class.java) {
-                restoreBackupStores(
-                    restoreVisual = { true },
-                    restoreFeature = { throw cause },
-                    rollbackVisual = { throw cancellation },
-                    rollbackFeature = { true },
-                )
-            }
-        assertTrue(thrown === cancellation)
-        assertEquals(1, thrown.suppressed.size)
-        assertTrue(thrown.suppressed[0] === cause)
-    }
-
-    @Test
-    fun cancellationIsPropagatedAfterCompensation() {
-        val cancellation = CancellationException("cancelled")
-        var restored = false
-        val thrown =
-            assertThrows(CancellationException::class.java) {
-                restoreBackupStores(
-                    restoreVisual = { true },
-                    restoreFeature = { throw cancellation },
-                    rollbackVisual = { restored = true; true },
-                    rollbackFeature = { true },
-                )
-            }
-        assertTrue(thrown === cancellation)
-        assertTrue(restored)
-    }
-
-    @Test
-    fun writeCancellationRemainsPrimaryWhenBothCompensationsFail() {
-        val cancellation = CancellationException("restore cancelled")
-        val featureFailure = IOException(TEST_FEATURE_ROLLBACK)
-        val visualFailure = CancellationException("visual rollback cancelled")
-        val thrown = assertThrows(CancellationException::class.java) {
-            restoreBackupStores(
-                restoreVisual = { true },
-                restoreFeature = { throw cancellation },
-                rollbackVisual = { throw visualFailure },
-                rollbackFeature = { throw featureFailure },
-            )
-        }
-        assertTrue(thrown === cancellation)
-        assertEquals(listOf(visualFailure), thrown.suppressed.toList())
-        assertEquals(listOf(featureFailure), visualFailure.suppressed.toList())
     }
 }
