@@ -83,6 +83,11 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         Section(titleRes = R.string.performance_results, key = "performance-results") {
             PerformanceResult(state, onExport = ::exportReport, exportEnabled = pendingReport == null)
         }
+        if (state is PerformanceState.Finished) {
+            Section(titleRes = R.string.performance_activity_title, key = "performance-activity") {
+                ModuleActivityRows(state.activity)
+            }
+        }
         Section(key = "performance-scope") {
             BasicComponent(
                 title = stringResource(R.string.performance_cpu_scope_title),
@@ -140,7 +145,6 @@ private fun PerformanceResult(state: PerformanceState, onExport: () -> Unit, exp
         is PerformanceState.Cancelled -> BasicComponent(title = stringResource(R.string.performance_cancelled))
         is PerformanceState.Finished -> {
             PerformanceFinishedOutcome(state.outcome)
-            ModuleActivityRows(state.activity)
             TextButton(
                 text = stringResource(R.string.performance_export),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -172,7 +176,6 @@ private fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
 
 @Composable
 private fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
-    BasicComponent(title = stringResource(R.string.performance_activity_title))
     when (outcome) {
         is ModuleActivityOutcome.Unavailable -> BasicComponent(
             title = stringResource(R.string.performance_activity_unavailable),

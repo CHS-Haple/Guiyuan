@@ -56,6 +56,9 @@ class PerformanceActivityClientTest {
         assertNull(parseModuleActivitySummary(listOf(event(end = "50000")), request, 4321))
         assertNull(parseModuleActivitySummary(listOf(event().replace("modelChanges=6", "modelChanges=-1")), request, 4321))
         assertNull(parseModuleActivitySummary(emptyList(), request, 4321))
+        assertNull(parseModuleActivitySummary(
+            listOf(event().replace("schema=2", "schema=1")), request, 4321,
+        ))
     }
 
     @Test
