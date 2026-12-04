@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
+import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.DUAL_SIGNAL_ENABLED_KEY
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.VisualCfg
@@ -207,6 +208,39 @@ class VisualPrefsOwnerTest {
         assertEquals(0, prefs.listenerCount)
     }
 
+    @Test
+    fun performanceRequestsUseExistingPreferenceListenerAndIgnoreRetiredOwners() {
+        val old = FakePreferences(dual = false)
+        val next = FakePreferences(dual = true)
+        val received = mutableListOf<String?>()
+        old.setPerformance("before-bind")
+
+        VisualPrefsOwner.bind(
+            old,
+            onPerformanceRequest = received::add,
+            onChanged = {},
+        )
+        assertEquals(listOf("before-bind"), received)
+        assertEquals(1, old.listenerCount)
+
+        old.setPerformance("first")
+        assertEquals(listOf("before-bind", "first"), received)
+        val stale = old.lastListener
+        VisualPrefsOwner.bind(
+            next,
+            onPerformanceRequest = received::add,
+            onChanged = {},
+        )
+        assertEquals(0, old.listenerCount)
+        assertEquals(1, next.listenerCount)
+        assertEquals(listOf("before-bind", "first", null), received)
+
+        stale?.onSharedPreferenceChanged(old, PERFORMANCE_REQUEST_KEY)
+        assertEquals(listOf("before-bind", "first", null), received)
+        next.setPerformance("second")
+        assertEquals(listOf("before-bind", "first", null, "second"), received)
+    }
+
     // Android SharedPreferences requires this full method surface in a test double.
     @Suppress("TooManyFunctions")
     private class FakePreferences(private var dual: Boolean) : SharedPreferences {
@@ -218,6 +252,12 @@ class VisualPrefsOwnerTest {
 
         var unregisterFailure: Throwable? = null
         private var requestId = 0L
+        private var performanceRequest: String? = null
+
+        fun setPerformance(value: String?) {
+            performanceRequest = value
+            notify(PERFORMANCE_REQUEST_KEY)
+        }
 
         fun requestAxis(id: Long) {
             requestId = id
@@ -259,7 +299,8 @@ class VisualPrefsOwnerTest {
             mutableMapOf<String, Any>(DUAL_SIGNAL_ENABLED_KEY to dual)
 
         override fun contains(key: String?): Boolean = key == DUAL_SIGNAL_ENABLED_KEY
-        override fun getString(key: String?, defValue: String?): String? = defValue
+        override fun getString(key: String?, defValue: String?): String? =
+            if (key == PERFORMANCE_REQUEST_KEY) performanceRequest else defValue
         override fun getStringSet(
             key: String?,
             defValues: MutableSet<String>?,

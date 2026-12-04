@@ -1,0 +1,55 @@
+package com.chaners.guiyuan.performance
+
+internal const val PERFORMANCE_REQUEST_KEY = "performance.activity.request"
+internal const val MAX_ACTIVITY_LEASE_MS = 75_000L
+
+/**
+ * A transient, bounded command delivered via existing runtime preference transport.
+ * The encoded value may outlive the app process, but never authorizes activity
+ * outside the one expiry window; this is not a persistent user preference.
+ */
+internal data class ActivityRequest(
+    val token: String,
+    val createdElapsedMs: Long,
+    val expiresElapsedMs: Long,
+) {
+    fun encode(): String = "1|$token|$createdElapsedMs|$expiresElapsedMs"
+
+    fun isValid(nowMs: Long): Boolean =
+        token.matches(TOKEN_PATTERN) &&
+            createdElapsedMs > 0L &&
+            createdElapsedMs <= nowMs &&
+            expiresElapsedMs > nowMs &&
+            expiresElapsedMs > createdElapsedMs &&
+            expiresElapsedMs - createdElapsedMs <= MAX_ACTIVITY_LEASE_MS
+
+    companion object {
+        private val TOKEN_PATTERN = Regex("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+        fun decode(raw: String?, nowMs: Long): ActivityRequest? {
+            if (raw == null || raw.length > 128) return null
+            val fields = raw.split('|')
+            if (fields.size != 4 || fields[0] != "1") return null
+            val created = fields[2].toLongOrNull() ?: return null
+            val expiry = fields[3].toLongOrNull() ?: return null
+            return ActivityRequest(fields[1], created, expiry).takeIf { it.isValid(nowMs) }
+        }
+    }
+}
+
+internal enum class ActivityMetric {
+    MODEL_EVALUATIONS,
+    MODEL_CHANGED,
+    REDRAW_REQUESTS,
+    COMPLETED_DRAWS,
+}
+
+internal data class ActivitySummary(
+    val token: String,
+    val observedFromElapsedMs: Long,
+    val observedUntilElapsedMs: Long,
+    val modelEvaluations: Long,
+    val modelChanges: Long,
+    val redrawRequests: Long,
+    val completedDraws: Long,
+)

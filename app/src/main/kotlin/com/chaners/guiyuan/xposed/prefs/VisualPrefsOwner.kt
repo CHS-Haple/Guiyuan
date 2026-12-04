@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
+import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.isVisualPreferenceKey
@@ -27,6 +28,7 @@ internal object VisualPrefsOwner {
     fun bind(
         source: SharedPreferences,
         onAxisRequest: () -> Unit = {},
+        onPerformanceRequest: (String?) -> Unit = {},
         onChanged: (VisualCfg) -> Unit,
     ): VisualCfg {
         unbindLocked()
@@ -52,12 +54,16 @@ internal object VisualPrefsOwner {
         val listener =
             SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
                 val axisRequest = key == NativeFontAxis.REQUEST_KEY
-                val visualKey = !axisRequest && isVisualPreferenceKey(key)
-                if (axisRequest || visualKey) {
+                val performanceRequest = key == PERFORMANCE_REQUEST_KEY
+                val visualKey = !axisRequest && !performanceRequest && isVisualPreferenceKey(key)
+                if (axisRequest || visualKey || performanceRequest) {
                     val before = state.get()
                     if (before.source === changed && before.token === token) {
                         if (axisRequest || key == null) {
                             deliverAxisRequest(changed.getLong(NativeFontAxis.REQUEST_KEY, 0L))
+                        }
+                        if (performanceRequest) {
+                            onPerformanceRequest(changed.getString(PERFORMANCE_REQUEST_KEY, null))
                         }
                         if (visualKey) {
                             val next = resolve(changed)
@@ -81,7 +87,8 @@ internal object VisualPrefsOwner {
         return try {
             onChanged(initial)
             deliverAxisRequest(source.getLong(NativeFontAxis.REQUEST_KEY, 0L))
-            // Recheck writes that arrived before the listener was registered.
+            onPerformanceRequest(source.getString(PERFORMANCE_REQUEST_KEY, null))
+            // Recheck writes that arrived before listener registration for native font axes.
             listener.onSharedPreferenceChanged(source, null)
             current()
         } catch (error: Throwable) {

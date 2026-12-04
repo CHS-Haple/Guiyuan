@@ -342,6 +342,7 @@ internal class RenderView(
     }
 
     private fun requestRedraw() {
+        if (!preview) PerformanceActivityCounters.redrawRequested()
         if (Looper.myLooper() === Looper.getMainLooper()) {
             invalidate()
         } else {
@@ -360,6 +361,7 @@ internal class RenderView(
         }
 
         drawCurrentModel(canvas, current, tint, currentVisual)
+        if (!preview) PerformanceActivityCounters.completedDraw()
         callbacks?.onModelDrawn?.invoke(current)
         callbacks?.onDrawn?.invoke(this)
         reportDrawLatency()

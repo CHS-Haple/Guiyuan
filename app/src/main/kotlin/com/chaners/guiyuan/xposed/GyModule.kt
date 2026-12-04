@@ -4234,6 +4234,7 @@ class GyModule : XposedModule() {
         }
         release { unbindRuntimeDiagnostics() }
         release { FeaturePrefsOwner.unbind() }
+        release { PerformanceActivityHost.retire() }
         release { VisualPrefsOwner.unbind() }
         release { SandboxHost.unbind() }
 
@@ -5019,11 +5020,33 @@ class GyModule : XposedModule() {
         }
     }
 
+    private fun onPerformanceActivityRequest(raw: String?) {
+        PerformanceActivityHost.onRequest(raw) { summary ->
+            if (!retiredForHotReload) {
+                logDiagnostic(
+                    level = Log.INFO,
+                    event = "performance.activitySummary",
+                    component = "performance",
+                    state = "complete",
+                    "requestToken" to summary.token,
+                    "observedFromElapsedMs" to summary.observedFromElapsedMs,
+                    "observedUntilElapsedMs" to summary.observedUntilElapsedMs,
+                    "modelEvaluations" to summary.modelEvaluations,
+                    "modelChanges" to summary.modelChanges,
+                    "redrawRequests" to summary.redrawRequests,
+                    "completedDraws" to summary.completedDraws,
+                    "build" to BuildConfig.BUILD_ID,
+                )
+            }
+        }
+    }
+
     private fun bindVisualCfg() {
         runCatching {
             VisualPrefsOwner.bind(
                 source = getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME),
                 onAxisRequest = ::onFontAxisRequest,
+                onPerformanceRequest = ::onPerformanceActivityRequest,
                 onChanged = ::onVisualCfgChanged,
             )
         }.onSuccess { settings ->
