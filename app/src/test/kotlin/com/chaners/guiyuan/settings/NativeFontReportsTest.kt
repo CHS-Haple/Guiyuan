@@ -8,6 +8,9 @@ private const val TYPEFACE_WIRE_VALUE = "TYPEFACE"
 private const val STEPS_WIRE_VALUE = "400,700"
 private const val STEPS_FIELD = "steps"
 private const val METHOD_FIELD = "method"
+private const val REPORT_OBSERVED_FIELD = "observed"
+private const val REPORT_NATIVE_WEIGHT_FIELD = "native_weight"
+private const val WIFI_STANDARD_REPORT_PREFIX = "wifi_standard_"
 
 class NativeFontReportsTest {
     private val selection = FontSelection(FontFamilyChoice.SANS, FontWeightMode.TYPEFACE)
@@ -15,7 +18,7 @@ class NativeFontReportsTest {
         "boot_count" to 7,
         "selection_mode" to TYPEFACE_WIRE_VALUE,
         "selection_family" to "SANS",
-        "observed" to true,
+        REPORT_OBSERVED_FIELD to true,
         STEPS_FIELD to STEPS_WIRE_VALUE,
         METHOD_FIELD to TYPEFACE_WIRE_VALUE,
         "family" to "SANS",
@@ -85,7 +88,7 @@ class NativeFontReportsTest {
     @Test
     fun persistedWifiReportReplacesOldCapabilityWithoutChangingOtherSurface() {
         val prefs = VisualTestPreferences()
-        val prefix = "wifi_standard_"
+        val prefix = WIFI_STANDARD_REPORT_PREFIX
         val variable = NativeFontAxis.Report(
             NativeFontAxis.State.Variable(FontWeightAxis(200f, 400f, 800f)),
             FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 400,
@@ -122,26 +125,26 @@ class NativeFontReportsTest {
 
     @Test
     fun persistedReportDoesNotTreatInvalidNativeWeightAsObservedWeight() {
-        val valid = mapOf("observed" to true, STEPS_FIELD to STEPS_WIRE_VALUE, METHOD_FIELD to TYPEFACE_WIRE_VALUE)
+        val valid = mapOf(REPORT_OBSERVED_FIELD to true, STEPS_FIELD to STEPS_WIRE_VALUE, METHOD_FIELD to TYPEFACE_WIRE_VALUE)
         for (invalid in listOf(0, -1, 1001, "400")) {
-            assertEquals(null, NativeFontReportCodec.readReport(valid + ("native_weight" to invalid), "").nativeWeight)
+            assertEquals(null, NativeFontReportCodec.readReport(valid + (REPORT_NATIVE_WEIGHT_FIELD to invalid), "").nativeWeight)
         }
         for (boundary in listOf(1, 1000)) {
-            assertEquals(boundary, NativeFontReportCodec.readReport(valid + ("native_weight" to boundary), "").nativeWeight)
+            assertEquals(boundary, NativeFontReportCodec.readReport(valid + (REPORT_NATIVE_WEIGHT_FIELD to boundary), "").nativeWeight)
         }
     }
 
     @Test
     fun malformedWifiReportDoesNotBorrowAnotherSurfacesCapability() {
-        val prefix = "wifi_standard_"
+        val prefix = WIFI_STANDARD_REPORT_PREFIX
         val invalid = snapshot + mapOf(
-            prefix + "observed" to true,
+            prefix + REPORT_OBSERVED_FIELD to true,
             prefix + METHOD_FIELD to "AUTO",
             prefix + "family" to "unknown",
             prefix + "min" to "200",
             prefix + "default" to 400f,
             prefix + "max" to 800f,
-            prefix + "native_weight" to "400",
+            prefix + REPORT_NATIVE_WEIGHT_FIELD to "400",
         )
         val reports = NativeFontAxis.readReports(invalid, 7, selection)
         val original = NativeFontAxis.readReports(snapshot, 7, selection)
@@ -153,7 +156,7 @@ class NativeFontReportsTest {
     @Test
     fun persistedRequestedReportClearsPreviousDiscreteDomain() {
         val prefs = VisualTestPreferences()
-        val prefix = "wifi_standard_"
+        val prefix = WIFI_STANDARD_REPORT_PREFIX
         val discrete = NativeFontAxis.Report(
             NativeFontAxis.State.Discrete(listOf(400, 700)),
             FontWeightMode.TYPEFACE, FontFamilyChoice.SYSTEM, 400,
@@ -176,7 +179,7 @@ class NativeFontReportsTest {
 
     @Test
     fun malformedDiscreteWireDomainFailsClosedInsteadOfPartiallyParsing() {
-        val valid = mapOf("observed" to true, STEPS_FIELD to STEPS_WIRE_VALUE, METHOD_FIELD to TYPEFACE_WIRE_VALUE)
+        val valid = mapOf(REPORT_OBSERVED_FIELD to true, STEPS_FIELD to STEPS_WIRE_VALUE, METHOD_FIELD to TYPEFACE_WIRE_VALUE)
         val expected = NativeFontAxis.State.Discrete(listOf(400, 700))
         assertEquals(expected, NativeFontReportCodec.readReport(valid, "").state)
         for (encoded in listOf("400,broken,700", "400,,700", "400,700,", "400,2147483648,700")) {
