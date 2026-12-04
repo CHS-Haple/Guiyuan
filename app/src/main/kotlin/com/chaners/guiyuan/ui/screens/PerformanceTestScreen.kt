@@ -83,9 +83,10 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         Section(titleRes = R.string.performance_results, key = "performance-results") {
             PerformanceResult(state, onExport = ::exportReport, exportEnabled = pendingReport == null)
         }
-        if (state is PerformanceState.Finished) {
+        val finished = state as? PerformanceState.Finished
+        if (finished != null) {
             Section(titleRes = R.string.performance_activity_title, key = "performance-activity") {
-                ModuleActivityRows(state.activity)
+                ModuleActivityRows(finished.activity)
             }
         }
         Section(key = "performance-scope") {
