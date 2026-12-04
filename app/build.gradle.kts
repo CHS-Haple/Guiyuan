@@ -140,6 +140,23 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.jvmArgs(
+                    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                    "--add-opens=java.base/java.util=ALL-UNNAMED",
+                    "--add-opens=java.base/java.io=ALL-UNNAMED",
+                    "--add-opens=java.base/java.net=ALL-UNNAMED",
+                    "--add-opens=java.base/java.security=ALL-UNNAMED",
+                    "--add-opens=java.base/java.text=ALL-UNNAMED",
+                    "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                )
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -161,6 +178,7 @@ dependencies {
     implementation("io.github.libxposed:service:$libxposedVersion")
 
     testImplementation("junit:junit:$junitVersion")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 
     implementation("androidx.core:core:$coreVersion")
     implementation("androidx.activity:activity-compose:$activityComposeVersion")
