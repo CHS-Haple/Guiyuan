@@ -1,16 +1,15 @@
 """Read a source-matched Codacy branch snapshot without publishing sensitive findings."""
 
 import json
+from http.client import HTTPSConnection, HTTPException
 import os
-import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-BASE = "https://api.codacy.com/api/v3/analysis/organizations/gh/CHS-Haple/repositories/Guiyuan"
+API_HOST = "api.codacy.com"
+BASE = "/api/v3/analysis/organizations/gh/CHS-Haple/repositories/Guiyuan"
 SAFE_RULES = {
     "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
     "LabeledExpression", "StringLiteralDuplication",
@@ -26,28 +25,30 @@ class AuditError(Exception):
     """A deliberately sanitized failure."""
 
 
-class RejectRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise AuditError("Codacy API redirect refused")
-
-
 def api_client(token):
-    opener = build_opener(RejectRedirect())
-
     def request(endpoint, params, body=None):
-        url = BASE + endpoint + "?" + urlencode(params)
+        if endpoint not in {"/commits", "/issues/search"}:
+            raise AuditError("Unexpected Codacy endpoint")
+        path = BASE + endpoint + "?" + urlencode(params)
         data = None if body is None else json.dumps(body).encode("utf-8")
         headers = {"Accept": "application/json", "project-token": token}
         if data is not None:
             headers["Content-Type"] = "application/json"
-        req = Request(url, data=data, headers=headers)
+        # A fixed HTTPS origin, default certificate verification and no redirects.
+        connection = HTTPSConnection(API_HOST, timeout=30)
         try:
-            with opener.open(req, timeout=30) as response:
-                return json.load(response)
-        except HTTPError as error:
-            raise AuditError(f"Codacy API HTTP {error.code}") from None
-        except (URLError, TimeoutError, ValueError):
+            connection.request("GET" if data is None else "POST", path, body=data, headers=headers)
+            response = connection.getresponse()
+            if response.status != 200:
+                raise AuditError(f"Codacy API HTTP {response.status}")
+            payload = response.read(16 * 1024 * 1024 + 1)
+            if len(payload) > 16 * 1024 * 1024:
+                raise AuditError("Codacy response exceeds safety limit")
+            return json.loads(payload)
+        except (OSError, HTTPException, ValueError):
             raise AuditError("Codacy API request or response failed") from None
+        finally:
+            connection.close()
 
     return request
 
@@ -155,10 +156,8 @@ def main():
     sha = os.environ.get("GITHUB_SHA")
     if not token or branch not in {"main", "dev"} or not sha:
         raise AuditError("Missing repository secret or trusted branch identity")
-    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    if actual != sha:
-        raise AuditError("Checked-out Git SHA differs from requested SHA")
-    tracked = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0"))
+    manifest = Path(os.environ["RUNNER_TEMP"]) / "codacy-tracked-files"
+    tracked = set(manifest.read_text(encoding="utf-8").split("\0"))
     report = snapshot(api_client(token), branch, sha, tracked)
     output = Path("codacy-audit.json")
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

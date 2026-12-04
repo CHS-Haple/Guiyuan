@@ -34,6 +34,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Verify source and capture tracked file paths
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git ls-files -z > "$RUNNER_TEMP/codacy-tracked-files"
       - name: Read source-matched Codacy issues
         env:
           CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}

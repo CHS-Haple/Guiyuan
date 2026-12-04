@@ -1,8 +1,9 @@
 """Offline regression checks for Codacy audit pagination and disclosure boundaries."""
 
 import unittest
+from unittest.mock import patch
 
-from codacy_audit import AuditError, all_issues, public_issue, snapshot
+from codacy_audit import AuditError, all_issues, api_client, public_issue, snapshot
 
 
 def item(key, rule="LongMethod", category="Complexity"):
@@ -21,6 +22,16 @@ def item(key, rule="LongMethod", category="Complexity"):
 
 
 class AuditTest(unittest.TestCase):
+    @patch("codacy_audit.HTTPSConnection")
+    def test_api_uses_fixed_tls_origin_and_does_not_follow_redirects(self, connection):
+        client = connection.return_value
+        client.getresponse.return_value.status = 302
+        with self.assertRaises(AuditError):
+            api_client("test-token")("/commits", {"branch": "dev"})
+        connection.assert_called_once_with("api.codacy.com", timeout=30)
+        client.request.assert_called_once()
+        client.close.assert_called_once()
+
     def test_pages_and_total(self):
         calls = []
 
