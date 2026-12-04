@@ -50,6 +50,13 @@ class SandboxLeaseTest {
         rethrowSandboxFatal(InvocationTargetException(IllegalArgumentException("invalid lease")))
     }
 
+    @Test fun retiredWifiStateAndMeteredDualLease() {
+        val legacy = lease.encode().split('|').toMutableList().apply { this[12] = "NO_INTERNET" }
+        assertEquals(PreviewWifiState.CONNECTED, SandboxLease.decode(legacy.joinToString("|"))?.state?.wifiState)
+        val metered = lease.copy(state = state.copy(wifiState = PreviewWifiState.DUAL_WIFI_METERED))
+        assertEquals(metered, SandboxLease.decode(metered.encode()))
+    }
+
     @Test fun fullStateRoundTrips() {
         assertEquals(lease, SandboxLease.decode(lease.encode()))
     }

@@ -14,7 +14,7 @@ internal fun encodePreviewSelection(state: PreviewSandboxUiState): List<Any> = l
     state.sim2MobileNetwork.ordinal,
     state.dataSim.ordinal,
     state.simCards.ordinal,
-    state.wifiState.ordinal,
+    state.wifiState.savedOrdinal,
     state.wifiSignalLevel,
     state.networkActivity.ordinal,
     state.batteryPercent,
@@ -41,7 +41,8 @@ internal fun decodePreviewSelection(values: List<Any>): PreviewSandboxUiState? {
         sim2MobileNetwork = PreviewMobileNetwork.entries.restoredOrdinal(number(5)),
         dataSim = PreviewDataSim.entries.restoredOrdinal(number(6)),
         simCards = PreviewSimCards.entries.restoredOrdinal(number(7)),
-        wifiState = PreviewWifiState.entries.restoredOrdinal(number(8)),
+        wifiState = PreviewWifiState.entries.firstOrNull { it.savedOrdinal == number(8) }
+            ?: PreviewWifiState.CONNECTED,
         wifiSignalLevel = number(9),
         networkActivity = PreviewNetworkActivity.entries.restoredOrdinal(number(10)),
         batteryPercent = number(11),

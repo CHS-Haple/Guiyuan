@@ -222,7 +222,7 @@ private fun SandboxWifiStandardControl(
     onChange: (PreviewWifiStandard) -> Unit,
 ) {
     AnimatedPreferenceGroup(
-        visible = state.wifiState != PreviewWifiState.HOTSPOT,
+        visible = state.wifiState.allowsStandard,
     ) {
         val standardEnabled = visual.wifiStandardMode != WifiStandardMode.OFF
         UiDropdownPreference(

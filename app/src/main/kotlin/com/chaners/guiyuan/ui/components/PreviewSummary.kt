@@ -128,9 +128,9 @@ private fun previewCenterLabel(
         PreviewCenterSource.WIFI ->
             when (state.wifiState) {
                 PreviewWifiState.CONNECTED -> stringResource(R.string.home_preview_network_mode_wifi)
-                PreviewWifiState.NO_INTERNET -> stringResource(R.string.home_preview_wifi_no_internet)
                 PreviewWifiState.HOTSPOT -> stringResource(R.string.home_preview_wifi_hotspot)
                 PreviewWifiState.DUAL_WIFI -> stringResource(R.string.home_preview_wifi_dual_acceleration)
+                PreviewWifiState.DUAL_WIFI_METERED -> stringResource(R.string.home_preview_wifi_dual_metered)
             }
         PreviewCenterSource.AIRPLANE -> stringResource(R.string.home_preview_airplane_title)
         PreviewCenterSource.NO_SIM -> stringResource(R.string.home_preview_sim_absent)

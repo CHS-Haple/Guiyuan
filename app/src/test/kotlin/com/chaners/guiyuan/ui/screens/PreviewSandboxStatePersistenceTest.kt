@@ -17,6 +17,17 @@ class PreviewSandboxStatePersistenceTest {
     }
 
     @Test
+    fun retiredNoInternetSelectionRestoresOrdinaryWifi() {
+        val encoded = encodePreviewSelection(PreviewSandboxUiState()).toMutableList()
+        encoded[8] = 1
+        assertEquals(PreviewWifiState.CONNECTED, decodePreviewSelection(encoded)?.wifiState)
+        for (wifi in PreviewWifiState.entries) {
+            val state = PreviewSandboxUiState(wifiState = wifi)
+            assertEquals(state, decodePreviewSelection(encodePreviewSelection(state)))
+        }
+    }
+
+    @Test
     fun defaultValuesRoundTripThroughSaveablePayload() {
         val initial = PreviewSandboxUiState()
         assertEquals(15, encodePreviewSelection(initial).size)

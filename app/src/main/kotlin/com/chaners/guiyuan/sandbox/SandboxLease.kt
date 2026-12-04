@@ -86,7 +86,9 @@ internal data class SandboxLease(
                     sim2MobileNetwork = enumValueOf<PreviewMobileNetwork>(field(9, 11)),
                     dataSim = enumValueOf<PreviewDataSim>(field(10, 12)),
                     simCards = cards,
-                    wifiState = enumValueOf<PreviewWifiState>(field(12, 14)),
+                    wifiState = field(12, 14).let {
+                        if (it == "NO_INTERNET") PreviewWifiState.CONNECTED else enumValueOf<PreviewWifiState>(it)
+                    },
                     wifiSignalLevel = bounded(field(13, 15), 0..3),
                     batteryPercent = bounded(field(14, 16), 0..100),
                     batteryMode = enumValueOf<PreviewBatteryMode>(field(15, 17)),

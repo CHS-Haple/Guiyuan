@@ -7,11 +7,11 @@ import org.junit.Test
 
 class PreviewSandboxNativeResourceTest {
     @Test
-    fun noInternetWifiSharesCurrentNativeFullIconFamily() {
+    fun ordinaryWifiUsesCurrentNativeFullIconFamily() {
         for (level in 0..3) {
             val connected = previewWifiResourceNames(PreviewWifiState.CONNECTED, level)
             assertEquals(listOf("stat_sys_wifi_signal_$level"), connected)
-            assertEquals(connected, previewWifiResourceNames(PreviewWifiState.NO_INTERNET, level))
+            assertEquals(listOf("stat_sys_hotspot_signal_$level"), previewWifiResourceNames(PreviewWifiState.HOTSPOT, level))
         }
     }
 
@@ -21,6 +21,10 @@ class PreviewSandboxNativeResourceTest {
             assertEquals(
                 listOf("stat_sys_slave_wifi_signal_$level"),
                 previewWifiResourceNames(PreviewWifiState.DUAL_WIFI, level),
+            )
+            assertEquals(
+                previewWifiResourceNames(PreviewWifiState.DUAL_WIFI, level),
+                previewWifiResourceNames(PreviewWifiState.DUAL_WIFI_METERED, level),
             )
         }
         assertFalse(
