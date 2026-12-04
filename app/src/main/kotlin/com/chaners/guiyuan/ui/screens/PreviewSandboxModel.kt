@@ -316,15 +316,21 @@ internal fun PreviewSandboxUiState.previewBatterySemanticState(
     )
 }
 
+/** One per-render snapshot of preview settings and native metadata, independent of the UI owner. */
+internal data class PreviewRenderOptions(
+    val dualSignalEnabled: Boolean,
+    val mobileFont: NativeMobileFont? = null,
+    val lowBatteryThreshold: Int = LOW_BATTERY_THRESHOLD_DEFAULT,
+    val nativeLowColor: Int? = null,
+    val fontSelection: FontSelection = FontSelection(),
+    val wifiStandardNativeWeight: Int? = null,
+)
+
 internal fun PreviewSandboxUiState.toRenderModel(
     resources: PreviewSysUiResources,
-    dualSignalEnabled: Boolean,
-    mobileFont: NativeMobileFont? = null,
-    lowBatteryThreshold: Int = LOW_BATTERY_THRESHOLD_DEFAULT,
-    nativeLowColor: Int? = null,
-    fontSelection: FontSelection = FontSelection(),
-    wifiStandardNativeWeight: Int? = null,
+    options: PreviewRenderOptions,
 ): RenderModel {
+    val (dualSignalEnabled, mobileFont, lowBatteryThreshold, nativeLowColor, fontSelection, wifiStandardNativeWeight) = options
     val mobileLevel =
         if (mobileControlsEnabled) {
             dataSignalLevel.coerceIn(0, 4)

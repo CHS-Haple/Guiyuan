@@ -27,15 +27,20 @@ import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+internal data class NavContentDisplay(
+    val content: NavContent,
+    val selected: Boolean,
+    val item: MainNavItem,
+)
+
 @Composable
 internal fun NavContentItem(
-    content: NavContent,
-    selected: Boolean,
+    display: NavContentDisplay,
     onClick: (() -> Unit)?,
-    item: MainNavItem,
     modifier: Modifier = Modifier,
     previewLabel: (@Composable () -> Unit)? = null,
 ) {
+    val (content, selected, item) = display
     val click = onClick ?: {}
     val interactive = onClick != null
     if (content == NavContent.IconOnly) {

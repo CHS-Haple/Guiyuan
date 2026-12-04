@@ -26,6 +26,7 @@ import com.chaners.guiyuan.settings.NavContent
 import com.chaners.guiyuan.settings.NavStyle
 import com.chaners.guiyuan.ui.rememberMainNavItems
 import com.chaners.guiyuan.ui.components.NavContentItem
+import com.chaners.guiyuan.ui.components.NavContentDisplay
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
 import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
@@ -232,10 +233,8 @@ private fun MiniFloatingNavigationPreview(
     ) {
         rememberMainNavItems().forEachIndexed { index, item ->
             NavContentItem(
-                content = content,
-                selected = index == 2,
+                display = NavContentDisplay(content, index == 2, item),
                 onClick = null,
-                item = item,
                 previewLabel = { MiniNavLabelBar(index == 2) },
             )
         }

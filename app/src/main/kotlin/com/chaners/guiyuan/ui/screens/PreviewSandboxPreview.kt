@@ -50,10 +50,12 @@ internal fun rememberPreviewRenderModel(
     return remember(state, visual.dualSignal, selection, resources, lowBatteryThreshold, configuration, nativeWeight) {
         state.toRenderModel(
             resources,
-            dualSignalEnabled = visual.dualSignal,
-            lowBatteryThreshold = lowBatteryThreshold,
-            fontSelection = selection,
-            wifiStandardNativeWeight = nativeWeight,
+            PreviewRenderOptions(
+                dualSignalEnabled = visual.dualSignal,
+                lowBatteryThreshold = lowBatteryThreshold,
+                fontSelection = selection,
+                wifiStandardNativeWeight = nativeWeight,
+            ),
         )
     }
 }

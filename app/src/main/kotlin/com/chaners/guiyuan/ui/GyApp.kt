@@ -46,6 +46,7 @@ import com.chaners.guiyuan.ui.screens.PrivacyPolicyScreen
 import com.chaners.guiyuan.ui.screens.TermsOfUseScreen
 import com.chaners.guiyuan.ui.screens.StaticScopeScreen
 import com.chaners.guiyuan.ui.screens.AppearanceScreen
+import com.chaners.guiyuan.ui.screens.AppearanceScreenDisplay
 import com.chaners.guiyuan.ui.screens.AppearanceThemeActions
 import com.chaners.guiyuan.ui.screens.AppearanceVisualActions
 import com.chaners.guiyuan.ui.screens.DiagnosticsScreen
@@ -265,9 +266,11 @@ private fun NavEntryBuilder.registerAppearanceRoute(
 ) {
     entry<AppRoute.Appearance>(swipeDismiss = swipeBack) {
         AppearanceScreen(
-            appearance = presentation.appearance,
-            dark = presentation.dark,
-            previewVisitId = navigation.appearanceVisit,
+            display = AppearanceScreenDisplay(
+                appearance = presentation.appearance,
+                dark = presentation.dark,
+                previewVisitId = navigation.appearanceVisit,
+            ),
             themeActions = actions.themeActions,
             visualActions = actions.visualActions,
             onBack = navigation::back,
