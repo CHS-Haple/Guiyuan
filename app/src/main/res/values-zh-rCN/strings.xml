@@ -107,6 +107,8 @@
     <string name="about_summary">版本、项目与运行环境</string>
     <string name="diagnostics_title">诊断</string>
     <string name="diagnostics_summary">查看归元运行日志</string>
+    <string name="section_debug_diagnostics_testing">诊断与测试</string>
+    <string name="section_debug_guides">引导工具</string>
     <string name="debug_title">调试</string>
     <string name="debug_summary">诊断、性能测试与初始引导</string>
     <string name="performance_test_title">性能测试</string>
