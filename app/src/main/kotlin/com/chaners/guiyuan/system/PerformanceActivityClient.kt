@@ -182,8 +182,7 @@ private fun parseMatchingActivity(
     if (!session.startsWith("$build-$currentPid-")) return null
     val start = event.fields["observedFromElapsedMs"]?.toLongOrNull() ?: return null
     val end = event.fields["observedUntilElapsedMs"]?.toLongOrNull() ?: return null
-    if (start < request.createdElapsedMs || end <= start ||
-        !request.isTimelyCompletion(end)) return null
+    if (!request.acceptsObservation(start, end)) return null
     val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
     val cc = parseCcVisibility(event.fields)

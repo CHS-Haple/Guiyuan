@@ -27,6 +27,11 @@ internal data class ActivityRequest(
     fun isTimelyCompletion(nowMs: Long): Boolean =
         nowMs >= expiresElapsedMs && nowMs - expiresElapsedMs <= ACTIVITY_FINISH_GRACE_MS
 
+    /** A valid observation must begin before expiry; grace is for completion only. */
+    fun acceptsObservation(startMs: Long, endMs: Long): Boolean =
+        startMs in createdElapsedMs until expiresElapsedMs &&
+            endMs > startMs && isTimelyCompletion(endMs)
+
     fun isValid(nowMs: Long): Boolean =
         token.matches(TOKEN_PATTERN) &&
             createdElapsedMs > 0L &&

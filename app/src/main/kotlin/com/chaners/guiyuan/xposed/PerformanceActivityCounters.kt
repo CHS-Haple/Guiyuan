@@ -49,7 +49,7 @@ internal object PerformanceActivityCounters {
         val previous = active ?: return null
         if (previous.request.token != token) return null
         active = null
-        if (!previous.request.isTimelyCompletion(nowMs)) return null
+        if (!previous.request.acceptsObservation(previous.beganMs, nowMs)) return null
         val values = previous.values
         return ActivitySummary(
             token = token,

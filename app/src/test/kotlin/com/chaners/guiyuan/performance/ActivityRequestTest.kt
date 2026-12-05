@@ -52,4 +52,16 @@ class ActivityRequestTest {
         val raw = ActivityRequest("123e4567-e89b-12d3-a456-426614174000", 10_000L, 40_000L)
         assertFalse(raw.isValid(15_000L))
     }
+
+    @Test
+    fun completionGraceNeverAuthorizesLateObservationStart() {
+        val request = ActivityRequest(token, 10_000L, 40_000L)
+        assertTrue(request.acceptsObservation(10_000L, 40_000L))
+        assertTrue(request.acceptsObservation(39_999L, 42_000L))
+        assertFalse(request.acceptsObservation(9_999L, 40_000L))
+        assertFalse(request.acceptsObservation(40_000L, 40_001L))
+        assertFalse(request.acceptsObservation(40_001L, 42_000L))
+        assertFalse(request.acceptsObservation(10_000L, 42_001L))
+        assertFalse(request.acceptsObservation(39_999L, 39_999L))
+    }
 }

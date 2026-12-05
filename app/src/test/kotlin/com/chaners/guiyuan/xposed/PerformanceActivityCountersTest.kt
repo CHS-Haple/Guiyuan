@@ -86,4 +86,11 @@ class PerformanceActivityCountersTest {
         assertEquals(1L, result.ccVisibility?.receipts)
         assertEquals(0L, result.ccVisibility?.visibleHiddenPairs)
     }
+
+    @Test
+    fun completionGraceDoesNotAcceptAnExpiredStart() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 31000L)
+        PerformanceActivityCounters.modelEvaluated()
+        assertNull(PerformanceActivityCounters.finish(token, 32000L))
+    }
 }
