@@ -26,7 +26,7 @@ jobs:
           repo = "CHS-Haple/Guiyuan"
           sha = "cbdce222258fecbaf848b1f374c9b262dad75f2a"
           pr = 2139
-          check_id = 145613099707
+          check_id = 145613358829
           rules = (
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
