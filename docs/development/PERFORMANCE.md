@@ -246,6 +246,24 @@ observed. Standard round acceptance and descriptive per-series aggregation
 retain the existing criteria. Real-device timing and display-mode validation
 remain outstanding.
 
+## Module-first results
+
+The purpose is module performance engineering rather than general SystemUI
+monitoring. The existing result card leads with selected module path evidence:
+completed timing sample counts, the longest observed model/draw call, and
+visibility invalidation requests actually skipped by the existing
+already-visible guard. Aggregate only complete, same-generation series with
+at least 95% nominal CPU/module window overlap in each round; unknown optional
+fields remain unavailable and zero samples do not imply zero duration.
+SystemUI resources remain supporting detail, not module attribution.
+The result and newly generated report use the same pure analysis function.
+No arbitrary health score, inferred energy, frame latency or saved CPU time.
+A skipped invalidation request does not prove a saved presented frame.
+Historical captured report text stays immutable. Subsequent work prioritizes
+module-owned path attribution, real production work-count regressions,
+calibrated probes, actual frame evidence and startup timing; not yet-measured
+capabilities are not exposed as completed test projects.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

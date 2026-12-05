@@ -56,14 +56,14 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
         }
         Section(titleRes = R.string.performance_cpu_scope_title, key = "performance-scope") {
             BasicComponent(
-                title = stringResource(R.string.performance_cpu_title),
-                summary = stringResource(R.string.performance_scope_resources),
-                startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
-            )
-            BasicComponent(
                 title = stringResource(R.string.performance_activity_title),
                 summary = stringResource(R.string.performance_scope_activity),
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_extension) },
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_cpu_title),
+                summary = stringResource(R.string.performance_scope_resources),
+                startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
             )
         }
         item(key = "scope-note") {

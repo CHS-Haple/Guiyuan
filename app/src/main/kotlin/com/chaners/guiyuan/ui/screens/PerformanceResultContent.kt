@@ -17,6 +17,8 @@ import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
+import com.chaners.guiyuan.system.performanceFindings
+import com.chaners.guiyuan.system.ModulePathFinding
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -27,9 +29,34 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
     else -> emptyList()
 }
 
-/** Display only supported aggregate evidence; incomplete series never imply repeatability. */
+/** Module-owned evidence first; the existing resource summary is retained in details. */
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
+    val evidence = performanceFindings(state)
+    if (evidence == null) {
+        DetailSummaryRow(R.string.performance_findings_unavailable, stringResource(R.string.performance_findings_unavailable_note))
+        return
+    }
+    DetailSummaryRow(R.string.performance_model_timing, findingTiming(evidence.model))
+    DetailSummaryRow(R.string.performance_draw_timing, findingTiming(evidence.draw))
+    DetailSummaryRow(
+        R.string.performance_avoided_visibility,
+        evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
+            ?: stringResource(R.string.performance_unavailable),
+    )
+    CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
+}
+
+@Composable
+private fun findingTiming(finding: ModulePathFinding?): String = when {
+    finding == null -> stringResource(R.string.performance_unavailable)
+    finding.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
+    else -> stringResource(R.string.performance_findings_timing, finding.samples, finding.longestNs / 1_000_000.0)
+}
+
+/** Display only supported CPU aggregate evidence; incomplete series never imply repeatability. */
+@Composable
+internal fun PerformanceResourceSummary(state: PerformanceState) {
     val rounds = state.recordedRounds()
     val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured

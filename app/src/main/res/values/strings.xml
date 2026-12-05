@@ -137,7 +137,13 @@
     <string name="performance_cancel">Cancel test</string>
     <string name="performance_cancelling">Cancelling…</string>
     <string name="performance_cancelled">Test cancelled</string>
-    <string name="performance_results">Test results</string>
+    <string name="performance_results">Module performance findings</string>
+    <string name="performance_findings_unavailable">Module evidence unavailable</string>
+    <string name="performance_findings_unavailable_note">A complete matching observation is required. Recorded rounds remain in details.</string>
+    <string name="performance_avoided_visibility">Avoided visibility invalidations</string>
+    <string name="performance_findings_count">%1$d calls</string>
+    <string name="performance_findings_timing">%1$d completed samples · Longest %2$.3f ms</string>
+    <string name="performance_findings_scope">%1$d observed rounds. Path elapsed time and avoided requests, not frame time or CPU savings.</string>
     <string name="performance_empty">No test result</string>
     <string name="performance_empty_summary">Start a test to view resource usage and module activity</string>
     <string name="performance_cpu_sampling">Testing…</string>
@@ -842,7 +848,7 @@
     <string name="performance_preflight_conditions_ready">Initial checks passed</string>
     <string name="performance_preflight_not_checked">Not checked</string>
     <string name="performance_details">Test details</string>
-    <string name="performance_details_summary">Sampling data, module activity and environment</string>
+    <string name="performance_details_summary">Module paths, supporting system resources and test conditions</string>
     <string name="performance_round_status">Round status</string>
     <string name="performance_environment_title">Test environment</string>
     <string name="performance_app_config">Guiyuan configuration</string>
@@ -876,8 +882,8 @@
     <string name="performance_cc_visibility">Control Center visibility</string>
     <string name="performance_cc_visibility_unavailable">No visibility records; cycle count unverified</string>
     <string name="performance_cc_visibility_value">%2$d visibility callbacks, %1$d visible–hidden pairs; not verified full cycles</string>
-    <string name="performance_scope_resources">CPU usage, memory and thread count</string>
-    <string name="performance_scope_activity">Model evaluations, changes, redraws, draws and path timing</string>
+    <string name="performance_scope_resources">Supporting evidence: whole-SystemUI CPU, memory and threads</string>
+    <string name="performance_scope_activity">Selected state updates, model and draw timing, avoided visibility invalidations</string>
     <string name="performance_scope_limit">SystemUI resource use includes native features and other modules; it does not measure Guiyuan energy use</string>
     <string name="performance_last_result">Latest test</string>
     <string name="performance_open_running">View test</string>
@@ -907,8 +913,8 @@
     <string name="performance_back">Back</string>
     <string name="performance_share">Share report</string>
     <string name="performance_config_help">About %1$s</string>
-    <string name="performance_explain_app_idle">Keep the test page on screen without interacting to measure idle resource use and module activity</string>
-    <string name="performance_explain_cc">Open and close Control Center over the test page to measure resource use and module activity during interaction</string>
+    <string name="performance_explain_app_idle">Keep the test page visible without interacting to observe module work during idle</string>
+    <string name="performance_explain_cc">Open and close Control Center over the test page to observe module work during interaction</string>
     <string name="performance_explain_quick">One round for a single measurement</string>
     <string name="performance_explain_standard">Three rounds for the CPU usage median and range when conditions match</string>
     <string name="performance_preparing_sample">Preparing sample</string>

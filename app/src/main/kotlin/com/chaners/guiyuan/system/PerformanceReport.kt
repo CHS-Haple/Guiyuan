@@ -86,6 +86,7 @@ internal object PerformanceReport {
         appendProtocol(state.plan, reportContext?.protocolVersion ?: PerformanceProtocol.VERSION)
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         appendRepeatability(state, rounds)
+        appendModuleFindings(state)
         appendLimitations()
         appendLine()
         appendLine("[Report]")
@@ -186,4 +187,15 @@ internal fun measuredWindowOverlap(
     if (start < 0L || end <= start || observed.observedFromElapsedMs < 0L ||
         observed.observedUntilElapsedMs <= observed.observedFromElapsedMs) return null
     return (minOf(end, observed.observedUntilElapsedMs) - maxOf(start, observed.observedFromElapsedMs)).coerceAtLeast(0L)
+}
+
+private fun StringBuilder.appendModuleFindings(state: PerformanceState) {
+    appendLine("[Module findings]")
+    val findings = performanceFindings(state)
+    appendLine("findingsScope=completed-same-generation-overlapping-windows")
+    appendLine("findingsObservedRounds=${findings?.observedRounds ?: "unavailable"}")
+    appendLine("modelLongestObservedNs=${findings?.model?.takeIf { it.samples > 0L }?.longestNs ?: "unavailable"}")
+    appendLine("drawLongestObservedNs=${findings?.draw?.takeIf { it.samples > 0L }?.longestNs ?: "unavailable"}")
+    appendLine("avoidedVisibilityInvalidations=${findings?.avoidedVisibilityInvalidations ?: "unavailable"}")
+    appendLine("findingsAreNotFrameTimeOrSavedCpu=true")
 }

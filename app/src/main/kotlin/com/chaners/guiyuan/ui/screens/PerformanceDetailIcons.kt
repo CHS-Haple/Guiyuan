@@ -36,6 +36,8 @@ private val detailIcons = mapOf(
     R.string.performance_cc_visibility to R.drawable.ic_material_symbol_dashboard,
     R.string.performance_cc_native_fraction to R.drawable.ic_material_symbol_dashboard,
     R.string.performance_activity_unavailable to R.drawable.ic_material_symbol_warning,
+    R.string.performance_findings_unavailable to R.drawable.ic_material_symbol_warning,
+    R.string.performance_avoided_visibility to R.drawable.ic_material_symbol_refresh,
     R.string.performance_activity_window to R.drawable.ic_material_symbol_schedule,
     R.string.performance_activity_evaluations to R.drawable.ic_material_symbol_calculate,
     R.string.performance_activity_model_changes to R.drawable.ic_material_symbol_swap_horiz,

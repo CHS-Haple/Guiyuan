@@ -136,7 +136,13 @@
     <string name="performance_cancel">取消测试</string>
     <string name="performance_cancelling">正在取消…</string>
     <string name="performance_cancelled">测试已取消</string>
-    <string name="performance_results">测试结果</string>
+    <string name="performance_results">模块性能发现</string>
+    <string name="performance_findings_unavailable">模块证据不足</string>
+    <string name="performance_findings_unavailable_note">需要完整且匹配的观测，已记录轮次仍可在详情中查看。</string>
+    <string name="performance_avoided_visibility">已避免的可见性重绘请求</string>
+    <string name="performance_findings_count">%1$d 次</string>
+    <string name="performance_findings_timing">%1$d 个完整样本 · 最长 %2$.3f ms</string>
+    <string name="performance_findings_scope">共 %1$d 轮观测，路径耗时和已避免的请求不代表帧耗时或 CPU 节省量。</string>
     <string name="performance_empty">暂无测试结果</string>
     <string name="performance_empty_summary">开始测试后查看资源占用及模块活动</string>
     <string name="performance_cpu_sampling">正在测试…</string>
@@ -841,7 +847,7 @@
     <string name="performance_preflight_conditions_ready">初步检查通过</string>
     <string name="performance_preflight_not_checked">未检查</string>
     <string name="performance_details">测试详情</string>
-    <string name="performance_details_summary">采样数据、模块活动及测试环境</string>
+    <string name="performance_details_summary">模块路径、辅助资源数据及测试环境</string>
     <string name="performance_round_status">轮次状态</string>
     <string name="performance_environment_title">测试环境</string>
     <string name="performance_app_config">归元配置</string>
@@ -875,8 +881,8 @@
     <string name="performance_cc_visibility">控制中心可见性记录</string>
     <string name="performance_cc_visibility_unavailable">未取得可见性记录，无法验证操作次数</string>
     <string name="performance_cc_visibility_value">%2$d 次可见性回调，%1$d 对可见与不可见状态；不代表完整操作次数</string>
-    <string name="performance_scope_resources">CPU 占用、内存及线程数</string>
-    <string name="performance_scope_activity">模型计算、变化、重绘和绘制次数及关键路径耗时</string>
+    <string name="performance_scope_resources">辅助证据：整个 SystemUI 的 CPU、内存及线程</string>
+    <string name="performance_scope_activity">状态更新、模型和绘制耗时、已避免的可见性刷新</string>
     <string name="performance_scope_limit">SystemUI 资源占用包含原生功能和其他模块，不能用于判断归元自身能耗</string>
     <string name="performance_last_result">最近一次测试</string>
     <string name="performance_open_running">查看测试</string>
@@ -906,8 +912,8 @@
     <string name="performance_back">返回</string>
     <string name="performance_share">分享报告</string>
     <string name="performance_config_help">%1$s说明</string>
-    <string name="performance_explain_app_idle">保持测试页面亮屏，不操作，测量静置时的资源占用和模块活动</string>
-    <string name="performance_explain_cc">在测试页面展开和收起控制中心，测量交互时的资源占用和模块活动</string>
+    <string name="performance_explain_app_idle">保持测试页面亮屏且不操作，观察静置时的模块活动</string>
+    <string name="performance_explain_cc">在测试页面展开和收起控制中心，观察交互期间的模块活动</string>
     <string name="performance_explain_quick">采样一轮，获取单次结果</string>
     <string name="performance_explain_standard">采样三轮，条件一致时提供 CPU 占用的中位数和范围</string>
     <string name="performance_preparing_sample">正在准备采样</string>
