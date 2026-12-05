@@ -133,6 +133,7 @@ internal fun PerformanceScenario.titleRes(): Int = when (this) {
     PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_title
     PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_title
     PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_free_reproduction
+    PerformanceScenario.JANK_TRACE -> R.string.performance_trace_title
 }
 
 @Composable
@@ -142,6 +143,7 @@ internal fun PerformancePlan.guideText(): String {
         PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_guide)
         PerformanceScenario.IDLE_HOME -> stringResource(R.string.performance_protocol_unavailable)
         PerformanceScenario.FREE_REPRODUCTION -> stringResource(R.string.performance_free_guide)
+        PerformanceScenario.JANK_TRACE -> stringResource(R.string.performance_trace_guide)
         PerformanceScenario.CONTROL_CENTER -> if (current == null) {
             stringResource(R.string.performance_protocol_unavailable)
         } else stringResource(

@@ -33,6 +33,7 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
     val evidence = performanceFindings(state)
+    if (state.scenario == com.chaners.guiyuan.system.PerformanceScenario.JANK_TRACE) TraceResultRow(state.recordedRounds().firstOrNull()?.trace)
     if (evidence == null) {
         DetailSummaryRow(R.string.performance_findings_unavailable, stringResource(R.string.performance_findings_unavailable_note))
         return
@@ -122,4 +123,15 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
         Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         Text(value, style = MiuixTheme.textStyles.headline1)
     }
+}
+
+@Composable
+private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
+    DetailSummaryRow(
+        R.string.performance_trace_result,
+        if (receipt?.status == com.chaners.guiyuan.system.TraceCaptureStatus.SAVED) {
+            stringResource(R.string.performance_trace_saved, receipt.savedName ?: "")
+        } else stringResource(R.string.performance_trace_not_saved, receipt?.status?.name ?: "unavailable"),
+    )
+    CheckNote(stringResource(R.string.performance_trace_result_note))
 }

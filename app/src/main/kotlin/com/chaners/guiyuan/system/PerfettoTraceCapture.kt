@@ -9,9 +9,9 @@ import com.chaners.guiyuan.BuildConfig
 import java.io.File
 import java.io.IOException
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
@@ -89,14 +89,14 @@ internal object PerfettoTraceCapture {
             }
             process = active
             active.outputStream.bufferedWriter().use { writer -> writer.write(config) }
-            val finished = active.waitFor(WAIT_SECONDS, TimeUnit.SECONDS)
+            val finished = runInterruptible(Dispatchers.IO) { active.waitFor(WAIT_SECONDS, TimeUnit.SECONDS) }
             ended = SystemClock.elapsedRealtimeNanos()
             if (!finished) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.TIMED_OUT, started, ended)
             if (active.exitValue() != 0) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, started, ended)
             if (raw.length() > MAX_BYTES) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.TOO_LARGE, started, ended)
             if (!validOutput(raw)) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.INVALID_OUTPUT, started, ended)
             val name = "$FILE_PREFIX${BuildConfig.BUILD_ID}-${UUID.randomUUID()}.perfetto-trace"
-            return@withContext if (save(context, raw, name)) {
+            return@withContext if (runCatching { save(context, raw, name) }.getOrDefault(false)) {
                 PerfettoTraceReceipt(TraceCaptureStatus.SAVED, started, ended, name, raw.length())
             } else PerfettoTraceReceipt(TraceCaptureStatus.SAVE_FAILED, started, ended)
         } catch (cancelled: CancellationException) {
@@ -110,7 +110,7 @@ internal object PerfettoTraceCapture {
             process?.let { active ->
                 if (active.isAlive) {
                     active.destroy()
-                    if (!active.waitFor(1L, TimeUnit.SECONDS)) active.destroyForcibly()
+                    if (active.isAlive) active.destroyForcibly()
                 }
             }
             raw.delete()
@@ -138,7 +138,7 @@ internal object PerfettoTraceCapture {
             saved = resolver.update(uri, publish, null, null) > 0
             return saved
         } finally {
-            if (!saved) resolver.delete(uri, null, null)
+            if (!saved) runCatching { resolver.delete(uri, null, null) }
         }
     }
 }

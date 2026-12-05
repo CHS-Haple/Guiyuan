@@ -164,10 +164,16 @@ private fun PreparationInstructions(plan: PerformancePlan) {
                 InstructionStep(2, stringResource(R.string.performance_free_active_title), stringResource(R.string.performance_free_active))
                 InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_free_return))
             }
+            PerformanceScenario.JANK_TRACE -> {
+                InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
+                InstructionStep(2, stringResource(R.string.performance_trace_title), stringResource(R.string.performance_trace_active))
+                InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_trace_return))
+            }
             PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }
     }
     CheckNote(stringResource(R.string.performance_guide_common_summary))
+    if (plan.scenario == PerformanceScenario.JANK_TRACE) CheckNote(stringResource(R.string.performance_trace_privacy))
 }
 
 @Composable

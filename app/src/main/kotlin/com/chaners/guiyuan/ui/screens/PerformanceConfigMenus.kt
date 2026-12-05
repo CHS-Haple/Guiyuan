@@ -77,6 +77,7 @@ private fun scenarioOptions() = PerformanceScenario.selectable.map { scenario ->
             PerformanceScenario.IDLE_APP -> R.string.performance_explain_app_idle
             PerformanceScenario.CONTROL_CENTER -> R.string.performance_explain_cc
             PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_explain_free
+            PerformanceScenario.JANK_TRACE -> R.string.performance_explain_trace
             PerformanceScenario.IDLE_HOME -> R.string.performance_protocol_unavailable
         }),
     )
@@ -170,7 +171,7 @@ internal fun PerformanceConfigPopups(
         val canChangeMode = plan.scenario == PerformanceScenario.IDLE_APP
         val modes = if (canChangeMode) modeOptions() else listOf(
             ConfigOption(stringResource(R.string.performance_mode_quick), stringResource(
-                if (plan.scenario == PerformanceScenario.FREE_REPRODUCTION) R.string.performance_mode_free_fixed
+                if (plan.scenario.exploratory) R.string.performance_mode_free_fixed
                 else R.string.performance_mode_cc_fixed,
             )),
         )

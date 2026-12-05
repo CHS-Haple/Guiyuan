@@ -1013,6 +1013,16 @@
     <string name="performance_compare_scope">Standard tests use per-round medians. Module changes require nominal CPU and module window overlap of at least 95% of planned sampling time in every round. Matching recorded conditions do not verify the entire environment or workload. Changes do not measure Guiyuan-exclusive performance or energy.</string>
     <string name="performance_mode_cc_fixed">Control Center uses one continuous guided round</string>
     <string name="performance_free_reproduction">Free reproduction</string>
+    <string name="performance_trace_title">Jank trace</string>
+    <string name="performance_explain_trace">Reproduce on screen for 30 seconds; attempt a 20-second system frame and thread trace, saved separately in Downloads</string>
+    <string name="performance_trace_guide">Reproduce jank as soon as collection starts; keep the screen on, then inspect the trace and report</string>
+    <string name="performance_trace_active">Reproduce the issue now. System trace lasts about 20 seconds; module evidence lasts 30 seconds.</string>
+    <string name="performance_trace_return">Return to Guiyuan for the report. Successful raw traces are saved to Downloads/Guiyuan.</string>
+    <string name="performance_trace_privacy">System traces may contain activity from other apps and threads. Only this explicitly started scenario captures and saves them locally.</string>
+    <string name="performance_trace_result">System trace file</string>
+    <string name="performance_trace_saved">Saved: %1$s</string>
+    <string name="performance_trace_not_saved">Not saved: %1$s</string>
+    <string name="performance_trace_result_note">Raw trace and text report are separate. Inspect with Perfetto; temporal overlap alone does not prove cause.</string>
     <string name="performance_explain_free">Reproduce a screen-on issue during a bounded 60-second module observation; the workload is not standardized</string>
     <string name="performance_mode_free_fixed">Free reproduction uses one observation window</string>
     <string name="performance_free_guide">Wait for capture to start, then reproduce the issue with the screen on</string>

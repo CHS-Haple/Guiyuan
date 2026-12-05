@@ -388,6 +388,32 @@ record still requires timely expiry and matching token. Host relative clocks
 are not interpreted as BOOTTIME. Active-only receipt clock reads and wrapper
 costs need physical calibration; inactive paths perform no clock reads.
 
+## Opt-in bounded system frame and scheduling trace (device validation required)
+
+JANK-TRACE-30 is a separate, explicit 30-second screen-on reproduction
+scenario with 10 seconds of preparation. It reuses the existing task UI,
+root and SystemUI module preflight, token-scoped module evidence, interruption
+checks, history and report exports. Only this scenario attempts a 20-second
+Perfetto capture in parallel. A fixed pbtxt config requests sched switch/
+waking, CPU frequency, gfx/view/input atrace for com.android.systemui,
+initial process identities and SurfaceFlinger FrameTimeline (Android 12+).
+The bounded tracer is launched once through su and consumes an 8 MiB
+discard-mode Perfetto ring buffer, with 28-second process wait and a 32 MiB
+file admission cap. Output is treated as opaque binary protobuf and retained
+only if the command succeeds and the file passes minimal framing/size checks.
+This minimal check does not prove all sources were active or validate protobuf.
+Only a successfully completed command explicitly saves its raw file to
+Downloads/Guiyuan through MediaStore with pending-write rollback; text reports
+include the command BOOTTIME envelope, outcome, filename and size. A failed
+or missing trace is never presented as a zero-jank result. Process death may
+lose both artifacts. Raw trace files can contain sensitive system/app activity;
+they are neither uploaded nor embedded into the text history. The trace file
+has its own user-controlled device lifecycle and may be removed externally.
+Root, SELinux, Perfetto producer availability, native trace coverage, CLI
+stdin/stdout behavior and capture overhead must be verified on the target
+device before release. Never claim that module-owned work caused observed
+FrameTimeline jank from mere timestamp overlap.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

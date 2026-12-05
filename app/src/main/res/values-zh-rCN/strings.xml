@@ -1012,6 +1012,16 @@
     <string name="performance_compare_scope">标准测试采用各轮中位数。仅在每轮 CPU 与模块采样窗口名义重叠达到计划时长的 95% 时显示模块变化量。已记录条件一致不代表全程环境或操作一致，变化量不等于归元独占性能或能耗变化。</string>
     <string name="performance_mode_cc_fixed">控制中心采用一轮连续引导测试</string>
     <string name="performance_free_reproduction">自由复现</string>
+    <string name="performance_trace_title">卡顿追踪</string>
+    <string name="performance_explain_trace">亮屏自由复现 30 秒，同步尝试采集 20 秒系统帧与线程追踪，原始文件保存到下载目录</string>
+    <string name="performance_trace_guide">采集开始后立即复现卡顿，保持亮屏，结束后查看报告与追踪文件</string>
+    <string name="performance_trace_active">立即复现卡顿。系统追踪约 20 秒，模块记录持续 30 秒</string>
+    <string name="performance_trace_return">返回归元查看报告；成功时追踪文件另存于下载 / Guiyuan</string>
+    <string name="performance_trace_privacy">系统追踪可能包含应用与线程活动信息。仅在主动启动本项目时采集，并将原始文件保存到本机下载目录</string>
+    <string name="performance_trace_result">系统追踪文件</string>
+    <string name="performance_trace_saved">已保存：%1$s</string>
+    <string name="performance_trace_not_saved">未保存：%1$s</string>
+    <string name="performance_trace_result_note">原始追踪与文本报告分别保存，需使用 Perfetto 分析；不能仅凭时间相关性认定模块导致卡顿</string>
     <string name="performance_explain_free">在 60 秒有界观测期间复现亮屏场景的问题，操作场景不固定</string>
     <string name="performance_mode_free_fixed">自由复现采用一轮连续采集</string>
     <string name="performance_free_guide">等待采集开始，在亮屏状态下复现问题</string>
