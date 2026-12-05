@@ -38,12 +38,14 @@ internal data class PerfettoTraceReceipt(
     val stderrExcerpt: String? = null,
     val stderrTruncated: Boolean = false,
     val sha256: String? = null,
+    val inspection: PerfettoTraceInspection? = null,
 ) {
     fun valid(): Boolean {
         if (exitCode != null && exitCode < 0) return false
         if (sha256 != null && (sha256.length != 64 ||
                 sha256.any { it !in '0'..'9' && it !in 'a'..'f' })) return false
-        if (status != TraceCaptureStatus.SAVED && sha256 != null) return false
+        if (status != TraceCaptureStatus.SAVED && (sha256 != null || inspection != null)) return false
+        if (inspection != null && !inspection.valid()) return false
         if (stderrExcerpt != null && (stderrExcerpt.length > 512 ||
                 stderrExcerpt.any { Character.isISOControl(it) })) return false
         if (commandStartedBootNs != null && commandStartedBootNs <= 0L) return false
@@ -54,7 +56,7 @@ internal data class PerfettoTraceReceipt(
                 savedName?.startsWith("Guiyuan-Trace-") == true &&
                 savedName.endsWith(".perfetto-trace") &&
                 '/' !in savedName && '\\' !in savedName &&
-                bytes != null && bytes in 128L..(32L * 1024 * 1024)
+                bytes != null && bytes in 128L..PerfettoTraceCapture.MAX_BYTES
         } else savedName == null && bytes == null
     }
 }
@@ -79,9 +81,10 @@ internal class StagedPerfettoTrace(
 ) {
     private fun receipt(
         status: TraceCaptureStatus, name: String? = null, bytes: Long? = null, sha256: String? = null,
+        inspection: PerfettoTraceInspection? = null,
     ) = PerfettoTraceReceipt(
         status, command.startedBootNs, command.endedBootNs, name, bytes,
-        command.exitCode, command.stderrExcerpt, command.stderrTruncated, sha256,
+        command.exitCode, command.stderrExcerpt, command.stderrTruncated, sha256, inspection,
     )
 
     suspend fun publish(): PerfettoTraceReceipt {
@@ -94,8 +97,11 @@ internal class StagedPerfettoTrace(
                 } else {
                     val name = PerfettoTraceCapture.fileName()
                     val bytes = source.length()
+                    val inspection = runInterruptible(Dispatchers.IO) {
+                        PerfettoTraceInspector.inspect(source)
+                    }
                     val hash = PerfettoTraceCapture.save(context, source, name)
-                    if (hash != null) receipt(TraceCaptureStatus.SAVED, name, bytes, hash)
+                    if (hash != null) receipt(TraceCaptureStatus.SAVED, name, bytes, hash, inspection)
                     else receipt(TraceCaptureStatus.SAVE_FAILED)
                 }
             } catch (cancelled: CancellationException) {
@@ -118,7 +124,7 @@ internal class StagedPerfettoTrace(
 internal object PerfettoTraceCapture {
     const val DURATION_MS = 20_000
     private const val WAIT_SECONDS = 28L
-    private const val MAX_BYTES = 32L * 1024 * 1024
+    internal const val MAX_BYTES = 64L * 1024 * 1024
     private const val MIN_BYTES = 128L
     private const val FILE_PREFIX = "Guiyuan-Trace-"
     private const val STAGED_PREFIX = "guiyuan-perfetto-"
@@ -128,6 +134,9 @@ internal object PerfettoTraceCapture {
 
     internal val config = """
         duration_ms: $DURATION_MS
+        write_into_file: true
+        file_write_period_ms: 1000
+        max_file_size_bytes: $MAX_BYTES
         buffers { size_kb: 8192 fill_policy: DISCARD }
         data_sources {
           config {

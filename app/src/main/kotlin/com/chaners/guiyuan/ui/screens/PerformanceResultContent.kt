@@ -144,5 +144,14 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
         if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
         else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
     )
+    if (accepted?.status == TraceCaptureStatus.SAVED) {
+        val evidence = accepted.inspection
+        CheckNote(stringResource(when {
+            evidence?.lossReported == true -> R.string.performance_trace_loss_detected
+            evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L) ->
+                R.string.performance_trace_sources_missing
+            else -> R.string.performance_trace_completeness_unverified
+        }))
+    }
     CheckNote(stringResource(R.string.performance_trace_result_note))
 }

@@ -1030,6 +1030,9 @@
     <string name="performance_trace_invalid">No usable binary trace</string>
     <string name="performance_trace_too_large">Trace exceeded file limit</string>
     <string name="performance_trace_save_failed">Unable to save trace</string>
+    <string name="performance_trace_loss_detected">Data loss detected. The saved trace is incomplete.</string>
+    <string name="performance_trace_sources_missing">Scheduling or FrameTimeline packets are missing. Full analysis is not available.</string>
+    <string name="performance_trace_completeness_unverified">Trace saved. Coverage and completeness still require analysis.</string>
     <string name="performance_trace_result_note">Analyze the raw trace with Perfetto; matching timestamps alone do not establish that Guiyuan caused jank.</string>
     <string name="performance_explain_free">Reproduce a screen-on issue for 60 seconds and record module activity; workload is not standardized</string>
     <string name="performance_mode_free_fixed">Free reproduction uses one round</string>

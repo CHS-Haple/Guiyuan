@@ -1029,6 +1029,9 @@
     <string name="performance_trace_invalid">追踪文件无效</string>
     <string name="performance_trace_too_large">追踪文件超过大小限制</string>
     <string name="performance_trace_save_failed">追踪文件保存失败</string>
+    <string name="performance_trace_loss_detected">检测到数据丢失，已保存的追踪不完整</string>
+    <string name="performance_trace_sources_missing">缺少调度或帧时间线数据，无法进行完整分析</string>
+    <string name="performance_trace_completeness_unverified">追踪已保存，实际覆盖范围及完整性仍需分析</string>
     <string name="performance_trace_result_note">原始追踪需用 Perfetto 分析；时间重合不代表归元导致卡顿</string>
     <string name="performance_explain_free">亮屏自由复现 60 秒，记录模块活动；操作场景不固定</string>
     <string name="performance_mode_free_fixed">自由复现采集一轮</string>

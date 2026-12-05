@@ -12,6 +12,9 @@ class PerfettoTraceCaptureTest {
         val config = PerfettoTraceCapture.config
         assertTrue(config.contains("duration_ms: 20000"))
         assertTrue(config.contains("size_kb: 8192 fill_policy: DISCARD"))
+        assertTrue(config.contains("write_into_file: true"))
+        assertTrue(config.contains("file_write_period_ms: 1000"))
+        assertTrue(config.contains("max_file_size_bytes: 67108864"))
         assertTrue(config.contains("sched/sched_switch"))
         assertTrue(config.contains("sched/sched_waking"))
         assertTrue(config.contains("atrace_apps: \"com.android.systemui\""))
