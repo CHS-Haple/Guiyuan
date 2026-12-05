@@ -148,8 +148,7 @@ private fun PerformanceTaskPage(
             if (terminal != null) {
                 PerformanceDetailsSheet(
                     show = details,
-                    state = terminal,
-                    reportContext = display.reportContext,
+                    data = PerformanceDetailsData(terminal, display.reportContext),
                     onDismiss = { onDetailsChange(false) },
                     onDismissFinished = {},
                     report = report,

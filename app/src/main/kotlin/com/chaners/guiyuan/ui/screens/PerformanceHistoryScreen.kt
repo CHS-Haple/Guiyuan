@@ -3,15 +3,14 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +22,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceHistoryState
 import com.chaners.guiyuan.system.PerformanceResultSnapshot
 import com.chaners.guiyuan.system.PerformanceScenario
+import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -62,134 +62,124 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     val history by session.history.collectAsState()
     val busy by session.busy.collectAsState()
     val historyBusy by session.historyBusy.collectAsState()
-    val records = history.records
     LaunchedEffect(busy) { if (!busy) session.loadHistory() }
-    var selected by remember { mutableStateOf<PerformanceResultSnapshot?>(null) }
-    var detailsVisible by remember { mutableStateOf(false) }
-    var filter by remember { mutableStateOf(HistoryFilter()) }
-    var checked by remember { mutableStateOf(emptySet<String>()) }
-    var deletion by remember { mutableStateOf<HistoryDeletion?>(null) }
-    var deleteVisible by remember { mutableStateOf(false) }
-    val visible = filter.visible(records)
-    val visibleIds = visible.mapTo(mutableSetOf()) { it.id }
-    val chosen = checked.intersect(visibleIds)
-    val manageable = history.loaded && !busy && !historyBusy
+    val interaction = remember { HistoryPageInteraction() }
+    val view = HistoryPageView(history, selecting, historyBusy, busy, interaction)
     val snackbar = remember { SnackbarHostState() }
     val dispatcher = rememberPerformanceReportDispatcher(snackbar)
-    val report = dispatcher.actions(selected?.state, selected?.reportContext).let { it.copy(enabled = it.enabled && manageable) }
-    val scope = rememberCoroutineScope()
-    val deleted = stringResource(R.string.performance_history_deleted)
-    val failed = stringResource(R.string.performance_history_delete_failed)
-
-    fun exitSelection() {
-        onSelectingChange(false)
-        checked = emptySet()
-    }
-
-    fun toggleRecord(id: String) {
-        if (!manageable || id !in visibleIds) return
-        checked = if (id in chosen) chosen - id else chosen + id
-    }
-
-    fun requestDelete(request: HistoryDeletion) {
-        if (!manageable || deleteVisible) return
-        deletion = request
-        deleteVisible = true
-    }
-
-    fun confirmDelete() {
-        val request = deletion ?: return
-        if (!manageable) return
-        scope.launch {
-            val success = if (request.all) session.clearHistory() else session.deleteHistory(request.ids)
-            deleteVisible = false
-            if (success) exitSelection()
-            snackbar.showSnackbar(if (success) deleted else failed)
-        }
-    }
+    val confirmDelete = rememberHistoryDeleteAction(session, view, interaction, snackbar, onSelectingChange)
 
     SettingsPage(
-        title = if (selecting) stringResource(R.string.performance_history_selected, chosen.size)
+        title = if (selecting) stringResource(R.string.performance_history_selected, view.chosen.size)
             else stringResource(R.string.performance_history_title),
         keepCompactTitle = selecting,
-        onBack = { if (selecting) exitSelection() else onBack() },
+        onBack = { if (selecting) interaction.exitSelection(onSelectingChange) else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
-        actions = {
-            if (selecting) {
-                HistorySelectAllAction(
-                    enabled = manageable && visibleIds.isNotEmpty(),
-                    onClick = { checked = if (chosen == visibleIds) emptySet() else visibleIds },
-                )
-            } else {
-                HistoryFilterAction(filter, records.map { it.state.scenario }.distinct()) { filter = it }
-                HistoryManageAction(filter, manageable && records.isNotEmpty(), visible.isNotEmpty()) { command ->
-                    when (command) {
-                        HistoryManagementCommand.TOGGLE_SORT -> filter = filter.copy(newestFirst = !filter.newestFirst)
-                        HistoryManagementCommand.SELECT -> { checked = emptySet(); onSelectingChange(true) }
-                        HistoryManagementCommand.CLEAR -> requestDelete(HistoryDeletion(emptySet(), all = true))
-                    }
-                }
-            }
-        },
+        actions = { HistoryToolbar(view, interaction, onSelectingChange) },
         bottomBar = {
             if (selecting) HistorySelectionToolbar(
-                enabled = manageable && chosen.isNotEmpty(),
-                onDelete = { requestDelete(HistoryDeletion(chosen)) },
+                enabled = view.manageable && view.chosen.isNotEmpty(),
+                onDelete = { interaction.requestDelete(HistoryDeletion(view.chosen), view.manageable) },
             )
         },
         background = { padding ->
-            if (visible.isEmpty()) {
-                HistoryEmptyState(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 28.dp),
-                    history = history,
-                )
-            }
-        },
-        overlay = {
-            selected?.let { record ->
-                PerformanceDetailsSheet(
-                    show = detailsVisible,
-                    state = record.state,
-                    reportContext = record.reportContext,
-                    onDismiss = { detailsVisible = false },
-                    onDismissFinished = { if (!detailsVisible) selected = null },
-                    report = report,
-                )
-            }
-            HistoryDeleteDialog(
-                show = deleteVisible, request = deletion, busy = historyBusy,
-                onDismiss = { deleteVisible = false },
-                onDismissFinished = { if (!deleteVisible) deletion = null },
-                onConfirm = ::confirmDelete,
+            if (view.visible.isEmpty()) HistoryEmptyState(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 28.dp),
+                history = history,
             )
         },
+        overlay = { HistoryOverlays(view, interaction, dispatcher, confirmDelete) },
     ) {
-        items(visible, key = { it.id }) { record ->
-            HistoryRecordCard(
-                record = record,
-                checked = if (selecting) record.id in chosen else null,
-                manageable = manageable,
-                onClick = {
-                    if (selecting) toggleRecord(record.id)
-                    else { selected = record; detailsVisible = true }
-                },
-            ) {
-                if (!selecting) HistoryRecordMenu(
-                    dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && manageable) },
-                    manageable,
-                    onDelete = { requestDelete(HistoryDeletion(setOf(record.id))) },
-                )
+        historyRows(view, interaction, dispatcher)
+    }
+}
+
+@Composable
+private fun rememberHistoryDeleteAction(
+    session: PerformanceSession,
+    view: HistoryPageView,
+    interaction: HistoryPageInteraction,
+    snackbar: SnackbarHostState,
+    onSelectingChange: (Boolean) -> Unit,
+): () -> Unit {
+    val scope = rememberCoroutineScope()
+    val deleted = stringResource(R.string.performance_history_deleted)
+    val failed = stringResource(R.string.performance_history_delete_failed)
+    return {
+        val request = interaction.deletion.value
+        if (request != null && view.manageable) {
+            scope.launch {
+                val success = if (request.all) session.clearHistory() else session.deleteHistory(request.ids)
+                interaction.deletion.dismiss()
+                if (success) interaction.exitSelection(onSelectingChange)
+                snackbar.showSnackbar(if (success) deleted else failed)
             }
         }
-        if (history.failed && visible.isNotEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.performance_history_failed),
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
+    }
+}
+
+@Composable
+private fun HistoryToolbar(view: HistoryPageView, interaction: HistoryPageInteraction, onSelectingChange: (Boolean) -> Unit) {
+    if (view.selecting) {
+        HistorySelectAllAction(
+            enabled = view.manageable && view.visibleIds.isNotEmpty(),
+            onClick = { interaction.checked = if (view.chosen == view.visibleIds) emptySet() else view.visibleIds },
+        )
+    } else {
+        HistoryFilterAction(interaction.filter, view.records.map { it.state.scenario }.distinct()) { interaction.filter = it }
+        HistoryManageAction(interaction.filter, view.manageable && view.records.isNotEmpty(), view.visible.isNotEmpty()) { command ->
+            interaction.manage(command, view, onSelectingChange)
+        }
+    }
+}
+
+@Composable
+private fun HistoryOverlays(
+    view: HistoryPageView,
+    interaction: HistoryPageInteraction,
+    dispatcher: PerformanceReportDispatcher,
+    confirmDelete: () -> Unit,
+) {
+    val details = interaction.details
+    details.value?.let { record ->
+        val report = dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) }
+        PerformanceDetailsSheet(
+            show = details.visible,
+            data = PerformanceDetailsData(record.state, record.reportContext),
+            onDismiss = details::dismiss,
+            onDismissFinished = details::finishDismiss,
+            report = report,
+        )
+    }
+    HistoryDeleteDialog(interaction.deletion, view.historyBusy, confirmDelete)
+}
+
+private fun LazyListScope.historyRows(view: HistoryPageView, interaction: HistoryPageInteraction, dispatcher: PerformanceReportDispatcher) {
+    items(view.visible, key = { it.id }) { record ->
+        HistoryRecordCard(
+            record = record,
+            checked = if (view.selecting) record.id in view.chosen else null,
+            manageable = view.manageable,
+            onClick = {
+                if (view.selecting) interaction.toggleRecord(record.id, view)
+                else interaction.details.open(record)
+            },
+        ) {
+            if (!view.selecting) HistoryRecordMenu(
+                dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) },
+                view.manageable,
+                onDelete = { interaction.requestDelete(HistoryDeletion(setOf(record.id)), view.manageable) },
+            )
+        }
+    }
+    if (view.history.failed && view.visible.isNotEmpty()) {
+        item {
+            Text(
+                text = stringResource(R.string.performance_history_failed),
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         }
     }
 }
