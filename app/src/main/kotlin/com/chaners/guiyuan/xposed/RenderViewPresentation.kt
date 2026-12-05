@@ -106,10 +106,14 @@ internal inline fun RenderView.captureTransitionWitness(
 }
 
 internal fun RenderView.updateRenderVisibility(visible: Boolean) {
-    visibility = if (visible) View.VISIBLE else View.GONE
     if (visible) {
-        invalidate()
+        if (visibility != View.VISIBLE) {
+            visibility = View.VISIBLE
+            invalidate()
+        }
     } else {
+        visibility = View.GONE
+        // Even repeated hidden updates must discard any latent render timestamp.
         clearPendingLatency()
     }
 }
