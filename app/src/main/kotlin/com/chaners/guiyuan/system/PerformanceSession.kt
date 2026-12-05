@@ -71,6 +71,9 @@ internal class PerformanceSession(
     @MainThread
     fun preflightIssue(plan: PerformancePlan): PerformanceInterruption? = checks.preflightIssue(plan, ::proposedPlan)
 
+    /** Read-only service/scope check, not a claim that a running module received a lease. */
+    suspend fun canCollectModuleActivity(): Boolean = runtime?.activityClient?.canRequest() == true
+
     @MainThread
     fun start(expected: PerformancePlan = mutableState.value.plan) {
         if (job != null || historyAccess.historyBusy.value || expected.scenario != mutableState.value.scenario) return
@@ -162,7 +165,10 @@ internal class PerformanceSession(
         private suspend fun prepareRound(index: Int): Boolean {
             mutableState.value = PerformanceState.Preparing(plan, index)
             if (!checkReady()) return false
-            beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, protocol.preparationSeconds)
+            mutablePhaseTiming.value = null
+            if (protocol.preparationSeconds > 0) {
+                beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, protocol.preparationSeconds)
+            }
             prepare(protocol)
             return checkReady()
         }
@@ -185,11 +191,14 @@ internal class PerformanceSession(
                 interruptSeries(issue)
                 return null
             }
+            mutablePhaseTiming.value = null
             mutableState.value = PerformanceState.Running(plan, index)
             var after: PerformanceConditions? = null
             var matched: Boolean? = null
             val sample = sampler.sample(
                 protocol.duration,
+                exploratory = plan.scenario.exploratory,
+                trace = plan.scenario == PerformanceScenario.JANK_TRACE,
                 onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, protocol.duration.seconds) },
             ) {
                 if (mutableState.value !is PerformanceState.Running ||

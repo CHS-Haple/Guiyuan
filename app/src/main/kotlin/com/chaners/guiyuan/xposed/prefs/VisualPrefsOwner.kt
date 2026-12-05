@@ -1,12 +1,15 @@
 package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
+import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.isVisualPreferenceKey
 import com.chaners.guiyuan.settings.readVisualCfg
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
+import com.chaners.guiyuan.xposed.PerformanceActivityCounters
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
@@ -19,7 +22,9 @@ internal object VisualPrefsOwner {
 
     private val state = AtomicReference(State(null, null, VisualCfg()))
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-    private val listenerRetirement = PrefListenerRetirement()
+    private val listenerRetirement = PrefListenerRetirement(
+        OwnedActivityEvent.VISUAL_LISTENER_REMOVED, OwnedActivityEvent.VISUAL_LISTENER_REMOVE_FAILED,
+    )
 
     fun current(): VisualCfg = state.get().cfg
 
@@ -82,6 +87,7 @@ internal object VisualPrefsOwner {
             }
 
         source.registerOnSharedPreferenceChangeListener(listener)
+        PerformanceActivityCounters.ownedActivity(OwnedActivityEvent.VISUAL_LISTENER_REGISTERED)
         state.set(State(source, token, initial))
         this.listener = listener
         return try {
@@ -151,5 +157,5 @@ internal object VisualPrefsOwner {
     }
 
     private fun resolve(source: SharedPreferences): VisualCfg =
-        source.readVisualCfg()
+        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.VISUAL_CONFIG) { source.readVisualCfg() }
 }

@@ -10,6 +10,14 @@ import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.parseActivityPathTiming
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
+import com.chaners.guiyuan.performance.CcExpansionEvidence
+import com.chaners.guiyuan.performance.RedrawOriginEvidence
+import com.chaners.guiyuan.performance.StateReceiptEvidence
+import com.chaners.guiyuan.performance.StatePathTimingEvidence
+import com.chaners.guiyuan.performance.SlowPathEvidence
+import com.chaners.guiyuan.performance.OwnedWorkTiming
+import com.chaners.guiyuan.performance.OwnedActivityEvidence
+import com.chaners.guiyuan.performance.DispatchTimingEvidence
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
@@ -29,6 +37,7 @@ internal data class ModuleActivitySample(
     val summary: ActivitySummary,
     val runtimeBuild: String,
     val runtimeSessionId: String,
+    val lifecycleStages: List<PerformanceLifecycleStage>? = null,
 )
 
 @Serializable
@@ -66,6 +75,8 @@ internal class PerformanceActivityClient(
         if (!request.isValid(now)) return sample(null)
         return withOwnedActivityRequest(request, ::publish, ::clear, sample)
     }
+
+    suspend fun canRequest(): Boolean = withContext(Dispatchers.IO) { remotePreferences() != null }
 
     private suspend fun publish(request: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
         publishOnIo(request)
@@ -170,7 +181,8 @@ internal fun parseVerifiedModuleActivitySummary(
     currentPid: Int,
 ): ModuleActivitySample? {
     if (!snapshot.result.isSuccess || snapshot.result.truncated) return null
-    return parseModuleActivitySummary(snapshot.sessionLines, request, currentPid)
+    val sample = parseModuleActivitySummary(snapshot.sessionLines, request, currentPid) ?: return null
+    return sample.copy(lifecycleStages = lifecycleStages(snapshot.sessionLines, sample))
 }
 
 internal fun parseModuleActivitySummary(
@@ -201,11 +213,20 @@ private fun parseMatchingActivity(
     val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
     val cc = parseCcVisibility(event.fields)
+    val receipts = StateReceiptEvidence.decode(event.fields[StateReceiptEvidence.FIELD])
     return ModuleActivitySample(
         summary = ActivitySummary(
             request.token, start, end, values[0], values[1], values[2], values[3], cc,
             modelTiming = parseActivityPathTiming(event.fields, "model", values[0]),
             drawTiming = parseActivityPathTiming(event.fields, "draw", values[3]),
+            redrawEvidence = parseRedrawOrigins(event.fields, values[2]),
+            ccExpansionEvidence = parseCcExpansion(event.fields, cc),
+            stateReceipts = receipts,
+            statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts),
+            slowPaths = SlowPathEvidence.decode(event.fields[SlowPathEvidence.FIELD], end - start, start),
+            ownedWorkTiming = OwnedWorkTiming.decode(event.fields[OwnedWorkTiming.FIELD]),
+            ownedActivity = OwnedActivityEvidence.decode(event.fields[OwnedActivityEvidence.FIELD]),
+            dispatchTiming = DispatchTimingEvidence.decode(event.fields[DispatchTimingEvidence.FIELD]),
         ),
         runtimeBuild = build,
         runtimeSessionId = session,
@@ -217,4 +238,35 @@ private fun parseCcVisibility(fields: Map<String, String>): CcVisibilityEvidence
     val pairs = fields["ccVisibleHiddenPairs"]?.toLongOrNull() ?: return null
     if (receipts <= 0L || pairs !in 0L..(receipts / 2L)) return null
     return CcVisibilityEvidence(receipts, pairs)
+}
+
+/** Optional v5 fields: old B2047 diagnostic summaries remain valid without them. */
+private fun parseRedrawOrigins(fields: Map<String, String>, total: Long): RedrawOriginEvidence? {
+    val names = listOf(
+        "redrawSourceModel", "redrawSourceTint", "redrawSourceVisual",
+        "redrawSourceViewport", "redrawSourceOther", "redrawDirectTransition",
+        "redrawVisibilityRevealed", "redrawVisibilityRedundant",
+    )
+    val values = names.map { fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
+    var remaining = total
+    for (value in values.take(5)) {
+        if (value > remaining) return null
+        remaining -= value
+    }
+    if (remaining != 0L) return null
+    return RedrawOriginEvidence(
+        model = values[0], tint = values[1], visual = values[2], viewport = values[3],
+        other = values[4], nativeTransition = values[5],
+        visibilityRevealed = values[6], redundantVisible = values[7],
+    )
+}
+
+private fun parseCcExpansion(
+    fields: Map<String, String>,
+    visibility: CcVisibilityEvidence?,
+): CcExpansionEvidence? {
+    val samples = fields["ccNativeFractionReceipts"]?.toLongOrNull() ?: return null
+    val fullPairs = fields["ccFullRangeVisibleHiddenPairs"]?.toLongOrNull() ?: return null
+    if (samples <= 0L || fullPairs < 0L || fullPairs > (visibility?.visibleHiddenPairs ?: 0L)) return null
+    return CcExpansionEvidence(samples, fullPairs)
 }

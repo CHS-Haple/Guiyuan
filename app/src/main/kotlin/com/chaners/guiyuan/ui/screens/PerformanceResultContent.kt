@@ -17,6 +17,10 @@ import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
+import com.chaners.guiyuan.system.performanceFindings
+import com.chaners.guiyuan.system.ModulePathFinding
+import com.chaners.guiyuan.system.TraceCaptureStatus
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -27,9 +31,38 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
     else -> emptyList()
 }
 
-/** Display only supported aggregate evidence; incomplete series never imply repeatability. */
+/** Module-owned evidence first; the existing resource summary is retained in details. */
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
+    val evidence = performanceFindings(state)
+    if (state.scenario == com.chaners.guiyuan.system.PerformanceScenario.JANK_TRACE) TraceResultRow(state.recordedRounds().firstOrNull()?.trace)
+    if (evidence == null) {
+        DetailSummaryRow(R.string.performance_findings_unavailable, stringResource(R.string.performance_findings_unavailable_note))
+        return
+    }
+    DetailSummaryRow(R.string.performance_model_timing, findingTiming(evidence.model))
+    DetailSummaryRow(R.string.performance_draw_timing, findingTiming(evidence.draw))
+    DetailSummaryRow(
+        R.string.performance_avoided_visibility,
+        evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
+            ?: stringResource(R.string.performance_unavailable),
+    )
+    CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
+}
+
+@Composable
+private fun findingTiming(finding: ModulePathFinding?): String = when {
+    finding == null -> stringResource(R.string.performance_unavailable)
+    finding.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
+    else -> stringResource(
+        R.string.performance_findings_timing, finding.samples,
+        finding.totalNs / 1_000_000.0, finding.longestNs / 1_000_000.0,
+    )
+}
+
+/** Display only supported CPU aggregate evidence; incomplete series never imply repeatability. */
+@Composable
+internal fun PerformanceResourceSummary(state: PerformanceState) {
     val rounds = state.recordedRounds()
     val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
@@ -91,5 +124,51 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
     Column(horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         Text(value, style = MiuixTheme.textStyles.headline1)
+    }
+}
+
+@Composable
+private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
+    val accepted = receipt?.takeIf { it.valid() }
+    val failure = when (accepted?.status) {
+        TraceCaptureStatus.SAVED -> null
+        TraceCaptureStatus.START_FAILED -> R.string.performance_trace_start_failed
+        TraceCaptureStatus.START_REJECTED -> R.string.performance_trace_start_rejected
+        TraceCaptureStatus.PROCESS_FAILED -> R.string.performance_trace_process_failed
+        TraceCaptureStatus.TIMED_OUT -> R.string.performance_trace_timed_out
+        TraceCaptureStatus.INVALID_OUTPUT -> R.string.performance_trace_invalid
+        TraceCaptureStatus.TOO_LARGE -> R.string.performance_trace_too_large
+        TraceCaptureStatus.SAVE_FAILED -> R.string.performance_trace_save_failed
+        null -> R.string.performance_trace_unavailable
+    }
+    BasicComponent(
+        title = stringResource(R.string.performance_trace_result),
+        summary = if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
+            else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
+        startAction = {
+            SemanticLeadingIcon(
+                if (failure == null) R.drawable.ic_material_symbol_file_open
+                else R.drawable.ic_material_symbol_warning,
+            )
+        },
+    )
+    if (accepted?.status == TraceCaptureStatus.START_REJECTED) {
+        CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
+    }
+    if (accepted?.status == TraceCaptureStatus.SAVED) {
+        CheckNote(stringResource(R.string.performance_trace_directory))
+        val evidence = accepted.inspection
+        val shortFtraceSpan = evidence?.ftraceEventSpanMs
+            ?.takeIf { evidence?.scanComplete == true && it < 15_000L }
+        if (shortFtraceSpan != null) {
+            CheckNote(stringResource(R.string.performance_trace_short_ftrace_span, shortFtraceSpan.toDouble() / 1_000.0))
+        }
+        CheckNote(stringResource(when {
+            evidence?.lossReported == true -> R.string.performance_trace_loss_detected
+            evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L) ->
+                R.string.performance_trace_sources_missing
+            else -> R.string.performance_trace_completeness_unverified
+        }))
+        CheckNote(stringResource(R.string.performance_trace_result_note))
     }
 }

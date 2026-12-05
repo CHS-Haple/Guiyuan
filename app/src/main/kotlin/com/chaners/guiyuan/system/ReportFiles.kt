@@ -9,16 +9,14 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.chaners.guiyuan.BuildConfig
 import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-internal enum class ReportKind(val prefix: String) {
-    DIAGNOSTIC("Guiyuan-Diagnostic-"),
-    PERFORMANCE("Guiyuan-Performance-"),
+internal enum class ReportKind(val prefix: String, val sharePrefix: String) {
+    DIAGNOSTIC("Guiyuan-Diagnostic-", "Guiyuan-Share-Diagnostic-"),
+    PERFORMANCE("Guiyuan-Performance-", "Guiyuan-Share-Performance-"),
 }
 
 /** Shared explicit export/share ownership; each report kind prunes only its own files. */
@@ -30,10 +28,11 @@ internal object ReportFiles {
     private val SHARE_PATH = "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan/"
     private val COLLECTION =
         MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-    private val TIME_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
-
     fun fileName(kind: ReportKind, now: OffsetDateTime = OffsetDateTime.now()): String =
-        "${kind.prefix}${BuildConfig.BUILD_ID}-${now.format(TIME_FMT)}.txt"
+        GeneratedFileNames.create(kind.prefix, ".txt", now)
+
+    private fun shareFileName(kind: ReportKind): String =
+        GeneratedFileNames.create(kind.sharePrefix, ".txt", unique = true)
 
     suspend fun write(
         context: Context,
@@ -41,6 +40,7 @@ internal object ReportFiles {
         report: String,
     ): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            require(uri.scheme == ContentResolver.SCHEME_CONTENT) { "Report export requires a document content URI" }
             val output = context.contentResolver.openOutputStream(uri, "wt")
                 ?: error("Unable to open export destination")
             output.bufferedWriter(Charsets.UTF_8).use { writer ->
@@ -60,10 +60,10 @@ internal object ReportFiles {
             val file = runCatching {
                 withContext(Dispatchers.IO) {
                     val resolver = context.contentResolver
-                    pruneBeforeExport(context, kind)
                     val uri = insertPendingReport(resolver, kind)
                     inserted = uri
                     writeAndPublishReport(resolver, uri, report)
+                    pruneAfterShare(context, kind, uri)
                     if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
                         DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
                     }
@@ -84,9 +84,9 @@ internal object ReportFiles {
         }
     }
 
-    // Pruning is best-effort; it must never block a new user-requested export.
-    private fun pruneBeforeExport(context: Context, kind: ReportKind) {
-        runCatching { prune(context, kind) }.onFailure { error ->
+    // Only new, explicitly managed share names are eligible; legacy names may be user exports.
+    private fun pruneAfterShare(context: Context, kind: ReportKind, current: Uri) {
+        runCatching { prune(context, kind, current) }.onFailure { error ->
             rethrowUserOperationFatal(error)
             if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logCleanupFailure(error)
         }
@@ -94,7 +94,7 @@ internal object ReportFiles {
 
     private fun insertPendingReport(resolver: ContentResolver, kind: ReportKind): Uri {
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName(kind))
+            put(MediaStore.MediaColumns.DISPLAY_NAME, shareFileName(kind))
             put(MediaStore.MediaColumns.MIME_TYPE, MIME_TYPE)
             put(MediaStore.MediaColumns.RELATIVE_PATH, SHARE_PATH)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -125,7 +125,7 @@ internal object ReportFiles {
         }
     }
 
-    private fun prune(context: Context, kind: ReportKind) {
+    private fun prune(context: Context, kind: ReportKind, current: Uri) {
         val resolver = context.contentResolver
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
@@ -137,7 +137,7 @@ internal object ReportFiles {
                 "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME}=?"
         val args = arrayOf(
             SHARE_PATH,
-            "${kind.prefix}%",
+            "${kind.sharePrefix}%",
             context.packageName,
         )
         val reports = mutableListOf<StoredShare>()
@@ -165,7 +165,7 @@ internal object ReportFiles {
         }
 
         val nowMillis = System.currentTimeMillis()
-        val fresh = reports.filter { report ->
+        val fresh = reports.filter { it.uri != current }.filter { report ->
             val addedMs = TimeUnit.SECONDS.toMillis(report.addedSec)
             val expired =
                 report.addedSec > 0 &&

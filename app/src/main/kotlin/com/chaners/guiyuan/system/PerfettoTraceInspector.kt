@@ -1,0 +1,257 @@
+package com.chaners.guiyuan.system
+
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import kotlinx.serialization.Serializable
+
+/**
+ * Positive loss signals and packet presence only. Absence of a loss marker does not
+ * establish coverage, valid incremental state, or complete producer delivery.
+ */
+@Serializable
+internal data class PerfettoTraceInspection(
+    val scanComplete: Boolean,
+    val lossReported: Boolean,
+    val serviceStatsSeen: Boolean,
+    val ftraceBundles: Long,
+    val frameTimelinePackets: Long,
+    val allSourcesStarted: Boolean,
+    val tracingDisabled: Boolean,
+    val ftraceEventSpanMs: Long? = null,
+    val framePacketSpanMs: Long? = null,
+) {
+    fun valid(): Boolean = ftraceBundles >= 0L && frameTimelinePackets >= 0L &&
+        (ftraceEventSpanMs == null || ftraceEventSpanMs >= 0L) &&
+        (framePacketSpanMs == null || framePacketSpanMs >= 0L)
+}
+
+/**
+ * Bounded, post-capture inspection of selected public Perfetto proto fields:
+ * Trace.packet, TracePacket, TraceStats.BufferStats, FtraceEventBundle and
+ * TracingServiceEvent. No trace processor, decompression or hot-path work.
+ */
+internal object PerfettoTraceInspector {
+    fun inspect(file: File): PerfettoTraceInspection {
+        val signals = Signals()
+        val length = file.length()
+        val complete = if (length !in 1..PerfettoTraceCapture.MAX_BYTES) false else try {
+            file.inputStream().buffered().use { input ->
+                val reader = Fields(input)
+                reader.walk(length) { field, value, end ->
+                    require(field == 1 && value == null && end != null)
+                    signals.packet(reader, end)
+                }
+            }
+            !signals.skippedCompressed
+        } catch (_: IOException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+        return PerfettoTraceInspection(
+            complete, signals.loss, signals.stats, signals.ftrace, signals.frames,
+            signals.started, signals.disabled,
+            if (complete) signals.ftraceSpan() else null,
+            if (complete) signals.frameSpan() else null,
+        )
+    }
+
+    private class Signals {
+        var loss = false
+        var stats = false
+        var ftrace = 0L
+        var frames = 0L
+        var started = false
+        var disabled = false
+        var skippedCompressed = false
+        private val seenSequences = HashSet<Long>()
+        private val ftraceRange = TimestampRange()
+        private val frameRange = TimestampRange()
+        private var ftraceClock: Long? = null
+        private var frameClock: Long? = null
+        private var mixedFtraceClocks = false
+        private var mixedFrameClocks = false
+
+        fun ftraceSpan(): Long? = if (mixedFtraceClocks) null else ftraceRange.spanMs()
+        fun frameSpan(): Long? = if (mixedFrameClocks) null else frameRange.spanMs()
+
+        fun packet(reader: Fields, end: Long) {
+            var sequence: Long? = null
+            var dropped = 0L
+            var first = false
+            var packetTimestamp: Long? = null
+            var packetClock = 0L
+            var frameSeen = false
+            reader.walk(end) { field, value, child ->
+                when (field) {
+                    1 -> if (child != null) {
+                        ftrace++
+                        ftraceBundle(reader, child)
+                    }
+                    8 -> packetTimestamp = value
+                    10 -> sequence = value
+                    35 -> if (child != null) {
+                        stats = true
+                        traceStats(reader, child)
+                    }
+                    42 -> dropped = value ?: 0L
+                    50, 133 -> if (child != null) skippedCompressed = true
+                    58 -> packetClock = value ?: 0L
+                    69 -> if (child != null) serviceEvent(reader, child)
+                    76 -> if (child != null) {
+                        frames++
+                        frameSeen = true
+                    }
+                    87 -> first = value == 1L
+                }
+            }
+            if (frameSeen && packetTimestamp != null) {
+                if (frameClock != null && frameClock != packetClock) mixedFrameClocks = true
+                frameClock = packetClock
+                frameRange.observe(requireNotNull(packetTimestamp))
+            }
+            // Older services also set the bare loss bit on the first packet.
+            // Only a specific cause or a subsequent packet proves a drop here.
+            val id = sequence
+            if (dropped > 1L || (dropped != 0L && !first && id != null && id in seenSequences)) loss = true
+            if (id != null && seenSequences.size < 4096) seenSequences.add(id)
+        }
+
+        private fun ftraceBundle(reader: Fields, end: Long) {
+            val local = TimestampRange()
+            var clock = 0L
+            reader.walk(end) { field, value, child ->
+                when {
+                    field == 2 && child != null -> reader.walk(child) { eventField, timestamp, _ ->
+                        if (eventField == 1 && timestamp != null) local.observe(timestamp)
+                    }
+                    field == 3 && value == 1L -> loss = true
+                    field == 4 && child != null -> reader.walk(child) { compactField, _, packed ->
+                        if ((compactField == 1 || compactField == 7) && packed != null) {
+                            reader.packedDeltaTimestamps(packed, local::observe)
+                        }
+                    }
+                    field == 5 && value != null -> clock = value
+                    field == 8 && child != null -> loss = true
+                }
+            }
+            if (ftraceClock != null && ftraceClock != clock) mixedFtraceClocks = true
+            ftraceClock = clock
+            ftraceRange.include(local)
+        }
+
+        private fun traceStats(reader: Fields, end: Long) {
+            reader.walk(end) { field, value, child ->
+                when {
+                    field == 1 && child != null -> reader.walk(child) { bufferField, count, _ ->
+                        if (bufferField in BUFFER_LOSS_FIELDS && count != null && count != 0L) loss = true
+                    }
+                    field in SERVICE_LOSS_FIELDS && value != null && value != 0L -> loss = true
+                }
+            }
+        }
+
+        private fun serviceEvent(reader: Fields, end: Long) {
+            reader.walk(end) { field, value, child ->
+                when {
+                    field == 1 && value == 1L -> started = true
+                    field == 5 && value == 1L -> disabled = true
+                    field == 6 && value == 1L -> loss = true
+                    field == 8 && child != null -> loss = true
+                }
+            }
+        }
+    }
+
+    private class TimestampRange {
+        private var lowest: Long? = null
+        private var highest: Long? = null
+
+        fun observe(timestamp: Long) {
+            if (timestamp < 0L) return
+            if (lowest == null || timestamp < requireNotNull(lowest)) lowest = timestamp
+            if (highest == null || timestamp > requireNotNull(highest)) highest = timestamp
+        }
+
+        fun include(other: TimestampRange) {
+            other.lowest?.let(::observe)
+            other.highest?.let(::observe)
+        }
+
+        fun spanMs(): Long? {
+            val first = lowest ?: return null
+            val last = highest ?: return null
+            return if (last > first) (last - first) / 1_000_000L else null
+        }
+    }
+
+    private val BUFFER_LOSS_FIELDS = setOf(3, 18, 19, 22)
+    private val SERVICE_LOSS_FIELDS = setOf(8, 10)
+
+    /** All length-delimited children are constrained to their parent and skipped once. */
+    private class Fields(private val input: InputStream) {
+        private var position = 0L
+
+        fun walk(end: Long, visitor: (Int, Long?, Long?) -> Unit) {
+            while (position < end) {
+                if (Thread.currentThread().isInterrupted) throw InterruptedException()
+                val tag = varint(end)
+                require(tag in 8L..0xffff_ffffL)
+                val field = (tag ushr 3).toInt()
+                when ((tag and 7L).toInt()) {
+                    0 -> visitor(field, varint(end), null)
+                    1 -> skipTo(position + 8L, end)
+                    2 -> {
+                        val count = varint(end)
+                        require(count >= 0L && count <= end - position)
+                        val childEnd = position + count
+                        visitor(field, null, childEnd)
+                        skipTo(childEnd, end)
+                    }
+                    5 -> skipTo(position + 4L, end)
+                    else -> throw IllegalArgumentException("Unsupported protobuf wire type")
+                }
+            }
+            require(position == end)
+        }
+
+        fun packedDeltaTimestamps(end: Long, observe: (Long) -> Unit) {
+            var previous = 0L
+            var first = true
+            while (position < end) {
+                val next = varint(end)
+                require(next >= 0L && next <= Long.MAX_VALUE - previous)
+                previous = if (first) next else previous + next
+                first = false
+                observe(previous)
+            }
+        }
+
+        private fun varint(end: Long): Long {
+            var result = 0L
+            for (index in 0..9) {
+                require(position < end)
+                val byte = input.read()
+                if (byte < 0) throw IOException("Truncated protobuf")
+                position++
+                require(index != 9 || byte <= 1)
+                result = result or ((byte and 127).toLong() shl (index * 7))
+                if (byte and 128 == 0) return result
+            }
+            throw IllegalArgumentException("Invalid protobuf varint")
+        }
+
+        private fun skipTo(target: Long, parentEnd: Long) {
+            require(target in position..parentEnd)
+            while (position < target) {
+                val skipped = input.skip(target - position)
+                if (skipped > 0L) position += skipped
+                else {
+                    if (input.read() < 0) throw IOException("Truncated protobuf")
+                    position++
+                }
+            }
+        }
+    }
+}

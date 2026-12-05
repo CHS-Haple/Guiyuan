@@ -31,6 +31,7 @@ internal data class PreparationCheck(
     val access: Boolean? = null,
     val issue: PerformanceInterruption? = null,
     val checking: Boolean = true,
+    val moduleAccess: Boolean? = null,
 )
 
 @Composable
@@ -48,7 +49,8 @@ internal fun rememberPerformancePreparationCheck(
         check = if (issue != null) PreparationCheck(issue = issue, checking = false)
         else {
             val access = SystemUiCpuSampler.canRead(context)
-            PreparationCheck(access, session.preflightIssue(plan), checking = false)
+            val moduleAccess = session.canCollectModuleActivity()
+            PreparationCheck(access, session.preflightIssue(plan), checking = false, moduleAccess = moduleAccess)
         }
     }
     return check
@@ -67,7 +69,7 @@ internal fun PerformancePreparationContent(
 
 @Composable
 internal fun PerformancePreparationFooter(check: PreparationCheck, onRefresh: () -> Unit, onStart: () -> Unit) {
-    val ready = !check.checking && check.access == true && check.issue == null
+    val ready = !check.checking && check.access == true && check.moduleAccess == true && check.issue == null
     TaskStageButton(
         text = stringResource(
             if (check.checking) R.string.performance_preflight_checking
@@ -109,6 +111,25 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
     Card(modifier = Modifier.fillMaxWidth()) {
         GuidePermissionItem(
             display = GuidePermissionDisplay(
+                iconRes = R.drawable.ic_material_symbol_extension,
+                title = stringResource(R.string.performance_module_access),
+                status = stringResource(when {
+                    check.moduleAccess == true -> R.string.performance_preflight_ready
+                    check.checking -> R.string.performance_preflight_checking
+                    check.moduleAccess == false -> R.string.performance_access_failed_short
+                    else -> R.string.guide_root_not_checked
+                }),
+                purpose = stringResource(R.string.performance_module_access_purpose),
+                checked = check.moduleAccess == true,
+                guidance = if (check.moduleAccess == false) stringResource(R.string.performance_module_access_failed) else null,
+            ),
+            help = help,
+        )
+    }
+    Spacer(Modifier.height(12.dp))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        GuidePermissionItem(
+            display = GuidePermissionDisplay(
                 iconRes = R.drawable.ic_material_symbol_fact_check,
                 title = stringResource(R.string.performance_preflight_conditions),
                 status = stringResource(conditionStatus),
@@ -131,17 +152,26 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             PerformanceScenario.IDLE_APP -> BasicComponent(
                 title = stringResource(R.string.performance_instruction_idle),
                 summary = stringResource(R.string.performance_app_idle_active),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_bedtime) },
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_smartphone) },
             )
             PerformanceScenario.CONTROL_CENTER -> if (protocol != null) {
                 InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
                 InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_cc_active, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))
                 InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_collecting_final))
             } else BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
+            PerformanceScenario.FREE_REPRODUCTION -> {
+                InstructionStep(1, stringResource(R.string.performance_free_prepare_title), stringResource(R.string.performance_free_guide))
+                InstructionStep(2, stringResource(R.string.performance_review_results), stringResource(R.string.performance_free_return))
+            }
+            PerformanceScenario.JANK_TRACE -> {
+                InstructionStep(1, stringResource(R.string.performance_trace_prepare_title), stringResource(R.string.performance_trace_guide))
+                InstructionStep(2, stringResource(R.string.performance_review_results), stringResource(R.string.performance_trace_return))
+            }
             PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }
     }
     CheckNote(stringResource(R.string.performance_guide_common_summary))
+    if (plan.scenario == PerformanceScenario.JANK_TRACE) CheckNote(stringResource(R.string.performance_trace_privacy))
 }
 
 @Composable

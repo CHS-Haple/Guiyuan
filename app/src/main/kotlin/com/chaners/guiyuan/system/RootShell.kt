@@ -6,12 +6,35 @@ import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 internal object RootShell {
     private const val MAX_OUTPUT_BYTES = 2 * 1024 * 1024
+    private const val OUTPUT_PREFIX = "guiyuan-root-"
+    private const val OUTPUT_SUFFIX = ".log"
+
+    // Only the first app-process use can retire previous-process output names.
+    // Later commands may overlap, so no recurring sweep of active captures.
+    private val recoveryLock = Any()
+    @Volatile private var recovered = false
+
+    private fun recoverOnce(cacheDir: File) {
+        if (recovered) return
+        synchronized(recoveryLock) {
+            if (!recovered) {
+                removeAbandonedRootOutputs(cacheDir)
+                recovered = true
+            }
+        }
+    }
+
+    internal fun removeAbandonedRootOutputs(cacheDir: File) {
+        cacheDir.listFiles()?.forEach { old ->
+            if (old.isFile && old.name.startsWith(OUTPUT_PREFIX) &&
+                old.name.endsWith(OUTPUT_SUFFIX)) old.delete()
+        }
+    }
 
     suspend fun execute(
         context: Context,
@@ -22,6 +45,7 @@ internal object RootShell {
             builder = ProcessBuilder("su", "-c", command),
             timeoutSeconds = timeoutSeconds,
             cacheDir = context.cacheDir,
+            recoverPreviousProcess = true,
         )
 
     @Suppress("TooGenericExceptionCaught")
@@ -29,62 +53,71 @@ internal object RootShell {
         builder: ProcessBuilder,
         timeoutSeconds: Long,
         cacheDir: File,
+        recoverPreviousProcess: Boolean = false,
     ): Result = withContext(Dispatchers.IO) {
-        coroutineScope {
-            var process: Process? = null
-            var capture: File? = null
-            try {
-                // A redirected file cannot be held open as a pipe by a shell descendant.
-                val output = File.createTempFile("guiyuan-root-", ".log", cacheDir)
-                capture = output
-                val running =
-                    builder
-                        .redirectErrorStream(true)
-                        .redirectOutput(output)
-                        .start()
-                process = running
+        var process: Process? = null
+        var capture: File? = null
+        try {
+            // A redirected file cannot be held open as a pipe by a shell descendant.
+            if (recoverPreviousProcess) recoverOnce(cacheDir)
+            val output = File.createTempFile(OUTPUT_PREFIX, OUTPUT_SUFFIX, cacheDir)
+            capture = output
+            val running =
+                builder
+                    .redirectErrorStream(true)
+                    .redirectOutput(output)
+                    .start()
+            process = running
 
-                val finished = async(Dispatchers.IO) {
-                    running.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            val finished = runInterruptible(Dispatchers.IO) {
+                running.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            }
+            if (!finished) {
+                running.destroy()
+                if (!running.waitFor(1, TimeUnit.SECONDS)) {
+                    running.destroyForcibly()
                 }
-                if (!finished.await()) {
-                    running.destroy()
-                    if (!running.waitFor(1, TimeUnit.SECONDS)) {
-                        running.destroyForcibly()
-                    }
-                    val captured = readOutput(output)
-                    Result(
-                        exitCode = null,
-                        output = captured.text,
-                        timedOut = true,
-                        error = null,
-                        truncated = captured.truncated,
-                    )
-                } else {
-                    val captured = readOutput(output)
-                    Result(
-                        exitCode = running.exitValue(),
-                        output = captured.text,
-                        timedOut = false,
-                        error = null,
-                        truncated = captured.truncated,
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
+                val captured = readOutput(output)
                 Result(
                     exitCode = null,
-                    output = "",
-                    timedOut = false,
-                    error = error.javaClass.simpleName,
+                    output = captured.text,
+                    timedOut = true,
+                    error = null,
+                    truncated = captured.truncated,
                 )
-            } finally {
-                process?.let { running ->
-                    if (running.isAlive) running.destroyForcibly()
-                }
-                capture?.delete()
+            } else {
+                val captured = readOutput(output)
+                Result(
+                    exitCode = running.exitValue(),
+                    output = captured.text,
+                    timedOut = false,
+                    error = null,
+                    truncated = captured.truncated,
+                )
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result(
+                exitCode = null,
+                output = "",
+                timedOut = false,
+                error = error.javaClass.simpleName,
+            )
+        } finally {
+            process?.let { running ->
+                if (running.isAlive) {
+                    running.destroyForcibly()
+                    // destroyForcibly() is asynchronous: do not return a cancelled
+                    // command until its direct process has actually exited.
+                    try {
+                        running.waitFor(1, TimeUnit.SECONDS)
+                    } catch (interrupted: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    }
+                }
+            }
+            capture?.delete()
         }
     }
 

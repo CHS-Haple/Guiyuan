@@ -1,6 +1,11 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +78,13 @@ private data class ConfigOption(val title: String, val explanation: String)
 private fun scenarioOptions() = PerformanceScenario.selectable.map { scenario ->
     ConfigOption(
         stringResource(scenario.titleRes()),
-        stringResource(if (scenario == PerformanceScenario.IDLE_APP) R.string.performance_explain_app_idle else R.string.performance_explain_cc),
+        stringResource(when (scenario) {
+            PerformanceScenario.IDLE_APP -> R.string.performance_explain_app_idle
+            PerformanceScenario.CONTROL_CENTER -> R.string.performance_explain_cc
+            PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_explain_free
+            PerformanceScenario.JANK_TRACE -> R.string.performance_explain_trace
+            PerformanceScenario.IDLE_HOME -> R.string.performance_protocol_unavailable
+        }),
     )
 }
 
@@ -91,12 +102,20 @@ internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConf
         menu = menus.scenario,
         enabled = enabled,
     )
-    ConfigRow(
-        selected = modeOptions()[plan.mode.ordinal].title,
-        icon = R.drawable.ic_material_symbol_tune,
-        menu = menus.mode,
-        enabled = enabled && plan.scenario == PerformanceScenario.IDLE_APP,
-    )
+    AnimatedVisibility(
+        visible = plan.scenario == PerformanceScenario.IDLE_APP,
+        enter = expandVertically(GlassMotion.barExpand(), expandFrom = Alignment.Top, clip = false) +
+            fadeIn(GlassMotion.fadeIn()),
+        exit = shrinkVertically(GlassMotion.barCollapse(), shrinkTowards = Alignment.Top, clip = false) +
+            fadeOut(GlassMotion.fadeOut()),
+    ) {
+        ConfigRow(
+            selected = modeOptions()[plan.mode.ordinal].title,
+            icon = R.drawable.ic_material_symbol_tune,
+            menu = menus.mode,
+            enabled = enabled,
+        )
+    }
 }
 
 /** The pinned MIUIX GlassDropdownPopup demo exposes a custom BasicComponent title without cloning the popup. */
@@ -162,12 +181,10 @@ internal fun PerformanceConfigPopups(
 ) {
     Box(Modifier.fillMaxSize()) {
         ConfigPopups(menus.scenario, scenarioOptions(), PerformanceScenario.selectable.indexOf(plan.scenario), enabled) { onScenario(PerformanceScenario.selectable[it]) }
-        val canChangeMode = plan.scenario == PerformanceScenario.IDLE_APP
-        val modes = if (canChangeMode) modeOptions() else listOf(
-            ConfigOption(stringResource(R.string.performance_mode_quick), stringResource(R.string.performance_mode_cc_fixed)),
-        )
-        ConfigPopups(menus.mode, modes, plan.mode.ordinal, enabled && canChangeMode) {
-            if (canChangeMode) onMode(PerformanceMode.entries[it])
+        if (plan.scenario == PerformanceScenario.IDLE_APP) {
+            ConfigPopups(menus.mode, modeOptions(), plan.mode.ordinal, enabled) {
+                onMode(PerformanceMode.entries[it])
+            }
         }
     }
 }

@@ -26,8 +26,8 @@ charging-resource receipts now return before copying state.
 ## On-demand SystemUI resource measurement
 
 The companion app owns a single bounded test session. The selectable protocol
-v3 workloads are app-idle (60 s, one or three rounds) and Control Center over
-the app (30 s, one round). Retired Home protocols remain readable in historical
+v5 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
+over the app (30 s, one round). Historical v4 protocol identities remain readable. Retired Home protocols remain readable in historical
 reports but are not selectable. The test page temporarily keeps its view awake;
 leaving the host interrupts observation. Cancellation keeps admission closed
 until RootShell completes cleanup. Process death loses an unfinished sample.
@@ -37,7 +37,9 @@ polling is added.
 Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
 verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
 The existing RootShell transport uses short-lived private temporary capture
-files; history IO and report generation run outside the measured window.
+files. The first app-process RootShell use retires abandoned output files
+from previous processes; subsequent commands never sweep concurrent captures.
+History IO and report generation run outside the measured window.
 Both endpoint reads have independent three-second timeouts. Endpoint brackets
 use elapsed realtime and uptime; the combined read time may not exceed 5%
 of the requested duration. The actual midpoint interval must be within
@@ -55,7 +57,12 @@ RSS and thread count are snapshots, not peak or leak measurements.
 
 The user may export or share immutable terminal test evidence through
 Android's CreateDocument picker or system chooser. ReportFiles owns UTF-8
-writes and per-kind managed share cleanup, as for diagnostic reports. Schema 5
+writes and per-kind managed share cleanup, as for diagnostic reports. Keep the
+device-accepted MediaStore Downloads transport; new managed shares use a
+distinct Guiyuan-Share-* prefix and unique name. Never prune old ambiguous
+names or user-owned exports by inference. History keeps the newest records
+within both the count and byte limits, preserving committed data if the newest
+record alone exceeds capacity. Schema 5
 records test-start device metadata, test start/end and report generation time
 separately; export never re-runs measurement. Installed app Build is separate
 from module-reported runtime Build and generation, which remain unverified
@@ -89,7 +96,15 @@ volatile session without reading a clock or allocating event records. During
 one bounded session it accumulates four AtomicLongArray counters, optional
 Control Center visibility receipt/pair evidence, and model/draw timing
 aggregates (completed sample count, total and maximum elapsed nanoseconds).
-Timing uses System.nanoTime and bounded synchronized accumulators, not per-event
+Each path additionally keeps four fixed, exclusive elapsed-time counts:
+[0,1), [1,4), [4,8) and [8,infinity) milliseconds. The four counters
+are allocated only with the active lease and updated under the existing
+timing lock, one bucket increment per completed sample. They are not
+frame-time budgets, jank counts or exact percentiles. Optional V1 distribution
+fields travel in the existing final summary; malformed or missing distributions
+do not discard valid base timing aggregates. The report and existing detail
+rows expose the counts without retaining individual samples. Timing uses
+System.nanoTime and bounded synchronized accumulators, not per-event
 samples. This is elapsed path time, not thread CPU or frame latency; the active
 probe's own overhead and concurrent expiry boundary remain uncalibrated.
 A single delayed main callback ends the session and emits a structured
@@ -117,6 +132,19 @@ absolute deadline independently stops counting after an App crash.
 
 The module summary declares its runtime Build, but this is not a source SHA or
 a substitute for identifying the installed signed APK at a device checkpoint.
+The optional V1 state receipt evidence counts completed calls into the existing
+battery, Wi-Fi semantic state and mobile signal store update paths from the
+selected live collector callbacks. A nonnull returned snapshot is counted as
+a publication; a null result is not proof of wasted work, in particular mobile
+presentation refresh still runs. Restore, other state writers, native calls
+before collector filtering, and incomplete calls are outside this scope.
+The disabled wrapper reads only the active lease before invoking the original
+operation. The active lease uses six primitive counters, one bounded
+synchronized update after a completed call, and a frozen summary at expiry.
+There are no additional native Hook registrations, clocks or per-event logs.
+Missing/invalid optional evidence remains unavailable. Active instrumentation
+overhead still requires calibration.
+
 The module counting interval is separate from the whole-SystemUI CPU interval;
 the report and per-round detail show descriptive operation rates using the
 actual observed module interval. Missing or invalid durations do not produce
@@ -145,9 +173,9 @@ unverified; the combined integration source is not an accepted release.
 The full-screen preparation page displays an immutable protocol before confirmation.
 A separate bounded read of the existing SystemUI endpoint checks access before
 the timed workload; a failed check disables confirmation. It is not a sample.
-App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
+APP-IDLE-60-V5 uses 5 s preparation and 60 s sampling, with a view-owned native
 keep-screen-on flag restored on disposal. No system setting is changed.
-Control Center uses the distinct CC-APP-30 protocol: 10 s preparation and 30 s
+Control Center uses CC-APP-30-V5: 3 s preparation and 30 s
 sampling, with a conservative minimum configured screen timeout of 60 s.
 Both active scenarios keep the test page on screen with a view-owned native
 keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain
@@ -158,7 +186,7 @@ A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
 interactive
 checks before preparation, before sampling and at the observation boundary.
-Protocol v3 closes the observation after the CPU endpoint and, when present,
+Protocol v5 retains the v4 observation boundary: it closes observation after the CPU endpoint and, when present,
 the entire admissible module completion grace. It records environment endpoints
 before diagnostic log reads and exposes a separate result-collection state.
 Interference or cancellation during final result collection does not discard
@@ -174,10 +202,16 @@ finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
 Control Center remains a single-round guided test. The user waits for
 sampling, then opens and closes the shade over the test page in five planned
-six-second cycles. Native visibility receipts are optional descriptive pairs,
-not proof of full expansion, cadence or completion. Leaving the Activity
-(ON_STOP) or task route interrupts active observation; shade-related focus
-loss and pause are permitted for the guided scenario. App-idle retains its
+six-second cycles. Native visibility pairs are optional descriptive evidence.
+The additional full-range witness requires visibility start, native expansion
+fraction at least 0.98, a subsequent fraction at most 0.02, then hidden.
+Neither count proves the instructed cadence, actual presented frames or intent.
+Cross-record CC comparisons require five pairs and five full-range witnesses
+per round, plus the existing nominal window overlap. Historical reports
+without the full-range field remain readable but do not establish this
+workload. Leaving the Activity (ON_STOP) or task route interrupts active
+observation; shade-related focus loss and pause are permitted for the guided
+scenario. App-idle retains its
 stricter focus/pause rule. Actual shade lifecycle behavior still requires
 device verification. The results page is reached when the session completes,
 without a launcher transition.
@@ -207,8 +241,248 @@ Center CPU relative changes also require this overlap because visibility
 receipts support workload comparison. App-idle CPU-only comparisons retain
 their existing condition gates. Matching recorded conditions do not establish
 identical workloads or measured energy savings.
-Stronger environment evidence and real-device timing calibration remain
-outstanding.
+History comparison additionally requires the nominal default-display mode refresh
+rate and battery temperature at all endpoints across both records. A refresh
+mode difference or battery-temperature span above 2 °C withholds relative
+changes; missing evidence also withholds changes, but raw rounds remain
+readable (including older records). The temperature gate is a conservative
+engineering proposal, not a calibrated thermal equivalence guarantee.
+Display.Mode.refreshRate describes the reported mode, not actual frame cadence.
+Read it only at existing condition snapshots, with no display listener,
+polling or new permissions. Adaptive changes between endpoints are not
+observed. Standard round acceptance and descriptive per-series aggregation
+retain the existing criteria. Real-device timing and display-mode validation
+remain outstanding.
+
+## Module-first results
+
+The purpose is module performance engineering rather than general SystemUI
+monitoring. The existing result card leads with selected module path evidence:
+completed timing sample counts, per-path accumulated elapsed time and the
+longest observed model/draw call, and
+visibility invalidation requests actually skipped by the existing
+already-visible guard. Aggregate only complete, same-generation series with
+at least 95% nominal CPU/module window overlap in each round; unknown optional
+fields remain unavailable and zero samples do not imply zero duration.
+SystemUI resources remain supporting detail, not module attribution.
+The result and newly generated report use the same pure analysis function.
+No arbitrary health score, inferred energy, frame latency or saved CPU time.
+A skipped invalidation request does not prove a saved presented frame.
+Historical captured report text stays immutable. Subsequent work prioritizes
+module-owned path attribution, real production work-count regressions,
+calibrated probes, actual frame evidence and startup timing; not yet-measured
+capabilities are not exposed as completed test projects.
+
+## Selected state-path evidence (V1)
+
+The existing battery, Wi-Fi and mobile-signal collector-to-store calls now
+capture six independent groups, each split by publication outcome. The same
+lease and one observation lock hold bounded counts, elapsed totals, maximum,
+four timing bands and the first maximum's relative start offset and Java
+thread ID. This is a monotonic offset from probe activation, not wall time,
+Linux TID, a stack trace, or a frame correlation. The measured store call
+includes possible lock wait and excludes the native callback and downstream
+presentation. No payload values, per-call logging, extra Hook or listener.
+Inactive calls do not read the timing clock. Active overhead still requires
+calibration. Count evidence survives missing/invalid optional timing.
+The report includes human-readable path/outcome fields and the validated
+versioned wire payload; UI only adds an existing semantic detail row.
+The 10,000 repeated production-store calls per source regression verifies
+unchanged input does not publish a new snapshot; invocation count does not
+prove that actual processing is free or that later mobile refresh is redundant.
+
+## Bounded slow-call records (V1)
+
+During the same explicit activity lease, retain at most eight longest completed
+calls across the existing model, draw and six selected state-store groups.
+4 ms is a capture-selection threshold, not a health or frame deadline.
+Count every eligible completed call, export retained and omitted counts, and
+never log individual calls. The production host uses Android elapsedRealtimeNanos
+(BOOTTIME) and obtains Linux TID only when a slow sample is admitted. All
+measured paths use that same elapsed clock in the active lease; suspended time,
+scheduling and lock wait can contribute to the duration. Export the BOOTTIME
+anchor, relative start, duration, stable path name and TID for external trace
+correlation. Do not treat a timestamp overlap as causal attribution. Host tests
+may use a relative synthetic clock; unavailable clock/TID evidence stays absent.
+No payloads, stacks, per-frame logging, extra Hook or permanent listener.
+Eight primitive slots are allocated only during the explicit lease. This is
+a global top-eight selection, not a complete event history, and does not cover
+native proceed(), failed/incomplete calls or all module code. Actual Android
+overhead and correlation against a matching Perfetto trace remain unverified.
+
+## Exploratory screen-on reproduction
+
+FREE-SCREEN-ON-60-V5 is an immutable one-round diagnostic workload without
+a fixed preparation delay and with a nominal 60-second capture. It never launches
+Home or requires a particular scene. The user may switch apps or open the
+shade and return; unlike the fixed workloads this does not take a view
+keep-screen-on lease or interrupt on host focus/stop/disposal. Explicit
+in-app cancellation, screen-off, charging, power mode, orientation and
+runtime configuration interruption remain. The app is not kept alive by a
+new service or wake lock; process death can lose the report, while the
+existing module lease expires. No screen-off/AOD claim or indefinite capture.
+A module service/scope preflight checks remote preferences and declared scope;
+it does not confirm receipt by a running SystemUI loader. The preflight uses
+the existing permission presentation and does not claim that a particular
+module generation acknowledged the request.
+For exploratory observations only, a failed CPU window does not discard
+module evidence if the completed token and a fresh live SystemUI identity
+match. Explicit detected process restart is excluded. The nominal UI timer
+starts after request publication; the report preserves actual independent
+CPU and module endpoints. Module-only findings require at least 95% of the
+nominal module window, and history always withholds relative changes for
+unstandardized workloads. Existing fixed workload semantics remain intact.
+Real device background/freeze, cancellation, return, and module expiry
+behavior must be validated before release.
+
+## Recent lifecycle timing evidence
+
+Record elapsed BOOTTIME and Linux TID once at returned cold-load and hot-reload
+boundaries already executed by the runtime. Cold stages distinguish runtime
+binding, compatibility, Home presentation, status icon/host hooks, battery,
+network, presentation, control-center and island source installation. Reload
+stages distinguish old-generation transfer/retirement, new transfer reading,
+hook takeover, binding, source installation and main-thread restoration.
+Timing includes any synchronous work/wait within the named call but excludes
+its own log publication. Returned does not mean success: existing install,
+restore and fallback diagnostics remain authoritative. Exceptions escaping a
+boundary have no returned record. No new startup Hook or forced restart.
+Retained records from the exact matching runtime generation and Build are
+included in performance exports, even if they precede the capture window;
+missing stages remain missing. Old-generation records are not joined across
+reloads and remain in runtime logs, not inferred from the new-generation report.
+This is not app/SystemUI TTID, first-frame timing or a controlled startup test.
+The additional low-frequency instrumentation must still be measured on device.
+
+## Selected owned-work timing
+
+The existing active lease also measures four concrete module-owned paths:
+visual/feature configuration reads, main-thread font-axis refresh requests
+and native inventory tree inspection. Counts, elapsed totals, maximums and
+the same validated timing bands are exported per path. Slow calls participate
+in the existing bounded slow-event selection with append-only path IDs.
+The inventory timing excludes its downstream reporting callback. A returned
+call does not imply redundant work; zero samples means no completed call
+at the selected boundary during this observation, not proof of no idle
+activity. No new tasks, listeners, polling, or clock reads on the disabled
+path. These are not a complete Handler/Coroutine/listener ownership audit.
+
+## Selected listener and dispatch receipts
+
+Count successful registration and returned removal calls (and removal failures)
+for the existing diagnostic, feature, visual and sandbox preference owners. Count
+host/Handler acceptance or rejection at the shared main dispatch site and
+font-axis dispatch. These are operation receipts only: removal is not a
+verified global live-listener census, acceptance is not execution, and a zero
+count does not prove the absence of outstanding tasks. Do not create a
+listener, queue wrapper, new task, or periodic poll for measurement. No
+operation changes; ordinary removal failures remain owned by the existing
+RetirementGate. The probe host additionally retires immediately if its sole
+expiry callback cannot be posted. No UI expansion for raw receipts.
+
+## Selected queued callbacks and deadline bounds
+
+Observe existing feature, visual and font-axis callbacks from immediately
+before posting until callback entry, separately from entry to normal return.
+Queue duration includes the post operation and scheduling delay. Execution
+includes existing guards and early returns, not proof of productive work.
+Counts may differ when calls throw or cross the observation end. No new
+queue or task is scheduled. A disabled probe returns the original Runnable;
+an active wrapper retains only the original task, token, path and timestamp,
+not the observation arrays. Replaced or expired leases never collect that
+callback but do execute it unchanged. This is not a census of pending tasks.
+With the Android BOOTTIME clock all observation paths also stop accepting
+samples beyond the existing completion grace bound, even if the main
+expiry callback is delayed by suspend or a blocked Looper. The completion
+record still requires timely expiry and matching token. Host relative clocks
+are not interpreted as BOOTTIME. Active-only receipt clock reads and wrapper
+costs need physical calibration; inactive paths perform no clock reads.
+
+## Opt-in bounded system frame and scheduling trace (device validation required)
+
+JANK-TRACE-30-V5 is a separate, explicit 30-second screen-on reproduction
+scenario without a fixed preparation delay. It reuses the existing task UI,
+root and SystemUI module preflight, token-scoped module evidence, interruption
+checks, history and report exports. Only this scenario attempts a 20-second
+Perfetto capture in parallel. A fixed pbtxt config requests sched switch/
+waking, CPU frequency, gfx/view/input atrace for com.android.systemui,
+initial process identities and SurfaceFlinger FrameTimeline (Android 12+).
+The bounded tracer is launched once through su with a 32 MiB
+discard-mode Perfetto buffer and a 28-second process wait. The previously
+tried write_into_file output-FD transport was rejected by the tested system
+tracing service, so this revision uses the working CLI readback transport
+(`perfetto --out -`). The staged output is admitted only after bounded
+64 MiB file-size and outer protobuf framing checks. The 64 MiB threshold
+is a post-capture admission limit, not a hard limit on CLI writes during capture.
+The 32 MiB buffer is a device-validation candidate, not a proven loss fix.
+The output is never saved simply because the CLI exits with status zero;
+a rejected EnableTracing IPC request has a distinct failure status.
+Post-capture inspection reports positive loss flags, TraceStats buffer loss,
+ftrace and FrameTimeline packet presence, and service markers. These are not
+proof of complete event coverage. Compressed or malformed packet inspection
+is explicitly incomplete. No complete trace claim is made by file publication.
+Only a successfully completed command (not necessarily all data sources)
+saves its raw file to
+Download/Guiyuan through MediaStore with pending-write rollback; text reports
+include the command BOOTTIME envelope, outcome, filename and size. A failed
+or missing trace is never presented as a zero-jank result. Process death may
+lose both artifacts. Cancellation or a rejected round discards in-flight
+trace work rather than continuing to save it. Raw trace files can contain
+sensitive system/app activity;
+they are neither uploaded nor embedded into the text history. A valid outer
+protobuf structure does not validate individual TracePacket
+contents, data-source availability, frame coverage or timestamp correlation.
+Before publishing the staged file, its structure and size are checked again;
+saved receipts require both command-envelope BOOTTIME endpoints.
+Raw bytes remain app-private until the entire measurement round is admitted;
+a cancelled, interrupted, replaced or abandoned round discards staged data
+instead of publishing an orphan into shared Downloads. MediaStore writes
+recheck cancellation between chunks, roll back pending entries on failures,
+and delete the staged file after the export attempt. Stale private staging
+files left by prior process death are purged at the next explicit capture.
+The trace file has its own user-controlled device lifecycle and may be
+removed externally.
+The bounded after-capture inspector separately records positive buffer/packet
+loss, observed ftrace and FrameTimeline packet counts, and the first-to-last
+observed ftrace-event and frame-packet timestamp spans (only within a consistent
+clock domain). A 20 s command duration is not evidence of a 20 s event window.
+A short scheduling-event span is surfaced in the result UI; the inspector cannot
+certify uninterrupted coverage or determine which module caused a frame delay.
+
+Successful MediaStore exports also calculate SHA-256 during the same bounded
+copy and record it with the name and size. Compare the trace file against this
+hash when sharing diagnostic evidence; a hash does not validate FrameTimeline
+availability. The report retains the root command exit status and at most 512
+bytes of
+sanitized stderr (plus a truncation indicator) for troubleshooting failed
+traces. These diagnostics are stored locally and never automatically uploaded.
+The result UI maps each distinct capture failure into concise localised text,
+while raw failure IDs and precise clocks remain available in the report.
+Root, SELinux, Perfetto producer availability, native trace coverage, CLI
+stdin/stdout behavior and capture overhead must be verified on the target
+device before release. Never claim that module-owned work caused observed
+FrameTimeline jank from mere timestamp overlap.
+
+## Probe overhead calibration (not yet measured)
+
+Separate two questions. Disabled-path overhead needs an otherwise identical
+source build with instrumentation sites removed versus the instrumented
+build with no active lease. Verify both signed artifacts and their runtime
+identity; changing unrelated optimizations invalidates attribution. Active
+overhead needs a same-build crossover in the same process, alternating
+probe-off and probe-on windows of the same idle workload (e.g. ABBA then BAAB).
+Use matched display mode, brightness, charging, temperature and settings.
+Keep the existing CPU endpoints independent of the activity observer.
+Do not treat service failure, missing log output, a zero counter, or failure
+to deliver a request as proof that the observer was disabled. A future
+in-app control needs explicit same-generation passive-window evidence and
+cannot combine passive rounds with ordinary module activity summaries.
+Exclude preparation, lease delivery and report IO from the CPU window;
+record uncertainty and compare raw paired differences and repeat variability
+rather than publish an uncalibrated pass/fail threshold. Whole-SystemUI
+CPU remains a process-wide observation, not isolated module CPU.
+Disabled-path branch counts and allocated counter sizes are structural
+evidence only, not measured elapsed cost or battery energy.
 
 ## Device comparison protocol
 
@@ -278,11 +552,11 @@ device comparison protocol above for that claim.
   no-bounce, medium-low stiffness height spring. Immediate clear-history
   repositioning synchronizes the actual endpoint. Test manual takeover and
   another manual scroll after each command, including a short list.
-- Settings retain both project and mode rows; CC fixes the mode to quick.
+- Settings show the mode row only for app-idle. Single-round scenarios show their own sampling scope.
   Preparation uses the shared OOBE permission row and help anchor, with
   check-only success and explicit failure explanations in the help.
 - During sampling retain heading, progress card, two-column countdown and
-  status region. CC protocol v4 provides five consecutive six-second action
+  status region. CC protocol v5 provides five consecutive six-second action
   slots from the actual sampling clock after the user starts the test. No
   additional confirmation pauses or per-slot CPU samples are introduced.
   Slot numbers are instructions, not verified gesture counts. Test preparation

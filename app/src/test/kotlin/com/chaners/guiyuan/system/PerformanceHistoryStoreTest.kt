@@ -54,6 +54,35 @@ class PerformanceHistoryStoreTest {
     }
 
     @Test
+    fun capacityEvictsOldestWithoutOverwritingOnOversizedNewRecord() = runBlocking {
+        val file = File(temporary.root, "history.json")
+        val store = PerformanceHistoryStore(file)
+        val first = record().let { it.copy(reportContext = it.reportContext?.copy(capturedReport = "x".repeat(2_200_000))) }
+        val second = record().let { it.copy(reportContext = it.reportContext?.copy(capturedReport = "y".repeat(2_200_000))) }
+        assertTrue(store.append(first))
+        assertTrue(store.append(second))
+        assertEquals(listOf(second), store.state.value.records)
+        val oversized = record().let { it.copy(reportContext = it.reportContext?.copy(capturedReport = "z".repeat(4_300_000))) }
+        assertFalse(store.append(oversized))
+        assertEquals(listOf(second), store.state.value.records)
+        val reopened = PerformanceHistoryStore(file)
+        assertTrue(reopened.load())
+        assertEquals(listOf(second), reopened.state.value.records)
+    }
+
+    @Test
+    fun abandonedReplacementIsRemovedAfterReadingCommittedHistory() = runBlocking {
+        val file = File(temporary.root, "history.json")
+        val saved = record()
+        assertTrue(PerformanceHistoryStore(file).append(saved))
+        val abandoned = File(temporary.root, "history.json.tmp").apply { writeText("uncommitted") }
+        val reopened = PerformanceHistoryStore(file)
+        assertTrue(reopened.load())
+        assertEquals(listOf(saved), reopened.state.value.records)
+        assertFalse(abandoned.exists())
+    }
+
+    @Test
     fun corruptHistoryIsNeverOverwrittenByNewRecord() = runBlocking {
         val file = File(temporary.root, "history.json").apply { writeText("broken") }
         val store = PerformanceHistoryStore(file)

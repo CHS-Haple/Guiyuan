@@ -1,5 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,7 @@ import com.chaners.guiyuan.system.guidedCcStage
 import com.chaners.guiyuan.system.performanceMonotonicMs
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import com.chaners.guiyuan.system.PerformanceTimedPhase
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -106,32 +109,60 @@ private fun PhaseProgress(state: PerformanceState, round: Int?, session: Perform
     SideEffect { if (previous != snapshot) previous = snapshot }
     PhaseProgressCard(state, snapshot, stage)
     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-    PerformanceInstruction(state, snapshot.round, stage, snapshot.progress.awaitingBoundary && state is PerformanceState.Running)
+    val samplingStarted = state is PerformanceState.Running &&
+        timing?.let { it.round == state.round && it.phase == PerformanceTimedPhase.SAMPLING } == true
+    PerformanceInstruction(state, snapshot.round, stage, samplingStarted, snapshot.progress.awaitingBoundary && samplingStarted)
 }
 
 private data class ExecutionProgressSnapshot(val round: Int, val progress: PerformanceProgress, val stageNumber: Int = 0)
 
 @Composable
-private fun PerformanceInstruction(state: PerformanceState, round: Int, stage: GuidedCcStage?, awaitingBoundary: Boolean) {
+private fun PerformanceInstruction(
+    state: PerformanceState,
+    round: Int,
+    stage: GuidedCcStage?,
+    samplingStarted: Boolean,
+    awaitingBoundary: Boolean,
+) {
     val collecting = state is PerformanceState.Collecting
     val protocol = state.plan.protocol
-    BasicComponent(
-        title = stringResource(when {
+    val preparing = state is PerformanceState.Preparing
+    val waiting = state is PerformanceState.Running && !samplingStarted
+    val instructionTitle = when {
             state is PerformanceState.Cancelling -> R.string.performance_cancelling
             collecting || awaitingBoundary -> R.string.performance_collecting
-            state is PerformanceState.Preparing -> R.string.performance_instruction_wait
+            preparing && state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
+            preparing || waiting -> R.string.performance_instruction_wait
             state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
+            state.scenario == PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_free_active_title
+            state.scenario == PerformanceScenario.JANK_TRACE -> R.string.performance_trace_reproduce
             stage != null -> R.string.performance_instruction_cycle
             else -> R.string.performance_instruction_wait
-        }),
+    }
+    val icon = when (instructionTitle) {
+        R.string.performance_cancelling -> R.drawable.ic_material_symbol_cancel
+        R.string.performance_collecting -> R.drawable.ic_material_symbol_fact_check
+        R.string.performance_hold_still -> R.drawable.ic_material_symbol_smartphone
+        R.string.performance_instruction_cycle -> R.drawable.ic_material_symbol_swipe
+        R.string.performance_free_active_title -> R.drawable.ic_material_symbol_bug_report
+        R.string.performance_trace_reproduce -> R.drawable.ic_material_symbol_troubleshoot_outlined
+        else -> R.drawable.ic_material_symbol_timer
+    }
+    BasicComponent(
+        modifier = Modifier.animateContentSize(GlassMotion.default()),
+        title = stringResource(instructionTitle),
+        startAction = { SemanticLeadingIcon(icon) },
         summary = when {
             state is PerformanceState.Cancelling -> stringResource(R.string.performance_guide_cancelling_summary)
             collecting && (round == state.plan.mode.rounds || (state as PerformanceState.Collecting).stopAfterRound) ->
                 stringResource(R.string.performance_collecting_final)
             collecting -> stringResource(R.string.performance_collecting_next)
             awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
-            state is PerformanceState.Preparing -> stringResource(R.string.performance_preparation_wait)
+            preparing && state.scenario == PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_active)
+            preparing || waiting -> stringResource(R.string.performance_preparation_wait)
             state.scenario == PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_active)
+            state.scenario == PerformanceScenario.FREE_REPRODUCTION -> stringResource(R.string.performance_free_active)
+            state.scenario == PerformanceScenario.JANK_TRACE -> stringResource(R.string.performance_trace_active)
             stage != null -> stringResource(R.string.performance_cc_stage_instruction)
             protocol?.guidedCycleSeconds != null -> stringResource(R.string.performance_cc_wait_for_stage)
             else -> stringResource(R.string.performance_protocol_unavailable)

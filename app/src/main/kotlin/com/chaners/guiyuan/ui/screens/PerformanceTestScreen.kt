@@ -1,7 +1,13 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,15 +62,28 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
         }
         Section(titleRes = R.string.performance_cpu_scope_title, key = "performance-scope") {
             BasicComponent(
-                title = stringResource(R.string.performance_cpu_title),
-                summary = stringResource(R.string.performance_scope_resources),
-                startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
-            )
-            BasicComponent(
                 title = stringResource(R.string.performance_activity_title),
                 summary = stringResource(R.string.performance_scope_activity),
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_extension) },
             )
+            BasicComponent(
+                title = stringResource(R.string.performance_cpu_title),
+                summary = stringResource(R.string.performance_scope_resources),
+                startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
+            )
+            AnimatedVisibility(
+                visible = plan.scenario == PerformanceScenario.JANK_TRACE,
+                enter = expandVertically(GlassMotion.barExpand(), expandFrom = Alignment.Top, clip = false) +
+                    fadeIn(GlassMotion.fadeIn()),
+                exit = shrinkVertically(GlassMotion.barCollapse(), shrinkTowards = Alignment.Top, clip = false) +
+                    fadeOut(GlassMotion.fadeOut()),
+            ) {
+                BasicComponent(
+                    title = stringResource(R.string.performance_trace_result),
+                    summary = stringResource(R.string.performance_explain_trace),
+                    startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_trace_result)) },
+                )
+            }
         }
         item(key = "scope-note") {
             Text(
@@ -132,6 +151,8 @@ internal fun PerformanceScenario.titleRes(): Int = when (this) {
     PerformanceScenario.IDLE_APP -> R.string.performance_app_idle
     PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_title
     PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_title
+    PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_free_reproduction
+    PerformanceScenario.JANK_TRACE -> R.string.performance_trace_title
 }
 
 @Composable
@@ -140,6 +161,8 @@ internal fun PerformancePlan.guideText(): String {
     return when (scenario) {
         PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_guide)
         PerformanceScenario.IDLE_HOME -> stringResource(R.string.performance_protocol_unavailable)
+        PerformanceScenario.FREE_REPRODUCTION -> stringResource(R.string.performance_free_guide)
+        PerformanceScenario.JANK_TRACE -> stringResource(R.string.performance_trace_guide)
         PerformanceScenario.CONTROL_CENTER -> if (current == null) {
             stringResource(R.string.performance_protocol_unavailable)
         } else stringResource(

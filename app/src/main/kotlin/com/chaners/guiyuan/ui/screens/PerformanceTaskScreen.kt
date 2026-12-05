@@ -59,7 +59,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         else if (terminal == null) retainedTerminal = null
     }
     val running = busy && state.isObservationActive()
-    if (running) {
+    if (running && state.scenario.requiresVisibleHost) {
         PerformanceScreenLease(session, state is PerformanceState.Running, state.scenario == PerformanceScenario.IDLE_APP)
     }
     val lifecycleOwner = LocalLifecycleOwner.current

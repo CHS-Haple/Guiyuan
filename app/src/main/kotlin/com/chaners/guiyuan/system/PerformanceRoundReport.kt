@@ -19,6 +19,8 @@ internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
         is CpuOutcome.Measured -> appendSample(outcome.value)
     }
     appendActivity(round.activity)
+    appendLifecycleStages(module?.lifecycleStages)
+    appendTraceReceipt(round.trace)
     val cpu = (round.outcome as? CpuOutcome.Measured)?.value
     val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
     val overlap = measuredWindowOverlap(cpu, activity)
@@ -48,11 +50,18 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("drawsPerRedrawRequest=${relationships.drawsPerRequest?.toReportDecimal() ?: "unavailable"}")
             appendLine("activityRelationshipsNotWasteMeasurements=true")
             appendLine("pathTimingMeasurement=elapsed-not-cpu-or-frame-latency")
+            appendLine("pathTimingBandsV1LowerBoundsNs=0,1000000,4000000,8000000")
             appendPathTiming("model", summary.modelTiming)
             appendPathTiming("draw", summary.drawTiming)
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
             appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
-            appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
+            appendAdditionalActivityEvidence(summary)
+            appendStateReceipts(summary.stateReceipts)
+            appendStatePathTiming(summary)
+            appendSlowPaths(summary)
+            appendOwnedWorkTiming(summary.ownedWorkTiming)
+            appendOwnedActivity(summary.ownedActivity)
+            appendDispatchTiming(summary.dispatchTiming)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -65,6 +74,25 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             }
         }
     }
+}
+
+/** Optional evidence is grouped separately so older report readers keep the original layout. */
+private fun StringBuilder.appendAdditionalActivityEvidence(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val redraw = summary.redrawEvidence
+    appendLine("redrawSourceModel=${redraw?.model ?: "unavailable"}")
+    appendLine("redrawSourceTint=${redraw?.tint ?: "unavailable"}")
+    appendLine("redrawSourceVisual=${redraw?.visual ?: "unavailable"}")
+    appendLine("redrawSourceViewport=${redraw?.viewport ?: "unavailable"}")
+    appendLine("redrawSourceOther=${redraw?.other ?: "unavailable"}")
+    appendLine("redrawDirectTransition=${redraw?.nativeTransition ?: "unavailable"}")
+    appendLine("redrawVisibilityRevealed=${redraw?.visibilityRevealed ?: "unavailable"}")
+    appendLine("redrawVisibilityRedundant=${redraw?.redundantVisible ?: "unavailable"}")
+    appendLine("redrawSourcesAreRequestsNotFrames=true")
+    appendLine("ccNativeFractionReceipts=${summary.ccExpansionEvidence?.fractionReceipts ?: "unavailable"}")
+    appendLine("ccFullRangeVisibleHiddenPairs=${summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs ?: "unavailable"}")
+    appendLine("ccFullRangeRequiresNearFullNearZeroAndHidden=true")
+    appendLine("ccFullRangeDoesNotVerifyGuidedTiming=true")
+    appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
 }
 
 private fun StringBuilder.appendSample(sample: CpuMeasurement) {
@@ -90,4 +118,122 @@ private fun StringBuilder.appendPathTiming(prefix: String, timing: com.chaners.g
     appendLine("${prefix}TimingTotalNs=${timing?.totalNs ?: "unavailable"}")
     appendLine("${prefix}TimingMeanNs=${timing?.meanNs?.toReportDecimal() ?: "unavailable"}")
     appendLine("${prefix}TimingMaxNs=${timing?.maxNs ?: "unavailable"}")
+    appendLine("${prefix}TimingBandsV1=${timing?.verifiedBands()?.joinToString(",") ?: "unavailable"}")
+}
+
+private fun StringBuilder.appendStateReceipts(evidence: com.chaners.guiyuan.performance.StateReceiptEvidence?) {
+    appendLine("stateReceiptScope=selected-completed-collector-store-calls")
+    appendLine("stateReceiptOrderV1=batteryCompleted,batteryPublished,wifiCompleted,wifiPublished,mobileSignalCompleted,mobileSignalPublished")
+    appendLine("${com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD}=${evidence?.encode() ?: "unavailable"}")
+    appendLine("stateReceiptNonPublicationIsNotWastedWork=true")
+}
+
+private fun StringBuilder.appendStatePathTiming(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val evidence = summary.statePathTiming?.takeIf { it.valid(summary.stateReceipts) }
+    appendLine("statePathTimingScope=selected-store-boundary-including-lock-wait")
+    appendLine("statePathTimingOrderV1=batteryPublished,batteryNotPublished,wifiPublished,wifiNotPublished,mobilePublished,mobileNotPublished")
+    appendLine("statePathTimingFieldsV1=samples,totalNs,maxNs,band0,band1,band2,band3,peakStartOffsetNs,peakJavaThreadId")
+    appendLine("statePathPeakClock=relative-monotonic-nanoseconds-from-probe-activation-not-wall-time")
+    appendLine("statePathPeakThreadId=java-thread-id-not-linux-tid")
+    appendLine("${com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD}=${evidence?.encode(summary.stateReceipts) ?: "unavailable"}")
+    val labels = listOf("batteryPublished", "batteryNotPublished", "wifiPublished", "wifiNotPublished", "mobilePublished", "mobileNotPublished")
+    evidence?.paths?.forEachIndexed { i, path ->
+        appendPathTiming(labels[i], path.timing)
+        appendLine("${labels[i]}PeakStartOffsetNs=${path.peakStartOffsetNs ?: "unavailable"}")
+        appendLine("${labels[i]}PeakJavaThreadId=${path.peakJavaThreadId ?: "unavailable"}")
+    }
+}
+
+private fun StringBuilder.appendSlowPaths(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val evidence = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
+    appendLine("[Selected slow module calls]")
+    appendLine("slowPathSelection=longest-completed-calls-not-jank-classification")
+    appendLine("slowPathThresholdNs=${com.chaners.guiyuan.performance.SlowPathEvidence.THRESHOLD_NS}")
+    appendLine("slowPathEligibleCount=${evidence?.eligibleCount ?: "unavailable"}")
+    appendLine("slowPathRetainedCount=${evidence?.events?.size ?: "unavailable"}")
+    appendLine("slowPathNotRetainedCount=${evidence?.let { it.eligibleCount - it.events.size } ?: "unavailable"}")
+    appendLine("slowPathBootTimeAnchorNs=${evidence?.bootTimeAnchorNs ?: "unavailable"}")
+    appendLine("slowPathFields=path,startOffsetNs,durationNs,linuxTid,startBootTimeNs")
+    evidence?.events?.forEach { event ->
+        val absolute = evidence.bootTimeAnchorNs?.let { it + event.startOffsetNs }
+        appendLine("slowPath=${event.path.name},${event.startOffsetNs},${event.durationNs},${event.linuxTid ?: "unavailable"},${absolute ?: "unavailable"}")
+    }
+}
+
+private fun StringBuilder.appendLifecycleStages(stages: List<PerformanceLifecycleStage>?) {
+    appendLine("[Recent module lifecycle]")
+    appendLine("lifecycleScope=retained-returned-stages-of-observed-generation")
+    appendLine("lifecycleMayPrecedeCapture=true")
+    appendLine("lifecycleReturnedIsNotHookSuccess=true")
+    appendLine("lifecycleNotWholeProcessStartup=true")
+    appendLine("lifecycleStageCount=${stages?.size ?: "unavailable"}")
+    appendLine("lifecycleStageFields=stage,startedBootNs,durationNs,linuxTid")
+    stages?.forEach { stage ->
+        appendLine("lifecycleStage=${stage.stage},${stage.startedBootNs},${stage.durationNs},${stage.linuxTid}")
+    }
+}
+
+private fun StringBuilder.appendOwnedWorkTiming(evidence: com.chaners.guiyuan.performance.OwnedWorkTiming?) {
+    appendLine("[Selected owned work]")
+    appendLine("ownedWorkScope=completed-config-reads-font-refresh-and-native-inventory-scan")
+    appendLine("ownedWorkIsNotAllBackgroundActivity=true")
+    val valid = evidence?.takeIf { it.valid() }
+    com.chaners.guiyuan.performance.OwnedWorkPath.entries.forEach { path ->
+        appendPathTiming(path.reportPrefix, valid?.paths?.get(path.ordinal))
+    }
+}
+
+private fun StringBuilder.appendOwnedActivity(evidence: com.chaners.guiyuan.performance.OwnedActivityEvidence?) {
+    appendLine("[Selected listener and dispatch receipts]")
+    appendLine("ownedActivityScope=four-preference-owners-and-existing-main-dispatch-sites")
+    appendLine("ownedActivityNotLiveResourceCount=true")
+    appendLine("dispatchAcceptedNotExecuted=true")
+    val counts = evidence?.takeIf { it.valid() }?.counts
+    com.chaners.guiyuan.performance.OwnedActivityEvent.entries.forEach { event ->
+        appendLine("ownedActivity.${event.name}=${counts?.get(event.ordinal) ?: "unavailable"}")
+    }
+}
+
+private fun StringBuilder.appendDispatchTiming(evidence: com.chaners.guiyuan.performance.DispatchTimingEvidence?) {
+    appendLine("[Selected queued callback timing]")
+    appendLine("dispatchTimingScope=feature-visual-font-existing-posted-callbacks")
+    appendLine("dispatchQueueTiming=before-post-to-callback-entry")
+    appendLine("dispatchExecutionTiming=callback-entry-to-normal-return-including-early-exit")
+    appendLine("dispatchTimingNotNativeQueueOrExclusiveCpu=true")
+    val paths = evidence?.takeIf { it.valid() }?.paths
+    com.chaners.guiyuan.performance.DispatchPath.entries.forEach { path ->
+        appendPathTiming(path.reportPrefix + "Queue", paths?.get(path.ordinal * 2))
+        appendPathTiming(path.reportPrefix + "Execution", paths?.get(path.ordinal * 2 + 1))
+    }
+}
+
+/** Trace command envelope is distinct from its actual producers' clock domains. */
+private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
+    val verified = receipt?.takeIf { it.valid() }
+    appendLine("[System trace]")
+    appendLine("traceCaptureReceiptAvailable=${verified != null}")
+    appendLine("traceContainsSystemEventsMayBeSensitive=true")
+    appendLine("traceCompletenessAndFrameSourcesNotVerified=true")
+    val inspected = verified?.inspection
+    appendLine("traceInspectionCompleted=${inspected?.scanComplete ?: "unavailable"}")
+    appendLine("traceLossReported=${inspected?.lossReported ?: "unavailable"}")
+    appendLine("traceServiceStatsObserved=${inspected?.serviceStatsSeen ?: "unavailable"}")
+    appendLine("traceFtraceBundles=${inspected?.ftraceBundles ?: "unavailable"}")
+    appendLine("traceFrameTimelinePackets=${inspected?.frameTimelinePackets ?: "unavailable"}")
+    appendLine("traceFtraceEventSpanMs=${inspected?.ftraceEventSpanMs ?: "unavailable"}")
+    appendLine("traceFramePacketSpanMs=${inspected?.framePacketSpanMs ?: "unavailable"}")
+    appendLine("traceAllSourcesStartedMarker=${inspected?.allSourcesStarted ?: "unavailable"}")
+    appendLine("traceDisabledMarker=${inspected?.tracingDisabled ?: "unavailable"}")
+    appendLine("traceCommandBootStartNs=${verified?.commandStartedBootNs ?: "unavailable"}")
+    appendLine("traceCommandBootEndNs=${verified?.commandEndedBootNs ?: "unavailable"}")
+    appendLine("traceStatus=${verified?.status?.name ?: if (receipt != null) "invalid-receipt" else "not-requested-or-not-started"}")
+    appendLine("traceSavedName=${verified?.savedName ?: "unavailable"}")
+    appendLine("traceSavedBytes=${verified?.bytes ?: "unavailable"}")
+    appendLine("traceSavedSha256=${verified?.sha256 ?: "unavailable"}")
+    appendLine("traceCommandExitCode=${verified?.exitCode ?: "unavailable"}")
+    appendLine("traceCommandErrorExcerpt=${verified?.stderrExcerpt ?: "unavailable"}")
+    appendLine("traceCommandErrorTruncated=${verified?.stderrTruncated ?: "unavailable"}")
+    val outputDirectory = PerfettoTraceCapture.outputDirectory
+    appendLine("traceOutputDirectory=$outputDirectory")
+    appendLine("traceLocation=${if (verified?.status == TraceCaptureStatus.SAVED) outputDirectory else "not-saved"}")
 }

@@ -516,3 +516,29 @@ walls and proof-only tests increase edit cost without improving correctness.
 **Consequence:** prefer concise scope-aware names, natural comments, explicit
 lifecycle state when necessary, and deletion/inlining when an abstraction
 carries no real ownership, compatibility, reuse or policy boundary.
+
+## Generated files follow their actual owner
+
+**Decision:** Keep the device-accepted MediaStore transport for sharing reports.
+Do not restore the earlier FileProvider/private-cache approach: it failed
+recipient compatibility even after URI-grant adjustments. Explicit user exports
+remain SAF documents selected by the user; they are never subject to automatic
+Guiyuan pruning. LSPosed/logcat source files and Android/Modern Xposed preference
+stores retain their platform owners.
+
+**Why:** one physical directory does not imply one deletion authority. Sharing
+through MediaStore previously worked across the tested recipients; substituting
+a theoretically cleaner transport would reintroduce a verified regression.
+Cross-kind cleanup by a general report prefix can also match user-owned exports.
+
+**Consequence:** `ReportFiles` keeps the accepted `Download/Guiyuan` share
+transport, with distinct `Guiyuan-Share-*` names, creation-owner filtering and
+per-kind bounded pruning; legacy ordinary report names are not inferred to be
+managed share files. Perfetto owns only its private staged files until an
+accepted round publishes a raw trace to user-controlled Downloads, then stops
+automatic ownership. Root command output is private and short lived, with
+process-bound release and one-time previous-process recovery; private history
+uses atomic replacement, corruption protection and count/byte bounds. Backup
+exports remain SAF-owned. No permanent scanner, global deletion service or
+storage permission is introduced. Future transport changes need new exact
+recipient/device evidence.

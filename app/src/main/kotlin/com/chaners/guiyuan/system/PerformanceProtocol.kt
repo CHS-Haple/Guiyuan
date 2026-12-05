@@ -6,11 +6,17 @@ import kotlinx.serialization.Serializable
 internal enum class PerformanceScenario {
     IDLE_APP,
     IDLE_HOME,
-    CONTROL_CENTER;
+    CONTROL_CENTER,
+    FREE_REPRODUCTION,
+    JANK_TRACE;
+
+    /** The exploratory workload may continue while the app is in the background. */
+    val requiresVisibleHost: Boolean get() = this == IDLE_APP || this == CONTROL_CENTER
+    val exploratory: Boolean get() = this == FREE_REPRODUCTION || this == JANK_TRACE
 
     companion object {
         // IDLE_HOME and its protocol identifiers remain readable in historical reports only.
-        val selectable = listOf(IDLE_APP, CONTROL_CENTER)
+        val selectable = listOf(IDLE_APP, CONTROL_CENTER, FREE_REPRODUCTION, JANK_TRACE)
     }
 }
 
@@ -29,12 +35,19 @@ internal enum class PerformanceProtocol(
     HOME_IDLE_60("HOME-IDLE-60", PerformanceDuration.EXTENDED, 10, 120_000L),
     CC_30("CC-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
     CC_APP_30("CC-APP-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
+    FREE_SCREEN_ON_60("FREE-SCREEN-ON-60", PerformanceDuration.EXTENDED, 10, 0L),
+    JANK_TRACE_30("JANK-TRACE-30", PerformanceDuration.STANDARD, 10, 0L),
+    // v5 workloads retain distinct identities; v4 values above remain readable in history.
+    APP_IDLE_60_V5("APP-IDLE-60-V5", PerformanceDuration.EXTENDED, 5, 0L),
+    CC_APP_30_V5("CC-APP-30-V5", PerformanceDuration.STANDARD, 3, 60_000L, guidedCycles = 5),
+    FREE_SCREEN_ON_60_V5("FREE-SCREEN-ON-60-V5", PerformanceDuration.EXTENDED, 0, 0L),
+    JANK_TRACE_30_V5("JANK-TRACE-30-V5", PerformanceDuration.STANDARD, 0, 0L),
     ;
 
     val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration.seconds / guidedCycles else null
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
     }
 }
 
@@ -56,9 +69,11 @@ internal fun planPerformance(
 ): PerformancePlan {
     val timeout = timeoutMs?.takeIf { it > 0L }
     val protocol = when (scenario) {
-        PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60
+        PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60_V5
         PerformanceScenario.IDLE_HOME -> null
-        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30.takeIf {
+        PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_SCREEN_ON_60_V5
+        PerformanceScenario.JANK_TRACE -> PerformanceProtocol.JANK_TRACE_30_V5
+        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30_V5.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
         }
     }

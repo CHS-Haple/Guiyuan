@@ -139,7 +139,7 @@ class PerformanceSessionTest {
         owner.start()
         repeat(4) { yield() }
         assertTrue(owner.state.value is PerformanceState.Finished)
-        assertEquals(PerformanceProtocol.CC_APP_30, owner.state.value.plan.protocol)
+        assertEquals(PerformanceProtocol.CC_APP_30_V5, owner.state.value.plan.protocol)
     }
 
     @Test
