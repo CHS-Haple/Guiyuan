@@ -24,9 +24,9 @@ jobs:
           import subprocess
           import time
           repo = "CHS-Haple/Guiyuan"
-          sha = "536ed35ca3c43f20da3e5c20c42a2e378e89b3a7"
+          sha = "23ad5d4d0ad7daf80c09c60b908d200a61c455ac"
           pr = 2139
-          check_id = 145586041066
+          check_id = 145587629794
           rules = (
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
@@ -95,6 +95,14 @@ jobs:
                   "length-threshold": r"\b(?:lines|statements|loc|nloc)\b[^\n]{0,120}\b(?:limit|threshold|maximum|allowed)\b|\b(?:limit|threshold|maximum|allowed)\b[^\n]{0,120}\b(?:lines|statements|loc|nloc)\b",
                   "constructor-count": r"\b(?:constructor|parameters|arguments)\b[^\n]{0,120}\b(?:limit|threshold|maximum|allowed)\b|\b(?:limit|threshold|maximum|allowed)\b[^\n]{0,120}\b(?:constructor|parameters|arguments)\b",
               }
+              member_patterns = {
+                  "TooManyFunctions": r"too many functions|number of functions|functions in (?:the )?(?:class|object)|functions count|function count",
+                  "TooManyMethods": r"too many methods|number of methods|methods in (?:the )?(?:class|object)|methods count|method count",
+                  "TooManyProperties": r"too many properties|number of properties|properties in (?:the )?(?:class|object)|property count",
+                  "TooManyMembers": r"too many members|number of members|member count",
+                  "ConstructorParameterCount": r"constructor.{0,100}parameters|parameters.{0,100}constructor",
+                  "LargeClass": r"large class|class.{0,100}too (?:large|long)",
+              }
               safe = []
               for item in annotations:
                   path = item.get("path", "")
@@ -106,7 +114,8 @@ jobs:
                   content = str(item.get("title") or "") + " " + str(item.get("message") or "")
                   matched = [r for r in rules if re.search(r"(?<![A-Za-z0-9_])" + re.escape(r) + r"(?![A-Za-z0-9_])", content, re.I)]
                   classifications = [name for name, pattern in phrases.items() if re.search(pattern, content, re.I)]
-                  safe.append({"path": path, "line": start, "level": level, "rules": matched, "classifications": classifications})
+                  member_kinds = [name for name, pattern in member_patterns.items() if re.search(pattern, content, re.I)]
+                  safe.append({"path": path, "line": start, "level": level, "rules": matched, "classifications": classifications, "memberKinds": member_kinds})
               print("CODACY_ANNOTATION_SNAPSHOT " + json.dumps({"sha": sha, "checkId": check_id, "total": count, "exported": len(safe), "withheld": count-len(safe), "annotations": safe}, separators=(",", ":")))
           except Exception:
               raise SystemExit("Annotation snapshot failed; no raw remote data emitted") from None
