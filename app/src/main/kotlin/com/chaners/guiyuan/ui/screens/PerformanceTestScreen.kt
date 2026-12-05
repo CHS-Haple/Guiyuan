@@ -28,7 +28,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
     val state by session.state.collectAsState()
     val busy by session.busy.collectAsState()
-    val historyBusy by session.historyBusy.collectAsState()
+    val historyBusy by session.historyAccess.historyBusy.collectAsState()
     val plan = session.proposedPlan()
     val menus = rememberPerformanceConfigMenus()
     SettingsPage(

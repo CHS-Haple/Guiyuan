@@ -70,7 +70,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     }
 
     fun startPreparedTest() {
-        if (session.busy.value || session.historyBusy.value || help.show || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+        if (session.busy.value || session.historyAccess.historyBusy.value || help.show || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             nav.role != NavRole.Top || nav.isRunning
         ) return
         val issue = session.preflightIssue(plan)

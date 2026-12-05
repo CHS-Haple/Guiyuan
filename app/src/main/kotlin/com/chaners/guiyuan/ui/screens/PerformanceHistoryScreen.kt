@@ -22,7 +22,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceHistoryState
 import com.chaners.guiyuan.system.PerformanceResultSnapshot
 import com.chaners.guiyuan.system.PerformanceScenario
-import com.chaners.guiyuan.system.PerformanceSession
+import com.chaners.guiyuan.system.PerformanceHistoryAccess
 import com.chaners.guiyuan.system.PerformanceState
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -59,15 +59,16 @@ internal data class HistoryDeletion(val ids: Set<String>, val all: Boolean = fal
 @Composable
 internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, onSelectingChange: (Boolean) -> Unit) {
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
-    val history by session.history.collectAsState()
+    val historyAccess = session.historyAccess
+    val history by historyAccess.history.collectAsState()
     val busy by session.busy.collectAsState()
-    val historyBusy by session.historyBusy.collectAsState()
-    LaunchedEffect(busy) { if (!busy) session.loadHistory() }
+    val historyBusy by historyAccess.historyBusy.collectAsState()
+    LaunchedEffect(busy) { if (!busy) historyAccess.loadHistory() }
     val interaction = remember { HistoryPageInteraction() }
     val view = HistoryPageView(history, selecting, historyBusy, busy, interaction)
     val snackbar = remember { SnackbarHostState() }
     val dispatcher = rememberPerformanceReportDispatcher(snackbar)
-    val confirmDelete = rememberHistoryDeleteAction(session, view, interaction, snackbar, onSelectingChange)
+    val confirmDelete = rememberHistoryDeleteAction(historyAccess, view, interaction, snackbar, onSelectingChange)
 
     SettingsPage(
         title = if (selecting) stringResource(R.string.performance_history_selected, view.chosen.size)
@@ -96,7 +97,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
 
 @Composable
 private fun rememberHistoryDeleteAction(
-    session: PerformanceSession,
+    historyAccess: PerformanceHistoryAccess,
     view: HistoryPageView,
     interaction: HistoryPageInteraction,
     snackbar: SnackbarHostState,
@@ -109,7 +110,7 @@ private fun rememberHistoryDeleteAction(
         val request = interaction.deletion.value
         if (request != null && view.manageable) {
             scope.launch {
-                val success = if (request.all) session.clearHistory() else session.deleteHistory(request.ids)
+                val success = if (request.all) historyAccess.clearHistory() else historyAccess.deleteHistory(request.ids)
                 interaction.deletion.dismiss()
                 if (success) interaction.exitSelection(onSelectingChange)
                 snackbar.showSnackbar(if (success) deleted else failed)

@@ -6,19 +6,29 @@ import java.time.OffsetDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+
+/** Only historical evidence and its admitted operations are exposed to the UI. */
+internal interface PerformanceHistoryAccess {
+    val history: StateFlow<PerformanceHistoryState>
+    val historyBusy: StateFlow<Boolean>
+    @MainThread suspend fun loadHistory(): Boolean
+    @MainThread suspend fun deleteHistory(ids: Set<String>): Boolean
+    @MainThread suspend fun clearHistory(): Boolean
+}
 
 /** Result evidence and history IO share the session's main-thread admission boundary. */
 internal class PerformanceSessionResults(
     private val historyStore: PerformanceHistoryStore,
     private val sessionBusy: () -> Boolean,
-) {
+) : PerformanceHistoryAccess {
     private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
     val lastResult = mutableLastResult.asStateFlow()
-    val history = historyStore.state
+    override val history = historyStore.state
     private val mutableHistoryBusy = MutableStateFlow(false)
-    val historyBusy = mutableHistoryBusy.asStateFlow()
+    override val historyBusy = mutableHistoryBusy.asStateFlow()
 
     private var reportContext: PerformanceReportContext? = null
     private var sessionStartedMs: Long? = null
@@ -64,13 +74,13 @@ internal class PerformanceSessionResults(
     }
 
     @MainThread
-    suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
+    override suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
 
     @MainThread
-    suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation { historyStore.remove(ids) }
+    override suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation { historyStore.remove(ids) }
 
     @MainThread
-    suspend fun clearHistory(): Boolean = historyOperation { historyStore.clear() }
+    override suspend fun clearHistory(): Boolean = historyOperation { historyStore.clear() }
 
     private suspend fun historyOperation(operation: suspend () -> Boolean): Boolean {
         if (sessionBusy() || historyBusy.value) return false

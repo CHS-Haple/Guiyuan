@@ -46,24 +46,11 @@ internal class PerformanceSession(
     val busy = mutableBusy.asStateFlow()
     private val results = PerformanceSessionResults(historyStore) { busy.value }
     val lastResult = results.lastResult
-    val history = results.history
-    val historyBusy = results.historyBusy
-
-    @MainThread
-    suspend fun loadHistory(): Boolean = results.loadHistory()
-
-    @MainThread
-    suspend fun deleteHistory(ids: Set<String>): Boolean = results.deleteHistory(ids)
-
-    @MainThread
-    suspend fun clearHistory(): Boolean = results.clearHistory()
+    val historyAccess: PerformanceHistoryAccess = results
 
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
 
-    private fun beginTimedPhase(round: Int, phase: PerformanceTimedPhase, seconds: Int) {
-        mutablePhaseTiming.value = PerformancePhaseTiming(round, phase, performanceMonotonicMs(), seconds)
-    }
 
     @MainThread
     fun select(scenario: PerformanceScenario) {
@@ -88,7 +75,7 @@ internal class PerformanceSession(
 
     @MainThread
     fun start(expected: PerformancePlan = mutableState.value.plan) {
-        if (job != null || historyBusy.value || expected.scenario != mutableState.value.scenario) return
+        if (job != null || historyAccess.historyBusy.value || expected.scenario != mutableState.value.scenario) return
         val current = proposedPlan()
         val protocol = expected.protocol
         if (current != expected) {
@@ -104,7 +91,7 @@ internal class PerformanceSession(
         mutableState.value = PerformanceState.Preparing(expected)
         val rounds = mutableListOf<PerformanceRound>()
         val next = scope.launch(start = CoroutineStart.LAZY) {
-            runObserved(expected, protocol, rounds)
+            RoundSeries(expected, protocol, rounds).run()
         }
         job = next
         // Also runs when a lazy coroutine is cancelled before its body starts.
@@ -143,119 +130,118 @@ internal class PerformanceSession(
         active.cancel()
     }
 
-    private suspend fun runObserved(plan: PerformancePlan, protocol: PerformanceProtocol, rounds: MutableList<PerformanceRound>) {
-        val observation = try {
-            environment.observeInterruptions(::interrupt)
-        } catch (_: RuntimeException) {
-            mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.MONITOR_UNAVAILABLE)
-            return
-        }
-        try {
-            if (!checkReady(plan, rounds)) return
-            results.captureDevice(runtime?.context)
-            if (!checkReady(plan, rounds)) return
-            if (plan.scenario != PerformanceScenario.IDLE_APP && !environment.requestHome()) {
-                mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
-                return
-            }
-            runRounds(RoundSeries(plan, protocol, rounds))
-        } finally {
-            observation.close()
-        }
-    }
-
-    private class RoundSeries(
+    /** One job owns this series; writes still go through the session's private state. */
+    private inner class RoundSeries(
         val plan: PerformancePlan,
         val protocol: PerformanceProtocol,
         val rounds: MutableList<PerformanceRound>,
     ) {
-        var initialConfig: RuntimeSnapshot? = null
-    }
+        private var initialConfig: RuntimeSnapshot? = null
 
-    private suspend fun runRounds(series: RoundSeries) {
-        for (index in 1..series.plan.mode.rounds) {
-            if (!prepareRound(series, index)) return
-            val observed = observeRound(series, index) ?: return
-            if (!recordRound(series, observed)) return
-            if (observed.outcome is CpuOutcome.Unavailable) break
-        }
-        mutableState.value = PerformanceState.Finished(series.plan, series.rounds.toList())
-    }
-
-    private suspend fun prepareRound(series: RoundSeries, index: Int): Boolean {
-        val plan = series.plan
-        mutableState.value = PerformanceState.Preparing(plan, index)
-        if (!checkReady(plan, series.rounds)) return false
-        beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, series.protocol.preparationSeconds)
-        prepare(series.protocol)
-        return checkReady(plan, series.rounds, requireHostHidden = true)
-    }
-
-    private suspend fun observeRound(series: RoundSeries, index: Int): PerformanceRound? {
-        val plan = series.plan
-        val before = checks.readConditions()
-        if (checks.isThermallyBlocked(plan.mode, before)) {
-            interruptSeries(series, PerformanceInterruption.THERMAL_LIMIT)
-            return null
-        }
-        val configBefore = checks.readConfig()
-        if (index == 1) series.initialConfig = configBefore
-        val issue = checks.checkRoundEnvironment(
-            plan, series.rounds.firstOrNull(), before, series.initialConfig, configBefore,
-        )
-        if (issue != null) {
-            interruptSeries(series, issue)
-            return null
-        }
-        mutableState.value = PerformanceState.Running(plan, index)
-        var after: PerformanceConditions? = null
-        var matched: Boolean? = null
-        val sample = sampler.sample(
-            series.protocol.duration,
-            onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, series.protocol.duration.seconds) },
-        ) {
-            if (mutableState.value !is PerformanceState.Running ||
-                !checkReady(plan, series.rounds, requireHostHidden = true)) false
-            else {
-                after = checks.readConditions()
-                val configAfter = checks.readConfig()
-                matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
-                mutableState.value = PerformanceState.Collecting(plan, index)
-                mutablePhaseTiming.value = null
-                true
+        suspend fun run() {
+            val observation = try {
+                environment.observeInterruptions(::interrupt)
+            } catch (_: RuntimeException) {
+                mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.MONITOR_UNAVAILABLE)
+                return
             }
-        } ?: return null
-        return sample.copy(before = before, after = after, configMatched = matched)
-    }
+            try {
+                if (!checkReady()) return
+                results.captureDevice(runtime?.context)
+                if (!checkReady()) return
+                if (plan.scenario != PerformanceScenario.IDLE_APP && !environment.requestHome()) {
+                    mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
+                    return
+                }
+                runRounds()
+            } finally {
+                observation.close()
+            }
+        }
 
-    private fun recordRound(series: RoundSeries, observed: PerformanceRound): Boolean {
-        val issue = roundValidationIssue(series.plan.mode, observed)
-            ?: series.rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
-        series.rounds += observed.copy(issue = issue)
-        if (issue != null) {
-            interruptSeries(series, issue)
+        private fun beginTimedPhase(round: Int, phase: PerformanceTimedPhase, seconds: Int) {
+            mutablePhaseTiming.value = PerformancePhaseTiming(round, phase, performanceMonotonicMs(), seconds)
+        }
+
+        private suspend fun runRounds() {
+            for (index in 1..plan.mode.rounds) {
+                if (!prepareRound(index)) return
+                val observed = observeRound(index) ?: return
+                if (!recordRound(observed)) return
+                if (observed.outcome is CpuOutcome.Unavailable) break
+            }
+            mutableState.value = PerformanceState.Finished(plan, rounds.toList())
+        }
+
+        private suspend fun prepareRound(index: Int): Boolean {
+            mutableState.value = PerformanceState.Preparing(plan, index)
+            if (!checkReady()) return false
+            beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, protocol.preparationSeconds)
+            prepare(protocol)
+            return checkReady(requireHostHidden = true)
+        }
+
+        private suspend fun observeRound(index: Int): PerformanceRound? {
+            val before = checks.readConditions()
+            if (checks.isThermallyBlocked(plan.mode, before)) {
+                interruptSeries(PerformanceInterruption.THERMAL_LIMIT)
+                return null
+            }
+            val configBefore = checks.readConfig()
+            if (index == 1) initialConfig = configBefore
+            val issue = checks.checkRoundEnvironment(
+                plan, rounds.firstOrNull(), before, initialConfig, configBefore,
+            )
+            if (issue != null) {
+                interruptSeries(issue)
+                return null
+            }
+            mutableState.value = PerformanceState.Running(plan, index)
+            var after: PerformanceConditions? = null
+            var matched: Boolean? = null
+            val sample = sampler.sample(
+                protocol.duration,
+                onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, protocol.duration.seconds) },
+            ) {
+                if (mutableState.value !is PerformanceState.Running ||
+                    !checkReady(requireHostHidden = true)) false
+                else {
+                    after = checks.readConditions()
+                    val configAfter = checks.readConfig()
+                    matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                    mutableState.value = PerformanceState.Collecting(plan, index)
+                    mutablePhaseTiming.value = null
+                    true
+                }
+            } ?: return null
+            return sample.copy(before = before, after = after, configMatched = matched)
+        }
+
+        private fun recordRound(observed: PerformanceRound): Boolean {
+            val issue = roundValidationIssue(plan.mode, observed)
+                ?: rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
+            rounds += observed.copy(issue = issue)
+            if (issue != null) {
+                interruptSeries(issue)
+                return false
+            }
+            val collecting = mutableState.value as? PerformanceState.Collecting ?: return false
+            if (!collecting.stopAfterRound) return true
+            val reason = collecting.reason
+            if (reason != null) interruptSeries(reason)
+            else mutableState.value = PerformanceState.Cancelled(plan, rounds.toList())
             return false
         }
-        val collecting = mutableState.value as? PerformanceState.Collecting ?: return false
-        if (!collecting.stopAfterRound) return true
-        val reason = collecting.reason
-        if (reason != null) interruptSeries(series, reason)
-        else mutableState.value = PerformanceState.Cancelled(series.plan, series.rounds.toList())
-        return false
-    }
 
-    private fun interruptSeries(series: RoundSeries, reason: PerformanceInterruption) {
-        mutableState.value = PerformanceState.Interrupted(series.plan, reason, series.rounds.toList())
-    }
+        private fun interruptSeries(reason: PerformanceInterruption) {
+            mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
+        }
 
-    private fun checkReady(
-        plan: PerformancePlan,
-        rounds: List<PerformanceRound>,
-        requireHostHidden: Boolean = false,
-    ): Boolean {
-        val reason = checks.readinessIssue(plan, requireHostHidden, ::proposedPlan) ?: return true
-        mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
-        return false
+        private fun checkReady(requireHostHidden: Boolean = false): Boolean {
+            val reason = checks.readinessIssue(plan, requireHostHidden, ::proposedPlan) ?: return true
+            mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
+            return false
+        }
     }
 
     @MainThread

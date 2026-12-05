@@ -81,6 +81,6 @@ class PerformanceSessionRetentionTest {
         assertEquals(PerformanceScenario.IDLE_APP, first.state.scenario)
         assertEquals(PerformanceScenario.CONTROL_CENTER, second.state.scenario)
         assertSame(owner.state.value, second.state)
-        assertEquals(listOf(second, first), owner.history.value.records)
+        assertEquals(listOf(second, first), owner.historyAccess.history.value.records)
     }
 }
