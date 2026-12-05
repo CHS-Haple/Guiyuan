@@ -85,6 +85,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
             StateReceiptRow(summary.stateReceipts, summary.statePathTiming)
             ActivityPathTimingRows(summary)
             SlowPathRow(summary)
+            LifecycleStageRow(sample.lifecycleStages?.size)
         }
     }
 }
@@ -199,4 +200,14 @@ private fun SlowPathRow(summary: ActivitySummary) {
         else stringResource(R.string.performance_slow_paths_value, evidence.events.size, evidence.eligibleCount),
     )
     if (evidence != null) CheckNote(stringResource(R.string.performance_slow_paths_note))
+}
+
+@Composable
+private fun LifecycleStageRow(count: Int?) {
+    DetailSummaryRow(
+        R.string.performance_lifecycle_stages,
+        if (count == null) stringResource(R.string.performance_unavailable)
+        else stringResource(R.string.performance_lifecycle_stage_count, count),
+    )
+    if (count != null) CheckNote(stringResource(R.string.performance_lifecycle_stage_note))
 }

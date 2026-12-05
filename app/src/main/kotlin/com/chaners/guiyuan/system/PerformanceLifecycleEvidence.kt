@@ -28,16 +28,23 @@ internal fun lifecycleStages(lines: List<String>, sample: ModuleActivitySample):
     val stages = linkedMapOf<String, PerformanceLifecycleStage>()
     for (line in lines.asReversed()) {
         val event = DiagProtocol.parse(line) ?: continue
-        if (event.event != "performance.lifecycleStage" || event.component != "performanceLifecycle" ||
-            event.state != "returned" || event.schemaVersion < DiagProtocol.SchemaVersion ||
-            event.fields["sessionId"] != sample.runtimeSessionId || event.fields["build"] != sample.runtimeBuild) continue
-        val stage = event.fields["stage"]?.takeIf { it in knownStages } ?: continue
-        if (stage in stages) continue
-        val start = event.fields["startedBootNs"]?.toLongOrNull() ?: continue
-        val duration = event.fields["durationNs"]?.toLongOrNull() ?: continue
-        val tid = event.fields["linuxTid"]?.toIntOrNull() ?: continue
-        if (start !in 1L..limit || duration !in 0L..(limit - start) || tid <= 0) continue
-        stages[stage] = PerformanceLifecycleStage(stage, start, duration, tid)
+        if (!event.belongsToLifecycle(sample)) continue
+        val stage = parseLifecycleStage(event.fields, limit) ?: continue
+        if (stage.stage !in stages) stages[stage.stage] = stage
     }
     return stages.values.sortedBy { it.startedBootNs }.takeIf { it.isNotEmpty() }
+}
+
+private fun DiagEvent.belongsToLifecycle(sample: ModuleActivitySample): Boolean =
+    event == "performance.lifecycleStage" && component == "performanceLifecycle" &&
+        state == "returned" && schemaVersion >= DiagProtocol.SchemaVersion &&
+        fields["sessionId"] == sample.runtimeSessionId && fields["build"] == sample.runtimeBuild
+
+private fun parseLifecycleStage(fields: Map<String, String>, limit: Long): PerformanceLifecycleStage? {
+    val stage = fields["stage"]?.takeIf { it in knownStages } ?: return null
+    val start = fields["startedBootNs"]?.toLongOrNull() ?: return null
+    val duration = fields["durationNs"]?.toLongOrNull() ?: return null
+    val tid = fields["linuxTid"]?.toIntOrNull() ?: return null
+    if (start !in 1L..limit || duration !in 0L..(limit - start) || tid <= 0) return null
+    return PerformanceLifecycleStage(stage, start, duration, tid)
 }

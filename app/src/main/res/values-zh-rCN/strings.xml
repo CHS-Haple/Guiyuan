@@ -976,6 +976,9 @@
     <string name="performance_state_receipts_value">%1$s：%2$d 次 · 提交 %3$d 次</string>
     <string name="performance_state_path_timing">状态处理耗时</string>
     <string name="performance_slow_paths">高耗时调用记录</string>
+    <string name="performance_lifecycle_stages">近期模块生命周期</string>
+    <string name="performance_lifecycle_stage_count">已记录 %1$d 个阶段</string>
+    <string name="performance_lifecycle_stage_note">报告包含当前模块代际保留的阶段耗时，可能早于本次采集，不代表整个系统启动时间。</string>
     <string name="performance_slow_paths_value">保留 %1$d 条，共 %2$d 次符合采集条件</string>
     <string name="performance_slow_paths_note">采集指定路径中耗时至少 4 ms 的最长调用，报告包含时间及线程标识，不代表掉帧次数。</string>
     <string name="performance_state_path_timing_value">%1$s · 提交 %2$.3f ms / 未提交 %3$.3f ms</string>

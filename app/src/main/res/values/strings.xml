@@ -977,6 +977,9 @@
     <string name="performance_state_receipts_value">%1$s: %2$d calls · %3$d published</string>
     <string name="performance_state_path_timing">State handling elapsed time</string>
     <string name="performance_slow_paths">Slow call records</string>
+    <string name="performance_lifecycle_stages">Recent module lifecycle</string>
+    <string name="performance_lifecycle_stage_count">%1$d recorded stages</string>
+    <string name="performance_lifecycle_stage_note">The report includes retained timing from this module generation, which may precede capture. Not the full system startup time.</string>
     <string name="performance_slow_paths_value">Retained %1$d of %2$d completed calls</string>
     <string name="performance_slow_paths_note">Records the longest selected calls of at least 4 ms. Export the report for timestamps and thread IDs. Not a dropped-frame count.</string>
     <string name="performance_state_path_timing_value">%1$s · Published %2$.3f ms / Not published %3$.3f ms</string>
