@@ -45,6 +45,32 @@ class StatusStateStoreBatteryTest {
     }
 
     @Test
+    fun equalBatterySampleDoesNotPublishAndRealChangeStillRetainsChargingIcon() {
+        StatusStateStore.restoreHotReloadState(null)
+        try {
+            val initial = StatusStateStore.BatteryState(
+                percent = 80,
+                charging = true,
+                chargingIconResId = 42,
+            )
+            StatusStateStore.updateBattery(initial)
+            val steady = StatusStateStore.snapshot()
+            repeat(100) {
+                assertNull(StatusStateStore.updateBattery(initial.copy()))
+            }
+            org.junit.Assert.assertSame(steady, StatusStateStore.snapshot())
+
+            val changed = StatusStateStore.updateBattery(
+                StatusStateStore.BatteryState(percent = 81, charging = true),
+            ) ?: error("expected battery update")
+            assertEquals(81, changed.battery?.percent)
+            assertEquals(42, changed.battery?.chargingIconResId)
+        } finally {
+            StatusStateStore.restoreHotReloadState(null)
+        }
+    }
+
+    @Test
     fun chargingSampleWithoutIconKeepsCommittedGlyph() {
         StatusStateStore.restoreHotReloadState(null)
         StatusStateStore.updateBattery(

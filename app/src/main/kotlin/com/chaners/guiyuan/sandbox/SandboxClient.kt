@@ -32,7 +32,8 @@ internal class SandboxClient(
     private var latest: PreviewSandboxUiState? = null
     private var heartbeat: Job? = null
 
-    init {
+    // No IO dispatcher wakeup until the first sandbox session is actually requested.
+    private val writer by lazy(LazyThreadSafetyMode.NONE) {
         scope.launch {
             for (update in updates) {
                 val written =
@@ -84,6 +85,8 @@ internal class SandboxClient(
             update(state)
             return
         }
+        // The single consumer exists before the first Show enters the conflated channel.
+        writer
         val session = (SystemClock.elapsedRealtimeNanos() and Long.MAX_VALUE).coerceAtLeast(1L)
         latest = state
         id = session

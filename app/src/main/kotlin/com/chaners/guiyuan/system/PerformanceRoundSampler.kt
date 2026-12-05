@@ -2,6 +2,10 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Bounded sample acquisition; timing and observation boundaries remain session-owned. */
 internal class PerformanceRoundSampler(
@@ -11,6 +15,8 @@ internal class PerformanceRoundSampler(
     suspend fun sample(
         duration: PerformanceDuration,
         onWindowStarted: () -> Unit,
+        exploratory: Boolean = false,
+        trace: Boolean = false,
         closeObservation: () -> Boolean,
     ): PerformanceRound? {
         val client = runtime?.activityClient
@@ -19,18 +25,54 @@ internal class PerformanceRoundSampler(
             val outcome = measureSafely(duration, onWindowStarted)
             return if (closeObservation()) PerformanceRound(outcome) else null
         }
-        return client.withRequest(duration) { request ->
-            val outcome = measureSafely(duration, onWindowStarted)
-            if (request != null && outcome is CpuOutcome.Measured) client.awaitObservationEnd(request)
-            if (closeObservation()) {
+        return client.withRequest(duration) { request -> coroutineScope {
+            val traceCapture = if (trace && request != null) async {
+                PerfettoTraceCapture.capture(context)
+            } else null
+            try {
+            // In the exploratory case the module request, not successful CPU
+            // endpoint acquisition, is the primary observation. It still expires
+            // in SystemUI even when this app is temporarily cached/frozen.
+            val independent = exploratory && request != null
+            if (independent) onWindowStarted()
+            val outcome = measureSafely(duration, if (independent) ({}) else onWindowStarted)
+            if (request != null && (outcome is CpuOutcome.Measured || independent)) client.awaitObservationEnd(request)
+            val shouldRetain = closeObservation()
+            if (!shouldRetain) traceCapture?.cancel()
+            if (shouldRetain) {
+                val pid = activityPid(context, outcome, independent)
                 val activity = when {
                     request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
-                    outcome !is CpuOutcome.Measured -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
-                    else -> readActivitySafely(client, context, request, outcome.value.pid)
+                    pid == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+                    else -> readActivitySafely(client, context, request, pid)
                 }
-                PerformanceRound(outcome, activity)
+                // Publish only after the round has been accepted. Otherwise a
+                // cancelled sample could leave an orphan in shared Downloads.
+                PerformanceRound(outcome, activity, trace = traceCapture?.await()?.publish())
             } else null
+            } finally {
+                if (traceCapture != null) {
+                    traceCapture.cancel()
+                    withContext(NonCancellable) {
+                        runCatching { traceCapture.await() }.getOrNull()?.discard()
+                    }
+                }
+            }
+        } }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun activityPid(context: Context, outcome: CpuOutcome, independent: Boolean): Int? {
+        if (!independent) return (outcome as? CpuOutcome.Measured)?.value?.pid
+        if (outcome is CpuOutcome.Unavailable && outcome.reason == CpuFailure.PROCESS_RESTARTED) return null
+        val live = try {
+            SystemUiCpuSampler.currentIdentity(context)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
         }
+        return exploratoryActivityPid(outcome, live)
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -56,4 +98,13 @@ internal class PerformanceRoundSampler(
         } catch (_: Exception) {
             CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
         }
+}
+
+/** Fresh process identity can admit token-scoped evidence, not reconstruct CPU counters. */
+internal fun exploratoryActivityPid(outcome: CpuOutcome, live: CpuSnapshot?): Int? {
+    if (live == null || live.pid <= 0 || live.startTicks <= 0L) return null
+    if (outcome is CpuOutcome.Unavailable && outcome.reason == CpuFailure.PROCESS_RESTARTED) return null
+    val measured = (outcome as? CpuOutcome.Measured)?.value
+    if (measured != null && (live.pid != measured.pid || live.startTicks != measured.startTicks)) return null
+    return live.pid
 }

@@ -23,6 +23,28 @@ class PerformanceDetailIconsTest {
     }
 
     @Test
+    fun extendedEvidenceRowsReuseExistingSemanticSymbols() {
+        assertEquals(performanceDetailIcon(R.string.performance_cc_visibility),
+            performanceDetailIcon(R.string.performance_cc_native_fraction))
+        assertEquals(performanceDetailIcon(R.string.performance_activity_redraws),
+            performanceDetailIcon(R.string.performance_redraw_sources))
+        assertEquals(performanceDetailIcon(R.string.performance_activity_redraws),
+            performanceDetailIcon(R.string.performance_redraw_direct))
+        assertEquals(R.drawable.ic_material_symbol_display_settings,
+            performanceDetailIcon(R.string.performance_display_mode_refresh))
+        assertEquals(R.drawable.ic_material_symbol_extension,
+            performanceDetailIcon(R.string.performance_state_receipts))
+        assertEquals(performanceDetailIcon(R.string.performance_state_receipts),
+            performanceDetailIcon(R.string.performance_state_path_timing))
+        assertEquals(R.drawable.ic_material_symbol_schedule,
+            performanceDetailIcon(R.string.performance_slow_paths))
+        assertEquals(R.drawable.ic_material_symbol_schedule,
+            performanceDetailIcon(R.string.performance_lifecycle_stages))
+        assertEquals(R.drawable.ic_material_symbol_schedule,
+            performanceDetailIcon(R.string.performance_trace_result))
+    }
+
+    @Test
     fun timingAndCountOfEachModulePathKeepTheirSemanticFamily() {
         assertEquals(
             performanceDetailIcon(R.string.performance_activity_evaluations),
@@ -37,4 +59,13 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_activity_draws),
         )
     }
+
+    @Test
+    fun moduleFindingRowsUseExistingSemanticIcons() {
+        assertEquals(R.drawable.ic_material_symbol_warning,
+            performanceDetailIcon(R.string.performance_findings_unavailable))
+        assertEquals(performanceDetailIcon(R.string.performance_activity_redraws),
+            performanceDetailIcon(R.string.performance_avoided_visibility))
+    }
+
 }

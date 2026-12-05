@@ -73,7 +73,13 @@ private data class ConfigOption(val title: String, val explanation: String)
 private fun scenarioOptions() = PerformanceScenario.selectable.map { scenario ->
     ConfigOption(
         stringResource(scenario.titleRes()),
-        stringResource(if (scenario == PerformanceScenario.IDLE_APP) R.string.performance_explain_app_idle else R.string.performance_explain_cc),
+        stringResource(when (scenario) {
+            PerformanceScenario.IDLE_APP -> R.string.performance_explain_app_idle
+            PerformanceScenario.CONTROL_CENTER -> R.string.performance_explain_cc
+            PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_explain_free
+            PerformanceScenario.JANK_TRACE -> R.string.performance_explain_trace
+            PerformanceScenario.IDLE_HOME -> R.string.performance_protocol_unavailable
+        }),
     )
 }
 
@@ -164,7 +170,10 @@ internal fun PerformanceConfigPopups(
         ConfigPopups(menus.scenario, scenarioOptions(), PerformanceScenario.selectable.indexOf(plan.scenario), enabled) { onScenario(PerformanceScenario.selectable[it]) }
         val canChangeMode = plan.scenario == PerformanceScenario.IDLE_APP
         val modes = if (canChangeMode) modeOptions() else listOf(
-            ConfigOption(stringResource(R.string.performance_mode_quick), stringResource(R.string.performance_mode_cc_fixed)),
+            ConfigOption(stringResource(R.string.performance_mode_quick), stringResource(
+                if (plan.scenario.exploratory) R.string.performance_mode_free_fixed
+                else R.string.performance_mode_cc_fixed,
+            )),
         )
         ConfigPopups(menus.mode, modes, plan.mode.ordinal, enabled && canChangeMode) {
             if (canChangeMode) onMode(PerformanceMode.entries[it])

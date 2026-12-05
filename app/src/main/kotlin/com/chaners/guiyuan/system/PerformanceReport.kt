@@ -86,6 +86,7 @@ internal object PerformanceReport {
         appendProtocol(state.plan, reportContext?.protocolVersion ?: PerformanceProtocol.VERSION)
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         appendRepeatability(state, rounds)
+        appendModuleFindings(state)
         appendLimitations()
         appendLine()
         appendLine("[Report]")
@@ -121,6 +122,7 @@ internal object PerformanceReport {
         }}")
         if (state is PerformanceState.Interrupted) appendLine("interruption=${state.reason.name}")
         appendLine("target=whole-SystemUI-process")
+        appendLine("modulePathTarget=selected-Guiyuan-owned-boundaries")
         appendLine("guiyuanExclusiveAttribution=false")
         appendLine("batteryEnergyMeasured=false")
     }
@@ -128,16 +130,35 @@ internal object PerformanceReport {
     private fun StringBuilder.appendProtocol(plan: PerformancePlan, protocolVersion: Int) {
         val protocol = requireNotNull(plan.protocol)
         val legacyExternal = plan.scenario == PerformanceScenario.IDLE_HOME || protocol == PerformanceProtocol.CC_30
+        val exploratory = plan.scenario.exploratory
         appendLine("requestedDurationSeconds=${protocol.duration.seconds}")
         appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
         appendLine("protocolVersion=$protocolVersion")
         appendLine("screenOffTimeoutMs=${plan.screenOffTimeoutMs ?: "unknown"}")
-        appendLine("keepScreenOnPolicy=${if (legacyExternal) "system" else "view"}")
+        appendLine("keepScreenOnPolicy=${if (legacyExternal || exploratory) "system" else "view"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
         appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
         appendLine("appIdleWindowFocusPolicy=${plan.scenario == PerformanceScenario.IDLE_APP}")
-        appendLine("automationMode=${when { legacyExternal -> "home-request-guided"; plan.scenario == PerformanceScenario.IDLE_APP -> "app-static"; else -> "app-guided" }}")
+        appendLine("automationMode=${when {
+            plan.scenario == PerformanceScenario.JANK_TRACE -> "user-trace-reproduction"
+            exploratory -> "user-reproduction"
+            legacyExternal -> "home-request-guided"
+            plan.scenario == PerformanceScenario.IDLE_APP -> "app-static"
+            else -> "app-guided"
+        }}")
+        if (exploratory) {
+            appendLine("externalScreenOnAllowed=true")
+            appendLine("backgroundProcessSurvivalGuaranteed=false")
+            appendLine("moduleEvidenceMayBeIndependentOfCpuWindow=true")
+            appendLine("exploratoryWorkloadComparable=false")
+            if (plan.scenario == PerformanceScenario.JANK_TRACE) {
+                appendLine("requestedPerfettoTrace=true")
+                appendLine("requestedPerfettoDurationMs=${PerfettoTraceCapture.DURATION_MS}")
+                appendLine("traceRawFileExportIsSeparateFromTextReport=true")
+                appendLine("traceSamplingMayAffectSystemPerformance=true")
+            }
+        }
         appendLine("scenarioVerified=false")
         appendLine("homeNavigationPolicy=$legacyExternal")
         appendLine("externalHostHiddenRequired=$legacyExternal")
@@ -186,4 +207,21 @@ internal fun measuredWindowOverlap(
     if (start < 0L || end <= start || observed.observedFromElapsedMs < 0L ||
         observed.observedUntilElapsedMs <= observed.observedFromElapsedMs) return null
     return (minOf(end, observed.observedUntilElapsedMs) - maxOf(start, observed.observedFromElapsedMs)).coerceAtLeast(0L)
+}
+
+private fun StringBuilder.appendModuleFindings(state: PerformanceState) {
+    appendLine("[Module findings]")
+    val findings = performanceFindings(state)
+    appendLine("findingsScope=${if (state.scenario.exploratory) "completed-same-generation-module-window" else "completed-same-generation-overlapping-windows"}")
+    appendLine("findingsObservedRounds=${findings?.observedRounds ?: "unavailable"}")
+    appendFindingPath("model", findings?.model)
+    appendFindingPath("draw", findings?.draw)
+    appendLine("avoidedVisibilityInvalidations=${findings?.avoidedVisibilityInvalidations ?: "unavailable"}")
+    appendLine("findingsAreNotFrameTimeOrSavedCpu=true")
+}
+
+private fun StringBuilder.appendFindingPath(prefix: String, path: ModulePathFinding?) {
+    appendLine("${prefix}ObservedSamples=${path?.samples ?: "unavailable"}")
+    appendLine("${prefix}TotalObservedNs=${path?.totalNs ?: "unavailable"}")
+    appendLine("${prefix}LongestObservedNs=${path?.takeIf { it.samples > 0L }?.longestNs ?: "unavailable"}")
 }

@@ -46,6 +46,13 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
             after?.temperatureTenths?.let { stringResource(R.string.performance_temperature_value, it / 10.0) } ?: unavailable,
         ),
     )
+    DetailSummaryRow(
+        titleRes = R.string.performance_display_mode_refresh,
+        summary = pair(
+            before?.displayModeRefreshMilliHz?.let { stringResource(R.string.performance_refresh_value, it / 1000.0) } ?: unavailable,
+            after?.displayModeRefreshMilliHz?.let { stringResource(R.string.performance_refresh_value, it / 1000.0) } ?: unavailable,
+        ),
+    )
     DetailValueRow(
         titleRes = R.string.performance_window_overlap,
         value = measuredWindowOverlap(

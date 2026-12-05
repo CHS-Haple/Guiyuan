@@ -61,15 +61,20 @@ internal class GuidePermissionHelp(val anchors: Map<Int, GlassPopupAnchor>) {
     }
 }
 
+/** One anchor for every distinct permission row icon on the performance preparation page. */
+internal fun <T> performanceCheckAnchors(access: T, module: T, conditions: T): Map<Int, T> = mapOf(
+    R.drawable.ic_material_symbol_admin_panel_settings to access,
+    R.drawable.ic_material_symbol_extension to module,
+    R.drawable.ic_material_symbol_fact_check to conditions,
+)
+
 @Composable
 internal fun rememberPerformanceCheckHelp(): GuidePermissionHelp {
     val access = rememberGlassPopupAnchor()
+    val module = rememberGlassPopupAnchor()
     val conditions = rememberGlassPopupAnchor()
-    return remember(access, conditions) {
-        GuidePermissionHelp(mapOf(
-            R.drawable.ic_material_symbol_admin_panel_settings to access,
-            R.drawable.ic_material_symbol_fact_check to conditions,
-        ))
+    return remember(access, module, conditions) {
+        GuidePermissionHelp(performanceCheckAnchors(access, module, conditions))
     }
 }
 

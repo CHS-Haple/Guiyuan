@@ -156,6 +156,7 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
         )
         PerformanceResultSummary(state)
     }
+    DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceResourceSummary(state) }
     DetailGroup(stringResource(R.string.performance_details_information)) {
         DetailSummaryRow(
             titleRes = R.string.performance_details_started,
@@ -258,11 +259,11 @@ private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, 
             )
         }
     }
-    DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_activity_title)) {
         ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild, installedBuild = installedBuild)
         if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
     }
+    DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }
 }
 
