@@ -861,6 +861,15 @@
     <string name="performance_endpoints_changed">采样前后存在变化</string>
     <string name="performance_interaction_cycle">交互步骤</string>
     <string name="performance_interaction_cycle_summary">完整展开控制中心，短暂停留后完整收起，再保持静置至下一次操作。请自行掌握节奏，操作完成情况尚未独立校验。</string>
+    <string name="performance_redraw_sources">重绘请求来源</string>
+    <string name="performance_redraw_sources_value">模型 %1$d · 颜色 %2$d · 配置 %3$d · 视口 %4$d · 其他 %5$d</string>
+    <string name="performance_redraw_direct">直接绘制请求</string>
+    <string name="performance_redraw_direct_value">动画 %1$d · 恢复显示 %2$d · 已略过的重复显示 %3$d</string>
+    <string name="performance_redraw_evidence_note">这些是请求计数，不等于实际显示帧数；略过的重复显示未再次请求绘制。</string>
+    <string name="performance_cc_native_fraction">原生展开比例证据</string>
+    <string name="performance_cc_native_fraction_unavailable">未取得原生展开比例记录</string>
+    <string name="performance_cc_native_fraction_value">%1$d 次接近完全展开、返回零并隐藏；共 %2$d 条比例回调</string>
+    <string name="performance_cc_native_fraction_note">不代表操作符合每轮时长，也不能证明画面完全稳定。</string>
     <string name="performance_cc_visibility">控制中心可见性记录</string>
     <string name="performance_cc_visibility_unavailable">未取得可见性记录，无法验证操作次数</string>
     <string name="performance_cc_visibility_value">%2$d 次可见性回调，%1$d 对可见与不可见状态；不代表完整操作次数</string>

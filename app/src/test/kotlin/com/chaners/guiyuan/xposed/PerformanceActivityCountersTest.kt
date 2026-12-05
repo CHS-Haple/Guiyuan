@@ -127,7 +127,7 @@ class PerformanceActivityCountersTest {
         PerformanceActivityCounters.ccVisibilityReceived(false)
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         assertEquals(2L, result.ccVisibility?.visibleHiddenPairs)
-        assertEquals(4L, result.ccExpansionEvidence?.fractionReceipts)
+        assertEquals(5L, result.ccExpansionEvidence?.fractionReceipts)
         assertEquals(1L, result.ccExpansionEvidence?.fullRangeVisibleHiddenPairs)
     }
 

@@ -52,6 +52,20 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendPathTiming("draw", summary.drawTiming)
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
             appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
+            val redraw = summary.redrawEvidence
+            appendLine("redrawSourceModel=${redraw?.model ?: "unavailable"}")
+            appendLine("redrawSourceTint=${redraw?.tint ?: "unavailable"}")
+            appendLine("redrawSourceVisual=${redraw?.visual ?: "unavailable"}")
+            appendLine("redrawSourceViewport=${redraw?.viewport ?: "unavailable"}")
+            appendLine("redrawSourceOther=${redraw?.other ?: "unavailable"}")
+            appendLine("redrawDirectTransition=${redraw?.nativeTransition ?: "unavailable"}")
+            appendLine("redrawVisibilityRevealed=${redraw?.visibilityRevealed ?: "unavailable"}")
+            appendLine("redrawVisibilityRedundant=${redraw?.redundantVisible ?: "unavailable"}")
+            appendLine("redrawSourcesAreRequestsNotFrames=true")
+            appendLine("ccNativeFractionReceipts=${summary.ccExpansionEvidence?.fractionReceipts ?: "unavailable"}")
+            appendLine("ccFullRangeVisibleHiddenPairs=${summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs ?: "unavailable"}")
+            appendLine("ccFullRangeRequiresNearFullNearZeroAndHidden=true")
+            appendLine("ccFullRangeDoesNotVerifyGuidedTiming=true")
             appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,

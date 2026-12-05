@@ -10,6 +10,8 @@ import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.parseActivityPathTiming
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
+import com.chaners.guiyuan.performance.CcExpansionEvidence
+import com.chaners.guiyuan.performance.RedrawOriginEvidence
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
@@ -206,6 +208,8 @@ private fun parseMatchingActivity(
             request.token, start, end, values[0], values[1], values[2], values[3], cc,
             modelTiming = parseActivityPathTiming(event.fields, "model", values[0]),
             drawTiming = parseActivityPathTiming(event.fields, "draw", values[3]),
+            redrawEvidence = parseRedrawOrigins(event.fields, values[2]),
+            ccExpansionEvidence = parseCcExpansion(event.fields, cc),
         ),
         runtimeBuild = build,
         runtimeSessionId = session,
@@ -217,4 +221,30 @@ private fun parseCcVisibility(fields: Map<String, String>): CcVisibilityEvidence
     val pairs = fields["ccVisibleHiddenPairs"]?.toLongOrNull() ?: return null
     if (receipts <= 0L || pairs !in 0L..(receipts / 2L)) return null
     return CcVisibilityEvidence(receipts, pairs)
+}
+
+/** Optional v5 fields: old B2047 diagnostic summaries remain valid without them. */
+private fun parseRedrawOrigins(fields: Map<String, String>, total: Long): RedrawOriginEvidence? {
+    val names = listOf(
+        "redrawSourceModel", "redrawSourceTint", "redrawSourceVisual",
+        "redrawSourceViewport", "redrawSourceOther", "redrawDirectTransition",
+        "redrawVisibilityRevealed", "redrawVisibilityRedundant",
+    )
+    val values = names.map { fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
+    if (values.take(5).sum() != total) return null
+    return RedrawOriginEvidence(
+        model = values[0], tint = values[1], visual = values[2], viewport = values[3],
+        other = values[4], nativeTransition = values[5],
+        visibilityRevealed = values[6], redundantVisible = values[7],
+    )
+}
+
+private fun parseCcExpansion(
+    fields: Map<String, String>,
+    visibility: CcVisibilityEvidence?,
+): CcExpansionEvidence? {
+    val samples = fields["ccNativeFractionReceipts"]?.toLongOrNull() ?: return null
+    val fullPairs = fields["ccFullRangeVisibleHiddenPairs"]?.toLongOrNull() ?: return null
+    if (samples <= 0L || fullPairs < 0L || fullPairs > (visibility?.visibleHiddenPairs ?: 0L)) return null
+    return CcExpansionEvidence(samples, fullPairs)
 }

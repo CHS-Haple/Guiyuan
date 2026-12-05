@@ -106,6 +106,37 @@ class PerformanceActivityClientTest {
     }
 
     @Test
+    fun optionalRedrawAndNativeFractionEvidenceRequiresCompleteCounters() {
+        fun observed(extra: Map<String, String>) =
+            requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary
+        val sources = mapOf(
+            "redrawSourceModel" to "4",
+            "redrawSourceTint" to "2",
+            "redrawSourceVisual" to "3",
+            "redrawSourceViewport" to "2",
+            "redrawSourceOther" to "1",
+            "redrawDirectTransition" to "5",
+            "redrawVisibilityRevealed" to "1",
+            "redrawVisibilityRedundant" to "8",
+        )
+        val native = mapOf(
+            visibilityReceiptsKey to "12",
+            visibilityPairsKey to "5",
+            "ccNativeFractionReceipts" to "40",
+            "ccFullRangeVisibleHiddenPairs" to "4",
+        )
+        val result = observed(sources + native)
+        assertEquals(4L, result.redrawEvidence?.model)
+        assertEquals(8L, result.redrawEvidence?.redundantVisible)
+        assertEquals(4L, result.ccExpansionEvidence?.fullRangeVisibleHiddenPairs)
+        assertNull(observed(sources - "redrawSourceOther").redrawEvidence)
+        assertNull(observed(sources + ("redrawSourceOther" to "3")).redrawEvidence)
+        assertNull(observed(native - visibilityPairsKey).ccExpansionEvidence)
+        assertNull(observed(native + ("ccFullRangeVisibleHiddenPairs" to "6")).ccExpansionEvidence)
+        assertNull(observed(emptyMap()).redrawEvidence)
+    }
+
+    @Test
     fun optionalVisibilityEvidenceNeverInventsCompletedCycles() {
         fun observed(extra: Map<String, String>) =
             requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary
