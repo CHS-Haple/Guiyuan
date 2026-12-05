@@ -13,7 +13,13 @@ class PerformancePreflightTest {
     @Test
     fun changedTimeoutRequiresNewConfirmation() = runBlocking {
         var timeout = 120_000L
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, readTimeout = { timeout })
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
+            environment = TestPerformanceEnvironment().apply {
+                this.timeout = { timeout }
+            },
+        )
         owner.select(PerformanceScenario.IDLE_HOME)
         val expected = owner.proposedPlan()
         timeout = 30_000L
@@ -28,10 +34,13 @@ class PerformancePreflightTest {
     fun noninteractiveDeviceDoesNotStartPreparationOrSampling() = runBlocking {
         var closed = false
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
             prepare = { error("must not prepare") },
-            interactive = { false },
-            observeInterruptions = { AutoCloseable { closed = true } },
+            environment = TestPerformanceEnvironment().apply {
+                this.screenInteractive = { false }
+                this.observation = { AutoCloseable { closed = true } }
+            },
         )
         owner.start()
         repeat(4) { yield() }
@@ -46,9 +55,12 @@ class PerformancePreflightTest {
     fun changedTimeoutDuringPreparationPreventsSampling() = runBlocking {
         var timeout = 120_000L
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
-            readTimeout = { timeout },
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
             prepare = { timeout = 30_000L },
+            environment = TestPerformanceEnvironment().apply {
+                this.timeout = { timeout }
+            },
         )
         owner.select(PerformanceScenario.IDLE_HOME)
         owner.start()
@@ -61,7 +73,12 @@ class PerformancePreflightTest {
 
     @Test
     fun missingEnvironmentBlocksStandardBeforeSampling() = runBlocking {
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {})
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment(),
+        )
         owner.start()
         repeat(4) { yield() }
         val result = owner.state.value as PerformanceState.Interrupted
@@ -72,8 +89,13 @@ class PerformancePreflightTest {
     @Test
     fun severeThermalStatusBlocksStandardBeforeSampling() = runBlocking {
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {},
-            conditions = { stablePerformanceConditions.copy(thermalStatus = 3) }, config = { stablePerformanceConfig },
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions.copy(thermalStatus = 3) }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         owner.start()
         repeat(4) { yield() }
@@ -83,9 +105,12 @@ class PerformancePreflightTest {
     @Test
     fun failedHomeLaunchNeverStartsSampling() = runBlocking {
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
             prepare = { error("must not prepare") },
-            requestHome = { false },
+            environment = TestPerformanceEnvironment().apply {
+                this.launchHome = { false }
+            },
         )
         owner.select(PerformanceScenario.IDLE_HOME)
         owner.start()
@@ -96,19 +121,32 @@ class PerformancePreflightTest {
     @Test
     fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
-            conditions = { stablePerformanceConditions.copy(thermalStatus = 3) }, config = { stablePerformanceConfig },
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions.copy(thermalStatus = 3) }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.preflightIssue(owner.proposedPlan()))
-        val unknown = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this)
+        val unknown = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
+            environment = TestPerformanceEnvironment(),
+        )
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
     }
 
     @Test
     fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {},
-            requestHome = { true }, externalHostVisible = { true },
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.launchHome = { true }
+                this.hostVisible = { true }
+            },
         )
         owner.select(PerformanceScenario.IDLE_HOME)
         owner.start()

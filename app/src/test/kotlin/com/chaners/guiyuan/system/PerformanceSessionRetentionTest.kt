@@ -28,8 +28,10 @@ class PerformanceSessionRetentionTest {
             },
             scope = this,
             prepare = {},
-            observeInterruptions = {
-                AutoCloseable { observerClosedWhileBusy = owner.busy.value }
+            environment = TestPerformanceEnvironment().apply {
+                this.observation = {
+                    AutoCloseable { observerClosedWhileBusy = owner.busy.value }
+                }
             },
         )
         owner.selectMode(PerformanceMode.QUICK)
@@ -63,6 +65,7 @@ class PerformanceSessionRetentionTest {
             },
             scope = this,
             prepare = {},
+            environment = TestPerformanceEnvironment(),
         )
         owner.selectMode(PerformanceMode.QUICK)
         owner.start()

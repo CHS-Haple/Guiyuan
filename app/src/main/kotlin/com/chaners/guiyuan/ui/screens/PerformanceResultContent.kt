@@ -8,7 +8,6 @@ import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
-import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
 
 internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (this) {
@@ -48,5 +47,3 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
         )
     }
 }
-
-internal fun formatPercent(value: Double): String = String.format(Locale.getDefault(), "%.2f%%", value)

@@ -1,0 +1,79 @@
+package com.chaners.guiyuan.system
+
+internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
+    appendLine("[Round $index]")
+    appendLine("roundIssue=${round.issue?.name ?: "none-detected"}")
+    appendLine("roundCpuCountersAvailable=${round.outcome is CpuOutcome.Measured}")
+    appendLine("roundEndpointConditionsMatched=${round.endpointConditionsMatched ?: "unknown"}")
+    appendLine("appConfigEndpointsMatched=${round.configMatched ?: "unknown"}")
+    appendLine("environmentBefore=${round.before ?: "unknown"}")
+    appendLine("environmentAfter=${round.after ?: "unknown"}")
+    val module = (round.activity as? ModuleActivityOutcome.Measured)?.value
+    appendLine("systemUiRuntimeBuild=${module?.runtimeBuild ?: "unverified"}")
+    appendLine("systemUiModuleGeneration=${module?.runtimeSessionId ?: "unverified"}")
+    when (val outcome = round.outcome) {
+        is CpuOutcome.Unavailable -> {
+            appendLine("status=unavailable")
+            appendLine("reason=${outcome.reason.name}")
+        }
+        is CpuOutcome.Measured -> appendSample(outcome.value)
+    }
+    appendActivity(round.activity)
+    val cpu = (round.outcome as? CpuOutcome.Measured)?.value
+    val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+    val overlap = measuredWindowOverlap(cpu, activity)
+    appendLine("cpuModuleWindowOverlapMs=${overlap ?: "unavailable"}")
+    appendLine("cpuModuleWindowsInterchangeable=false")
+}
+
+private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
+    appendLine("[Guiyuan runtime activity]")
+    when (activity) {
+        is ModuleActivityOutcome.Unavailable -> {
+            appendLine("activityStatus=unavailable")
+            appendLine("activityReason=${activity.reason.name}")
+        }
+        is ModuleActivityOutcome.Measured -> {
+            val summary = activity.value.summary
+            appendLine("activityStatus=measured")
+            appendLine("activityRequestToken=${summary.token}")
+            appendLine("activityObservedFromElapsedMs=${summary.observedFromElapsedMs}")
+            appendLine("activityObservedUntilElapsedMs=${summary.observedUntilElapsedMs}")
+            appendLine("modelEvaluations=${summary.modelEvaluations}")
+            appendLine("modelChanges=${summary.modelChanges}")
+            appendLine("redrawRequests=${summary.redrawRequests}")
+            appendLine("completedDraws=${summary.completedDraws}")
+            appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
+            appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
+            appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
+            val counts = mapOf(
+                "modelEvaluationsPerSecond" to summary.modelEvaluations,
+                "modelChangesPerSecond" to summary.modelChanges,
+                "redrawRequestsPerSecond" to summary.redrawRequests,
+                "completedDrawsPerSecond" to summary.completedDraws,
+            )
+            counts.forEach { (key, count) ->
+                val rate = activityRate(count, summary.observedFromElapsedMs, summary.observedUntilElapsedMs)
+                appendLine("$key=${rate?.toReportDecimal() ?: "unavailable"}")
+            }
+        }
+    }
+}
+
+private fun StringBuilder.appendSample(sample: CpuMeasurement) {
+    appendLine("[SystemUI]")
+    appendLine("status=measured")
+    appendLine("pid=${sample.pid}")
+    appendLine("processStartTicks=${sample.startTicks}")
+    appendLine("actualWindowMs=${sample.elapsedMs}")
+    appendLine("cpuStartElapsedMs=${sample.startElapsedMs ?: "unavailable"}")
+    appendLine("cpuEndElapsedMs=${sample.endElapsedMs ?: "unavailable"}")
+    appendLine("endpointReadUncertaintyMs=${sample.readUncertaintyMs}")
+    appendLine("processCpuMs=${sample.processCpuMs ?: "unavailable"}")
+    appendLine("singleCoreEquivalentPercent=${sample.coreEquivalentPercent?.toReportDecimal() ?: "unavailable"}")
+    appendLine("allCoreCpuTimeSharePercent=${sample.cpuSharePercent.toReportDecimal()}")
+    appendLine("rssBeforeBytes=${sample.rssBeforeBytes ?: "unavailable"}")
+    appendLine("rssAfterBytes=${sample.rssAfterBytes ?: "unavailable"}")
+    appendLine("threadsBefore=${sample.threadsBefore ?: "unavailable"}")
+    appendLine("threadsAfter=${sample.threadsAfter ?: "unavailable"}")
+}

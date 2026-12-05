@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +29,6 @@ import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import kotlinx.coroutines.flow.first
-import androidx.compose.runtime.snapshotFlow
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
@@ -71,19 +71,75 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         attempt++
     }
 
+    fun startPreparedTest() {
+        if (session.busy.value || help.show || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+            nav.role != NavRole.Top || nav.isRunning
+        ) return
+        val issue = session.preflightIssue(plan)
+        if (issue != null && session.proposedPlan() != plan) {
+            attempt++
+            return
+        }
+        started = true
+        viewingLast = false
+        if (issue == null) session.start(plan)
+        else session.rejectStart(plan, issue)
+    }
+
+    PerformanceTaskPage(
+        session = session,
+        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt),
+        help = help,
+        report = report,
+        snackbar = snackbar,
+        actions = PerformanceTaskActions(
+            details, { details = it }, ::retry, { attempt++ }, ::startPreparedTest, onBack,
+        ),
+    )
+}
+
+private data class PerformanceTaskDisplay(
+    val state: PerformanceState,
+    val busy: Boolean,
+    val terminal: PerformanceState?,
+    val plan: PerformancePlan,
+    val attempt: Int,
+)
+
+private data class PerformanceTaskActions(
+    val details: Boolean,
+    val onDetailsChange: (Boolean) -> Unit,
+    val onRetry: () -> Unit,
+    val onRefresh: () -> Unit,
+    val onStart: () -> Unit,
+    val onBack: () -> Unit,
+)
+
+@Composable
+private fun PerformanceTaskPage(
+    session: com.chaners.guiyuan.system.PerformanceSession,
+    display: PerformanceTaskDisplay,
+    help: GuidePermissionHelp,
+    report: PerformanceReportActions,
+    snackbar: SnackbarHostState,
+    actions: PerformanceTaskActions,
+) {
+    val nav = LocalNavTransitionScope.current
+    val (state, busy, terminal, plan, attempt) = display
+    val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
     SettingsPage(
         title = "",
         keepCompactTitle = true,
-        onBack = { if (session.busy.value) session.cancel() else onBack() },
+        onBack = { if (busy) session.cancel() else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
         overlay = {
-            if (!started && !viewingLast && !busy) GuidePermissionHelpPopups(help, LocalGlassBackdrop.current)
+            if (!busy && terminal == null) GuidePermissionHelpPopups(help, LocalGlassBackdrop.current)
             if (terminal != null) {
                 PerformanceDetailsSheet(
                     show = details,
                     rounds = terminal.recordedRounds(),
                     scenario = terminal.scenario,
-                    onDismiss = { details = false },
+                    onDismiss = { onDetailsChange(false) },
                     onDismissFinished = {},
                 )
             }
@@ -98,8 +154,8 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
                     terminal != null -> PerformanceTerminalContent(
                         state = terminal,
                         report = report,
-                        onDetails = { details = true },
-                        onRetry = ::retry,
+                        onDetails = { onDetailsChange(true) },
+                        onRetry = onRetry,
                         onBack = onBack,
                     )
                     else -> PerformancePreparationContent(
@@ -108,22 +164,8 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
                             snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
                         },
                         help = help,
-                        onRefresh = { attempt++ },
-                        onStart = {
-                            if (!session.busy.value && !help.show && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                                nav.role == NavRole.Top && !nav.isRunning
-                            ) {
-                                val issue = session.preflightIssue(plan)
-                                if (issue != null && session.proposedPlan() != plan) {
-                                    attempt++
-                                } else {
-                                    started = true
-                                    viewingLast = false
-                                    if (issue == null) session.start(plan)
-                                    else session.rejectStart(plan, issue)
-                                }
-                            }
-                        },
+                        onRefresh = onRefresh,
+                        onStart = onStart,
                     )
                 }
                 Spacer(Modifier.height(24.dp))

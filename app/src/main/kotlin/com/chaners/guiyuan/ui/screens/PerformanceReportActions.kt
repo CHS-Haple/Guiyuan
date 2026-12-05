@@ -17,7 +17,6 @@ import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.ReportFiles
 import com.chaners.guiyuan.system.ReportKind
-import com.chaners.guiyuan.system.rethrowUserOperationFatal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -66,15 +65,17 @@ internal fun rememberPerformanceReportActions(
             if (captured != null) {
                 busy = true
                 scope.launch {
-                    try {
-                        pending = withContext(Dispatchers.Default) { PerformanceReport.build(captured, reportContext = reportContext) }
-                        launcher.launch(PerformanceReport.fileName())
-                    } catch (error: Exception) {
-                        pending = null
-                        rethrowUserOperationFatal(error)
-                        snackbar.showSnackbar(failure)
+                    val exported = try {
+                        runCatchingUiOperation {
+                            pending = buildPerformanceReport(captured, reportContext)
+                            launcher.launch(PerformanceReport.fileName())
+                        }.isSuccess
                     } finally {
                         busy = false
+                    }
+                    if (!exported) {
+                        pending = null
+                        snackbar.showSnackbar(failure)
                     }
                 }
             }
@@ -85,11 +86,12 @@ internal fun rememberPerformanceReportActions(
                 busy = true
                 scope.launch {
                     val shared = try {
-                        val content = withContext(Dispatchers.Default) { PerformanceReport.build(captured, reportContext = reportContext) }
-                        shareReport(context, content, shareTitle, ReportKind.PERFORMANCE)
-                    } catch (error: Exception) {
-                        rethrowUserOperationFatal(error)
-                        false
+                        runCatchingUiOperation {
+                            shareReport(
+                                context, buildPerformanceReport(captured, reportContext),
+                                shareTitle, ReportKind.PERFORMANCE,
+                            )
+                        }.getOrDefault(false)
                     } finally {
                         busy = false
                     }
@@ -99,3 +101,6 @@ internal fun rememberPerformanceReportActions(
         },
     )
 }
+
+private suspend fun buildPerformanceReport(state: PerformanceState, context: PerformanceReportContext?): String =
+    withContext(Dispatchers.Default) { PerformanceReport.build(state, reportContext = context) }

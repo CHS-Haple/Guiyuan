@@ -14,46 +14,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-internal sealed interface PerformanceState {
-    val plan: PerformancePlan
-    val scenario: PerformanceScenario get() = plan.scenario
-
-    data class Idle(override val plan: PerformancePlan) : PerformanceState
-    data class Preparing(override val plan: PerformancePlan, val round: Int = 1) : PerformanceState
-    data class Running(override val plan: PerformancePlan, val round: Int = 1) : PerformanceState
-    data class Collecting(
-        override val plan: PerformancePlan,
-        val round: Int,
-        val stopAfterRound: Boolean = false,
-        val reason: PerformanceInterruption? = null,
-    ) : PerformanceState {
-        fun stopNext(reason: PerformanceInterruption?): Collecting =
-            if (round >= plan.mode.rounds || stopAfterRound) this
-            else copy(stopAfterRound = true, reason = reason)
-    }
-    data class Cancelling(override val plan: PerformancePlan, val reason: PerformanceInterruption? = null) : PerformanceState
-    data class Cancelled(override val plan: PerformancePlan, val rounds: List<PerformanceRound> = emptyList()) : PerformanceState
-    data class Interrupted(override val plan: PerformancePlan, val reason: PerformanceInterruption, val rounds: List<PerformanceRound> = emptyList()) : PerformanceState
-    data class Finished(
-        override val plan: PerformancePlan,
-        val rounds: List<PerformanceRound>,
-    ) : PerformanceState
-}
-
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
     private val measure: suspend (PerformanceDuration, () -> Unit) -> CpuOutcome,
     private val scope: CoroutineScope,
-    private val activityClient: PerformanceActivityClient? = null,
-    private val applicationContext: Context? = null,
+    private val environment: PerformanceSessionEnvironment,
+    private val runtime: PerformanceRuntimeAccess? = null,
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
-    private val readTimeout: () -> Long? = { 120_000L },
-    private val interactive: () -> Boolean = { true },
-    private val observeInterruptions: ((PerformanceInterruption) -> Unit) -> AutoCloseable = { AutoCloseable {} },
-    private val conditions: () -> PerformanceConditions? = { null },
-    private val config: () -> RuntimeSnapshot? = { null },
-    private val requestHome: () -> Boolean = { true },
-    private val externalHostVisible: () -> Boolean = { false },
 ) {
     constructor(
         context: Context,
@@ -65,18 +32,11 @@ internal class PerformanceSession(
             SystemUiCpuSampler.measure(context.applicationContext, duration, onWindowStarted)
         },
         scope = CoroutineScope(Dispatchers.Main.immediate),
-        activityClient = activityClient,
-        applicationContext = context.applicationContext,
-        readTimeout = { PerformanceEnvironment.screenOffTimeoutMs(context.applicationContext) },
-        interactive = { PerformanceEnvironment.isInteractive(context.applicationContext) },
-        observeInterruptions = { callback -> PerformanceEnvironment.observeInterruptions(context.applicationContext, callback) },
-        conditions = { PerformanceEnvironment.snapshot(context.applicationContext) },
-        config = config,
-        requestHome = { PerformanceEnvironment.requestHome(context.applicationContext) },
-        externalHostVisible = externalHostVisible,
+        environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config, externalHostVisible),
+        runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
     )
 
-    private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, readTimeout())))
+    private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, environment.readTimeout())))
     val state = mutableState.asStateFlow()
     private var job: Job? = null
     private val mutableBusy = MutableStateFlow(false)
@@ -94,26 +54,26 @@ internal class PerformanceSession(
     @MainThread
     fun select(scenario: PerformanceScenario) {
         if (job != null || scenario == mutableState.value.scenario) return
-        mutableState.value = PerformanceState.Idle(planPerformance(scenario, readTimeout()))
+        mutableState.value = PerformanceState.Idle(planPerformance(scenario, environment.readTimeout()))
     }
 
     @MainThread
     fun selectMode(mode: PerformanceMode) {
         val current = mutableState.value
         if (job != null || current.scenario != PerformanceScenario.IDLE_APP || current.plan.mode == mode) return
-        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, readTimeout(), mode))
+        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, environment.readTimeout(), mode))
     }
 
     /** Refresh only on an explicit preparation action; never rewrite a completed result. */
     @MainThread
-    fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, readTimeout(), mutableState.value.plan.mode)
+    fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, environment.readTimeout(), mutableState.value.plan.mode)
 
     /** Cheap, read-only checks shared by the preparation page and execution boundaries. */
     @MainThread
     fun preflightIssue(plan: PerformancePlan): PerformanceInterruption? {
         if (plan != proposedPlan()) return PerformanceInterruption.PLAN_CHANGED
         if (plan.protocol == null) return PerformanceInterruption.PROTOCOL_UNAVAILABLE
-        if (!interactive()) return PerformanceInterruption.SCREEN_NONINTERACTIVE
+        if (!environment.interactive()) return PerformanceInterruption.SCREEN_NONINTERACTIVE
         if (plan.mode != PerformanceMode.STANDARD) return null
         val observed = readConditions()
         return when {
@@ -182,7 +142,7 @@ internal class PerformanceSession(
 
     private suspend fun runObserved(plan: PerformancePlan, protocol: PerformanceProtocol, rounds: MutableList<PerformanceRound>) {
         val observation = try {
-            observeInterruptions(::interrupt)
+            environment.observeInterruptions(::interrupt)
         } catch (_: RuntimeException) {
             mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.MONITOR_UNAVAILABLE)
             return
@@ -191,7 +151,7 @@ internal class PerformanceSession(
             if (!checkReady(plan, rounds)) return
             captureReportDevice()
             if (!checkReady(plan, rounds)) return
-            if (plan.scenario != PerformanceScenario.IDLE_APP && !requestHome()) {
+            if (plan.scenario != PerformanceScenario.IDLE_APP && !environment.requestHome()) {
                 mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
                 return
             }
@@ -202,7 +162,7 @@ internal class PerformanceSession(
     }
 
     private suspend fun captureReportDevice() {
-        val context = applicationContext ?: return
+        val context = runtime?.context ?: return
         val device = runCatching { RuntimeEnv.resolve(context) }
             .onFailure(::rethrowUserOperationFatal).getOrNull()
         reportContext = reportContext?.copy(device = device)
@@ -307,8 +267,8 @@ internal class PerformanceSession(
         mode == PerformanceMode.STANDARD &&
             (observed?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE
 
-    private fun readConditions(): PerformanceConditions? = try { conditions() } catch (_: RuntimeException) { null }
-    private fun readConfig(): RuntimeSnapshot? = try { config() } catch (_: RuntimeException) { null }
+    private fun readConditions(): PerformanceConditions? = try { environment.conditions() } catch (_: RuntimeException) { null }
+    private fun readConfig(): RuntimeSnapshot? = try { environment.config() } catch (_: RuntimeException) { null }
 
     private fun checkReady(
         plan: PerformancePlan,
@@ -316,9 +276,9 @@ internal class PerformanceSession(
         requireHostHidden: Boolean = false,
     ): Boolean {
         val reason = when {
-            !interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
+            !environment.interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
             proposedPlan() != plan -> PerformanceInterruption.PLAN_CHANGED
-            requireHostHidden && plan.scenario != PerformanceScenario.IDLE_APP && externalHostVisible() ->
+            requireHostHidden && plan.scenario != PerformanceScenario.IDLE_APP && environment.externalHostVisible() ->
                 PerformanceInterruption.HOST_STILL_VISIBLE
             else -> return true
         }
@@ -331,8 +291,8 @@ internal class PerformanceSession(
         round: Int,
         closeObservation: () -> Boolean,
     ): PerformanceRound? {
-        val client = activityClient
-        val context = applicationContext
+        val client = runtime?.activityClient
+        val context = runtime?.context
         if (client == null || context == null) {
             val outcome = measureSafely(duration, round)
             return if (closeObservation()) PerformanceRound(outcome) else null

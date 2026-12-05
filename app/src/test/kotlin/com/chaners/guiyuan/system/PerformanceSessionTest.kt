@@ -15,7 +15,12 @@ class PerformanceSessionTest {
     fun onlyOneSessionRunsAndSelectionCannotChangeDuringSampling() = runBlocking {
         val gate = CompletableDeferred<CpuOutcome>()
         var starts = 0
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); starts++; gate.await() }, this, prepare = {})
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); starts++; gate.await() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment(),
+        )
         owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         owner.start()
@@ -32,7 +37,12 @@ class PerformanceSessionTest {
 
     @Test
     fun cancellingBeforeCoroutineStartsClearsAdmission() = runBlocking {
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {})
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment(),
+        )
         owner.start()
         owner.cancel()
         repeat(4) { yield() }
@@ -49,7 +59,12 @@ class PerformanceSessionTest {
     fun preparationDoesNotStartSamplingAndCanBeCancelled() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         var starts = 0
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); starts++; awaitCancellation() }, this, prepare = { gate.await() })
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); starts++; awaitCancellation() },
+            this,
+            prepare = { gate.await() },
+            environment = TestPerformanceEnvironment(),
+        )
         owner.start()
         yield()
         assertEquals(PerformanceState.Preparing(plan(PerformanceScenario.IDLE_APP)), owner.state.value)
@@ -64,10 +79,14 @@ class PerformanceSessionTest {
         var onOff: ((PerformanceInterruption) -> Unit)? = null
         var closed = 0
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {},
-            observeInterruptions = { callback ->
-                onOff = callback
-                AutoCloseable { closed++ }
+            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.observation = { callback ->
+                    onOff = callback
+                    AutoCloseable { closed++ }
+                }
             },
         )
         owner.selectMode(PerformanceMode.QUICK)
@@ -88,7 +107,12 @@ class PerformanceSessionTest {
         val windows = mutableListOf<PerformanceDuration>()
         val owner = PerformanceSession(
             { duration, onWindowStarted -> onWindowStarted(); windows += duration; measuredPerformanceFixture(windows.size.toDouble()) },
-            this, prepare = {}, conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         owner.start()
         repeat(6) { yield() }
@@ -103,10 +127,13 @@ class PerformanceSessionTest {
         var preparations = 0
         var samples = 0
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(1.0) }, this,
+            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(1.0) },
+            this,
             prepare = { preparations++ },
-            conditions = { stablePerformanceConditions.copy(plugged = if (preparations > 1) 1 else 0) },
-            config = { stablePerformanceConfig },
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions.copy(plugged = if (preparations > 1) 1 else 0) }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         owner.start()
         repeat(6) { yield() }
@@ -122,7 +149,12 @@ class PerformanceSessionTest {
         val second = CompletableDeferred<Unit>()
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); samples++; if (samples == 2) { second.complete(Unit); awaitCancellation() }; measuredPerformanceFixture(1.0) },
-            this, prepare = {}, conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         owner.start()
         second.await()
@@ -138,11 +170,16 @@ class PerformanceSessionTest {
         var signal: ((PerformanceInterruption) -> Unit)? = null
         var closed = false
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {},
-            conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
-            observeInterruptions = { callback ->
-                signal = callback
-                AutoCloseable { closed = true }
+            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions }
+                this.readConfig = { stablePerformanceConfig }
+                this.observation = { callback ->
+                    signal = callback
+                    AutoCloseable { closed = true }
+                }
             },
         )
         owner.start()
@@ -156,8 +193,12 @@ class PerformanceSessionTest {
     @Test
     fun appIdleDoesNotRequestHome() = runBlocking {
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
-            prepare = {}, requestHome = { error("must not navigate") },
+            { _, onWindowStarted -> onWindowStarted(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.launchHome = { error("must not navigate") }
+            },
         )
         owner.selectMode(PerformanceMode.QUICK)
         owner.start()
@@ -169,8 +210,12 @@ class PerformanceSessionTest {
     fun returningToAppInterruptsExternalWorkload() = runBlocking {
         val entered = CompletableDeferred<Unit>()
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); entered.complete(Unit); awaitCancellation() }, this, prepare = {},
-            externalHostVisible = { false },
+            { _, onWindowStarted -> onWindowStarted(); entered.complete(Unit); awaitCancellation() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.hostVisible = { false }
+            },
         )
         owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
@@ -183,7 +228,14 @@ class PerformanceSessionTest {
     @Test
     fun appIdleDoesNotTreatHostVisibilityAsExternalInterruption() = runBlocking {
         val gate = CompletableDeferred<CpuOutcome>()
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); gate.await() }, this, prepare = {}, externalHostVisible = { true })
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); gate.await() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.hostVisible = { true }
+            },
+        )
         owner.selectMode(PerformanceMode.QUICK)
         owner.start()
         yield()
@@ -219,9 +271,13 @@ class PerformanceSessionTest {
     fun changedEndpointsRetainRejectedRoundAndStopSeries() = runBlocking {
         var samples = 0
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(2.0) }, this, prepare = {},
-            conditions = { stablePerformanceConditions.copy(plugged = if (samples == 0) 0 else 1) },
-            config = { stablePerformanceConfig },
+            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(2.0) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions.copy(plugged = if (samples == 0) 0 else 1) }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         owner.start()
         repeat(6) { yield() }
@@ -236,8 +292,13 @@ class PerformanceSessionTest {
     fun unavailableCpuStopsSeriesWithoutFabricatingRemainingRounds() = runBlocking {
         var samples = 0
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); samples++; CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
-            prepare = {}, conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
+            { _, onWindowStarted -> onWindowStarted(); samples++; CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions }
+                this.readConfig = { stablePerformanceConfig }
+            },
         )
         owner.start()
         repeat(6) { yield() }

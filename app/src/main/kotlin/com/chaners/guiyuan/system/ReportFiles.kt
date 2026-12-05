@@ -57,27 +57,28 @@ internal object ReportFiles {
         var inserted: Uri? = null
         var handedOff = false
         try {
-            val file = withContext(Dispatchers.IO) {
-                val resolver = context.contentResolver
-                pruneBeforeExport(context, kind)
-                val uri = insertPendingReport(resolver, kind)
-                inserted = uri
-                writeAndPublishReport(resolver, uri, report)
-                if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
-                    DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
+            val file = runCatching {
+                withContext(Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    pruneBeforeExport(context, kind)
+                    val uri = insertPendingReport(resolver, kind)
+                    inserted = uri
+                    writeAndPublishReport(resolver, uri, report)
+                    if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
+                        DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
+                    }
+                    ShareFile(uri)
                 }
-                ShareFile(uri)
-            }
+            }.onFailure { error ->
+                rethrowUserOperationFatal(error)
+                if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
+                    DiagShareDiagnostics.logPrepareFailure(error)
+                }
+            }.getOrNull() ?: return null
             // withContext may cancel on return from IO even after publication.
             // Ownership transfers only when the caller actually receives the file.
             handedOff = true
             return file
-        } catch (error: Exception) {
-            rethrowUserOperationFatal(error)
-            if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
-                DiagShareDiagnostics.logPrepareFailure(error)
-            }
-            return null
         } finally {
             if (!handedOff) inserted?.let { discard(context, ShareFile(it)) }
         }
