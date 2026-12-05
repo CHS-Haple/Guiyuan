@@ -82,5 +82,9 @@ class PerformanceSessionRetentionTest {
         assertEquals(PerformanceScenario.CONTROL_CENTER, second.state.scenario)
         assertSame(owner.state.value, second.state)
         assertEquals(listOf(second, first), owner.historyAccess.history.value.records)
+        assertTrue(owner.historyAccess.deleteHistory(setOf(second.id)))
+        assertEquals(listOf(first), owner.historyAccess.history.value.records)
+        assertEquals(null, owner.lastResult.value)
+        assertSame(second.state, owner.state.value)
     }
 }

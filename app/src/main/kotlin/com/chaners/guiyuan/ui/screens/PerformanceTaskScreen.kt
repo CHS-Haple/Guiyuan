@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,11 +25,13 @@ import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
-import com.chaners.guiyuan.system.PerformanceReportContext
+import com.chaners.guiyuan.system.PerformanceReport
+import com.chaners.guiyuan.system.PerformanceResultSnapshot
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
@@ -46,7 +49,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     val plan = remember(attempt) { session.proposedPlan() }
     val terminal = if (viewingLast && !busy) last?.state else if (started && !busy && state !is PerformanceState.Idle) state else null
-    val reportContext = last?.takeIf { it.state === terminal }?.reportContext
+    val result = last?.takeIf { it.state === terminal }
     val running = busy && state.isObservationActive()
     if (running) {
         PerformanceScreenLease(session, state is PerformanceState.Running, state.scenario == PerformanceScenario.IDLE_APP)
@@ -86,7 +89,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
 
     PerformanceTaskPage(
         session = session,
-        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt, reportContext),
+        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt, result),
         help = help,
         actions = PerformanceTaskActions(
             details, { details = it }, ::retry, { attempt++ }, ::startPreparedTest, onBack,
@@ -100,7 +103,7 @@ private data class PerformanceTaskDisplay(
     val terminal: PerformanceState?,
     val plan: PerformancePlan,
     val attempt: Int,
-    val reportContext: PerformanceReportContext?,
+    val result: PerformanceResultSnapshot?,
 )
 
 private data class PerformanceTaskActions(
@@ -122,8 +125,25 @@ private fun PerformanceTaskPage(
     val nav = LocalNavTransitionScope.current
     val (state, busy, terminal, plan, attempt) = display
     val snackbar = remember { SnackbarHostState() }
-    val report = rememberPerformanceReportActions(terminal, display.reportContext, snackbar)
+    val result = display.result
+    val historyAccess = session.historyAccess
+    val historyBusy by historyAccess.historyBusy.collectAsState()
+    val report = rememberPerformanceReportActions(result?.state, result?.reportContext, snackbar)
+        .let { it.copy(enabled = it.enabled && !historyBusy) }
+    val deletion = remember { HistoryOverlay<HistoryDeletion>() }
+    var deleted by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val deleteFailed = stringResource(R.string.performance_history_delete_failed)
     val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
+    fun confirmDelete() {
+        val request = deletion.value ?: return
+        if (!deletion.visible || historyAccess.historyBusy.value || !report.enabled || result == null || result.id !in request.ids) return
+        scope.launch {
+            deleted = historyAccess.deleteHistory(request.ids)
+            deletion.dismiss()
+            if (!deleted) snackbar.showSnackbar(deleteFailed)
+        }
+    }
     val check = if (!busy && terminal == null) {
         rememberPerformancePreparationCheck(plan, attempt, session) {
             snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
@@ -134,6 +154,13 @@ private fun PerformanceTaskPage(
         keepCompactTitle = true,
         onBack = { if (busy) session.cancel() else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
+        actions = if (result != null && PerformanceReport.canExport(result.state)) {
+            {
+                HistoryRecordMenu(report, report.enabled, toolbar = true) {
+                    if (report.enabled) deletion.open(HistoryDeletion(setOf(result.id)))
+                }
+            }
+        } else null,
         bottomBar = {
             PerformanceStageFooter {
                 when {
@@ -148,12 +175,23 @@ private fun PerformanceTaskPage(
             if (terminal != null) {
                 PerformanceDetailsSheet(
                     show = details,
-                    data = PerformanceDetailsData(terminal, display.reportContext),
+                    data = PerformanceDetailsData(terminal, result?.reportContext),
                     onDismiss = { onDetailsChange(false) },
                     onDismissFinished = {},
                     report = report,
                 )
             }
+            HistoryDeleteDialog(
+                deletion,
+                historyBusy,
+                onConfirm = ::confirmDelete,
+                onDismissFinished = {
+                    if (deleted) {
+                        deleted = false
+                        onBack()
+                    }
+                },
+            )
         },
         scrollContent = {
             Column(
@@ -163,7 +201,6 @@ private fun PerformanceTaskPage(
                     busy -> PerformanceExecutionContent(state, session)
                     terminal != null -> PerformanceTerminalContent(
                         state = terminal,
-                        report = report,
                         onDetails = { onDetailsChange(true) },
                     )
                     check != null -> PerformancePreparationContent(plan, check, help)

@@ -37,6 +37,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
@@ -129,15 +130,27 @@ internal fun HistoryManageAction(
 }
 
 @Composable
-internal fun HistoryRecordMenu(report: PerformanceReportActions, canDelete: Boolean, onDelete: () -> Unit) {
+internal fun HistoryRecordMenu(
+    report: PerformanceReportActions,
+    canDelete: Boolean,
+    toolbar: Boolean = false,
+    onDelete: () -> Unit,
+) {
     val label = stringResource(R.string.performance_history_manage)
     var expanded by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     Box {
         TooltipBox(text = label) {
-            IconButton(onClick = { if (!expanded) { pending = null; expanded = true } }) {
-                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), contentDescription = label)
+            val open = { if (!expanded && pending == null) expanded = true }
+            val icon: @Composable () -> Unit = {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                    contentDescription = label,
+                    modifier = if (toolbar) Modifier.size(28.dp) else Modifier,
+                )
             }
+            if (toolbar && isRuntimeShaderSupported()) GlassIconButton(onClick = open, content = icon)
+            else IconButton(onClick = open, content = icon)
         }
         OverlayDropdownPopup(
             entries = listOf(
@@ -203,7 +216,10 @@ internal fun HistorySelectionToolbar(enabled: Boolean, canCompare: Boolean, onDe
 
 @Composable
 internal fun HistoryDeleteDialog(
-    overlay: HistoryOverlay<HistoryDeletion>, busy: Boolean, onConfirm: () -> Unit,
+    overlay: HistoryOverlay<HistoryDeletion>,
+    busy: Boolean,
+    onConfirm: () -> Unit,
+    onDismissFinished: () -> Unit = {},
 ) {
     val request = overlay.value
     UiOverlayDialog(
@@ -212,7 +228,10 @@ internal fun HistoryDeleteDialog(
         summary = if (request?.all == true) stringResource(R.string.performance_history_clear_confirm)
             else stringResource(R.string.performance_history_delete_confirm, request?.ids?.size ?: 0),
         onDismissRequest = { if (!busy) overlay.dismiss() },
-        onDismissFinished = overlay::finishDismiss
+        onDismissFinished = {
+            overlay.finishDismiss()
+            onDismissFinished()
+        },
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dialogActionGap())) {
             UiDialogButton(text = stringResource(R.string.cancel), modifier = Modifier.weight(1f), enabled = !busy, onClick = overlay::dismiss)

@@ -25,18 +25,19 @@ charging-resource receipts now return before copying state.
 
 ## On-demand SystemUI resource measurement
 
-The companion app owns a single bounded test session. Protocol v3 uses fixed
-15, 30 and 60 second windows. The default app-idle scene temporarily keeps its
-view awake only while the test page is active. Leaving that scene interrupts
-the test. Guided Home and Control Center allow navigation away. Cancellation
-keeps admission closed until RootShell completes cleanup. Process death loses
-the in-memory result. No foreground service, wake lock, permanent Hook,
-sampling thread or background polling is added.
+The companion app owns a single bounded test session. The selectable protocol
+v3 workloads are app-idle (60 s, one or three rounds) and Control Center over
+the app (30 s, one round). Retired Home protocols remain readable in historical
+reports but are not selectable. The test page temporarily keeps its view awake;
+leaving the host interrupts observation. Cancellation keeps admission closed
+until RootShell completes cleanup. Process death loses an unfinished sample.
+No foreground service, wake lock, permanent Hook, sampling thread or background
+polling is added.
 
 Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
 verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
 The existing RootShell transport uses short-lived private temporary capture
-files; the test adds no persistent history or automatic report writes.
+files; history IO and report generation run outside the measured window.
 Both endpoint reads have independent three-second timeouts. Endpoint brackets
 use elapsed realtime and uptime; the combined read time may not exceed 5%
 of the requested duration. The actual midpoint interval must be within
@@ -58,7 +59,13 @@ writes and per-kind managed share cleanup, as for diagnostic reports. Schema 5
 records test-start device metadata, test start/end and report generation time
 separately; export never re-runs measurement. Installed app Build is separate
 from module-reported runtime Build and generation, which remain unverified
-without matching evidence. No automatic upload or persistent test history.
+without matching evidence. Exportable terminal evidence is also retained in the
+app-private history store (up to 100 records, 4 MiB file limit). It uses one
+mutex-serialized snapshot, atomic replacement and immutable captured report
+text. Failed reads do not authorize overwriting history. There is no automatic
+upload. The terminal and history pages share report export, share and delete
+semantics; deletion targets the stored record ID and clears the matching
+in-memory last result only after the storage operation succeeds.
 
 This resource layer measures the whole process, not Guiyuan-exclusive CPU,
 memory, wakeups, frame latency or battery energy. Module-specific counters
@@ -78,12 +85,16 @@ be legitimate animation, and model changes across Home/Keyguard/CC do not
 share a single rendering owner. Preview-only RenderView drawing is excluded.
 
 The recorder is off by default. Its idle hot-path branch checks a nullable
-volatile session and does not allocate event records. During one bounded
-session it accumulates four AtomicLongArray counters; concurrent observation
-at an expiry boundary is approximate, not atomic. A single delayed main
-callback ends the session and emits a structured `performance.activitySummary`
-event through the existing diagnostic log transport. It is independent of
-the detailed diagnostic level and produces no per-event logs.
+volatile session without reading a clock or allocating event records. During
+one bounded session it accumulates four AtomicLongArray counters, optional
+Control Center visibility receipt/pair evidence, and model/draw timing
+aggregates (completed sample count, total and maximum elapsed nanoseconds).
+Timing uses System.nanoTime and bounded synchronized accumulators, not per-event
+samples. This is elapsed path time, not thread CPU or frame latency; the active
+probe's own overhead and concurrent expiry boundary remain uncalibrated.
+A single delayed main callback ends the session and emits a structured
+`performance.activitySummary` event through existing diagnostic logging. It is
+independent of the detailed diagnostic level and produces no per-event logs.
 
 The existing VisualPrefsOwner remote-preference listener multiplexes one
 `performance.activity.request` command key, rather than installing another
@@ -171,10 +182,13 @@ may extend the estimate; only the session owner declares completion. No
 frame-rate progress animation is added.
 CPU endpoint midpoint timestamps and nominal CPU/module window intersection
 are exported; the two windows are explicitly not interchangeable.
-Endpoint/event evidence is not continuous observation, and strict comparisons
-remain
-unverified. Stronger environment evidence and real-device timing calibration
-remain outstanding.
+Endpoint/event evidence is not continuous observation. The two-record history
+comparison checks protocol, device, app configuration fingerprint, recorded
+environment endpoints and guided visibility evidence before labeling conditions
+as matching. The displayed rates and mean path times remain descriptive;
+missing values are not zero, and matching recorded conditions do not establish
+identical workloads or measured energy savings. Stronger environment evidence
+and real-device timing calibration remain outstanding.
 
 ## Device comparison protocol
 
