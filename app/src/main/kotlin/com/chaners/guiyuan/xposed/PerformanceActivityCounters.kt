@@ -11,9 +11,11 @@ import java.util.concurrent.atomic.AtomicLongArray
  * Hot-path disabled cost is one nullable volatile read and no allocation.
  */
 internal object PerformanceActivityCounters {
-    private class Active(val request: ActivityRequest, val beganMs: Long) {
+    internal class Active(val request: ActivityRequest, val beganMs: Long) {
         val values = AtomicLongArray(ActivityMetric.entries.size)
-        val cc = CcVisibilityObservation()
+        private val cc = CcVisibilityObservation()
+        fun recordVisibility(visible: Boolean) = cc.record(visible)
+        fun finishVisibility() = cc.finish()
         val modelTiming = PerformancePathTimingAccumulator()
         val drawTiming = PerformancePathTimingAccumulator()
     }
@@ -49,7 +51,7 @@ internal object PerformanceActivityCounters {
     }
 
     fun ccVisibilityReceived(visible: Boolean) {
-        active?.cc?.record(visible)
+        active?.recordVisibility(visible)
     }
 
     /** Called only by the host's main-thread, single-writer session owner. */
@@ -74,7 +76,7 @@ internal object PerformanceActivityCounters {
             modelChanges = values.get(ActivityMetric.MODEL_CHANGED.ordinal),
             redrawRequests = values.get(ActivityMetric.REDRAW_REQUESTS.ordinal),
             completedDraws = values.get(ActivityMetric.COMPLETED_DRAWS.ordinal),
-            ccVisibility = previous.cc.finish(),
+            ccVisibility = previous.finishVisibility(),
             modelTiming = modelTiming,
             drawTiming = drawTiming,
         )
