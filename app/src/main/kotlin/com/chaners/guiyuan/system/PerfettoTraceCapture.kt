@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal enum class TraceCaptureStatus {
     SAVED, START_FAILED, PROCESS_FAILED, TIMED_OUT, INVALID_OUTPUT, TOO_LARGE, SAVE_FAILED,
+    START_REJECTED,
 }
 
 /** The trace and its producer availability have not been verified by Trace Processor. */
@@ -133,10 +134,10 @@ internal object PerfettoTraceCapture {
 
     internal val config = """
         duration_ms: $DURATION_MS
-        write_into_file: true
-        file_write_period_ms: 1000
-        max_file_size_bytes: $MAX_BYTES
-        buffers { size_kb: 8192 fill_policy: DISCARD }
+        // The target SystemUI device rejects this capture's FD-based
+        // write_into_file transport. Keep CLI buffer readback with a bounded
+        // larger ring buffer; validate its 20-second event coverage on device.
+        buffers { size_kb: 32768 fill_policy: DISCARD }
         data_sources {
           config {
             name: "linux.ftrace"
@@ -313,7 +314,7 @@ internal object PerfettoTraceCapture {
                     active.waitFor(WAIT_SECONDS, TimeUnit.SECONDS)
                 }
                 ended = SystemClock.elapsedRealtimeNanos()
-                val failure = traceFailure(finished, active, raw)
+                val failure = traceFailure(finished, active, raw, errors)
                 if (failure != null) {
                     staged(failure, null)
                 } else {
@@ -341,13 +342,23 @@ internal object PerfettoTraceCapture {
         }
     }
 
-    private fun traceFailure(finished: Boolean, process: Process, raw: File): TraceCaptureStatus? = when {
+    private fun traceFailure(
+        finished: Boolean, process: Process, raw: File, errors: File,
+    ): TraceCaptureStatus? = when {
         !finished -> TraceCaptureStatus.TIMED_OUT
         process.exitValue() != 0 -> TraceCaptureStatus.PROCESS_FAILED
         raw.length() > MAX_BYTES -> TraceCaptureStatus.TOO_LARGE
-        !validOutput(raw) -> TraceCaptureStatus.INVALID_OUTPUT
+        !validOutput(raw) -> invalidTraceStatus(readStderr(errors).first)
         else -> null
     }
+
+    /** A zero CLI exit code is not proof that EnableTracing succeeded. */
+    internal fun invalidTraceStatus(stderr: String?): TraceCaptureStatus =
+        if (stderr?.contains("EnableTracing IPC request rejected") == true) {
+            TraceCaptureStatus.START_REJECTED
+        } else {
+            TraceCaptureStatus.INVALID_OUTPUT
+        }
 
     /** Publish with rollback if cancellation or a file error occurs mid-copy. */
     internal suspend fun save(context: Context, source: File, name: String): String? {

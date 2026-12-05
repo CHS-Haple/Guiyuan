@@ -11,16 +11,35 @@ class PerfettoTraceCaptureTest {
     fun traceConfigIsFixedAndFiniteAndRequestsGenuineSystemSources() {
         val config = PerfettoTraceCapture.config
         assertTrue(config.contains("duration_ms: 20000"))
-        assertTrue(config.contains("size_kb: 8192 fill_policy: DISCARD"))
-        assertTrue(config.contains("write_into_file: true"))
-        assertTrue(config.contains("file_write_period_ms: 1000"))
-        assertTrue(config.contains("max_file_size_bytes: 67108864"))
+        assertTrue(config.contains("size_kb: 32768 fill_policy: DISCARD"))
+        assertFalse(config.contains("write_into_file: true"))
+        assertFalse(config.contains("file_write_period_ms"))
+        assertFalse(config.contains("max_file_size_bytes"))
         assertTrue(config.contains("sched/sched_switch"))
         assertTrue(config.contains("sched/sched_waking"))
         assertTrue(config.contains("atrace_apps: \"com.android.systemui\""))
         assertTrue(config.contains("name: \"android.surfaceflinger.frametimeline\""))
         assertTrue(config.contains("scan_all_processes_on_start: true"))
         assertEquals(20_000, PerfettoTraceCapture.DURATION_MS)
+    }
+
+    @Test
+    fun rejectedServiceStartIsNotMisreportedAsInvalidFileFormat() {
+        assertEquals(
+            TraceCaptureStatus.START_REJECTED,
+            PerfettoTraceCapture.invalidTraceStatus(
+                "Service error: EnableTracing IPC request rejected. This is likely due to a loss of the traced connection",
+            ),
+        )
+        assertEquals(TraceCaptureStatus.INVALID_OUTPUT, PerfettoTraceCapture.invalidTraceStatus(null))
+        assertEquals(
+            TraceCaptureStatus.INVALID_OUTPUT,
+            PerfettoTraceCapture.invalidTraceStatus("Unable to decode trace packets"),
+        )
+        assertTrue(PerfettoTraceReceipt(
+            TraceCaptureStatus.START_REJECTED, 1L, 2L,
+            exitCode = 0, stderrExcerpt = "EnableTracing IPC request rejected",
+        ).valid())
     }
 
     private fun packet(size: Int): ByteArray {

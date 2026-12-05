@@ -132,6 +132,7 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
     val failure = when (accepted?.status) {
         TraceCaptureStatus.SAVED -> null
         TraceCaptureStatus.START_FAILED -> R.string.performance_trace_start_failed
+        TraceCaptureStatus.START_REJECTED -> R.string.performance_trace_start_rejected
         TraceCaptureStatus.PROCESS_FAILED -> R.string.performance_trace_process_failed
         TraceCaptureStatus.TIMED_OUT -> R.string.performance_trace_timed_out
         TraceCaptureStatus.INVALID_OUTPUT -> R.string.performance_trace_invalid
@@ -144,6 +145,9 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
         if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
         else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
     )
+    if (accepted?.status == TraceCaptureStatus.START_REJECTED) {
+        CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
+    }
     if (accepted?.status == TraceCaptureStatus.SAVED) {
         val evidence = accepted.inspection
         val shortFtraceSpan = evidence?.ftraceEventSpanMs
@@ -157,6 +161,6 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
                 R.string.performance_trace_sources_missing
             else -> R.string.performance_trace_completeness_unverified
         }))
+        CheckNote(stringResource(R.string.performance_trace_result_note))
     }
-    CheckNote(stringResource(R.string.performance_trace_result_note))
 }
