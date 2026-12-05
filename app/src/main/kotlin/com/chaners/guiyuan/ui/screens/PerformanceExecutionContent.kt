@@ -148,7 +148,11 @@ private fun PhaseProgressCard(state: PerformanceState, round: Int, progress: Per
                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Text(
-                        stringResource(if (state is PerformanceState.Preparing) R.string.performance_prepare_remaining else R.string.performance_round_remaining),
+                        stringResource(when (state) {
+                            is PerformanceState.Preparing -> R.string.performance_prepare_remaining
+                            is PerformanceState.Collecting -> R.string.performance_phase_status
+                            else -> R.string.performance_round_remaining
+                        }),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -156,7 +160,7 @@ private fun PhaseProgressCard(state: PerformanceState, round: Int, progress: Per
                 val seconds = progress.phaseRemainingSeconds
                 Text(
                     text = when {
-                        state is PerformanceState.Collecting -> stringResource(R.string.performance_collecting)
+                        state is PerformanceState.Collecting -> stringResource(R.string.performance_sampling_complete)
                         progress.awaitingBoundary && state is PerformanceState.Preparing -> stringResource(R.string.performance_preparing_sample)
                         progress.awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
                         seconds == null -> stringResource(R.string.performance_preparing_sample)
@@ -178,6 +182,13 @@ private fun PhaseProgressCard(state: PerformanceState, round: Int, progress: Per
                 )
             }
         }
-        LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.performance_overall_progress),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+        }
     }
 }

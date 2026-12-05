@@ -117,7 +117,7 @@
     <string name="performance_guide_interaction_title">Control Center interaction</string>
     <string name="performance_guide_interaction_summary">Stay on the test page. Wait about %1$d seconds for preparation, then expand and collapse Control Center once every %2$d seconds, %3$d times.</string>
     <string name="performance_guide_common_title">Before you start</string>
-    <string name="performance_guide_common_summary">Do not restart SystemUI or change charging state during the test.</string>
+    <string name="performance_guide_common_summary">Do not restart SystemUI, change charging state or edit Guiyuan settings during the test</string>
     <string name="performance_guide_running_title">What to do now</string>
     <string name="performance_guide_running_summary">Keep the screen untouched for idle tests; follow the instructions for interaction tests.</string>
     <string name="performance_guide_running_finish_title">The test stops automatically</string>
@@ -790,6 +790,7 @@
     <string name="guide_guidance_label">How to proceed</string>
     <string name="guide_refresh_status">Refresh permission status</string>
     <string name="guide_permission_details">Permission details</string>
+    <string name="guide_item_details">About %1$s</string>
     <string name="privacy_choice_body_3">Where provided by applicable law, you may request access to, copies of, correction of, or deletion of relevant personal information, or exercise other applicable rights. Guiyuan has no user accounts or centralized server-side store of user profiles; maintainers generally cannot directly access or delete information stored only on your device. For information submitted to third-party platforms, you may need to contact the relevant recipient.</string>
     <string name="privacy_last_updated">Last updated: 2026-11-04</string>
     <string name="terms_last_updated">Last updated: 2026-11-04</string>
@@ -813,7 +814,7 @@
     <string name="performance_plan_changed">Screen timeout changed. Confirm the test plan again.</string>
     <string name="performance_preflight_access">SystemUI access</string>
     <string name="performance_preflight_ready">Available</string>
-    <string name="performance_preflight_failed">Check root access and try again.</string>
+    <string name="performance_preflight_failed">Check root access and try again</string>
     <string name="performance_preflight_checking">Checking…</string>
     <string name="performance_mode">Test mode</string>
     <string name="performance_mode_quick">Quick test</string>
@@ -864,7 +865,7 @@
     <string name="performance_cc_visibility_unavailable">No visibility records; cycle count unverified</string>
     <string name="performance_cc_visibility_value">%2$d visibility callbacks, %1$d visible–hidden pairs; not verified full cycles</string>
     <string name="performance_scope_resources">CPU usage, memory and thread count</string>
-    <string name="performance_scope_activity">Model evaluations, changes, redraws and draws</string>
+    <string name="performance_scope_activity">Model evaluations, changes, redraws, draws and path timing</string>
     <string name="performance_scope_limit">SystemUI resource use includes native features and other modules; it does not measure Guiyuan energy use</string>
     <string name="performance_last_result">Latest test</string>
     <string name="performance_open_running">View test</string>
@@ -876,12 +877,12 @@
     <string name="performance_access_failed_short">Unavailable</string>
     <string name="performance_conditions_failed_short">Not met</string>
     <string name="performance_access_purpose">Read SystemUI resource data using root</string>
-    <string name="performance_conditions_purpose">Check whether the device meets test requirements</string>
+    <string name="performance_conditions_purpose">Check whether the screen, system state and test configuration meet the requirements</string>
     <string name="performance_instruction_idle">Keep still</string>
     <string name="performance_instruction_bright">Keep screen on</string>
     <string name="performance_screen_auto">Screen stays on during testing</string>
     <string name="performance_instruction_wait">Wait for sampling</string>
-    <string name="performance_cc_active">Fully expand Control Center, pause briefly, then close it. Repeat about every %1$d seconds, %2$d times.</string>
+    <string name="performance_cc_active">Fully expand Control Center, pause briefly, then close it. Repeat every %1$d seconds for %2$d cycles</string>
     <string name="performance_instruction_cycle">Open and close Control Center</string>
     <string name="performance_progress">Test progress</string>
     <string name="performance_sampling_progress">Sampling progress</string>
@@ -893,10 +894,10 @@
     <string name="performance_back">Back</string>
     <string name="performance_share">Share report</string>
     <string name="performance_config_help">About %1$s</string>
-    <string name="performance_explain_app_idle">Keep the test page on screen without interacting to measure idle resource use and module activity.</string>
-    <string name="performance_explain_cc">Open and close Control Center as instructed to measure interaction resource use and module activity.</string>
+    <string name="performance_explain_app_idle">Keep the test page on screen without interacting to measure idle resource use and module activity</string>
+    <string name="performance_explain_cc">Open and close Control Center over the test page to measure resource use and module activity during interaction</string>
     <string name="performance_explain_quick">One round for a single measurement</string>
-    <string name="performance_explain_standard">Three rounds for the median and range when conditions match</string>
+    <string name="performance_explain_standard">Three rounds for the CPU usage median and range when conditions match</string>
     <string name="performance_preparing_sample">Preparing sample</string>
     <string name="performance_details_overview">Overview</string>
     <string name="performance_details_data">Detailed data</string>
@@ -919,6 +920,9 @@
     <string name="performance_prepare_remaining">Preparation time left</string>
     <string name="performance_round_remaining">Round time left</string>
     <string name="performance_round_label">Test round</string>
+    <string name="performance_overall_progress">Overall progress</string>
+    <string name="performance_phase_status">Current status</string>
+    <string name="performance_sampling_complete">Sampling complete</string>
     <string name="performance_detail_close">Close</string>
     <string name="performance_detail_more">Report actions</string>
     <string name="performance_result_median">Median</string>

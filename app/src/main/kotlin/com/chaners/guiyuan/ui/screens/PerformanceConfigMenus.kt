@@ -206,7 +206,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ConfigPopups(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = stringResource(R.string.performance_config_help, stringResource(menu.titleRes)),
-                style = MiuixTheme.textStyles.title4,
+                style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium),
                 color = MiuixTheme.colorScheme.onSurface,
             )
             options.forEach { option ->

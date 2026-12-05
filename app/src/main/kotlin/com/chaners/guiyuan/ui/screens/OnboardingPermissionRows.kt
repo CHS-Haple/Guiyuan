@@ -107,10 +107,10 @@ internal fun GuidePermissionHelpPopups(help: GuidePermissionHelp, backdrop: Back
                     ),
                 ) {
                     if (display != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = stringResource(R.string.guide_purpose_label),
-                                style = MiuixTheme.textStyles.subtitle,
+                                text = display.title,
+                                style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Text(
@@ -119,16 +119,18 @@ internal fun GuidePermissionHelpPopups(help: GuidePermissionHelp, backdrop: Back
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                             display.guidance?.let { guidance ->
-                                Text(
-                                    text = stringResource(R.string.guide_guidance_label),
-                                    style = MiuixTheme.textStyles.subtitle,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = guidance,
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.guide_guidance_label),
+                                        style = MiuixTheme.textStyles.subtitle,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = guidance,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
                             }
                         }
                     }
@@ -171,7 +173,7 @@ private fun GuidePermissionStatus(checked: Boolean, status: String) {
 @Composable
 private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePermissionHelp) {
     val anchor = help.anchors.getValue(display.iconRes)
-    val detailsLabel = stringResource(R.string.guide_permission_details)
+    val detailsLabel = stringResource(R.string.guide_item_details, display.title)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = display.title,
