@@ -55,6 +55,8 @@ class PerfettoTraceCaptureTest {
         assertFalse(valid.copy(savedName = "../Guiyuan-Trace-test.perfetto-trace").valid())
         assertFalse(valid.copy(commandEndedBootNs = 0L).valid())
         assertFalse(valid.copy(status = TraceCaptureStatus.SAVE_FAILED).valid())
+        assertFalse(valid.copy(commandStartedBootNs = null).valid())
+        assertFalse(valid.copy(commandEndedBootNs = null).valid())
         assertTrue(PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null).valid())
     }
 }

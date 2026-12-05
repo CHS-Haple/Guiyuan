@@ -1018,7 +1018,7 @@
     <string name="performance_trace_guide">Reproduce jank as soon as collection starts; keep the screen on, then inspect the trace and report</string>
     <string name="performance_trace_active">Reproduce the issue now. System trace lasts about 20 seconds; module evidence lasts 30 seconds.</string>
     <string name="performance_trace_return">Return to Guiyuan for the report. Successful raw traces are saved to Downloads/Guiyuan.</string>
-    <string name="performance_trace_privacy">System traces may contain activity from other apps and threads. Only this explicitly started scenario captures and saves them locally.</string>
+    <string name="performance_trace_privacy">System traces may include other apps and threads. Captures only run on request; raw files remain in Downloads even if their history records are deleted.</string>
     <string name="performance_trace_result">System trace file</string>
     <string name="performance_trace_saved">Saved: %1$s</string>
     <string name="performance_trace_not_saved">Not saved: %1$s</string>

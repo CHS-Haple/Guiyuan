@@ -410,6 +410,8 @@ lose both artifacts. Cancellation or a rejected round discards in-flight
 trace work rather than continuing to save it. Raw trace files can contain sensitive system/app activity;
 they are neither uploaded nor embedded into the text history. A valid outer protobuf structure does not validate individual TracePacket
 contents, data-source availability, frame coverage or timestamp correlation.
+Before publishing the staged file, its structure and size are checked again;
+saved receipts require both command-envelope BOOTTIME endpoints.
 Raw bytes remain app-private until the entire measurement round is admitted;
 a cancelled, interrupted, replaced or abandoned round discards staged data
 instead of publishing an orphan into shared Downloads. MediaStore writes

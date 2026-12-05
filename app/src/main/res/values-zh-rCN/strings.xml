@@ -1017,7 +1017,7 @@
     <string name="performance_trace_guide">采集开始后立即复现卡顿，保持亮屏，结束后查看报告与追踪文件</string>
     <string name="performance_trace_active">立即复现卡顿。系统追踪约 20 秒，模块记录持续 30 秒</string>
     <string name="performance_trace_return">返回归元查看报告；成功时追踪文件另存于下载 / Guiyuan</string>
-    <string name="performance_trace_privacy">系统追踪可能包含应用与线程活动信息。仅在主动启动本项目时采集，并将原始文件保存到本机下载目录</string>
+    <string name="performance_trace_privacy">系统追踪可能包含其他应用与线程的活动信息。仅主动启动时采集，原始文件保存在下载目录，删除诊断记录不会删除追踪文件</string>
     <string name="performance_trace_result">系统追踪文件</string>
     <string name="performance_trace_saved">已保存：%1$s</string>
     <string name="performance_trace_not_saved">未保存：%1$s</string>

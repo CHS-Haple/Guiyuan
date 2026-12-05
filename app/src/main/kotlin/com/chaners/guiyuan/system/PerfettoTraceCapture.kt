@@ -37,7 +37,8 @@ internal data class PerfettoTraceReceipt(
         if (commandEndedBootNs != null && (commandStartedBootNs == null ||
                 commandEndedBootNs < commandStartedBootNs)) return false
         return if (status == TraceCaptureStatus.SAVED) {
-            savedName?.startsWith("Guiyuan-Trace-") == true &&
+            commandStartedBootNs != null && commandEndedBootNs != null &&
+                savedName?.startsWith("Guiyuan-Trace-") == true &&
                 savedName.endsWith(".perfetto-trace") &&
                 '/' !in savedName && '\\' !in savedName &&
                 bytes != null && bytes in 128L..(32L * 1024 * 1024)
@@ -63,6 +64,11 @@ internal class StagedPerfettoTrace(
         return withContext(Dispatchers.IO) {
             try {
                 currentCoroutineContext().ensureActive()
+                if (!PerfettoTraceCapture.validOutput(source)) {
+                    return@withContext PerfettoTraceReceipt(
+                        TraceCaptureStatus.INVALID_OUTPUT, startedBootNs, endedBootNs,
+                    )
+                }
                 val name = PerfettoTraceCapture.fileName()
                 val bytes = source.length()
                 if (PerfettoTraceCapture.save(context, source, name)) {
