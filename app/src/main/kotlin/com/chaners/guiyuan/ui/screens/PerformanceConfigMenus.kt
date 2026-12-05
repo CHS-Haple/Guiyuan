@@ -1,6 +1,11 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,7 +102,13 @@ internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConf
         menu = menus.scenario,
         enabled = enabled,
     )
-    if (plan.scenario == PerformanceScenario.IDLE_APP) {
+    AnimatedVisibility(
+        visible = plan.scenario == PerformanceScenario.IDLE_APP,
+        enter = expandVertically(GlassMotion.barExpand(), expandFrom = Alignment.Top, clip = false) +
+            fadeIn(GlassMotion.fadeIn()),
+        exit = shrinkVertically(GlassMotion.barCollapse(), shrinkTowards = Alignment.Top, clip = false) +
+            fadeOut(GlassMotion.fadeOut()),
+    ) {
         ConfigRow(
             selected = modeOptions()[plan.mode.ordinal].title,
             icon = R.drawable.ic_material_symbol_tune,

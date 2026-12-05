@@ -1,5 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.animateContentSize
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -147,6 +149,7 @@ private fun PerformanceInstruction(
         else -> R.drawable.ic_material_symbol_timer
     }
     BasicComponent(
+        modifier = Modifier.animateContentSize(GlassMotion.default()),
         title = stringResource(instructionTitle),
         startAction = { SemanticLeadingIcon(icon) },
         summary = when {

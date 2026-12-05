@@ -1,7 +1,13 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,7 +71,13 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
                 summary = stringResource(R.string.performance_scope_resources),
                 startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
             )
-            if (plan.scenario == PerformanceScenario.JANK_TRACE) {
+            AnimatedVisibility(
+                visible = plan.scenario == PerformanceScenario.JANK_TRACE,
+                enter = expandVertically(GlassMotion.barExpand(), expandFrom = Alignment.Top, clip = false) +
+                    fadeIn(GlassMotion.fadeIn()),
+                exit = shrinkVertically(GlassMotion.barCollapse(), shrinkTowards = Alignment.Top, clip = false) +
+                    fadeOut(GlassMotion.fadeOut()),
+            ) {
                 BasicComponent(
                     title = stringResource(R.string.performance_trace_result),
                     summary = stringResource(R.string.performance_explain_trace),
