@@ -37,7 +37,9 @@ polling is added.
 Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
 verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
 The existing RootShell transport uses short-lived private temporary capture
-files; history IO and report generation run outside the measured window.
+files. The first app-process RootShell use retires abandoned output files
+from previous processes; subsequent commands never sweep concurrent captures.
+History IO and report generation run outside the measured window.
 Both endpoint reads have independent three-second timeouts. Endpoint brackets
 use elapsed realtime and uptime; the combined read time may not exceed 5%
 of the requested duration. The actual midpoint interval must be within

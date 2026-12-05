@@ -11,6 +11,30 @@ import kotlinx.coroutines.withContext
 
 internal object RootShell {
     private const val MAX_OUTPUT_BYTES = 2 * 1024 * 1024
+    private const val OUTPUT_PREFIX = "guiyuan-root-"
+    private const val OUTPUT_SUFFIX = ".log"
+
+    // Only the first app-process use can retire previous-process output names.
+    // Later commands may overlap, so no recurring sweep of active captures.
+    private val recoveryLock = Any()
+    @Volatile private var recovered = false
+
+    private fun recoverOnce(cacheDir: File) {
+        if (recovered) return
+        synchronized(recoveryLock) {
+            if (!recovered) {
+                removeAbandonedRootOutputs(cacheDir)
+                recovered = true
+            }
+        }
+    }
+
+    internal fun removeAbandonedRootOutputs(cacheDir: File) {
+        cacheDir.listFiles()?.forEach { old ->
+            if (old.isFile && old.name.startsWith(OUTPUT_PREFIX) &&
+                old.name.endsWith(OUTPUT_SUFFIX)) old.delete()
+        }
+    }
 
     suspend fun execute(
         context: Context,
@@ -21,6 +45,7 @@ internal object RootShell {
             builder = ProcessBuilder("su", "-c", command),
             timeoutSeconds = timeoutSeconds,
             cacheDir = context.cacheDir,
+            recoverPreviousProcess = true,
         )
 
     @Suppress("TooGenericExceptionCaught")
@@ -28,12 +53,14 @@ internal object RootShell {
         builder: ProcessBuilder,
         timeoutSeconds: Long,
         cacheDir: File,
+        recoverPreviousProcess: Boolean = false,
     ): Result = withContext(Dispatchers.IO) {
         var process: Process? = null
         var capture: File? = null
         try {
             // A redirected file cannot be held open as a pipe by a shell descendant.
-            val output = File.createTempFile("guiyuan-root-", ".log", cacheDir)
+            if (recoverPreviousProcess) recoverOnce(cacheDir)
+            val output = File.createTempFile(OUTPUT_PREFIX, OUTPUT_SUFFIX, cacheDir)
             capture = output
             val running =
                 builder

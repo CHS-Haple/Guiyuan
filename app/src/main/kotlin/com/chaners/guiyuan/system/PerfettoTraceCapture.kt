@@ -230,7 +230,7 @@ internal object PerfettoTraceCapture {
 
     private fun purgeStale(context: Context) {
         context.cacheDir.listFiles()?.forEach { old ->
-            if (old.name.startsWith(STAGED_PREFIX) &&
+            if (old.isFile && old.name.startsWith(STAGED_PREFIX) &&
                 (old.name.endsWith(".partial") || old.name.endsWith(".stderr"))) {
                 old.delete()
             }

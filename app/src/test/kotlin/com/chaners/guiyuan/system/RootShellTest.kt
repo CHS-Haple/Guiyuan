@@ -17,6 +17,20 @@ class RootShellTest {
     @get:Rule val temp = TemporaryFolder()
 
     @Test
+    fun recoveryDeletesOnlyRootOutputFiles() {
+        val dir = temp.newFolder()
+        val abandoned = File(dir, "guiyuan-root-abandoned.log").apply { writeText("old") }
+        val other = File(dir, "guiyuan-perfetto-abandoned.partial").apply { writeText("trace") }
+        val otherLog = File(dir, "user.log").apply { writeText("user") }
+        val folder = File(dir, "guiyuan-root-folder.log").apply { mkdir() }
+        RootShell.removeAbandonedRootOutputs(dir)
+        assertFalse(abandoned.exists())
+        assertTrue(other.exists())
+        assertTrue(otherLog.exists())
+        assertTrue(folder.isDirectory)
+    }
+
+    @Test
     fun childHoldingStandardOutputCannotBlockCompletedCommand() = runBlocking {
         val dir = temp.newFolder()
         val result =
