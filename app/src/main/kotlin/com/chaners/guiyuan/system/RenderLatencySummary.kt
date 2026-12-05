@@ -17,16 +17,17 @@ internal object RenderLatencySummary {
         if (session == null || snapshot.log.liveSystemUiPids.size != 1 || !snapshot.log.result.isSuccess) {
             add("status=unavailable")
             add("reason=current-systemui-generation-unverified")
-            return@buildList
+        } else {
+            val samples = latestSamples(snapshot, session)
+            add("status=" + if (samples.isEmpty()) "not-observed" else "observed")
+            add("sessionId=$session")
+            add("uniqueTraces=" + samples.size)
+            add("sampleLimitReached=" + (samples.size == LIMIT))
+            add("logTruncated=" + snapshot.log.result.truncated)
+            if (samples.isNotEmpty()) {
+                for (stage in stages) add(stageLine(stage, samples))
+            }
         }
-        val samples = latestSamples(snapshot, session)
-        add("status=" + if (samples.isEmpty()) "not-observed" else "observed")
-        add("sessionId=$session")
-        add("uniqueTraces=" + samples.size)
-        add("sampleLimitReached=" + (samples.size == LIMIT))
-        add("logTruncated=" + snapshot.log.result.truncated)
-        if (samples.isEmpty()) return@buildList
-        for (stage in stages) add(stageLine(stage, samples))
     }
 
     private fun latestSamples(snapshot: DiagSnapshot, session: String): List<LogEntry> {
