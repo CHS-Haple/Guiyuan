@@ -906,4 +906,9 @@
     <string name="performance_explain_quick">One sample round for a quick look at resource usage and module activity.</string>
     <string name="performance_explain_standard">Three sample rounds under the same conditions to calculate the median and range.</string>
     <string name="performance_preparing_sample">Preparing sample</string>
+    <string name="performance_details_overview">Overview</string>
+    <string name="performance_details_data">Detailed data</string>
+    <string name="performance_details_information">Test information</string>
+    <string name="performance_details_started">Started</string>
+    <string name="performance_details_ended">Ended</string>
 </resources>

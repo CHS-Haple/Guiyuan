@@ -905,4 +905,9 @@
     <string name="performance_explain_quick">单轮采样，快速了解当前资源占用及模块活动。</string>
     <string name="performance_explain_standard">在相同条件下进行三轮采样，统计中位数及波动范围。</string>
     <string name="performance_preparing_sample">正在准备采样</string>
+    <string name="performance_details_overview">概览</string>
+    <string name="performance_details_data">详细数据</string>
+    <string name="performance_details_information">测试信息</string>
+    <string name="performance_details_started">测试开始</string>
+    <string name="performance_details_ended">测试结束</string>
 </resources>

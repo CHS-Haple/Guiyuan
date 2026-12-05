@@ -24,6 +24,7 @@ import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
+import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
@@ -87,7 +88,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
 
     PerformanceTaskPage(
         session = session,
-        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt),
+        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt, reportContext),
         help = help,
         report = report,
         snackbar = snackbar,
@@ -103,6 +104,7 @@ private data class PerformanceTaskDisplay(
     val terminal: PerformanceState?,
     val plan: PerformancePlan,
     val attempt: Int,
+    val reportContext: PerformanceReportContext?,
 )
 
 private data class PerformanceTaskActions(
@@ -150,8 +152,8 @@ private fun PerformanceTaskPage(
             if (terminal != null) {
                 PerformanceDetailsSheet(
                     show = details,
-                    rounds = terminal.recordedRounds(),
-                    scenario = terminal.scenario,
+                    state = terminal,
+                    reportContext = display.reportContext,
                     onDismiss = { onDetailsChange(false) },
                     onDismissFinished = {},
                 )

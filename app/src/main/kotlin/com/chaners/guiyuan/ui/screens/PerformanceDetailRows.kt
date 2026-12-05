@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.CpuFailure
@@ -13,6 +14,8 @@ import com.chaners.guiyuan.system.activityRate
 import com.chaners.guiyuan.system.measuredWindowOverlap
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun CcVisibilityRow(activity: ModuleActivityOutcome) {
@@ -51,9 +54,9 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
             after?.temperatureTenths?.let { stringResource(R.string.performance_temperature_value, it / 10.0) } ?: unavailable,
         ),
     )
-    BasicComponent(
+    DetailValueRow(
         title = stringResource(R.string.performance_window_overlap),
-        summary = measuredWindowOverlap(
+        value = measuredWindowOverlap(
             (round.outcome as? CpuOutcome.Measured)?.value,
             (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary,
         )?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
@@ -99,9 +102,9 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
                 title = stringResource(R.string.performance_activity_runtime),
                 summary = sample.runtimeBuild,
             )
-            BasicComponent(
+            DetailValueRow(
                 title = stringResource(R.string.performance_activity_window),
-                summary = stringResource(
+                value = stringResource(
                     R.string.performance_milliseconds,
                     sample.summary.observedUntilElapsedMs - sample.summary.observedFromElapsedMs,
                 ),
@@ -129,25 +132,25 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
 @Composable
 private fun CpuResultRows(value: CpuMeasurement) {
     val unavailable = stringResource(R.string.performance_unavailable)
-    BasicComponent(
+    DetailValueRow(
         title = stringResource(R.string.performance_cpu_time),
-        summary = value.processCpuMs?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
+        value = value.processCpuMs?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
     )
-    BasicComponent(
+    DetailValueRow(
         title = stringResource(R.string.performance_cpu_equivalent),
-        summary = value.coreEquivalentPercent?.let(::formatPercent) ?: unavailable,
+        value = value.coreEquivalentPercent?.let(::formatPercent) ?: unavailable,
     )
-    BasicComponent(
+    DetailValueRow(
         title = stringResource(R.string.performance_cpu_share),
-        summary = formatPercent(value.cpuSharePercent),
+        value = formatPercent(value.cpuSharePercent),
     )
     BasicComponent(
         title = stringResource(R.string.performance_rss),
         summary = memoryPair(value.rssBeforeBytes, value.rssAfterBytes, unavailable),
     )
-    BasicComponent(
+    DetailValueRow(
         title = stringResource(R.string.performance_threads),
-        summary = pair(value.threadsBefore?.toString() ?: unavailable, value.threadsAfter?.toString() ?: unavailable),
+        value = pair(value.threadsBefore?.toString() ?: unavailable, value.threadsAfter?.toString() ?: unavailable),
     )
     BasicComponent(
         title = stringResource(R.string.performance_actual_window),
@@ -173,3 +176,15 @@ private fun memoryPair(before: Long?, after: Long?, unavailable: String): String
 @Composable
 private fun pair(before: String, after: String): String =
     stringResource(R.string.performance_before_after, before, after)
+
+/** Short values use the native end slot; longer evidence remains a wrapping summary. */
+@Composable
+private fun DetailValueRow(title: String, value: String) {
+    BasicComponent(
+        title = title,
+        endActions = {
+            Text(value, style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
+        },
+    )
+}
