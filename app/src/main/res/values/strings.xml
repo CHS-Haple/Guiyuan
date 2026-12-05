@@ -116,7 +116,7 @@
     <string name="performance_guide_idle_title">Home screen idle</string>
     <string name="performance_guide_idle_summary">Guiyuan requests the Home screen after confirmation. Keep the device untouched until sampling finishes. If Home does not appear, return to it during preparation.</string>
     <string name="performance_guide_interaction_title">Control Center interaction</string>
-    <string name="performance_guide_interaction_summary">Guiyuan requests the Home screen after confirmation. Starting after the 10-second preparation, fully open and close Control Center once every 6 seconds, five times in total.</string>
+    <string name="performance_guide_interaction_summary">After confirmation, Guiyuan requests the Home screen. Allow approximately %1$d seconds for preparation, then perform %3$d cycles, one every %2$d seconds.</string>
     <string name="performance_guide_common_title">Before you start</string>
     <string name="performance_guide_common_summary">Keep the device in the selected scene. Do not restart SystemUI or change charging state. Actions and environment are not fully verified.</string>
     <string name="performance_guide_running_title">What to do now</string>
@@ -861,4 +861,6 @@
     <string name="performance_return_summary">Allow about %1$d seconds before returning. Returning during sampling interrupts it; preparing results may take longer.</string>
     <string name="performance_activity_count_rate">%1$d · %2$.2f/s</string>
     <string name="performance_endpoints_changed">Observed endpoints differ</string>
+    <string name="performance_interaction_cycle">Interaction sequence</string>
+    <string name="performance_interaction_cycle_summary">Fully open Control Center, pause briefly, fully close it, then remain still until the next cycle. Follow the approximate rhythm yourself; completion is not independently verified.</string>
 </resources>

@@ -115,7 +115,7 @@
     <string name="performance_guide_idle_title">桌面静置</string>
     <string name="performance_guide_idle_summary">确认后归元将请求进入系统桌面。请保持设备静置，直至采样结束。若未进入桌面，请在准备阶段手动返回。</string>
     <string name="performance_guide_interaction_title">控制中心交互</string>
-    <string name="performance_guide_interaction_summary">确认后归元将请求进入系统桌面。准备 10 秒后，每隔 6 秒完整展开并收起控制中心一次，共 5 次。</string>
+    <string name="performance_guide_interaction_summary">确认后归元将请求进入系统桌面。准备约 %1$d 秒后，每隔 %2$d 秒完成一次操作，共 %3$d 次。</string>
     <string name="performance_guide_common_title">开始前须知</string>
     <string name="performance_guide_common_summary">保持所选测试场景，不重启 SystemUI，不改变充电状态。操作和环境尚未完整校验。</string>
     <string name="performance_guide_running_title">现在应该做什么</string>
@@ -860,4 +860,6 @@
     <string name="performance_return_summary">建议约 %1$d 秒后返回。采样期间提前返回会中断测试，结果整理可能需要额外时间。</string>
     <string name="performance_activity_count_rate">%1$d 次 · %2$.2f 次/秒</string>
     <string name="performance_endpoints_changed">观测端点存在变化</string>
+    <string name="performance_interaction_cycle">交互步骤</string>
+    <string name="performance_interaction_cycle_summary">完整展开控制中心，短暂停留后完整收起，再保持静置至下一次操作。请自行掌握节奏，操作完成情况尚未独立校验。</string>
 </resources>

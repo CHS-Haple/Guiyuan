@@ -12,13 +12,16 @@ internal enum class PerformanceProtocol(
     val duration: PerformanceDuration,
     val preparationSeconds: Int,
     val minimumTimeoutMs: Long,
+    val guidedCycles: Int = 0,
 ) {
     APP_IDLE_60("APP-IDLE-60", PerformanceDuration.EXTENDED, 10, 0L),
     HOME_IDLE_15("HOME-IDLE-15", PerformanceDuration.QUICK, 5, 30_000L),
     HOME_IDLE_30("HOME-IDLE-30", PerformanceDuration.STANDARD, 5, 60_000L),
     HOME_IDLE_60("HOME-IDLE-60", PerformanceDuration.EXTENDED, 10, 120_000L),
-    CC_30("CC-30", PerformanceDuration.STANDARD, 10, 60_000L),
+    CC_30("CC-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
     ;
+
+    val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration.seconds / guidedCycles else null
 
     companion object {
         const val VERSION = 3

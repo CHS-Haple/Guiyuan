@@ -154,7 +154,10 @@ runtime-setting changes without initializing a session outside the test page.
 Standard tests stop under severe thermal status at round entry. The receiver is removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
-Home/CC remain single-round, guided and unverified. Explicit confirmation
+Home/CC remain single-round, guided and unverified. CC guidance and report
+share a single protocol definition: five planned six-second cycles, with
+full expansion, brief hold, full collapse and rest. Planned actions are not
+measured action counts; actual completion remains unavailable. Explicit confirmation
 requests Android Home navigation before the preparation interval; request
 acceptance is not proof of arrival. Launch failure prevents sampling. The
 companion Activity must be stopped by the end of preparation and remain hidden

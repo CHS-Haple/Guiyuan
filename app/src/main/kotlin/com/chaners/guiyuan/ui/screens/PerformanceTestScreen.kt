@@ -253,12 +253,14 @@ private fun AppIdleContent(state: PerformanceState, onCancel: () -> Unit) {
             if (state.round == state.plan.mode.rounds) R.string.performance_collecting_final else R.string.performance_collecting_next,
         ) else stringResource(R.string.performance_round_active, round, state.plan.mode.rounds),
     )
-    TextButton(
-        text = stringResource(if (state is PerformanceState.Collecting) R.string.performance_stop_after_round else R.string.performance_cancel),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        enabled = state !is PerformanceState.Collecting || (!state.stopAfterRound && state.round < state.plan.mode.rounds),
-        onClick = onCancel,
-    )
+    if (state !is PerformanceState.Collecting || state.round < state.plan.mode.rounds) {
+        TextButton(
+            text = stringResource(if (state is PerformanceState.Collecting) R.string.performance_stop_after_round else R.string.performance_cancel),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            enabled = state !is PerformanceState.Collecting || !state.stopAfterRound,
+            onClick = onCancel,
+        )
+    }
 }
 
 @Composable
@@ -301,10 +303,19 @@ internal fun PerformanceScenario.titleRes(): Int = when (this) {
     PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_title
 }
 
-internal fun PerformanceScenario.guideRes(): Int = when (this) {
-    PerformanceScenario.IDLE_APP -> R.string.performance_app_idle_guide
-    PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_summary
-    PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_summary
+@Composable
+internal fun PerformancePlan.guideText(): String {
+    val current = protocol
+    return when (scenario) {
+        PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_guide)
+        PerformanceScenario.IDLE_HOME -> stringResource(R.string.performance_guide_idle_summary)
+        PerformanceScenario.CONTROL_CENTER -> if (current == null) {
+            stringResource(R.string.performance_protocol_unavailable)
+        } else stringResource(
+            R.string.performance_guide_interaction_summary,
+            current.preparationSeconds, requireNotNull(current.guidedCycleSeconds), current.guidedCycles,
+        )
+    }
 }
 
 @Composable
@@ -349,9 +360,16 @@ private fun PerformancePreparationSheet(
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = stringResource(plan.scenario.titleRes()),
-                    summary = stringResource(plan.scenario.guideRes()),
+                    summary = plan.guideText(),
                 )
                 PerformancePlanRow(plan)
+                if (plan.protocol?.guidedCycles?.let { it > 0 } == true) {
+                    BasicComponent(
+                        title = stringResource(R.string.performance_interaction_cycle),
+                        summary = stringResource(R.string.performance_interaction_cycle_summary),
+                        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_swipe) },
+                    )
+                }
                 if (plan.protocol != null && plan.scenario != PerformanceScenario.IDLE_APP) {
                     BasicComponent(
                         title = stringResource(R.string.performance_return_title),

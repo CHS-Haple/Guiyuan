@@ -25,4 +25,14 @@ class PerformanceProtocolTest {
         assertEquals(PerformanceProtocol.APP_IDLE_60, planPerformance(PerformanceScenario.IDLE_APP, 15_000L).protocol)
         assertEquals(PerformanceProtocol.APP_IDLE_60, planPerformance(PerformanceScenario.IDLE_APP, null).protocol)
     }
+
+    @Test
+    fun guidedControlCenterCyclesCoverFixedWindow() {
+        val protocol = PerformanceProtocol.CC_30
+        assertEquals(5, protocol.guidedCycles)
+        assertEquals(6, protocol.guidedCycleSeconds)
+        assertEquals(protocol.duration.seconds, protocol.guidedCycles * requireNotNull(protocol.guidedCycleSeconds))
+        assertNull(PerformanceProtocol.APP_IDLE_60.guidedCycleSeconds)
+        assertNull(PerformanceProtocol.HOME_IDLE_60.guidedCycleSeconds)
+    }
 }

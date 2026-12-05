@@ -55,6 +55,11 @@ internal object PerformanceReport {
         appendLine("externalHostHiddenRequired=${state.scenario != PerformanceScenario.IDLE_APP}")
         appendLine("externalHostVisibilityIsNotSceneVerification=true")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
+        if (protocol.guidedCycles > 0) {
+            appendLine("plannedGuidedCycles=${protocol.guidedCycles}")
+            appendLine("plannedGuidedCycleSeconds=${protocol.guidedCycleSeconds}")
+            appendLine("guidedCyclesObserved=unavailable")
+        }
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
         appendLine("[Repeatability]")

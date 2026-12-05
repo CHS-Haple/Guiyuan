@@ -50,7 +50,7 @@ internal fun PerformanceResult(
         )
         is PerformanceState.Preparing -> BasicComponent(
             title = stringResource(R.string.performance_prepare_running),
-            summary = stringResource(state.scenario.guideRes()),
+            summary = state.plan.guideText(),
         )
         is PerformanceState.Running -> BasicComponent(
             title = stringResource(R.string.performance_cpu_sampling),
