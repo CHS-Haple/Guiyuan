@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -89,14 +91,12 @@ internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConf
         menu = menus.scenario,
         enabled = enabled,
     )
-    if (plan.scenario == PerformanceScenario.IDLE_APP) {
-        ConfigRow(
-            selected = modeOptions()[plan.mode.ordinal].title,
-            icon = R.drawable.ic_material_symbol_tune,
-            menu = menus.mode,
-            enabled = enabled,
-        )
-    }
+    ConfigRow(
+        selected = modeOptions()[plan.mode.ordinal].title,
+        icon = R.drawable.ic_material_symbol_tune,
+        menu = menus.mode,
+        enabled = enabled && plan.scenario == PerformanceScenario.IDLE_APP,
+    )
 }
 
 /** The pinned MIUIX GlassDropdownPopup demo exposes a custom BasicComponent title without cloning the popup. */
@@ -106,8 +106,10 @@ private fun ConfigRow(selected: String, @DrawableRes icon: Int, menu: Performanc
     val actionColor = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantActions
         else MiuixTheme.colorScheme.disabledOnSecondaryVariant
     BasicComponent(
-        modifier = Modifier.glassPopupAnchorRow(menu.dropdown).onGloballyPositioned { menu.bounds = it.boundsInWindow() },
+        modifier = Modifier.animateContentSize(GlassMotion.default())
+            .glassPopupAnchorRow(menu.dropdown).onGloballyPositioned { menu.bounds = it.boundsInWindow() },
         enabled = enabled,
+        holdDownState = menu.showDropdown,
         role = Role.DropdownList,
         onClick = {
             if (!menu.showHelp) {
@@ -137,7 +139,7 @@ private fun ConfigRow(selected: String, @DrawableRes icon: Int, menu: Performanc
                 text = stringResource(menu.titleRes),
                 modifier = Modifier.weight(1f, fill = false),
                 style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
-                color = MiuixTheme.colorScheme.onBackground,
+                color = if (enabled) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
             )
             AnchoredHelpButton(
                 menu.help,
@@ -160,8 +162,12 @@ internal fun PerformanceConfigPopups(
 ) {
     Box(Modifier.fillMaxSize()) {
         ConfigPopups(menus.scenario, scenarioOptions(), PerformanceScenario.selectable.indexOf(plan.scenario), enabled) { onScenario(PerformanceScenario.selectable[it]) }
-        if (plan.scenario == PerformanceScenario.IDLE_APP) {
-            ConfigPopups(menus.mode, modeOptions(), plan.mode.ordinal, enabled) { onMode(PerformanceMode.entries[it]) }
+        val canChangeMode = plan.scenario == PerformanceScenario.IDLE_APP
+        val modes = if (canChangeMode) modeOptions() else listOf(
+            ConfigOption(stringResource(R.string.performance_mode_quick), stringResource(R.string.performance_mode_cc_fixed)),
+        )
+        ConfigPopups(menus.mode, modes, plan.mode.ordinal, enabled && canChangeMode) {
+            if (canChangeMode) onMode(PerformanceMode.entries[it])
         }
     }
 }

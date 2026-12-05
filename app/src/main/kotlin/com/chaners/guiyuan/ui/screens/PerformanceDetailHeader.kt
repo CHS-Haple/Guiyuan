@@ -36,6 +36,7 @@ internal fun PerformanceDetailMore(
     report: PerformanceReportActions,
     sheetBackdrop: Backdrop?,
     scrolled: Boolean,
+    deletion: ReportMenuDeletion?,
 ) {
     Box(Modifier.padding(end = BottomSheetDefaults.insideMargin.width)) {
         PerformanceReportMenu(
@@ -43,6 +44,7 @@ internal fun PerformanceDetailMore(
             placement = if (progressive) ReportMenuPlacement.SHEET_GLASS else ReportMenuPlacement.SHEET_PLAIN,
             backdrop = sheetBackdrop,
             scrolled = scrolled,
+            deletion = deletion,
         )
     }
 }

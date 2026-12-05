@@ -2,7 +2,7 @@
 
 [Privacy Policy / 隐私政策](PRIVACY.md)
 
-Last updated / 最后更新: **2026-11-04**
+Last updated / 最后更新: **2026-12-05**
 
 ## English
 
@@ -30,11 +30,12 @@ app does not declare the Android INTERNET permission; SystemUI scope
 authorization and Root access are distinct mechanisms. Enable the module and
 related privileges only on devices you own or are authorized to administer.
 
-Root is not required for all features. Opening the first-run Permissions page
-checks Root status and may display a Root-manager authorization prompt; log
-reading and process maintenance still require your action or confirmation. Setup
-may be completed without Root, although some diagnostic or maintenance features
-may be limited.
+Root is optional; initial setup and indicator display do not require it. The
+first-run Permissions page checks Root status, and performance test
+preparation checks access to SystemUI resource data; either may prompt for
+authorization. Starting a test, reading diagnostic logs and maintaining
+processes require your action or confirmation. Without Root, related debugging
+and maintenance features may be unavailable.
 
 ### Article 3 — Compatibility and risk
 
@@ -112,8 +113,7 @@ Android、HyperOS、SystemUI、模块框架版本及实际作用域状态。框�
 Android 的 INTERNET（网络访问）权限；模块框架的 SystemUI 作用域授权与 Root
 授权属于不同的权限机制。仅应在您拥有或获准管理的设备上启用模块及相关权限。
 
-Root 并非全部功能的必要条件。进入首次引导的权限页面时，归元会检测 Root 状态，并可能出现 Root
-管理器授权提示；日志读取与进程维护仍须由您主动发起或确认。您可以不授予 Root 权限而完成引导，但有关诊断或维护功能可能受到限制。
+Root 为可选权限，首次引导和图标显示无需 Root。首次引导权限页会检测 Root 状态，性能测试准备页会检查 SystemUI 资源数据读取能力，均可能触发授权提示。开始测试、读取诊断日志及执行进程维护须由您主动发起或确认。未授权时，相关调试和维护功能可能无法使用。
 
 ### 第三条 兼容性与风险
 

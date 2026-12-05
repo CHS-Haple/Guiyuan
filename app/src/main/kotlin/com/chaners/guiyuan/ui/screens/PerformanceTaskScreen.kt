@@ -1,11 +1,13 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
@@ -31,6 +33,7 @@ import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavRole
@@ -46,8 +49,15 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     var started by rememberSaveable { mutableStateOf(busy) }
     var attempt by remember { mutableIntStateOf(0) }
     val plan = remember(attempt) { session.proposedPlan() }
-    val terminal = if (viewingLast && !busy) last?.state else if (started && !busy && state !is PerformanceState.Idle) state else null
+    var retainedTerminal by remember { mutableStateOf(last) }
+    val terminal = if (viewingLast && !busy) last?.state ?: retainedTerminal?.state
+        else if (started && !busy && state !is PerformanceState.Idle) state else null
     val result = last?.takeIf { it.state === terminal }
+    val displayedResult = result ?: retainedTerminal?.takeIf { it.state === terminal }
+    SideEffect {
+        if (result != null) retainedTerminal = result
+        else if (terminal == null) retainedTerminal = null
+    }
     val running = busy && state.isObservationActive()
     if (running) {
         PerformanceScreenLease(session, state is PerformanceState.Running, state.scenario == PerformanceScenario.IDLE_APP)
@@ -87,7 +97,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
 
     PerformanceTaskPage(
         session = session,
-        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt, result),
+        display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt, displayedResult, result != null),
         help = help,
         actions = PerformanceTaskActions(
             details, { details = it }, ::retry, { attempt++ }, ::startPreparedTest, onBack,
@@ -102,6 +112,7 @@ private data class PerformanceTaskDisplay(
     val plan: PerformancePlan,
     val attempt: Int,
     val result: PerformanceResultSnapshot?,
+    val resultAvailable: Boolean,
 )
 
 private data class PerformanceTaskActions(
@@ -126,8 +137,9 @@ private fun PerformanceTaskPage(
     val historyAccess = session.historyAccess
     val historyBusy by historyAccess.historyBusy.collectAsState()
     val report = rememberPerformanceReportActions(result?.state, result?.reportContext, snackbar)
-        .let { it.copy(enabled = it.enabled && !historyBusy) }
+        .let { it.copy(enabled = it.enabled && !historyBusy && display.resultAvailable) }
     val deletion = remember { HistoryOverlay<HistoryDeletion>() }
+    var pendingDetailDeletion by remember { mutableStateOf<String?>(null) }
     val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
     val check = if (!busy && terminal == null) {
         rememberPerformancePreparationCheck(plan, attempt, session) {
@@ -158,8 +170,20 @@ private fun PerformanceTaskPage(
                     show = details,
                     data = PerformanceDetailsData(terminal, result?.reportContext),
                     onDismiss = { onDetailsChange(false) },
-                    onDismissFinished = {},
+                    onDismissFinished = {
+                        val id = pendingDetailDeletion
+                        pendingDetailDeletion = null
+                        if (id != null && result?.id == id && report.enabled) {
+                            deletion.open(HistoryDeletion(setOf(id)))
+                        }
+                    },
                     report = report,
+                    deletion = result?.let { snapshot ->
+                        ReportMenuDeletion(report.enabled) {
+                            pendingDetailDeletion = snapshot.id
+                            onDetailsChange(false)
+                        }
+                    },
                 )
             }
             TerminalReportDeleteDialog(
@@ -196,7 +220,7 @@ private fun PerformanceTaskContent(
     onDetails: () -> Unit,
 ) {
     val (state, busy, terminal, plan) = display
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).animateContentSize(GlassMotion.default())) {
         when {
             busy -> PerformanceExecutionContent(state, session)
             terminal != null -> PerformanceTerminalContent(terminal, onDetails)

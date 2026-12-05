@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassMotion
 
 internal object GuideActionDefaults {
     val MaxWidth = 336.dp
@@ -155,7 +157,8 @@ internal fun PerformanceStageFooter(content: @Composable ColumnScope.() -> Unit)
     TaskStageFooter(
         modifier = Modifier.background(MiuixTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp)
+            .animateContentSize(GlassMotion.default()),
         content = content,
     )
 }

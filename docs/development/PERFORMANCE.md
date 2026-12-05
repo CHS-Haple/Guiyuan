@@ -260,11 +260,29 @@ device comparison protocol above for that claim.
 - Check opening and closing from the real button anchor, including a scrolled
   sheet, dark mode, and native fallback. A selection is delivered only after
   dismissal. Exiting or disposing a menu must not replay an action.
-- History uses the leading filter slot shared with diagnostics. Multi-select
-  uses the upstream floating-toolbar row: 40 dp minimum buttons, 8 dp inner
-  padding and spacing, and normal native press feedback. Compare requires
-  exactly two records, delete requires at least one. Back exits selection
-  before any predictive route animation, and clears the checked record IDs.
-- Diagnostics menu scroll-to-top/bottom and clear-history jumps synchronize
-  the existing MIUIX top-bar scroll state at the actual list endpoint. Test a
-  second manual scroll after each jump, as well as a list shorter than a screen.
+- History uses the leading filter slot shared with diagnostics; the trailing
+  management menu owns ordering, selection and clear-all. Resetting filters
+  preserves ordering. Long-press selects exactly that visible record, retaining
+  the collapsing header, keyed list and trailing action slot. The first card
+  has 12 dp leading space, and cards have 12 dp side and inter-card spacing.
+- Multi-select overlays the upstream floating-toolbar row outside the sampled
+  backdrop: 40 dp minimum buttons, 8 dp inner padding and spacing, and native
+  press feedback. Compare requires exactly two records, delete at least one.
+  Back exits selection before predictive route animation and clears checked IDs.
+- Detail deletion waits for sheet dismissal before confirmation. A successful
+  terminal deletion retains its presentation until dialog exit and route pop;
+  a rejected or failed deletion must not remove the record.
+- Diagnostics animated edge scrolling follows the pinned MIUIX ScrollBar
+  no-bounce, medium-low stiffness height spring. Immediate clear-history
+  repositioning synchronizes the actual endpoint. Test manual takeover and
+  another manual scroll after each command, including a short list.
+- Settings retain both project and mode rows; CC fixes the mode to quick.
+  Preparation uses the shared OOBE permission row and help anchor, with
+  check-only success and explicit failure explanations in the help.
+- During sampling retain heading, progress card, two-column countdown and
+  status region. CC protocol v4 provides five consecutive six-second action
+  slots from the actual sampling clock after the user starts the test. No
+  additional confirmation pauses or per-slot CPU samples are introduced.
+  Slot numbers are instructions, not verified gesture counts. Test preparation
+  through terminal, cancellation, retries, narrow/large-font layouts and
+  background/resume; timer and toolbar updates must not rebuild the route.

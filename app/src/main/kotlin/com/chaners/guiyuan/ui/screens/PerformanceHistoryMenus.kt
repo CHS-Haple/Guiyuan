@@ -48,7 +48,7 @@ internal fun HistoryFilterAction(
     scenarios: List<PerformanceScenario>,
     onChange: (HistoryFilter) -> Unit,
 ) {
-    val active = filter.scenario != null || filter.status != HistoryStatus.ALL
+    val active = filter.hasFilters
     val label = stringResource(R.string.performance_history_filter)
     val projects = (listOf<PerformanceScenario?>(null) + scenarios).map { scenario ->
         DropdownItem(
@@ -73,13 +73,21 @@ internal fun HistoryFilterAction(
         title = label,
         entries = listOf(
             DropdownEntry(items = listOf(
-                DropdownItem(text = stringResource(R.string.performance_history_project), children = projects),
-                DropdownItem(text = stringResource(R.string.performance_history_status_filter), children = statuses),
+                DropdownItem(
+                    text = stringResource(R.string.performance_history_project),
+                    summary = stringResource(filter.scenario?.titleRes() ?: R.string.performance_history_all),
+                    children = projects,
+                ),
+                DropdownItem(
+                    text = stringResource(R.string.performance_history_status_filter),
+                    summary = statuses[filter.status.ordinal].text,
+                    children = statuses,
+                ),
             )),
             DropdownEntry(items = listOf(DropdownItem(
                 text = stringResource(R.string.diagnostics_filter_reset),
                 enabled = active,
-                onClick = { onChange(filter.copy(scenario = null, status = HistoryStatus.ALL)) },
+                onClick = { onChange(filter.resetFilters()) },
             ))),
         ),
         collapseOnSelection = false,
@@ -91,24 +99,33 @@ internal fun HistoryFilterAction(
     }
 }
 
-internal enum class HistoryManagementCommand { TOGGLE_SORT, SELECT, CLEAR }
+internal enum class HistoryManagementCommand { SELECT, CLEAR }
 
 @Composable
 internal fun HistoryManageAction(
     filter: HistoryFilter,
     canClear: Boolean,
     canSelect: Boolean,
+    onSort: (Boolean) -> Unit,
     onCommand: (HistoryManagementCommand) -> Unit,
 ) {
     val label = stringResource(R.string.performance_history_manage)
+    val orders = listOf(true, false).map { newest ->
+        DropdownItem(
+            text = stringResource(if (newest) R.string.performance_history_newest else R.string.performance_history_oldest),
+            selected = filter.newestFirst == newest,
+            onClick = { onSort(newest) },
+        )
+    }
     SettingsToolbarMenu(
         title = label,
         entries = listOf(
+            DropdownEntry(items = listOf(DropdownItem(
+                text = stringResource(R.string.performance_history_sort),
+                summary = stringResource(if (filter.newestFirst) R.string.performance_history_newest else R.string.performance_history_oldest),
+                children = orders,
+            ))),
             DropdownEntry(items = listOf(
-                DropdownItem(
-                    text = stringResource(if (filter.newestFirst) R.string.performance_history_oldest else R.string.performance_history_newest),
-                    onClick = { onCommand(HistoryManagementCommand.TOGGLE_SORT) },
-                ),
                 DropdownItem(text = stringResource(R.string.performance_history_select), enabled = canSelect && canClear, onClick = { onCommand(HistoryManagementCommand.SELECT) }),
             )),
             DropdownEntry(items = listOf(DropdownItem(
@@ -181,8 +198,11 @@ internal fun HistoryDeleteDialog(
     UiOverlayDialog(
         show = overlay.visible,
         title = stringResource(if (request?.all == true) R.string.performance_history_clear else R.string.performance_history_delete),
-        summary = if (request?.all == true) stringResource(R.string.performance_history_clear_confirm)
-            else stringResource(R.string.performance_history_delete_confirm, request?.ids?.size ?: 0),
+        summary = when {
+            request?.all == true -> stringResource(R.string.performance_history_clear_confirm)
+            request?.ids?.size == 1 -> stringResource(R.string.performance_history_delete_single_confirm)
+            else -> stringResource(R.string.performance_history_delete_confirm, request?.ids?.size ?: 0)
+        },
         onDismissRequest = { if (!busy) overlay.dismiss() },
         onDismissFinished = {
             overlay.finishDismiss()

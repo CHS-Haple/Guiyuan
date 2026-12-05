@@ -2,14 +2,15 @@
 
 [Terms of Use / 使用条款](TERMS.md)
 
-Last updated / 最后更新: **2026-11-04**
+Last updated / 最后更新: **2026-12-05**
 
 ## English
 
 This Privacy Policy applies to the Guiyuan app and module. It explains
-information handled during local operation, diagnostics, file export, and
-sharing. It applies only to Guiyuan; Android, module frameworks, Root managers,
-and third-party apps may have their own data-handling practices.
+information handled during local operation, diagnostics, performance testing,
+file export, and sharing. It applies only to Guiyuan; Android, module
+frameworks, Root managers, and third-party apps may have their own
+data-handling practices.
 
 ### Article 1 — Local preferences and runtime data
 
@@ -23,21 +24,23 @@ INTERNET permission, and has disabled Android automatic app backup.
 
 ### Article 2 — Permissions and system access
 
-Guiyuan uses the SystemUI scope granted by a compatible module framework to read
-local battery and connectivity states and adjust their display. Module scope,
-Android app permissions, and Root authorization are distinct. Scope
+Guiyuan uses the SystemUI scope granted by a compatible module framework to
+read local battery and connectivity states and adjust their display. Module
+scope, Android app permissions, and Root authorization are distinct. Scope
 authorization and its effective state depend on the framework service; you can
 enable, change, or disable the scope in the corresponding module manager. Root
-is not required for initial setup and is used only for certain diagnostics and
-process maintenance operations.
+is optional and is used for diagnostic log access, performance testing and
+related process maintenance. Initial setup and indicator display do not
+require Root.
 
 Opening the first-run Permissions page checks Root status and may trigger an
-authorization prompt from the Root manager. Reading diagnostic logs, generating
-reports, and maintaining processes still require your action or confirmation;
-reading this policy or completing setup does not automatically perform those
-actions.
+authorization prompt from the Root manager. Opening performance test
+preparation checks whether SystemUI resource data can be read through Root;
+starting a test, reading diagnostic logs, exporting or sharing reports, and
+maintaining processes require your action or confirmation. Reading this policy
+or completing setup does not automatically start those operations.
 
-### Article 3 — Diagnostic logs and reports
+### Article 3 — Diagnostics, performance testing and reports
 
 Diagnostics can currently use Root to read relevant entries from LSPosed module
 log paths. If that source is unavailable, Guiyuan may read system logs and
@@ -45,9 +48,19 @@ filter entries related to the module. Reading system logs may encounter entries
 from other apps; the diagnostics view and reports use only filtered records.
 
 Reports you choose to generate may contain version, device model, system
-environment, runtime state, and relevant logs. Guiyuan does not submit reports
-automatically. Review them for device identifiers or other sensitive details
-before exporting or sharing.
+environment, runtime state, relevant logs or performance measurements. Guiyuan
+does not submit reports automatically. Review them for device identifiers or
+other sensitive details before exporting or sharing.
+
+Performance tests use read-only Root commands to identify the SystemUI process
+and read process and system CPU counters, resident memory and thread counts.
+During a user-initiated test, Guiyuan also collects available device and app
+versions, test timing, environment observations (such as charging,
+temperature, power saving, orientation and brightness), a configuration
+fingerprint and aggregate module activity counters or timings. The test does
+not continuously record gestures or screen contents. Measurements and reports
+are processed locally; process-wide CPU measurements do not establish
+Guiyuan-exclusive resource use or energy consumption.
 
 ### Article 4 — Storage, backup, and deletion
 
@@ -68,13 +81,19 @@ does not run automatically when the age limit is reached. Copies saved
 separately, already shared, or retained by third parties are outside this
 cleanup process.
 
+Exportable performance test results are saved automatically in app-private
+history. History retains at most 100 records and has a 4 MiB storage limit;
+when a write exceeds the size limit it may fail. You can delete individual
+records or clear history. Clearing app data or uninstalling normally removes
+private history; exported or shared copies remain outside that deletion.
+
 ### Article 5 — Sharing and third-party platforms
 
-Guiyuan does not automatically send preferences, system state, or diagnostic
-reports to maintainers. Information reaches a destination or service you choose
-only when you export a file, use system sharing, or submit feedback through a
-platform such as GitHub. Saved copies and third-party submissions are managed by
-their respective recipients.
+Guiyuan does not automatically send preferences, system state, diagnostic
+reports or performance reports to maintainers. Information reaches a
+destination or service you choose only when you export a file, use system
+sharing, or submit feedback through a platform such as GitHub. Saved copies
+and third-party submissions are managed by their respective recipients.
 
 Independent data processing by Android, module frameworks, device manufacturers,
 and other apps is outside Guiyuan's control. This policy does not replace their
@@ -82,15 +101,15 @@ privacy notices.
 
 ### Article 6 — Your choices and security considerations
 
-You can change or restore Guiyuan settings, modify or disable the SystemUI scope
-in the relevant module manager, and decide whether to grant optional Root
-access, generate diagnostic reports, or share files. Revoking a permission may
-make related features unavailable. You can also clear Guiyuan app data or
-uninstall the app through Android system settings.
+You can change or restore Guiyuan settings, modify or disable the SystemUI
+scope in the relevant module manager, and decide whether to grant optional
+Root access, run performance tests, generate reports, or share files. Revoking
+a permission may make related features unavailable. You can also clear Guiyuan
+app data or uninstall the app through Android system settings.
 
-Before exporting or sharing diagnostic logs or configuration files, review them
-for personal information, device identifiers, or other sensitive content.
-Guiyuan cannot control data already received or retained by other software, or
+Before exporting or sharing reports or configuration files, review them for
+personal information, device identifiers, or other sensitive content. Guiyuan
+cannot control data already received or retained by other software, or
 guarantee the absolute security of third-party storage.
 
 Where provided by applicable law, you may request access to, copies of,
@@ -120,8 +139,7 @@ where the law requires fresh consent, a separate confirmation will be requested.
 
 ## 简体中文
 
-本隐私政策适用于归元（Guiyuan）应用及模块，说明其在设备本地运行、诊断、文件导出与分享过程中涉及的信息及处理方式。本政策仅适用于归元本身；Android、模块框架、Root
-管理器及第三方应用的独立数据处理行为，应以各自的说明为准。
+本隐私政策适用于归元（Guiyuan）应用及模块，说明其在设备本地运行、诊断、性能测试、文件导出与分享过程中涉及的信息及处理方式。本政策仅适用于归元本身；Android、模块框架、Root 管理器及第三方应用的独立数据处理行为，应以各自的说明为准。
 
 ### 第一条 本地设置和运行数据
 
@@ -131,19 +149,18 @@ where the law requires fresh consent, a separate confirmation will be requested.
 
 ### 第二条 权限与系统访问
 
-归元通过兼容模块框架授予的 SystemUI 作用域读取本机电量、网络连接等状态并调整其显示。模块作用域、Android 应用权限及 Root
-授权彼此不同。作用域授权及实际生效情况由当前框架服务决定，您可在对应的模块管理器中启用、调整或停用。Root
-不是首次启动的必要条件，仅用于部分诊断及进程维护操作。
+归元通过兼容模块框架授予的 SystemUI 作用域读取本机电量、网络连接等状态并调整其显示。模块作用域、Android 应用权限及 Root 授权彼此不同。作用域授权及实际生效情况由当前框架服务决定，您可在对应的模块管理器中启用、调整或停用。Root 为可选权限，用于诊断日志读取、性能测试及相关进程维护；首次引导和图标显示无需 Root。
 
-进入首次引导的权限页面时，归元会检测 Root 状态，并可能触发 Root
-管理器的授权提示。读取诊断日志、生成报告及执行进程维护仍需您主动发起或确认；阅读本政策或完成首次引导，不会自动执行上述操作。
+进入首次引导的权限页面时，归元会检测 Root 状态，并可能触发 Root 管理器的授权提示。进入性能测试准备页时，归元会通过 Root 检查 SystemUI 资源数据能否读取；开始测试、读取诊断日志、导出或分享报告及执行进程维护均需您主动发起或确认。阅读本政策或完成首次引导不会自动开始上述操作。
 
-### 第三条 诊断日志与报告
+### 第三条 诊断、性能测试与报告
 
 诊断功能当前可通过 Root 读取 LSPosed
 模块日志路径的相关记录；无法使用该来源时，可能读取系统日志并筛选归元的记录。读取系统日志时底层可能接触其他应用的日志；诊断页面及报告仅使用筛选后的记录。
 
-您主动生成的报告可能包含版本、设备型号、系统环境、运行状态及相关日志。归元不会自动提交报告；导出或分享前，请检查是否含有设备标识或其他敏感信息。
+您主动生成的报告可能包含版本、设备型号、系统环境、运行状态、相关日志或性能测量结果。归元不会自动提交报告；导出或分享前，请检查是否含有设备标识或其他敏感信息。
+
+性能测试通过只读 Root 命令识别 SystemUI 进程，读取进程及系统 CPU 计数、驻留内存和线程数。您主动开始测试后，归元还会采集可获得的设备及应用版本、测试时间、环境状态（如充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动的汇总次数或耗时。测试不持续记录手势或屏幕内容。测量及报告均在本机处理；进程整体 CPU 测量不能直接认定归元独占的资源占用或能耗。
 
 ### 第四条 保存、备份与清理
 
@@ -154,19 +171,19 @@ where the law requires fresh consent, a separate confirmation will be requested.
 Download/Guiyuan。归元会在下次准备分享时尝试清理超过 24
 小时的同类附件，并将其管理的附件数量限制在三份以内；清理可能因系统限制或文件操作失败而未完成，且不会在期限届满时自动执行。通过文件选择器另存、已分享或由第三方保留的副本，不属于上述清理范围。
 
+可导出的性能测试结果会自动保存在应用私有测试记录中。记录最多保存 100 条，存储上限为 4 MiB；超出容量时写入可能失败。您可以删除单条记录或清空记录。清除应用数据或卸载应用通常会删除私有记录，但不会删除已导出或分享的副本。
+
 ### 第五条 分享与第三方平台
 
-归元不会自动向项目维护者发送设置、系统状态或诊断报告。只有当您主动导出文件、使用系统分享功能，或者向 GitHub
-等平台提交反馈时，相关信息才会进入您选择的位置或服务。保存后的文件和第三方平台上的内容由相应接收方管理。
+归元不会自动向项目维护者发送设置、系统状态、诊断报告或性能测试报告。只有当您主动导出文件、使用系统分享功能，或者向 GitHub 等平台提交反馈时，相关信息才会进入您选择的位置或服务。保存后的文件和第三方平台上的内容由相应接收方管理。
 
 Android、模块框架、设备厂商及其他应用的独立数据处理行为不属于归元控制范围；本政策不替代它们各自的隐私说明。
 
 ### 第六条 您的选择与安全提示
 
-您可以在归元中修改或恢复设置，在对应的模块管理器中调整或停用 SystemUI 作用域，并自行决定是否授予可选 Root
-权限、生成诊断报告或分享文件。撤销相关权限可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
+您可以在归元中修改或恢复设置，在对应的模块管理器中调整或停用 SystemUI 作用域，并自行决定是否授予可选 Root 权限、运行性能测试、生成报告或分享文件。撤销相关权限可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
 
-导出或分享诊断日志、配置文件前，请检查其中是否包含个人信息、设备标识或其他敏感内容。归元无法控制其他软件已接收或保存的数据，也不保证第三方存储环境的绝对安全。
+导出或分享报告、配置文件前，请检查其中是否包含个人信息、设备标识或其他敏感内容。归元无法控制其他软件已接收或保存的数据，也不保证第三方存储环境的绝对安全。
 
 在适用法律规定的范围内，您可以就相关个人信息提出查阅、复制、更正、删除或其他权利请求。归元不设用户账户，也没有集中保存用户资料的服务端系统；维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可能需要向相应接收方提出请求。
 

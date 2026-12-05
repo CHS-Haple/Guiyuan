@@ -1,10 +1,22 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -32,6 +46,9 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -44,6 +61,10 @@ internal data class HistoryFilter(
     val status: HistoryStatus = HistoryStatus.ALL,
     val newestFirst: Boolean = true,
 ) {
+    val hasFilters: Boolean get() = scenario != null || status != HistoryStatus.ALL
+
+    fun resetFilters(): HistoryFilter = copy(scenario = null, status = HistoryStatus.ALL)
+
     fun visible(records: List<PerformanceResultSnapshot>): List<PerformanceResultSnapshot> {
         val filtered = records.filter {
             (scenario == null || it.state.scenario == scenario) && when (status) {
@@ -69,6 +90,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     val historyBusy by historyAccess.historyBusy.collectAsState()
     LaunchedEffect(busy) { if (!busy) historyAccess.loadHistory() }
     val interaction = remember { HistoryPageInteraction() }
+    val listState = rememberLazyListState()
     val view = HistoryPageView(history, selecting, historyBusy, busy, interaction)
     val snackbar = remember { SnackbarHostState() }
     val dispatcher = rememberPerformanceReportDispatcher(snackbar)
@@ -84,35 +106,49 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     SettingsPage(
         title = if (selecting) stringResource(R.string.performance_history_selected, view.chosen.size)
             else stringResource(R.string.performance_history_title),
-        keepCompactTitle = selecting,
+        listState = listState,
         onBack = { if (selecting) interaction.exitSelection(onSelectingChange) else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
         navigationActions = {
             if (!selecting) HistoryFilterAction(interaction.filter, PerformanceScenario.selectable) { interaction.filter = it }
         },
         actions = { HistoryToolbar(view, interaction, onSelectingChange) },
-        bottomBar = {
-            if (selecting) HistorySelectionToolbar(
-                enabled = view.manageable && view.chosen.isNotEmpty(),
-                canCompare = view.manageable && view.chosen.size == 2,
-                onDelete = { interaction.requestDelete(HistoryDeletion(view.chosen), view.manageable) },
-                onCompare = {
-                    val pair = view.records.filter { it.id in view.chosen }
-                    if (pair.size == 2 && view.manageable) {
-                        interaction.comparison.open(comparePerformanceHistory(pair[1], pair[0]))
-                    }
-                },
-            )
-        },
         background = { padding ->
             if (view.visible.isEmpty()) HistoryEmptyState(
                 modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 28.dp),
                 history = history,
             )
         },
-        overlay = { HistoryOverlays(view, interaction, dispatcher, confirmDelete) },
+        overlay = {
+            HistorySelectionOverlay(view, interaction)
+            HistoryOverlays(view, interaction, dispatcher, confirmDelete)
+        },
     ) {
-        historyRows(view, interaction, dispatcher)
+        historyRows(view, interaction, dispatcher, onSelectingChange)
+    }
+}
+
+/** Overlay outside the recorded content backdrop, so glass never samples itself. */
+@Composable
+private fun HistorySelectionOverlay(view: HistoryPageView, interaction: HistoryPageInteraction) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(
+            visible = view.selecting,
+            enter = fadeIn(GlassMotion.fadeIn()) + slideInVertically(GlassMotion.navShowHide()) { it },
+            exit = fadeOut(GlassMotion.fadeOut()) + slideOutVertically(GlassMotion.navShowHide()) { it },
+        ) {
+            HistorySelectionToolbar(
+                enabled = view.selecting && view.manageable && view.chosen.isNotEmpty(),
+                canCompare = view.selecting && view.manageable && view.chosen.size == 2,
+                onDelete = { interaction.requestDelete(HistoryDeletion(view.chosen), view.selecting && view.manageable) },
+                onCompare = {
+                    val pair = view.records.filter { it.id in view.chosen }
+                    if (view.selecting && pair.size == 2 && view.manageable) {
+                        interaction.comparison.open(comparePerformanceHistory(pair[1], pair[0]))
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -148,7 +184,12 @@ private fun HistoryToolbar(view: HistoryPageView, interaction: HistoryPageIntera
             onClick = { interaction.checked = if (view.chosen == view.visibleIds) emptySet() else view.visibleIds },
         )
     } else {
-        HistoryManageAction(interaction.filter, view.manageable && view.records.isNotEmpty(), view.visible.isNotEmpty()) { command ->
+        HistoryManageAction(
+            filter = interaction.filter,
+            canClear = view.manageable && view.records.isNotEmpty(),
+            canSelect = view.visible.isNotEmpty(),
+            onSort = { interaction.filter = interaction.filter.copy(newestFirst = it) },
+        ) { command ->
             interaction.manage(command, view, onSelectingChange)
         }
     }
@@ -168,8 +209,14 @@ private fun HistoryOverlays(
             show = details.visible,
             data = PerformanceDetailsData(record.state, record.reportContext),
             onDismiss = details::dismiss,
-            onDismissFinished = details::finishDismiss,
+            onDismissFinished = {
+                details.finishDismiss()
+                interaction.deliverDetailDeletion(view.manageable)
+            },
             report = report,
+            deletion = ReportMenuDeletion(view.manageable) {
+                interaction.deleteFromDetails(record.id, view)
+            },
         )
     }
     interaction.comparison.value?.let { comparison ->
@@ -178,7 +225,15 @@ private fun HistoryOverlays(
     HistoryDeleteDialog(interaction.deletion, view.historyBusy, confirmDelete)
 }
 
-private fun LazyListScope.historyRows(view: HistoryPageView, interaction: HistoryPageInteraction, dispatcher: PerformanceReportDispatcher) {
+private fun LazyListScope.historyRows(
+    view: HistoryPageView,
+    interaction: HistoryPageInteraction,
+    dispatcher: PerformanceReportDispatcher,
+    onSelectingChange: (Boolean) -> Unit,
+) {
+    if (view.visible.isNotEmpty()) {
+        item(key = "history-leading-space") { Spacer(Modifier.height(12.dp)) }
+    }
     items(view.visible, key = { it.id }) { record ->
         HistoryRecordCard(
             record = record,
@@ -188,6 +243,9 @@ private fun LazyListScope.historyRows(view: HistoryPageView, interaction: Histor
                 if (view.selecting) interaction.toggleRecord(record.id, view)
                 else interaction.details.open(record)
             },
+            onLongClick = {
+                interaction.selectRecord(record.id, view, onSelectingChange)
+            },
         ) {
             if (!view.selecting) PerformanceReportMenu(
                 report = dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) },
@@ -196,6 +254,17 @@ private fun LazyListScope.historyRows(view: HistoryPageView, interaction: Histor
                     interaction.requestDelete(HistoryDeletion(setOf(record.id)), view.manageable)
                 },
             )
+        }
+    }
+    item(key = "selection-toolbar-space") {
+        AnimatedVisibility(
+            visible = view.selecting,
+            enter = expandVertically(animationSpec = GlassMotion.navShowHide()),
+            exit = shrinkVertically(animationSpec = GlassMotion.navShowHide()),
+        ) {
+            val padding = GlassFloatingToolbarDefaults.OutSidePadding
+            val height = IconButtonDefaults.MinHeight + 16.dp + padding.calculateTopPadding() + padding.calculateBottomPadding()
+            Spacer(Modifier.height(height))
         }
     }
     if (view.history.failed && view.visible.isNotEmpty()) {
@@ -216,23 +285,34 @@ private fun HistoryRecordCard(
     checked: Boolean?,
     manageable: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     menu: @Composable () -> Unit,
 ) {
     Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        val longClickLabel = stringResource(R.string.performance_history_select)
         BasicComponent(
+            modifier = Modifier.combinedClickable(
+                enabled = checked == null || manageable,
+                onClick = onClick,
+                onLongClick = onLongClick.takeIf { manageable && checked == null },
+                onLongClickLabel = longClickLabel,
+            ).then(if (checked != null) Modifier.semantics { selected = checked } else Modifier),
+            enabled = checked == null || manageable,
             title = record.state.plan.taskSummary(),
             summary = historySummary(record),
-            startAction = if (checked != null) {
-                {
-                    Checkbox(
+            endActions = {
+                Box(
+                    modifier = Modifier.size(IconButtonDefaults.MinWidth, IconButtonDefaults.MinHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (checked == null) menu()
+                    else Checkbox(
                         state = if (checked) ToggleableState.On else ToggleableState.Off,
                         onClick = null,
                         enabled = manageable,
                     )
                 }
-            } else null,
-            endActions = { menu() },
-            onClick = onClick,
+            },
         )
     }
 }

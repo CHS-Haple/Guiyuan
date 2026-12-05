@@ -55,3 +55,20 @@ internal fun performanceProgress(
         phaseRemainingSeconds = current?.let { ((it.durationSeconds * 1_000L - elapsed + 999L) / 1_000L).toInt() },
     )
 }
+
+/** Time slots are instructions only; they do not certify gestures or split CPU evidence. */
+internal data class GuidedCcStage(val number: Int, val secondsLeft: Int)
+
+internal fun guidedCcStage(state: PerformanceState, timing: PerformancePhaseTiming?, nowMs: Long): GuidedCcStage? {
+    if (state !is PerformanceState.Running || state.scenario != PerformanceScenario.CONTROL_CENTER) return null
+    val protocol = state.plan.protocol ?: return null
+    val seconds = protocol.guidedCycleSeconds ?: return null
+    if (seconds <= 0 || timing == null) return null
+    if (timing.round != state.round || timing.phase != PerformanceTimedPhase.SAMPLING) return null
+    if (timing.durationSeconds != protocol.duration.seconds || nowMs !in timing.startedMs until timing.deadlineMs) return null
+    val slotMs = seconds * 1_000L
+    val elapsed = nowMs - timing.startedMs
+    val index = (elapsed / slotMs).toInt()
+    if (index >= protocol.guidedCycles) return null
+    return GuidedCcStage(index + 1, ((slotMs - elapsed % slotMs + 999L) / 1_000L).toInt())
+}

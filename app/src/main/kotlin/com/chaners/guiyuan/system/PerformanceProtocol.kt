@@ -34,7 +34,7 @@ internal enum class PerformanceProtocol(
     val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration.seconds / guidedCycles else null
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }
 

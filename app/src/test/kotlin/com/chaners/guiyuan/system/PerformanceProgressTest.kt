@@ -2,6 +2,7 @@ package com.chaners.guiyuan.system
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PerformanceProgressTest {
@@ -45,5 +46,31 @@ class PerformanceProgressTest {
         assertEquals(0, last.remainingSeconds)
         assertEquals(0, last.phaseRemainingSeconds)
         assertEquals(null, first.phaseRemainingSeconds)
+    }
+
+    @Test
+    fun guidedSlotsStartOnlyAtActualSamplingBoundary() {
+        val cc = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
+        val active = PerformanceState.Running(cc)
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 30)
+        assertNull(guidedCcStage(active, null, start))
+        assertNull(guidedCcStage(active, timing, start - 1))
+        assertNull(guidedCcStage(PerformanceState.Preparing(cc), timing, start))
+        assertEquals(GuidedCcStage(1, 6), guidedCcStage(active, timing, start))
+        assertEquals(GuidedCcStage(1, 1), guidedCcStage(active, timing, start + 5_999))
+        assertEquals(GuidedCcStage(2, 6), guidedCcStage(active, timing, start + 6_000))
+        assertEquals(GuidedCcStage(5, 6), guidedCcStage(active, timing, start + 24_000))
+        assertEquals(GuidedCcStage(5, 1), guidedCcStage(active, timing, start + 29_999))
+        assertNull(guidedCcStage(active, timing, start + 30_000))
+    }
+
+    @Test
+    fun staleOrWrongWindowsCannotProduceGuidance() {
+        val cc = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
+        val active = PerformanceState.Running(cc)
+        assertNull(guidedCcStage(active, PerformancePhaseTiming(2, PerformanceTimedPhase.SAMPLING, start, 30), start))
+        assertNull(guidedCcStage(active, PerformancePhaseTiming(1, PerformanceTimedPhase.PREPARATION, start, 10), start))
+        assertNull(guidedCcStage(active, PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60), start))
+        assertNull(guidedCcStage(PerformanceState.Running(plan), PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60), start))
     }
 }

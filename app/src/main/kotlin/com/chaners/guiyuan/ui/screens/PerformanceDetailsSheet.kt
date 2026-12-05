@@ -56,6 +56,7 @@ internal fun PerformanceDetailsSheet(
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit,
     report: PerformanceReportActions,
+    deletion: ReportMenuDeletion? = null,
 ) {
     val (state, reportContext) = data
     val rounds = state.recordedRounds()
@@ -90,6 +91,7 @@ internal fun PerformanceDetailsSheet(
             PerformanceDetailMore(
                 progressive, report, sheetBackdrop,
                 scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0,
+                deletion,
             )
         },
         headerBottomContent = {

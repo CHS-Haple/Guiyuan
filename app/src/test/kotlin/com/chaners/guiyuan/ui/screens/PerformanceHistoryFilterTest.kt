@@ -9,6 +9,10 @@ import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.planPerformance
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import com.chaners.guiyuan.system.PerformanceHistoryState
 import org.junit.Test
 
 class PerformanceHistoryFilterTest {
@@ -30,5 +34,47 @@ class PerformanceHistoryFilterTest {
         assertEquals(listOf(cancelled), HistoryFilter(status = HistoryStatus.CANCELLED).visible(records))
         assertEquals(emptyList<PerformanceResultSnapshot>(), HistoryFilter(scenario = PerformanceScenario.CONTROL_CENTER, status = HistoryStatus.INTERRUPTED).visible(records))
         assertEquals(records.asReversed(), HistoryFilter(newestFirst = false).visible(records))
+    }
+
+    @Test
+    fun resetFiltersPreservesIndependentOrdering() {
+        val filter = HistoryFilter(PerformanceScenario.IDLE_APP, HistoryStatus.FINISHED, newestFirst = false)
+        assertTrue(filter.hasFilters)
+        assertEquals(HistoryFilter(newestFirst = false), filter.resetFilters())
+        assertFalse(filter.resetFilters().hasFilters)
+        assertEquals(records.asReversed(), filter.resetFilters().visible(records))
+    }
+
+    @Test
+    fun longPressSelectsOnlyVisibleRecordAndBackClearsSelection() {
+        val interaction = HistoryPageInteraction()
+        val history = PerformanceHistoryState(records, loaded = true)
+        var selecting = false
+        interaction.filter = HistoryFilter(scenario = PerformanceScenario.IDLE_APP)
+        val view = HistoryPageView(history, selecting, false, false, interaction)
+        interaction.selectRecord(cancelled.id, view) { selecting = it }
+        assertFalse(selecting)
+        interaction.selectRecord(finished.id, view) { selecting = it }
+        assertTrue(selecting)
+        assertEquals(setOf(finished.id), interaction.checked)
+        interaction.exitSelection { selecting = it }
+        assertFalse(selecting)
+        assertTrue(interaction.checked.isEmpty())
+    }
+
+    @Test
+    fun detailDeleteWaitsForDismissalAndTargetsExactlyOneRecord() {
+        val interaction = HistoryPageInteraction()
+        val view = HistoryPageView(PerformanceHistoryState(records, loaded = true), false, false, false, interaction)
+        interaction.details.open(finished)
+        interaction.deleteFromDetails(cancelled.id, view)
+        assertTrue(interaction.details.visible)
+        interaction.deleteFromDetails(finished.id, view)
+        assertFalse(interaction.details.visible)
+        assertNull(interaction.deletion.value)
+        interaction.details.finishDismiss()
+        interaction.deliverDetailDeletion(true)
+        assertEquals(HistoryDeletion(setOf(finished.id)), interaction.deletion.value)
+        assertTrue(interaction.deletion.visible)
     }
 }

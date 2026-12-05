@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -14,6 +15,7 @@ import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceScenario
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.basic.Text
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Icon
@@ -92,6 +94,7 @@ private fun PerformanceHistoryAction(onOpenHistory: () -> Unit) {
 private fun PerformancePlanRow(plan: PerformancePlan) {
     val protocol = plan.protocol
     BasicComponent(
+        modifier = Modifier.animateContentSize(GlassMotion.default()),
         title = stringResource(R.string.performance_estimated_time),
         startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
         summary = if (protocol == null) stringResource(R.string.performance_protocol_unavailable)

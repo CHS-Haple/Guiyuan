@@ -61,7 +61,7 @@ internal fun PerformancePreparationContent(
     help: GuidePermissionHelp,
 ) {
     TaskStageHeading(stringResource(R.string.performance_prepare_title), R.drawable.ic_material_symbol_fact_check, plan.taskSummary())
-    PreparationChecks(check, help)
+    PreparationChecks(check, help, plan.mode == com.chaners.guiyuan.system.PerformanceMode.STANDARD)
     PreparationInstructions(plan)
 }
 
@@ -79,12 +79,12 @@ internal fun PerformancePreparationFooter(check: PreparationCheck, onRefresh: ()
 }
 
 @Composable
-private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp) {
+private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp, standard: Boolean) {
     val accessStatus = when {
         check.access == true -> R.string.performance_preflight_ready
-        check.checking -> R.string.performance_preflight_checking
+        check.checking -> R.string.guide_root_checking
         check.access == false -> R.string.performance_access_failed_short
-        else -> R.string.performance_preflight_not_checked
+        else -> R.string.guide_root_not_checked
     }
     val conditionStatus = when {
         check.issue != null -> R.string.performance_conditions_failed_short
@@ -96,7 +96,7 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
         GuidePermissionItem(
             display = GuidePermissionDisplay(
                 iconRes = R.drawable.ic_material_symbol_admin_panel_settings,
-                title = stringResource(R.string.performance_preflight_access),
+                title = stringResource(R.string.guide_root_title),
                 status = stringResource(accessStatus),
                 purpose = stringResource(R.string.performance_access_purpose),
                 checked = check.access == true,
@@ -104,7 +104,6 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
             ),
             help = help,
         )
-        if (check.access == false) CheckNote(stringResource(R.string.performance_preflight_failed))
     }
     Spacer(Modifier.height(12.dp))
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -113,13 +112,12 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
                 iconRes = R.drawable.ic_material_symbol_fact_check,
                 title = stringResource(R.string.performance_preflight_conditions),
                 status = stringResource(conditionStatus),
-                purpose = stringResource(R.string.performance_conditions_purpose),
+                purpose = stringResource(if (standard) R.string.performance_conditions_standard_purpose else R.string.performance_conditions_purpose),
                 checked = !check.checking && check.issue == null,
                 guidance = check.issue?.let { stringResource(it.summaryRes()) },
             ),
             help = help,
         )
-        check.issue?.let { CheckNote(stringResource(it.summaryRes())) }
     }
     Spacer(Modifier.height(12.dp))
 }
@@ -138,6 +136,7 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             PerformanceScenario.CONTROL_CENTER -> if (protocol != null) {
                 InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
                 InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_cc_active, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))
+                InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_collecting_final))
             } else BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
             PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }
