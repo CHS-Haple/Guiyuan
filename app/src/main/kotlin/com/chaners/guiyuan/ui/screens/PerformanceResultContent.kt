@@ -20,6 +20,7 @@ import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
+import com.chaners.guiyuan.system.PerformanceReport
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
@@ -82,13 +83,7 @@ internal fun PerformanceResult(
             ResultSummary(state.plan, state.rounds, onDetails)
         }
     }
-    val hasReport = when (state) {
-        is PerformanceState.Finished -> true
-        is PerformanceState.Cancelled -> state.rounds.isNotEmpty()
-        is PerformanceState.Interrupted -> state.rounds.isNotEmpty()
-        else -> false
-    }
-    if (hasReport) {
+    if (PerformanceReport.canExport(state)) {
         TextButton(
             text = stringResource(R.string.performance_export),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

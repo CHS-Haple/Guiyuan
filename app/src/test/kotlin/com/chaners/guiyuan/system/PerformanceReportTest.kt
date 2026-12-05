@@ -129,4 +129,20 @@ class PerformanceReportTest {
         assertTrue(report(before.copy(plugged = 1, brightness = null)).contains("roundEndpointConditionsMatched=false"))
         assertTrue(report(null).contains("roundEndpointConditionsMatched=unknown"))
     }
+
+    @Test
+    fun reportExportRequiresTerminalStateAndUsablePlan() {
+        val plan = planPerformance(PerformanceScenario.IDLE_HOME, 120_000L)
+        val unavailablePlan = planPerformance(PerformanceScenario.IDLE_HOME, 15_000L)
+        val round = PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Idle(plan)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Running(plan)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Collecting(plan, 1)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Cancelled(plan)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Interrupted(plan, PerformanceInterruption.SCENE_LEFT)))
+        assertTrue(PerformanceReport.canExport(PerformanceState.Cancelled(plan, listOf(round))))
+        assertTrue(PerformanceReport.canExport(PerformanceState.Interrupted(plan, PerformanceInterruption.SCENE_LEFT, listOf(round))))
+        assertTrue(PerformanceReport.canExport(PerformanceState.Finished(plan, listOf(round))))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Finished(unavailablePlan, listOf(round))))
+    }
 }

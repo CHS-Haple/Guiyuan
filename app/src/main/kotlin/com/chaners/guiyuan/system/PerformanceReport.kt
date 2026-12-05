@@ -12,6 +12,16 @@ internal object PerformanceReport {
     fun fileName(now: OffsetDateTime = OffsetDateTime.now()): String =
         "Guiyuan-Performance-${BuildConfig.BUILD_ID}-${now.format(fileStamp)}.txt"
 
+    fun canExport(state: PerformanceState): Boolean {
+        if (state.plan.protocol == null) return false
+        return when (state) {
+            is PerformanceState.Finished -> true
+            is PerformanceState.Cancelled -> state.rounds.isNotEmpty()
+            is PerformanceState.Interrupted -> state.rounds.isNotEmpty()
+            else -> false
+        }
+    }
+
     fun build(
         state: PerformanceState,
         generatedAt: String = OffsetDateTime.now().toString(),

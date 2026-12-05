@@ -97,9 +97,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
 
     fun exportReport() {
         val finished = state
-        if (finished !is PerformanceState.Finished && finished !is PerformanceState.Interrupted && finished !is PerformanceState.Cancelled) return
-        if (finished.plan.protocol == null) return
-        if (pendingReport != null) return
+        if (!PerformanceReport.canExport(finished) || pendingReport != null) return
         pendingReport = PerformanceReport.build(finished)
         try {
             exportLauncher.launch(PerformanceReport.fileName())
@@ -248,8 +246,13 @@ private fun AppIdleContent(state: PerformanceState, onCancel: () -> Unit) {
         is PerformanceState.Collecting -> state.round
         else -> 1
     }
+    val title = when (state) {
+        is PerformanceState.Preparing -> R.string.performance_prepare_running
+        is PerformanceState.Collecting -> R.string.performance_collecting
+        else -> R.string.performance_cpu_sampling
+    }
     BasicComponent(
-        title = stringResource(if (state is PerformanceState.Collecting) R.string.performance_collecting else R.string.performance_cpu_sampling),
+        title = stringResource(title),
         summary = if (state is PerformanceState.Collecting) stringResource(
             if (state.round == state.plan.mode.rounds) R.string.performance_collecting_final else R.string.performance_collecting_next,
         ) else stringResource(R.string.performance_round_active, round, state.plan.mode.rounds),
@@ -428,6 +431,7 @@ private fun PerformanceConfiguration(
     val active = state is PerformanceState.Preparing || state is PerformanceState.Running
     val collecting = state is PerformanceState.Collecting
     val cancelling = state is PerformanceState.Cancelling || collecting
+    val selectionEnabled = !active && !cancelling && !preparingOverlay
     UiDropdownPreference(
         items = PerformanceScenario.entries.map { stringResource(it.titleRes()) },
         selectedIndex = state.scenario.ordinal,
@@ -435,10 +439,10 @@ private fun PerformanceConfiguration(
         startAction = {
             SemanticLeadingIcon(
                 R.drawable.ic_material_symbol_format_list_bulleted,
-                enabled = !active && !cancelling && !preparingOverlay,
+                enabled = selectionEnabled,
             )
         },
-        enabled = !active && !cancelling && !preparingOverlay,
+        enabled = selectionEnabled,
         onSelectedIndexChange = { session.select(PerformanceScenario.entries[it]) },
     )
     if (state.scenario == PerformanceScenario.IDLE_APP) {
@@ -446,12 +450,12 @@ private fun PerformanceConfiguration(
             items = listOf(stringResource(R.string.performance_mode_quick), stringResource(R.string.performance_mode_standard)),
             selectedIndex = state.plan.mode.ordinal,
             title = stringResource(R.string.performance_mode),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tune, enabled = !active && !cancelling && !preparingOverlay) },
-            enabled = !active && !cancelling && !preparingOverlay,
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tune, enabled = selectionEnabled) },
+            enabled = selectionEnabled,
             onSelectedIndexChange = { session.selectMode(PerformanceMode.entries[it]) },
         )
     }
-    PerformancePlanRow(state.plan, enabled = !active && !cancelling && !preparingOverlay)
+    PerformancePlanRow(state.plan, enabled = selectionEnabled)
     TextButton(
         text = stringResource(
             when {
