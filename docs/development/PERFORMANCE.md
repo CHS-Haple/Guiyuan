@@ -408,8 +408,16 @@ include the command BOOTTIME envelope, outcome, filename and size. A failed
 or missing trace is never presented as a zero-jank result. Process death may
 lose both artifacts. Cancellation or a rejected round discards in-flight
 trace work rather than continuing to save it. Raw trace files can contain sensitive system/app activity;
-they are neither uploaded nor embedded into the text history. The trace file
-has its own user-controlled device lifecycle and may be removed externally.
+they are neither uploaded nor embedded into the text history. A valid outer protobuf structure does not validate individual TracePacket
+contents, data-source availability, frame coverage or timestamp correlation.
+Raw bytes remain app-private until the entire measurement round is admitted;
+a cancelled, interrupted, replaced or abandoned round discards staged data
+instead of publishing an orphan into shared Downloads. MediaStore writes
+recheck cancellation between chunks, roll back pending entries on failures,
+and delete the staged file after the export attempt. Stale private staging
+files left by prior process death are purged at the next explicit capture.
+The trace file has its own user-controlled device lifecycle and may be
+removed externally.
 The result UI maps each distinct capture failure into concise localised text,
 while raw failure IDs and precise clocks remain available in the report.
 Root, SELinux, Perfetto producer availability, native trace coverage, CLI

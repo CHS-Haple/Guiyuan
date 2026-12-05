@@ -20,32 +20,41 @@ class PerfettoTraceCaptureTest {
         assertEquals(20_000, PerfettoTraceCapture.DURATION_MS)
     }
 
-    @Test
-    fun onlyCompleteSavedReceiptCanBePresentedAsSaved() {
-        val receipt = PerfettoTraceReceipt(
-            TraceCaptureStatus.SAVED, 1_000_000_000L, 21_000_000_000L,
-            "Guiyuan-Trace-fixture.perfetto-trace", 123_000L,
-        )
-        assertTrue(receipt.valid())
-        assertFalse(receipt.copy(bytes = null).valid())
-        assertFalse(receipt.copy(savedName = "../Guiyuan-Trace-fixture.perfetto-trace").valid())
-        assertFalse(receipt.copy(commandEndedBootNs = 1L).valid())
-        assertFalse(receipt.copy(status = TraceCaptureStatus.PROCESS_FAILED).valid())
-        assertTrue(PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null).valid())
+    private fun packet(size: Int): ByteArray {
+        require(size in 1..127)
+        return byteArrayOf(0x0A, size.toByte()) + ByteArray(size) { 0x08 }
     }
 
     @Test
-    fun simpleBinaryAdmissionRejectsTextAndTruncationWithoutClaimingFullProtoValidation() {
+    fun structuralAdmissionRejectsTextTruncatedAndMalformedOuterPackets() {
         val file = File.createTempFile("guiyuan-trace-test-", ".perfetto-trace")
         try {
-            file.writeBytes(byteArrayOf(0x0A, 0x02, 0x08, 0x01))
-            assertFalse(PerfettoTraceCapture.validOutput(file))
-            file.writeBytes(ByteArray(256) { if (it == 0) 0x0A else 0x01 })
+            file.writeBytes(packet(126))
             assertTrue(PerfettoTraceCapture.validOutput(file))
+            file.writeBytes(packet(120) + packet(120))
+            assertTrue(PerfettoTraceCapture.validOutput(file))
+            file.writeBytes(packet(126) + byteArrayOf(0x0A, 0x10, 0x08))
+            assertFalse(PerfettoTraceCapture.validOutput(file))
+            file.writeBytes(byteArrayOf(0x0A, 0xFF.toByte(), 0xFF.toByte()) + ByteArray(255))
+            assertFalse(PerfettoTraceCapture.validOutput(file))
+            file.writeBytes(ByteArray(256) { 0x01 })
+            assertFalse(PerfettoTraceCapture.validOutput(file))
             file.writeText("perfetto: failed to attach to source")
             assertFalse(PerfettoTraceCapture.validOutput(file))
         } finally {
             file.delete()
         }
+    }
+
+    @Test
+    fun savedReceiptValidationDoesNotPretendToValidateProducers() {
+        val valid = PerfettoTraceReceipt(TraceCaptureStatus.SAVED, 1L, 2L,
+            "Guiyuan-Trace-build-id.perfetto-trace", 512L)
+        assertTrue(valid.valid())
+        assertFalse(valid.copy(bytes = null).valid())
+        assertFalse(valid.copy(savedName = "../Guiyuan-Trace-test.perfetto-trace").valid())
+        assertFalse(valid.copy(commandEndedBootNs = 0L).valid())
+        assertFalse(valid.copy(status = TraceCaptureStatus.SAVE_FAILED).valid())
+        assertTrue(PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null).valid())
     }
 }

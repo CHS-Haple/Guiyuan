@@ -4,6 +4,8 @@ import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Bounded sample acquisition; timing and observation boundaries remain session-owned. */
 internal class PerformanceRoundSampler(
@@ -27,6 +29,7 @@ internal class PerformanceRoundSampler(
             val traceCapture = if (trace && request != null) async {
                 PerfettoTraceCapture.capture(context)
             } else null
+            try {
             // In the exploratory case the module request, not successful CPU
             // endpoint acquisition, is the primary observation. It still expires
             // in SystemUI even when this app is temporarily cached/frozen.
@@ -43,8 +46,16 @@ internal class PerformanceRoundSampler(
                     pid == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
                     else -> readActivitySafely(client, context, request, pid)
                 }
-                PerformanceRound(outcome, activity, trace = traceCapture?.await())
+                // Publish only after the round has been accepted. Otherwise a
+                // cancelled sample could leave an orphan in shared Downloads.
+                PerformanceRound(outcome, activity, trace = traceCapture?.await()?.publish())
             } else null
+            } finally {
+                traceCapture?.cancel()
+                withContext(NonCancellable) {
+                    runCatching { traceCapture?.await() }.getOrNull()?.discard()
+                }
+            }
         } }
     }
 

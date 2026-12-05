@@ -12,6 +12,8 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -21,7 +23,7 @@ internal enum class TraceCaptureStatus {
     SAVED, START_FAILED, PROCESS_FAILED, TIMED_OUT, INVALID_OUTPUT, TOO_LARGE, SAVE_FAILED,
 }
 
-/** Exact run outcome, not proof that every requested Perfetto data source was active. */
+/** The trace and its producer availability have not been verified by Trace Processor. */
 @Serializable
 internal data class PerfettoTraceReceipt(
     val status: TraceCaptureStatus,
@@ -44,20 +46,55 @@ internal data class PerfettoTraceReceipt(
 }
 
 /**
- * One opt-in, non-background capture. No shell arguments contain user-supplied input.
- * Raw traces may reveal system/app activity; export occurs only for the explicit trace scenario.
+ * App-private staged file. Only a completed, accepted round may publish it
+ * to shared Downloads. Discard on cancellation, interruption or lost ownership.
+ */
+internal class StagedPerfettoTrace(
+    private val context: Context,
+    private val source: File?,
+    private val failure: TraceCaptureStatus?,
+    private val startedBootNs: Long?,
+    private val endedBootNs: Long?,
+) {
+    suspend fun publish(): PerfettoTraceReceipt {
+        if (source == null) return PerfettoTraceReceipt(
+            failure ?: TraceCaptureStatus.INVALID_OUTPUT, startedBootNs, endedBootNs,
+        )
+        return withContext(Dispatchers.IO) {
+            try {
+                currentCoroutineContext().ensureActive()
+                val name = PerfettoTraceCapture.fileName()
+                val bytes = source.length()
+                if (PerfettoTraceCapture.save(context, source, name)) {
+                    PerfettoTraceReceipt(TraceCaptureStatus.SAVED, startedBootNs, endedBootNs, name, bytes)
+                } else PerfettoTraceReceipt(TraceCaptureStatus.SAVE_FAILED, startedBootNs, endedBootNs)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                PerfettoTraceReceipt(TraceCaptureStatus.SAVE_FAILED, startedBootNs, endedBootNs)
+            } finally {
+                source.delete()
+            }
+        }
+    }
+
+    fun discard() { source?.delete() }
+}
+
+/**
+ * One explicit bounded capture, no service, polling, new Hook or user shell arguments.
+ * The raw system trace may include sensitive activity; never auto-upload.
  */
 internal object PerfettoTraceCapture {
     const val DURATION_MS = 20_000
     private const val WAIT_SECONDS = 28L
     private const val MAX_BYTES = 32L * 1024 * 1024
     private const val MIN_BYTES = 128L
-    private const val BINARY_TRACE_FIRST_BYTE = 0x0A
     private const val FILE_PREFIX = "Guiyuan-Trace-"
+    private const val STAGED_PREFIX = "guiyuan-perfetto-"
     private const val MIME = "application/octet-stream"
     private const val COMMAND = "/system/bin/perfetto --txt -c - -o -"
 
-    // Fixed pbtxt configuration: no arbitrary paths, processes or user-controlled shell snippets.
     internal val config = """
         duration_ms: $DURATION_MS
         buffers { size_kb: 8192 fill_policy: DISCARD }
@@ -80,25 +117,82 @@ internal object PerfettoTraceCapture {
         data_sources { config { name: "android.surfaceflinger.frametimeline" } }
     """.trimIndent() + "\n"
 
-    internal fun validOutput(file: File): Boolean =
-        file.isFile && file.length() in MIN_BYTES..MAX_BYTES &&
-            file.inputStream().use { it.read() == BINARY_TRACE_FIRST_BYTE }
+    internal fun fileName() = "$FILE_PREFIX${BuildConfig.BUILD_ID}-${UUID.randomUUID()}.perfetto-trace"
 
-    suspend fun capture(context: Context): PerfettoTraceReceipt = withContext(Dispatchers.IO) {
+    /**
+     * Only checks the outer repeated Trace.packet field: tag 0x0A, bounded
+     * protobuf varint length, exact EOF. This does not verify packet bodies,
+     * producer availability, frames, or completeness of a valid trace.
+     */
+    internal fun validOutput(file: File): Boolean {
+        val bytes = file.length()
+        if (!file.isFile || bytes !in MIN_BYTES..MAX_BYTES) return false
+        return try {
+            file.inputStream().buffered().use { input ->
+                var remaining = bytes
+                var packets = 0
+                while (remaining > 0) {
+                    if (input.read() != 0x0A) return false
+                    remaining--
+                    var length = 0L
+                    var completeVarint = false
+                    for (index in 0..4) {
+                        if (remaining == 0L) return false
+                        val byte = input.read()
+                        if (byte < 0) return false
+                        remaining--
+                        length = length or ((byte and 0x7F).toLong() shl (index * 7))
+                        if ((byte and 0x80) == 0) {
+                            completeVarint = true
+                            break
+                        }
+                    }
+                    if (!completeVarint || length <= 0L || length > remaining) return false
+                    var skipped = 0L
+                    while (skipped < length) {
+                        val step = input.skip(length - skipped)
+                        if (step > 0L) skipped += step
+                        else if (input.read() == -1) return false
+                        else skipped++
+                    }
+                    remaining -= length
+                    packets++
+                }
+                packets > 0
+            }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private fun purgeStale(context: Context) {
+        context.cacheDir.listFiles()?.forEach { old ->
+            if (old.name.startsWith(STAGED_PREFIX) &&
+                (old.name.endsWith(".partial") || old.name.endsWith(".stderr"))) {
+                old.delete()
+            }
+        }
+    }
+
+    suspend fun capture(context: Context): StagedPerfettoTrace = withContext(Dispatchers.IO) {
+        purgeStale(context)
         var started: Long? = null
         var ended: Long? = null
         val raw = try {
-            File.createTempFile("guiyuan-perfetto-", ".partial", context.cacheDir)
+            File.createTempFile(STAGED_PREFIX, ".partial", context.cacheDir)
         } catch (_: IOException) {
-            return@withContext PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null)
+            return@withContext StagedPerfettoTrace(context, null, TraceCaptureStatus.START_FAILED, null, null)
         }
         val errors = try {
-            File.createTempFile("guiyuan-perfetto-", ".stderr", context.cacheDir)
+            File.createTempFile(STAGED_PREFIX, ".stderr", context.cacheDir)
         } catch (_: IOException) {
             raw.delete()
-            return@withContext PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null)
+            return@withContext StagedPerfettoTrace(context, null, TraceCaptureStatus.START_FAILED, null, null)
         }
         var process: Process? = null
+        var retained = false
+        fun failed(status: TraceCaptureStatus) =
+            StagedPerfettoTrace(context, null, status, started, ended ?: SystemClock.elapsedRealtimeNanos())
         try {
             started = SystemClock.elapsedRealtimeNanos()
             val active = try {
@@ -107,26 +201,27 @@ internal object PerfettoTraceCapture {
                     .redirectError(errors)
                     .start()
             } catch (_: IOException) {
-                return@withContext PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, started, SystemClock.elapsedRealtimeNanos())
+                return@withContext failed(TraceCaptureStatus.START_FAILED)
             }
             process = active
             active.outputStream.bufferedWriter().use { writer -> writer.write(config) }
-            val finished = runInterruptible(Dispatchers.IO) { active.waitFor(WAIT_SECONDS, TimeUnit.SECONDS) }
+            val finished = runInterruptible(Dispatchers.IO) {
+                active.waitFor(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
             ended = SystemClock.elapsedRealtimeNanos()
-            if (!finished) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.TIMED_OUT, started, ended)
-            if (active.exitValue() != 0) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, started, ended)
-            if (raw.length() > MAX_BYTES) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.TOO_LARGE, started, ended)
-            if (!validOutput(raw)) return@withContext PerfettoTraceReceipt(TraceCaptureStatus.INVALID_OUTPUT, started, ended)
-            val name = "$FILE_PREFIX${BuildConfig.BUILD_ID}-${UUID.randomUUID()}.perfetto-trace"
-            return@withContext if (runCatching { save(context, raw, name) }.getOrDefault(false)) {
-                PerfettoTraceReceipt(TraceCaptureStatus.SAVED, started, ended, name, raw.length())
-            } else PerfettoTraceReceipt(TraceCaptureStatus.SAVE_FAILED, started, ended)
+            if (!finished) return@withContext failed(TraceCaptureStatus.TIMED_OUT)
+            if (active.exitValue() != 0) return@withContext failed(TraceCaptureStatus.PROCESS_FAILED)
+            if (raw.length() > MAX_BYTES) return@withContext failed(TraceCaptureStatus.TOO_LARGE)
+            if (!validOutput(raw)) return@withContext failed(TraceCaptureStatus.INVALID_OUTPUT)
+            currentCoroutineContext().ensureActive()
+            retained = true
+            StagedPerfettoTrace(context, raw, null, started, ended)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: InterruptedException) {
             throw CancellationException("Perfetto capture interrupted").apply { initCause(error) }
-        } catch (error: Exception) {
-            PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, started, SystemClock.elapsedRealtimeNanos())
+        } catch (_: Exception) {
+            failed(TraceCaptureStatus.PROCESS_FAILED)
         } finally {
             process?.let { active ->
                 if (active.isAlive) {
@@ -134,12 +229,13 @@ internal object PerfettoTraceCapture {
                     if (active.isAlive) active.destroyForcibly()
                 }
             }
-            raw.delete()
+            if (!retained) raw.delete()
             errors.delete()
         }
     }
 
-    private fun save(context: Context, source: File, name: String): Boolean {
+    /** Publish with rollback if cancellation or a file error occurs mid-copy. */
+    internal suspend fun save(context: Context, source: File, name: String): Boolean {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
@@ -147,14 +243,24 @@ internal object PerfettoTraceCapture {
             put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan/")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val location = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = resolver.insert(location, values) ?: return false
+        currentCoroutineContext().ensureActive()
+        val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+            ?: return false
         var saved = false
         try {
             val output = resolver.openOutputStream(uri, "w") ?: return false
             output.use { writer ->
-                source.inputStream().use { reader -> reader.copyTo(writer) }
+                source.inputStream().use { reader ->
+                    val buffer = ByteArray(32 * 1024)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        writer.write(buffer, 0, count)
+                    }
+                }
             }
+            currentCoroutineContext().ensureActive()
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             saved = resolver.update(uri, publish, null, null) > 0
             return saved
