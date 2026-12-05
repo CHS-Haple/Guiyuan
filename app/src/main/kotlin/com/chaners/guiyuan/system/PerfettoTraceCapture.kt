@@ -272,7 +272,7 @@ internal object PerfettoTraceCapture {
             )
         }
 
-        try {
+        return try {
             started = SystemClock.elapsedRealtimeNanos()
             val active = try {
                 ProcessBuilder("su", "-c", COMMAND)
