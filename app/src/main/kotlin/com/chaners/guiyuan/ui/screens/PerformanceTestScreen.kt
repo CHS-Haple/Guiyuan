@@ -168,39 +168,39 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
             Section(key = "performance-app-idle") {
                 AppIdleContent(state, session::cancel)
             }
-            return@SettingsPage
-        }
-        Section(titleRes = R.string.performance_configuration, key = "performance-config") {
-            PerformanceConfiguration(
-                state, session,
-                preparingOverlay = preparation != PreparationOverlay.CLOSED || detailRounds != null || showScope,
-                onPrepare = {
-                    proposedPlan = session.proposedPlan()
-                    preparationRequest++
-                    preparation = PreparationOverlay.OPEN
-                },
-            )
-        }
-        Section(titleRes = R.string.performance_results, key = "performance-results") {
-            PerformanceResult(
-                state, onExport = ::exportReport,
-                exportEnabled = pendingReport == null && detailRounds == null,
-                onDetails = { rounds ->
-                    if (detailRounds == null && preparation == PreparationOverlay.CLOSED && !showScope) {
-                        detailRounds = rounds
-                        detailsVisible = true
-                    }
-                },
-            )
-        }
-        Section(key = "performance-scope") {
-            BasicComponent(
-                title = stringResource(R.string.performance_cpu_scope_title),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
-                endActions = {
-                    AnchoredHelpButton(scopeAnchor, stringResource(R.string.performance_scope_help), showScope) { showScope = true }
-                },
-            )
+        } else {
+            Section(titleRes = R.string.performance_configuration, key = "performance-config") {
+                PerformanceConfiguration(
+                    state, session,
+                    preparingOverlay = preparation != PreparationOverlay.CLOSED || detailRounds != null || showScope,
+                    onPrepare = {
+                        proposedPlan = session.proposedPlan()
+                        preparationRequest++
+                        preparation = PreparationOverlay.OPEN
+                    },
+                )
+            }
+            Section(titleRes = R.string.performance_results, key = "performance-results") {
+                PerformanceResult(
+                    state, onExport = ::exportReport,
+                    exportEnabled = pendingReport == null && detailRounds == null,
+                    onDetails = { rounds ->
+                        if (detailRounds == null && preparation == PreparationOverlay.CLOSED && !showScope) {
+                            detailRounds = rounds
+                            detailsVisible = true
+                        }
+                    },
+                )
+            }
+            Section(key = "performance-scope") {
+                BasicComponent(
+                    title = stringResource(R.string.performance_cpu_scope_title),
+                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
+                    endActions = {
+                        AnchoredHelpButton(scopeAnchor, stringResource(R.string.performance_scope_help), showScope) { showScope = true }
+                    },
+                )
+            }
         }
     }
 }
@@ -337,13 +337,15 @@ private fun PerformancePreparationSheet(
     var access by remember(requestId) { mutableStateOf<Boolean?>(null) }
     var conditionIssue by remember(requestId) { mutableStateOf<PerformanceInterruption?>(null) }
     LaunchedEffect(show, requestId) {
-        if (!show) return@LaunchedEffect
-        scroll.scrollTo(0)
-        if (plan.protocol == null) return@LaunchedEffect
-        conditionIssue = session.preflightIssue(plan)
-        if (conditionIssue == null) {
-            access = SystemUiCpuSampler.canRead(context)
-            conditionIssue = session.preflightIssue(plan)
+        if (show) {
+            scroll.scrollTo(0)
+            if (plan.protocol != null) {
+                conditionIssue = session.preflightIssue(plan)
+                if (conditionIssue == null) {
+                    access = SystemUiCpuSampler.canRead(context)
+                    conditionIssue = session.preflightIssue(plan)
+                }
+            }
         }
     }
     UiOverlayBottomSheet(

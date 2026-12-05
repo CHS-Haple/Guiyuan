@@ -5,6 +5,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PerformanceReportTest {
+    private val generatedAt = "2026-12-05T03:00:00+08:00"
+    private val testBuild = "TEST-BUILD"
+
     @Test
     fun measuredReportIsDeterministicAndDoesNotClaimModuleAttribution() {
         val report = PerformanceReport.build(
@@ -26,8 +29,8 @@ class PerformanceReportTest {
                     ),
                 ))),
             ),
-            generatedAt = "2026-12-05T03:00:00+08:00",
-            appBuild = "TEST-BUILD",
+            generatedAt = generatedAt,
+            appBuild = testBuild,
         )
         assertTrue(report.contains("installedAppBuild=TEST-BUILD"))
         assertTrue(report.contains("systemUiRuntimeBuild=unverified"))
@@ -58,8 +61,8 @@ class PerformanceReportTest {
                 plan = planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
                 rounds = listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED))),
             ),
-            generatedAt = "2026-12-05T03:00:00+08:00",
-            appBuild = "TEST-BUILD",
+            generatedAt = generatedAt,
+            appBuild = testBuild,
         )
         assertTrue(report.contains("requestedDurationSeconds=60"))
         assertTrue(report.contains("reason=PROCESS_RESTARTED"))
@@ -89,7 +92,7 @@ class PerformanceReportTest {
                 planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
                 listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE), ModuleActivityOutcome.Measured(sample))),
             ),
-            generatedAt = "2026-12-05T03:00:00+08:00",
+            generatedAt = generatedAt,
             appBuild = "INSTALLED-BUILD",
         )
         assertTrue(report.contains("schemaVersion=4"))
@@ -121,8 +124,8 @@ class PerformanceReportTest {
                 planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
                 listOf(round.copy(after = after)),
             ),
-            generatedAt = "2026-12-05T03:00:00+08:00",
-            appBuild = "TEST-BUILD",
+            generatedAt = generatedAt,
+            appBuild = testBuild,
         )
         assertTrue(report(before).contains("roundEndpointConditionsMatched=true"))
         assertTrue(report(before.copy(brightness = null)).contains("roundEndpointConditionsMatched=unknown"))

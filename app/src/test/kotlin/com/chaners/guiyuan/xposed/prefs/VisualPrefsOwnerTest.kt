@@ -213,18 +213,20 @@ class VisualPrefsOwnerTest {
         val old = FakePreferences(dual = false)
         val next = FakePreferences(dual = true)
         val received = mutableListOf<String?>()
-        old.setPerformance("before-bind")
+        val beforeBind = "before-bind"
+        val firstRequest = "first"
+        old.setPerformance(beforeBind)
 
         VisualPrefsOwner.bind(
             old,
             onPerformanceRequest = received::add,
             onChanged = {},
         )
-        assertEquals(listOf("before-bind"), received)
+        assertEquals(listOf(beforeBind), received)
         assertEquals(1, old.listenerCount)
 
-        old.setPerformance("first")
-        assertEquals(listOf("before-bind", "first"), received)
+        old.setPerformance(firstRequest)
+        assertEquals(listOf(beforeBind, firstRequest), received)
         val stale = old.lastListener
         VisualPrefsOwner.bind(
             next,
@@ -233,12 +235,12 @@ class VisualPrefsOwnerTest {
         )
         assertEquals(0, old.listenerCount)
         assertEquals(1, next.listenerCount)
-        assertEquals(listOf("before-bind", "first", null), received)
+        assertEquals(listOf(beforeBind, firstRequest, null), received)
 
         stale?.onSharedPreferenceChanged(old, PERFORMANCE_REQUEST_KEY)
-        assertEquals(listOf("before-bind", "first", null), received)
+        assertEquals(listOf(beforeBind, firstRequest, null), received)
         next.setPerformance("second")
-        assertEquals(listOf("before-bind", "first", null, "second"), received)
+        assertEquals(listOf(beforeBind, firstRequest, null, "second"), received)
     }
 
     // Android SharedPreferences requires this full method surface in a test double.

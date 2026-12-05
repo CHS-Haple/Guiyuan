@@ -1,13 +1,15 @@
 # Performance validation
 
-Use independent evidence for work counts, elapsed responsiveness, CPU and energy.
+Use independent evidence for work counts, elapsed responsiveness, CPU and
+energy.
 A clean static analysis or high JVM coverage does not establish energy savings.
 
 ## Current measurements
 
 The detailed diagnostic export summarizes existing current-SystemUI-session
 pipeline.latency events. It reports up to 1024 recent unique trace IDs, observed
-sample counts per stage and nearest-rank p50/p95/p99/max (microseconds). Negative
+sample counts per stage and nearest-rank p50/p95/p99/max (microseconds).
+Negative
 durations and missing/malformed fields are counted separately. The current
 SystemUI PID and generation must be established. This is a bounded,
 latest-visible-change-only diagnostic sample, not all native events, frame time,
@@ -53,7 +55,8 @@ RSS and thread count are snapshots, not peak or leak measurements.
 The user may export only the immutable completed sample through Android's
 standard CreateDocument picker. The report is formatted after a user action,
 does not trigger another probe, and is written by the existing DiagFiles.write
-helper only to the selected URI. It labels the installed app Build independently from the module-reported
+helper only to the selected URI. It labels the installed app Build
+independently from the module-reported
 runtime Build and generation, which remain unverified when no matching
 module summary is available. No
 automatic upload, file history or performance ranking is added.
@@ -88,13 +91,15 @@ The existing VisualPrefsOwner remote-preference listener multiplexes one
 listener or hook. The command includes a random session token and absolute
 elapsed-realtime deadline. The transport technically persists its last value
 until cleared, so the receiver validates strict bounds and ignores expired
-requests; it never treats the value as a durable setting. The App-side candidate now issues a UUIDv4 request through the existing
+requests; it never treats the value as a durable setting. The App-side
+candidate now issues a UUIDv4 request through the existing
 XposedService remote-preference writer, waits for the absolute expiry boundary,
 and reads an existing bounded diagnostic snapshot **after** the CPU sample.
 A result is accepted only when its request token, current SystemUI PID,
 module runtime session marker, expiry bounds and nonnegative counters match.
 Missing, truncated, delayed, mismatched or retired summaries remain unavailable,
-not zero. The request token is owned before the remote write, so cancellation during
+not zero. The request token is owned before the remote write, so cancellation
+during
 publication also enters the same non-cancellable, token-matched cleanup.
 Uncertain publication is cleared before CPU-only fallback. The request is
 cleared in the test job's cleanup; the module's
@@ -106,7 +111,8 @@ The module counting interval is separate from the whole-SystemUI CPU interval;
 the report and per-round detail show descriptive operation rates using the
 actual observed module interval. Missing or invalid durations do not produce
 rates. Neither these rates nor raw work counters identify unnecessary work,
-Guiyuan-exclusive CPU or battery savings. Log capture can involve Root work and happens only after sampling.
+Guiyuan-exclusive CPU or battery savings. Log capture can involve Root work and
+happens only after sampling.
 Hot Reload retires pending counters without publishing a successful result.
 A newly bound runtime loader also rejects any outstanding request issued
 before the current generation began. This prevents a live remote preference
@@ -141,7 +147,8 @@ configuration requires fresh confirmation. Protocol ID/version and timeout
 are exported; different protocols are not interchangeable.
 
 A dynamic receiver observes screen-off, charging connect/disconnect, power-save
-changes and detectable orientation changes during the bounded job, with interactive
+changes and detectable orientation changes during the bounded job, with
+interactive
 checks before preparation, before sampling and at the observation boundary.
 Protocol v3 closes the observation after the CPU endpoint and, when present,
 the entire admissible module completion grace. It records environment endpoints
@@ -153,7 +160,8 @@ current sample. App-idle also
 interrupts on page disposal, Activity pause or observed window focus loss.
 The existing app runtime preference listener interrupts an active session on
 runtime-setting changes without initializing a session outside the test page.
-Standard tests stop under severe thermal status at round entry. The receiver is removed in
+Standard tests stop under severe thermal status at round entry. The receiver is
+removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
 Home/CC remain single-round, guided and unverified. CC guidance and report
@@ -164,22 +172,26 @@ post-native Control Center visibility callbacks contribute optional paired
 visible/hidden receipts within the bounded activity window. Duplicate and
 unmatched callbacks do not add pairs; no receipt is unavailable, not zero.
 These pairs do not establish full expansion, correct cadence, launcher
-identity or complete observation coverage. No new hook is registered. Explicit confirmation
+identity or complete observation coverage. No new hook is registered. Explicit
+confirmation
 requests Android Home navigation before the preparation interval; request
 acceptance is not proof of arrival. Launch failure prevents sampling. The
 companion Activity must be stopped by the end of preparation and remain hidden
 through the round; reopening it interrupts the external workload. This is a
 negative scene check, not verification of the launcher or Control Center. The
 preparation Sheet checks observable conditions and SystemUI access, and the
-result detail Sheet separates per-round resources, activity and environment. App-idle supports one or
+result detail Sheet separates per-round resources, activity and environment.
+App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
 generation are checked; completed rounds survive cancellation/interruption.
 CPU median/range is available only for a complete matched three-round series.
 CPU endpoint midpoint timestamps and nominal CPU/module window intersection
 are exported; the two windows are explicitly not interchangeable.
-Endpoint/event evidence is not continuous observation, and strict comparisons remain
-unverified. Stronger environment evidence and real-device timing calibration remain outstanding.
+Endpoint/event evidence is not continuous observation, and strict comparisons
+remain
+unverified. Stronger environment evidence and real-device timing calibration
+remain outstanding.
 
 ## Device comparison protocol
 

@@ -15,6 +15,8 @@ import org.junit.Test
 
 class PerformanceActivityClientTest {
     private val token = "123e4567-e89b-42d3-a456-426614174000"
+    private val visibilityReceiptsKey = "ccVisibilityReceipts"
+    private val visibilityPairsKey = "ccVisibleHiddenPairs"
     private val request = ActivityRequest(token, 10_000L, 42_000L)
 
     private fun event(
@@ -147,9 +149,19 @@ class PerformanceActivityClientTest {
         val events = mutableListOf<String>()
         val result = withOwnedActivityRequest(
             request,
-            publish = { events += "publish"; false },
-            clear = { assertEquals(request, it); events += "clear" },
-            sample = { assertNull(it); events += "sample"; 7 },
+            publish = {
+                events += "publish"
+                false
+            },
+            clear = {
+                assertEquals(request, it)
+                events += "clear"
+            },
+            sample = {
+                assertNull(it)
+                events += "sample"
+                7
+            },
         )
         assertEquals(7, result)
         assertEquals(listOf("publish", "clear", "sample"), events)
@@ -160,9 +172,19 @@ class PerformanceActivityClientTest {
         val events = mutableListOf<String>()
         val result = withOwnedActivityRequest(
             request,
-            publish = { events += "publish"; true },
-            clear = { assertEquals(request, it); events += "clear" },
-            sample = { assertEquals(request, it); events += "sample"; 7 },
+            publish = {
+                events += "publish"
+                true
+            },
+            clear = {
+                assertEquals(request, it)
+                events += "clear"
+            },
+            sample = {
+                assertEquals(request, it)
+                events += "sample"
+                7
+            },
         )
         assertEquals(7, result)
         assertEquals(listOf("publish", "sample", "clear"), events)
@@ -173,10 +195,10 @@ class PerformanceActivityClientTest {
         fun observed(extra: Map<String, String>) =
             requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary
         assertNull(observed(emptyMap()).ccVisibility)
-        assertNull(observed(mapOf("ccVisibilityReceipts" to "4")).ccVisibility)
-        assertNull(observed(mapOf("ccVisibilityReceipts" to "3", "ccVisibleHiddenPairs" to "2")).ccVisibility)
-        assertNull(observed(mapOf("ccVisibilityReceipts" to "0", "ccVisibleHiddenPairs" to "0")).ccVisibility)
-        val valid = observed(mapOf("ccVisibilityReceipts" to "12", "ccVisibleHiddenPairs" to "5"))
+        assertNull(observed(mapOf(visibilityReceiptsKey to "4")).ccVisibility)
+        assertNull(observed(mapOf(visibilityReceiptsKey to "3", visibilityPairsKey to "2")).ccVisibility)
+        assertNull(observed(mapOf(visibilityReceiptsKey to "0", visibilityPairsKey to "0")).ccVisibility)
+        val valid = observed(mapOf(visibilityReceiptsKey to "12", visibilityPairsKey to "5"))
         assertEquals(5L, valid.ccVisibility?.visibleHiddenPairs)
         assertEquals(99L, valid.modelEvaluations)
     }

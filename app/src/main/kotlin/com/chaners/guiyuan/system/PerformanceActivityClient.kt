@@ -57,9 +57,13 @@ internal class PerformanceActivityClient(
     }
 
     private suspend fun publish(request: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
-        val remote = remotePreferences() ?: return@withContext false
-        if (!request.isValid(SystemClock.elapsedRealtime())) return@withContext false
-        runCatching {
+        publishOnIo(request)
+    }
+
+    private fun publishOnIo(request: ActivityRequest): Boolean {
+        val remote = remotePreferences() ?: return false
+        if (!request.isValid(SystemClock.elapsedRealtime())) return false
+        return runCatching {
             remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, request.encode())?.commit() == true
         }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
     }
@@ -84,21 +88,21 @@ internal class PerformanceActivityClient(
         // expiry on the module side is the final safety bound if Binder is unavailable.
         withContext(Dispatchers.IO) {
             runCatching {
-                withTimeout(2_000L) {
-                    val remote = remotePreferences() ?: return@withTimeout
-                    if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
-                        remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
-                    }
-                }
+                withTimeout(2_000L) { clearOnIo(request) }
             }.onFailure(::rethrowPerformanceFatal)
         }
     }
 
+    private fun clearOnIo(request: ActivityRequest) {
+        val remote = remotePreferences() ?: return
+        if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
+            remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+        }
+    }
+
     private fun remotePreferences() = runCatching {
-        val remoteService = service()
-            ?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
-            ?: return@runCatching null
-        remoteService.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
+        service()?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
+            ?.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
     }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrNull()
 }
 

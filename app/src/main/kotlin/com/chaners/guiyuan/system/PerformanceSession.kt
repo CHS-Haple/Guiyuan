@@ -312,13 +312,14 @@ internal class PerformanceSession(
         return client.withRequest(duration) { request ->
             val outcome = measureSafely(duration)
             if (request != null && outcome is CpuOutcome.Measured) client.awaitObservationEnd(request)
-            if (!closeObservation()) return@withRequest null
-            val activity = when {
-                request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
-                outcome !is CpuOutcome.Measured -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
-                else -> readActivitySafely(client, context, request, outcome.value.pid)
-            }
-            PerformanceRound(outcome, activity)
+            if (closeObservation()) {
+                val activity = when {
+                    request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
+                    outcome !is CpuOutcome.Measured -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+                    else -> readActivitySafely(client, context, request, outcome.value.pid)
+                }
+                PerformanceRound(outcome, activity)
+            } else null
         }
     }
 
