@@ -64,7 +64,7 @@ internal class HistoryPageInteraction {
     }
 
     fun requestDelete(request: HistoryDeletion, manageable: Boolean) {
-        if (manageable && !deletion.visible) deletion.open(request)
+        if (manageable && deletion.value == null) deletion.open(request)
     }
 
     fun manage(command: HistoryManagementCommand, view: HistoryPageView, onSelectingChange: (Boolean) -> Unit) {

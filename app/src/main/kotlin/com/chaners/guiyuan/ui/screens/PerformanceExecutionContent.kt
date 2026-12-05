@@ -69,8 +69,9 @@ internal fun PerformanceExecutionFooter(state: PerformanceState, onCancel: () ->
     val enabled = round != null && (collecting == null || (round < state.plan.mode.rounds && !collecting.stopAfterRound))
     TaskStageButton(
         text = stringResource(when {
-            collecting != null -> R.string.performance_stop_after_round
-            round == null && state !is PerformanceState.Cancelling -> R.string.performance_collecting
+            state is PerformanceState.Cancelling -> R.string.performance_cancelling
+            collecting != null && enabled -> R.string.performance_stop_after_round
+            collecting != null || round == null -> R.string.performance_collecting
             else -> R.string.performance_cancel
         }),
         enabled = enabled,
@@ -125,7 +126,8 @@ private fun PerformanceInstruction(state: PerformanceState, round: Int, stage: G
         }),
         summary = when {
             state is PerformanceState.Cancelling -> stringResource(R.string.performance_guide_cancelling_summary)
-            collecting && round == state.plan.mode.rounds -> stringResource(R.string.performance_collecting_final)
+            collecting && (round == state.plan.mode.rounds || (state as PerformanceState.Collecting).stopAfterRound) ->
+                stringResource(R.string.performance_collecting_final)
             collecting -> stringResource(R.string.performance_collecting_next)
             awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
             state is PerformanceState.Preparing -> stringResource(R.string.performance_preparation_wait)

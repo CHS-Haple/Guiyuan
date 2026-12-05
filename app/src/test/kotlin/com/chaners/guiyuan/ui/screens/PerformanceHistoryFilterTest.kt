@@ -77,4 +77,20 @@ class PerformanceHistoryFilterTest {
         assertEquals(HistoryDeletion(setOf(finished.id)), interaction.deletion.value)
         assertTrue(interaction.deletion.visible)
     }
+
+    @Test
+    fun deletingRecordRetainsExactTargetUntilDialogExit() {
+        val interaction = HistoryPageInteraction()
+        val first = HistoryDeletion(setOf(finished.id))
+        val second = HistoryDeletion(setOf(cancelled.id))
+        interaction.requestDelete(first, true)
+        interaction.deletion.dismiss()
+        interaction.requestDelete(second, true)
+        assertEquals(first, interaction.deletion.value)
+        assertFalse(interaction.deletion.visible)
+        interaction.deletion.finishDismiss()
+        interaction.requestDelete(second, true)
+        assertEquals(second, interaction.deletion.value)
+        assertTrue(interaction.deletion.visible)
+    }
 }

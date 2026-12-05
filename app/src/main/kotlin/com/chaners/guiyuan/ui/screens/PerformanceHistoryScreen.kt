@@ -165,7 +165,7 @@ private fun rememberHistoryDeleteAction(
     val failed = stringResource(R.string.performance_history_delete_failed)
     return {
         val request = interaction.deletion.value
-        if (request != null && view.manageable) {
+        if (request != null && interaction.deletion.visible && view.manageable && !historyAccess.historyBusy.value) {
             scope.launch {
                 val success = if (request.all) historyAccess.clearHistory() else historyAccess.deleteHistory(request.ids)
                 interaction.deletion.dismiss()
