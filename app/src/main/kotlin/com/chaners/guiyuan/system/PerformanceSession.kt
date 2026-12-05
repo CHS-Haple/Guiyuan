@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,7 +69,8 @@ internal class PerformanceSession(
         if (busy.value || historyBusy.value) return false
         mutableHistoryBusy.value = true
         try {
-            return operation()
+            // Commit the bounded disk transaction and publish its state together, even if the page leaves.
+            return withContext(NonCancellable) { operation() }
         } finally {
             mutableHistoryBusy.value = false
         }

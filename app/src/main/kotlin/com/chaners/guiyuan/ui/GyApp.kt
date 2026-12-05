@@ -171,6 +171,7 @@ internal data class AppPresentation(
 private class MainNavigation(val backStack: NavBackStack, private val cancelTaskIfBusy: () -> Boolean) {
     var appearanceVisit by mutableIntStateOf(0)
         private set
+    var historySelecting by mutableStateOf(false)
 
     val currentRoute get() = backStack.lastOrNull()
 
@@ -181,6 +182,10 @@ private class MainNavigation(val backStack: NavBackStack, private val cancelTask
     }
 
     fun back() {
+        if (currentRoute == AppRoute.PerformanceHistory && historySelecting) {
+            historySelecting = false
+            return
+        }
         if (currentRoute is AppRoute.PerformanceTask && cancelTaskIfBusy()) return
         if (backStack.size > 1) backStack.removeLastOrNull()
     }
@@ -360,8 +365,12 @@ private fun NavEntryBuilder.registerInformationRoutes(
             onOpenHistory = { navigation.navigate(AppRoute.PerformanceHistory) },
         )
     }
-    entry<AppRoute.PerformanceHistory>(swipeDismiss = swipeBack) {
-        PerformanceHistoryScreen(onBack = navigation::back)
+    entry<AppRoute.PerformanceHistory>(swipeDismiss = if (navigation.historySelecting) NavSwipeDirection.None else swipeBack) {
+        PerformanceHistoryScreen(
+            onBack = navigation::back,
+            selecting = navigation.historySelecting,
+            onSelectingChange = { navigation.historySelecting = it },
+        )
     }
     entry<AppRoute.PerformanceTask>(swipeDismiss = if (taskBusy) NavSwipeDirection.None else swipeBack) { route ->
         PerformanceTaskScreen(showResult = route.showResult, onBack = navigation::back)

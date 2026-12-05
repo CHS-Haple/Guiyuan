@@ -56,7 +56,7 @@ internal data class HistoryDeletion(val ids: Set<String>, val all: Boolean = fal
 
 /** Reads the terminal publisher, never starts or repeats a measurement. */
 @Composable
-internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
+internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, onSelectingChange: (Boolean) -> Unit) {
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
     val history by session.history.collectAsState()
     val busy by session.busy.collectAsState()
@@ -66,22 +66,22 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
     var selected by remember { mutableStateOf<PerformanceResultSnapshot?>(null) }
     var detailsVisible by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(HistoryFilter()) }
-    var selecting by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(emptySet<String>()) }
     var deletion by remember { mutableStateOf<HistoryDeletion?>(null) }
+    var deleteVisible by remember { mutableStateOf(false) }
     val visible = filter.visible(records)
     val visibleIds = visible.mapTo(mutableSetOf()) { it.id }
     val chosen = checked.intersect(visibleIds)
     val manageable = history.loaded && !busy && !historyBusy
     val snackbar = remember { SnackbarHostState() }
     val dispatcher = rememberPerformanceReportDispatcher(snackbar)
-    val report = dispatcher.actions(selected?.state, selected?.reportContext)
+    val report = dispatcher.actions(selected?.state, selected?.reportContext).let { it.copy(enabled = it.enabled && manageable) }
     val scope = rememberCoroutineScope()
     val deleted = stringResource(R.string.performance_history_deleted)
     val failed = stringResource(R.string.performance_history_delete_failed)
 
     fun exitSelection() {
-        selecting = false
+        onSelectingChange(false)
         checked = emptySet()
     }
 
@@ -90,12 +90,18 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
         checked = if (id in chosen) chosen - id else chosen + id
     }
 
+    fun requestDelete(request: HistoryDeletion) {
+        if (!manageable || deleteVisible) return
+        deletion = request
+        deleteVisible = true
+    }
+
     fun confirmDelete() {
         val request = deletion ?: return
         if (!manageable) return
         scope.launch {
             val success = if (request.all) session.clearHistory() else session.deleteHistory(request.ids)
-            deletion = null
+            deleteVisible = false
             if (success) exitSelection()
             snackbar.showSnackbar(if (success) deleted else failed)
         }
@@ -117,15 +123,15 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
                 HistoryFilterAction(filter, records.map { it.state.scenario }.distinct()) { filter = it }
                 HistoryManageAction(filter, manageable && records.isNotEmpty(), visible.isNotEmpty(),
                     onSort = { filter = filter.copy(newestFirst = !filter.newestFirst) },
-                    onSelect = { selecting = true; checked = emptySet() },
-                    onClear = { deletion = HistoryDeletion(emptySet(), all = true) },
+                    onSelect = { checked = emptySet(); onSelectingChange(true) },
+                    onClear = { requestDelete(HistoryDeletion(emptySet(), all = true)) },
                 )
             }
         },
         bottomBar = {
             if (selecting) HistorySelectionToolbar(
                 enabled = manageable && chosen.isNotEmpty(),
-                onDelete = { deletion = HistoryDeletion(chosen) },
+                onDelete = { requestDelete(HistoryDeletion(chosen)) },
             )
         },
         background = { padding ->
@@ -155,7 +161,12 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
                     report = report,
                 )
             }
-            HistoryDeleteDialog(deletion, historyBusy, { deletion = null }, ::confirmDelete)
+            HistoryDeleteDialog(
+                show = deleteVisible, request = deletion, busy = historyBusy,
+                onDismiss = { deleteVisible = false },
+                onDismissFinished = { if (!deleteVisible) deletion = null },
+                onConfirm = ::confirmDelete,
+            )
         },
     ) {
         items(visible, key = { it.id }) { record ->
@@ -163,18 +174,18 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
                 BasicComponent(
                     title = record.state.plan.taskSummary(),
                     summary = historySummary(record),
-                    startAction = if (selecting) {{
+                    startAction = if (selecting) @Composable {
                         Checkbox(
                             state = if (record.id in chosen) ToggleableState.On else ToggleableState.Off,
                             onClick = null,
                             enabled = manageable,
                         )
-                    }} else null,
+                    } else null,
                     endActions = {
                         if (!selecting) HistoryRecordMenu(
-                            dispatcher.actions(record.state, record.reportContext),
+                            dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && manageable) },
                             manageable,
-                            onDelete = { deletion = HistoryDeletion(setOf(record.id)) },
+                            onDelete = { requestDelete(HistoryDeletion(setOf(record.id))) },
                         )
                     },
                     onClick = {

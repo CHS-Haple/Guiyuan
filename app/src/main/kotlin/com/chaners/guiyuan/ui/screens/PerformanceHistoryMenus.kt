@@ -195,13 +195,17 @@ internal fun HistorySelectionToolbar(enabled: Boolean, onDelete: () -> Unit) {
 }
 
 @Composable
-internal fun HistoryDeleteDialog(request: HistoryDeletion?, busy: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun HistoryDeleteDialog(
+    show: Boolean, request: HistoryDeletion?, busy: Boolean,
+    onDismiss: () -> Unit, onDismissFinished: () -> Unit, onConfirm: () -> Unit,
+) {
     UiOverlayDialog(
-        show = request != null,
+        show = show,
         title = stringResource(if (request?.all == true) R.string.performance_history_clear else R.string.performance_history_delete),
         summary = if (request?.all == true) stringResource(R.string.performance_history_clear_confirm)
             else stringResource(R.string.performance_history_delete_confirm, request?.ids?.size ?: 0),
         onDismissRequest = { if (!busy) onDismiss() },
+        onDismissFinished = onDismissFinished,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dialogActionGap())) {
             UiDialogButton(text = stringResource(R.string.cancel), modifier = Modifier.weight(1f), enabled = !busy, onClick = onDismiss)
