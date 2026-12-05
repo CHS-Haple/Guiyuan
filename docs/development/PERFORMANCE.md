@@ -360,7 +360,7 @@ path. These are not a complete Handler/Coroutine/listener ownership audit.
 ## Selected listener and dispatch receipts
 
 Count successful registration and returned removal calls (and removal failures)
-for the existing diagnostic, feature and visual preference owners. Count
+for the existing diagnostic, feature, visual and sandbox preference owners. Count
 host/Handler acceptance or rejection at the shared main dispatch site and
 font-axis dispatch. These are operation receipts only: removal is not a
 verified global live-listener census, acceptance is not execution, and a zero

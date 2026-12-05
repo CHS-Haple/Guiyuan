@@ -184,7 +184,7 @@ private fun StringBuilder.appendOwnedWorkTiming(evidence: com.chaners.guiyuan.pe
 
 private fun StringBuilder.appendOwnedActivity(evidence: com.chaners.guiyuan.performance.OwnedActivityEvidence?) {
     appendLine("[Selected listener and dispatch receipts]")
-    appendLine("ownedActivityScope=three-preference-owners-and-existing-main-dispatch-sites")
+    appendLine("ownedActivityScope=four-preference-owners-and-existing-main-dispatch-sites")
     appendLine("ownedActivityNotLiveResourceCount=true")
     appendLine("dispatchAcceptedNotExecuted=true")
     val counts = evidence?.takeIf { it.valid() }?.counts
