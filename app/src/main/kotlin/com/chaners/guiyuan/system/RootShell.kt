@@ -106,7 +106,16 @@ internal object RootShell {
             )
         } finally {
             process?.let { running ->
-                if (running.isAlive) running.destroyForcibly()
+                if (running.isAlive) {
+                    running.destroyForcibly()
+                    // destroyForcibly() is asynchronous: do not return a cancelled
+                    // command until its direct process has actually exited.
+                    try {
+                        running.waitFor(1, TimeUnit.SECONDS)
+                    } catch (interrupted: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    }
+                }
             }
             capture?.delete()
         }

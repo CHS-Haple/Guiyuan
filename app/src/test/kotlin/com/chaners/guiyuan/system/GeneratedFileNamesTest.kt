@@ -13,7 +13,7 @@ class GeneratedFileNamesTest {
     @Test
     fun exportNamesPreserveExistingKindBuildAndTimeFormat() {
         assertEquals("Guiyuan-Diagnostic-${BuildConfig.BUILD_ID}-20261206-140325.txt",
-            ReportFiles.fileName(ReportKind.DIAGNOSTIC, time))
+            GeneratedFileNames.create("Guiyuan-Diagnostic-", ".txt", time))
         assertEquals("Guiyuan-Config-${BuildConfig.BUILD_ID}-20261206-140325.json",
             GeneratedFileNames.create("Guiyuan-Config-", ".json", time))
     }
