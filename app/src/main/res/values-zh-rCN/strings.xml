@@ -960,6 +960,8 @@
     <string name="performance_timing_scope_note">耗时为已完成操作的实际经过时间，不代表独占 CPU 时间或帧耗时。</string>
     <string name="performance_timing_no_samples">无完整耗时样本</string>
     <string name="performance_timing_value">%1$d 次 · 累计 %2$.3f ms\n平均 %3$.3f ms · 最长 %4$.3f ms</string>
+    <string name="performance_timing_bands_value">不足 1 ms：%1$d · 1–&lt;4 ms：%2$d\n4–&lt;8 ms：%3$d · 8 ms 及以上：%4$d</string>
+    <string name="performance_timing_bands_unavailable">耗时分布不可用</string>
     <string name="performance_compare">对比记录</string>
     <string name="performance_compare_earlier">较早记录</string>
     <string name="performance_compare_later">较新记录</string>

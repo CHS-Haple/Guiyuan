@@ -5042,6 +5042,8 @@ class GyModule : XposedModule() {
                     "drawTimingSamples" to summary.drawTiming?.samples,
                     "drawTimingTotalNs" to summary.drawTiming?.totalNs,
                     "drawTimingMaxNs" to summary.drawTiming?.maxNs,
+                    "modelTimingBandsV1" to summary.modelTiming?.verifiedBands()?.joinToString(","),
+                    "drawTimingBandsV1" to summary.drawTiming?.verifiedBands()?.joinToString(","),
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "build" to BuildConfig.BUILD_ID,
