@@ -270,10 +270,7 @@ internal class RenderView(
             CenterTransitionPolicy.Decision.START ->
                 startCenterTransition(checkNotNull(previous))
 
-            CenterTransitionPolicy.Decision.KEEP -> {
-                if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
-                invalidate()
-            }
+            CenterTransitionPolicy.Decision.KEEP -> invalidateCenterTransition()
 
             CenterTransitionPolicy.Decision.SNAP ->
                 cancelCenterTransition()
@@ -294,8 +291,7 @@ internal class RenderView(
                         centerTransitionFraction =
                             (animator.animatedValue as Float)
                                 .coerceIn(0f, 1f)
-                        if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
-                        invalidate()
+                        invalidateCenterTransition()
                     }
                     addListener(
                         object : AnimatorListenerAdapter() {
@@ -304,14 +300,19 @@ internal class RenderView(
                                     centerTransitionAnimator = null
                                     previousCenterIndicator = null
                                     centerTransitionFraction = 1f
-                                    if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
-                                    invalidate()
+                                    invalidateCenterTransition()
                                 }
                             }
                         },
                     )
                     start()
                 }
+    }
+
+    /** Animation frames and native KEEP decisions share one direct-invalidation path. */
+    private fun invalidateCenterTransition() {
+        if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
+        invalidate()
     }
 
     private fun cancelCenterTransition() {
