@@ -118,7 +118,7 @@
     <string name="performance_guide_interaction_title">Control Center interaction</string>
     <string name="performance_guide_interaction_summary">Return to the Home screen during preparation. After 10 seconds, fully open and close Control Center once every 6 seconds, five times in total.</string>
     <string name="performance_guide_common_title">Before you start</string>
-    <string name="performance_guide_common_summary">Keep the display on and avoid restarting SystemUI, changing charging state or unrelated actions. This guided test does not verify your actions or the environment.</string>
+    <string name="performance_guide_common_summary">Keep the device in the selected scene. Do not restart SystemUI or change charging state. Actions and environment are not fully verified.</string>
     <string name="performance_guide_running_title">What to do now</string>
     <string name="performance_guide_running_summary">Follow one scenario: keep the screen awake and do nothing for idle, or use the status bar and Control Center normally for interaction. Do not switch scenarios mid-test.</string>
     <string name="performance_guide_running_finish_title">The test stops automatically</string>
@@ -128,7 +128,7 @@
     <string name="performance_guide_finished_summary">Review the results below or export a report. Compare only tests with the same duration and usage scenario; one reading cannot establish battery savings.</string>
     <string name="performance_test_title">Performance testing</string>
     <string name="performance_test_summary">On-demand SystemUI resource measurement</string>
-    <string name="performance_configuration">Test settings</string>
+    <string name="performance_configuration">Test configuration</string>
     <string name="performance_duration">Test duration</string>
     <string name="performance_seconds">%1$d s</string>
     <string name="performance_cpu_title">SystemUI resources</string>
@@ -803,4 +803,17 @@
     <string name="performance_prepare_duration">%1$d s preparation · %2$d s sampling</string>
     <string name="performance_prepare_running">Preparing…</string>
     <string name="performance_scenario_unverified">Guided test · scenario not independently verified</string>
+    <string name="performance_app_idle">Screen-on idle</string>
+    <string name="performance_app_idle_guide">Stay on the test page. Guiyuan temporarily keeps the display on without changing system settings.</string>
+    <string name="performance_app_idle_active">Leave this page untouched until the test finishes. Leaving the page interrupts the test.</string>
+    <string name="performance_protocol_unavailable">No suitable fixed protocol for the current screen timeout. Select screen-on idle instead.</string>
+    <string name="performance_interrupted">Test interrupted</string>
+    <string name="performance_screen_interrupted">The device became non-interactive. This sample was discarded.</string>
+    <string name="performance_scene_interrupted">You left the test page. This sample was discarded.</string>
+    <string name="performance_monitor_unavailable">Unable to observe screen state. No sample was started.</string>
+    <string name="performance_plan_changed">The screen timeout changed. Review the test plan and start again.</string>
+    <string name="performance_preflight_access">SystemUI access</string>
+    <string name="performance_preflight_ready">Readable</string>
+    <string name="performance_preflight_failed">Unable to read SystemUI. Check Root access, then reopen this sheet.</string>
+    <string name="performance_preflight_checking">Checking…</string>
 </resources>

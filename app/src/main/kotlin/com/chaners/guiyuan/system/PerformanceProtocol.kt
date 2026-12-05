@@ -1,0 +1,56 @@
+package com.chaners.guiyuan.system
+
+internal enum class PerformanceScenario {
+    IDLE_APP,
+    IDLE_HOME,
+    CONTROL_CENTER,
+}
+
+/** Immutable protocol definitions. A shorter window is a different workload, not an adjusted sample. */
+internal enum class PerformanceProtocol(
+    val id: String,
+    val duration: PerformanceDuration,
+    val preparationSeconds: Int,
+    val minimumTimeoutMs: Long,
+) {
+    APP_IDLE_60("APP-IDLE-60", PerformanceDuration.EXTENDED, 10, 0L),
+    HOME_IDLE_15("HOME-IDLE-15", PerformanceDuration.QUICK, 5, 30_000L),
+    HOME_IDLE_30("HOME-IDLE-30", PerformanceDuration.STANDARD, 5, 60_000L),
+    HOME_IDLE_60("HOME-IDLE-60", PerformanceDuration.EXTENDED, 10, 120_000L),
+    CC_30("CC-30", PerformanceDuration.STANDARD, 10, 60_000L),
+    ;
+
+    companion object {
+        const val VERSION = 2
+    }
+}
+
+internal data class PerformancePlan(
+    val scenario: PerformanceScenario,
+    val protocol: PerformanceProtocol?,
+    val screenOffTimeoutMs: Long?,
+)
+
+internal fun planPerformance(scenario: PerformanceScenario, timeoutMs: Long?): PerformancePlan {
+    val timeout = timeoutMs?.takeIf { it > 0L }
+    val protocol = when (scenario) {
+        PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60
+        PerformanceScenario.IDLE_HOME -> listOf(
+            PerformanceProtocol.HOME_IDLE_60,
+            PerformanceProtocol.HOME_IDLE_30,
+            PerformanceProtocol.HOME_IDLE_15,
+        ).firstOrNull { timeout != null && timeout >= it.minimumTimeoutMs }
+        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_30.takeIf {
+            timeout != null && timeout >= it.minimumTimeoutMs
+        }
+    }
+    return PerformancePlan(scenario, protocol, timeout)
+}
+
+internal enum class PerformanceInterruption {
+    SCREEN_NONINTERACTIVE,
+    SCENE_LEFT,
+    MONITOR_UNAVAILABLE,
+    PLAN_CHANGED,
+    PROTOCOL_UNAVAILABLE,
+}

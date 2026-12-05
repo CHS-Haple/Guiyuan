@@ -117,7 +117,7 @@
     <string name="performance_guide_interaction_title">控制中心交互</string>
     <string name="performance_guide_interaction_summary">准备阶段返回桌面。10 秒后每隔 6 秒完整展开并收起控制中心一次，共 5 次。</string>
     <string name="performance_guide_common_title">开始前须知</string>
-    <string name="performance_guide_common_summary">保持亮屏，不重启 SystemUI、不改变充电状态、不进行无关操作。本次为引导式测试，不自动验证操作及环境。</string>
+    <string name="performance_guide_common_summary">保持所选测试场景，不重启 SystemUI，不改变充电状态。操作和环境尚未完整校验。</string>
     <string name="performance_guide_running_title">现在应该做什么</string>
     <string name="performance_guide_running_summary">保持亮屏：静置测试就不要操作；交互测试就正常展开与收起状态栏、控制中心。一次测试中不要切换场景。</string>
     <string name="performance_guide_running_finish_title">测试会自动结束</string>
@@ -127,7 +127,7 @@
     <string name="performance_guide_finished_summary">查看下方结果或导出报告。仅对比相同时长、相同使用场景的数据；单次测试不能证明节电效果。</string>
     <string name="performance_test_title">性能测试</string>
     <string name="performance_test_summary">按需测量 SystemUI 资源占用</string>
-    <string name="performance_configuration">测试设置</string>
+    <string name="performance_configuration">测试配置</string>
     <string name="performance_duration">测试时长</string>
     <string name="performance_seconds">%1$d 秒</string>
     <string name="performance_cpu_title">SystemUI 资源</string>
@@ -802,4 +802,17 @@
     <string name="performance_prepare_duration">准备 %1$d 秒 · 采样 %2$d 秒</string>
     <string name="performance_prepare_running">正在准备…</string>
     <string name="performance_scenario_unverified">引导式测试 · 场景未经独立校验</string>
+    <string name="performance_app_idle">亮屏静置</string>
+    <string name="performance_app_idle_guide">停留在测试页面。归元将临时保持页面亮屏，不修改系统息屏设置。</string>
+    <string name="performance_app_idle_active">请保持页面静置，直至测试完成。离开页面将中断测试。</string>
+    <string name="performance_protocol_unavailable">当前息屏设置不满足固定测试协议，建议选择亮屏静置。</string>
+    <string name="performance_interrupted">测试已中断</string>
+    <string name="performance_screen_interrupted">设备进入非交互状态，本次采样已舍弃。</string>
+    <string name="performance_scene_interrupted">已离开测试页面，本次采样已舍弃。</string>
+    <string name="performance_monitor_unavailable">无法监听屏幕状态，未开始采样。</string>
+    <string name="performance_plan_changed">息屏设置发生变化，请核对测试方案后重新开始。</string>
+    <string name="performance_preflight_access">SystemUI 读取权限</string>
+    <string name="performance_preflight_ready">可读取</string>
+    <string name="performance_preflight_failed">无法读取 SystemUI，请检查 Root 权限后重新打开测试准备页面。</string>
+    <string name="performance_preflight_checking">正在检查…</string>
 </resources>

@@ -23,11 +23,13 @@ charging-resource receipts now return before copying state.
 
 ## On-demand SystemUI resource measurement
 
-The companion app owns a single manual test session. It offers 15, 30 and 60
-second windows (default 30). Navigating away does not restart or cancel the
-bounded job; cancellation keeps admission closed until RootShell completes
-cleanup. Process death loses the in-memory result. No foreground service,
-wake lock, permanent Hook, sampling thread or background polling is added.
+The companion app owns a single bounded test session. Protocol v2 uses fixed
+15, 30 and 60 second windows. The default app-idle scene temporarily keeps its
+view awake only while the test page is active. Leaving that scene interrupts
+the test. Guided Home and Control Center allow navigation away. Cancellation
+keeps admission closed until RootShell completes cleanup. Process death loses
+the in-memory result. No foreground service, wake lock, permanent Hook,
+sampling thread or background polling is added.
 
 Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
 verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
@@ -117,21 +119,28 @@ unverified; the combined integration source is not an accepted release.
 
 ## User-facing test protocol
 
-The dedicated MIUIX-native **How to test / 测试指引** Section appears before
-the Start action. It tells the user to choose exactly one manual screen-on
-scenario: (1) **idle**, leaving the display awake without using the status bar,
-Control Center or other apps; (2) **interaction**, performing ordinary status
-bar and Control Center operations. The App observes but never performs actions.
-There is no automatic workload or hidden scenario switch.
+The native preparation Sheet displays an immutable protocol before confirmation.
+A separate bounded read of the existing SystemUI endpoint checks access before
+the timed workload; a failed check disables confirmation. It is not a sample.
+App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
+keep-screen-on flag restored on disposal. No system setting is changed.
+Home uses 5/15, 5/30 or 10/60 s preparation/sample pairs for configured screen
+timeouts of at least 30, 60 or 120 s respectively. Guided Control Center
+uses 10/30 s and requires at least 60 s configured timeout. Unknown or
+insufficient timeout blocks external-scene sampling; the app suggests
+app-idle but never silently substitutes it. Thresholds are conservative
+engineering proposals, not observed remaining awake time. A changed
+configuration requires fresh confirmation. Protocol ID/version and timeout
+are exported; different protocols are not interchangeable.
 
-While running, the same Section changes to clear immediate instructions,
-including automatic completion, safe navigation away from the page, the
-selected sample duration and a brief additional read/log-processing interval.
-When finished, it directs the user to read or export results and to compare
-only matched durations/scenarios. If the session is cancelled, the guide
-explains resource cleanup and the next action. No timer loop, new preference,
-listener, Service or overhead is added: hints derive solely from the existing
-PerformanceState. Screen-off / SystemUI restart must fail closed as before.
+A dynamic screen-off receiver is owned by the bounded job, with interactive
+checks before preparation, before sampling and after processing. Detected
+noninteractive state interrupts and discards the sample. App-idle also
+interrupts on page disposal or Activity pause. The receiver is removed in
+finally; no permanent listener, wake lock or system setting write. This
+is not continuous physical-display, foreground-window or touch validation.
+Home/CC are still guided and unverified. Multi-round execution, stronger
+environment evidence and real-device timing calibration remain outstanding.
 
 ## Device comparison protocol
 

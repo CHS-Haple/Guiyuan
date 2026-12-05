@@ -29,16 +29,19 @@ internal object SystemUiCpuSampler {
         return calculateCpuMeasurement(first, second, duration, hertz, pageSize)
     }
 
+    /** A permission prompt or failed read must occur before the timed workload. */
+    suspend fun canRead(context: Context): Boolean = read(context, timeoutSeconds = 15L) != null
+
     private fun positiveSysconf(name: Int): Long? =
         runCatching { Os.sysconf(name) }.getOrNull()?.takeIf { it > 0L }
 
-    private suspend fun read(context: Context): TimedCpuSnapshot? {
+    private suspend fun read(context: Context, timeoutSeconds: Long = READ_TIMEOUT_SECONDS): TimedCpuSnapshot? {
         val before = SystemClock.elapsedRealtime()
         val uptimeBefore = SystemClock.uptimeMillis()
         val result = RootShell.execute(
             context = context,
             command = READ_COMMAND,
-            timeoutSeconds = READ_TIMEOUT_SECONDS,
+            timeoutSeconds = timeoutSeconds,
         )
         val uptimeAfter = SystemClock.uptimeMillis()
         val after = SystemClock.elapsedRealtime()

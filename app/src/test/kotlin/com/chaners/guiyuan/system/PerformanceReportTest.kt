@@ -9,7 +9,7 @@ class PerformanceReportTest {
     fun measuredReportIsDeterministicAndDoesNotClaimModuleAttribution() {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
-                scenario = PerformanceScenario.CONTROL_CENTER,
+                plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
                 outcome = CpuOutcome.Measured(
                     CpuMeasurement(
                         pid = 2345,
@@ -36,6 +36,9 @@ class PerformanceReportTest {
         assertTrue(report.contains("automationMode=guided"))
         assertTrue(report.contains("scenarioVerified=false"))
         assertTrue(report.contains("preparationSeconds=10"))
+        assertTrue(report.contains("protocolId=CC-30"))
+        assertTrue(report.contains("protocolVersion=2"))
+        assertTrue(report.contains("screenOffTimeoutMs=120000"))
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("batteryEnergyMeasured=false"))
         assertTrue(report.contains("allCoreCpuTimeSharePercent=0.6250"))
@@ -49,7 +52,7 @@ class PerformanceReportTest {
     fun unavailableReportPreservesReasonInsteadOfInventingMetrics() {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
-                scenario = PerformanceScenario.IDLE_HOME,
+                plan = planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
                 outcome = CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED),
             ),
             generatedAt = "2026-12-05T03:00:00+08:00",
@@ -79,7 +82,7 @@ class PerformanceReportTest {
         )
         val report = PerformanceReport.build(
             PerformanceState.Finished(
-                PerformanceScenario.CONTROL_CENTER,
+                planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
                 CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
                 ModuleActivityOutcome.Measured(sample),
             ),
