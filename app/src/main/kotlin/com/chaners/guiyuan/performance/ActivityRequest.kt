@@ -73,6 +73,8 @@ internal data class ActivitySummary(
     val redrawRequests: Long,
     val completedDraws: Long,
     val ccVisibility: CcVisibilityEvidence? = null,
+    val modelTiming: ActivityPathTiming? = null,
+    val drawTiming: ActivityPathTiming? = null,
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */

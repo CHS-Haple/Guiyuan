@@ -950,4 +950,9 @@
     <string name="performance_activity_ratio_note">Ratios describe activity relationships, not wasted computation or drawing.</string>
     <string name="performance_history_delete_single_confirm">Delete this test record? Exported reports are not affected.</string>
     <string name="performance_history_sort">Sort order</string>
+    <string name="performance_model_timing">Model construction time</string>
+    <string name="performance_draw_timing">Drawing logic time</string>
+    <string name="performance_timing_scope_note">Elapsed time of completed operations, not exclusive CPU time or frame time.</string>
+    <string name="performance_timing_no_samples">No completed timing samples</string>
+    <string name="performance_timing_value">%1$d samples · Total %2$.3f ms\nMean %3$.3f ms · Max %4$.3f ms</string>
 </resources>

@@ -129,6 +129,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                 summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             ActivityRelationshipRows(summary)
+            ActivityPathTimingRows(summary)
         }
     }
 }
@@ -209,4 +210,28 @@ private fun ActivityRelationshipRows(summary: com.chaners.guiyuan.performance.Ac
         value = ratios.drawsPerRequest?.let { stringResource(R.string.performance_activity_draw_request_value, it) } ?: unavailable,
     )
     CheckNote(stringResource(R.string.performance_activity_ratio_note))
+}
+
+@Composable
+private fun ActivityPathTimingRows(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    ActivityPathTimingRow(R.string.performance_model_timing, summary.modelTiming)
+    ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
+    CheckNote(stringResource(R.string.performance_timing_scope_note))
+}
+
+@Composable
+private fun ActivityPathTimingRow(titleRes: Int, timing: com.chaners.guiyuan.performance.ActivityPathTiming?) {
+    val value = when {
+        timing == null -> stringResource(R.string.performance_unavailable)
+        timing.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
+        else -> stringResource(
+            R.string.performance_timing_value,
+            timing.samples, timing.totalNs / 1_000_000.0, requireNotNull(timing.meanNs) / 1_000_000.0, timing.maxNs / 1_000_000.0,
+        )
+    }
+    BasicComponent(
+        title = stringResource(titleRes),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
+        summary = value,
+    )
 }

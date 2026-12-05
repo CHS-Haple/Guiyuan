@@ -20,8 +20,7 @@ internal class RenderController(
     ): ModelUpdate {
         val defaultDataSubscriptionId =
             SysUiDefaultDataSubSource.currentSubscriptionId()
-        PerformanceActivityCounters.modelEvaluated()
-        val real =
+        val real = PerformanceActivityCounters.measureModel {
             RenderModel.from(
                 snapshot = snapshot,
                 presentation = PresentationStore.snapshot(),
@@ -29,6 +28,7 @@ internal class RenderController(
                 dualSignalEnabled = VisualPrefsOwner.current().dualSignal,
                 lowBatteryThreshold = FeaturePrefsOwner.current().lowBatteryThreshold,
             )
+        }
         if (real != null) stableReal = real
         // A temporary preview must never become the fallback when it expires.
         val candidate = real ?: stableReal

@@ -360,8 +360,11 @@ internal class RenderView(
             colorPrefsSource = currentVisual
         }
 
-        drawCurrentModel(canvas, current, tint, currentVisual)
-        if (!preview) PerformanceActivityCounters.completedDraw()
+        if (preview) {
+            drawCurrentModel(canvas, current, tint, currentVisual)
+        } else {
+            PerformanceActivityCounters.measureDraw { drawCurrentModel(canvas, current, tint, currentVisual) }
+        }
         callbacks?.onModelDrawn?.invoke(current)
         callbacks?.onDrawn?.invoke(this)
         reportDrawLatency()

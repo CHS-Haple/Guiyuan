@@ -47,6 +47,9 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("modelChangePercent=${relationships.modelChangePercent?.toReportDecimal() ?: "unavailable"}")
             appendLine("drawsPerRedrawRequest=${relationships.drawsPerRequest?.toReportDecimal() ?: "unavailable"}")
             appendLine("activityRelationshipsNotWasteMeasurements=true")
+            appendLine("pathTimingMeasurement=elapsed-not-cpu-or-frame-latency")
+            appendPathTiming("model", summary.modelTiming)
+            appendPathTiming("draw", summary.drawTiming)
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
             appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
             appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
@@ -80,4 +83,11 @@ private fun StringBuilder.appendSample(sample: CpuMeasurement) {
     appendLine("rssAfterBytes=${sample.rssAfterBytes ?: "unavailable"}")
     appendLine("threadsBefore=${sample.threadsBefore ?: "unavailable"}")
     appendLine("threadsAfter=${sample.threadsAfter ?: "unavailable"}")
+}
+
+private fun StringBuilder.appendPathTiming(prefix: String, timing: com.chaners.guiyuan.performance.ActivityPathTiming?) {
+    appendLine("${prefix}TimingSamples=${timing?.samples ?: "unavailable"}")
+    appendLine("${prefix}TimingTotalNs=${timing?.totalNs ?: "unavailable"}")
+    appendLine("${prefix}TimingMeanNs=${timing?.meanNs?.toReportDecimal() ?: "unavailable"}")
+    appendLine("${prefix}TimingMaxNs=${timing?.maxNs ?: "unavailable"}")
 }

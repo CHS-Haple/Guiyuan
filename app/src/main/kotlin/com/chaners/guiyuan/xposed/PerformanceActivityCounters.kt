@@ -14,14 +14,14 @@ internal object PerformanceActivityCounters {
     private class Active(val request: ActivityRequest, val beganMs: Long) {
         val values = AtomicLongArray(ActivityMetric.entries.size)
         val cc = CcVisibilityObservation()
+        val modelTiming = PerformancePathTimingAccumulator()
+        val drawTiming = PerformancePathTimingAccumulator()
     }
 
     @Volatile
     private var active: Active? = null
 
-    fun modelEvaluated() {
-        active?.values?.incrementAndGet(ActivityMetric.MODEL_EVALUATIONS.ordinal)
-    }
+    internal inline fun <T> measureModel(block: () -> T): T = measurePath(ActivityMetric.MODEL_EVALUATIONS, block)
 
     fun modelChanged() {
         active?.values?.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
@@ -31,8 +31,21 @@ internal object PerformanceActivityCounters {
         active?.values?.incrementAndGet(ActivityMetric.REDRAW_REQUESTS.ordinal)
     }
 
-    fun completedDraw() {
-        active?.values?.incrementAndGet(ActivityMetric.COMPLETED_DRAWS.ordinal)
+    internal inline fun <T> measureDraw(block: () -> T): T = measurePath(ActivityMetric.COMPLETED_DRAWS, block)
+
+    // The disabled path never reads the clock or allocates a lambda.
+    private inline fun <T> measurePath(metric: ActivityMetric, block: () -> T): T {
+        val session = active ?: return block()
+        val model = metric == ActivityMetric.MODEL_EVALUATIONS
+        if (model) session.values.incrementAndGet(metric.ordinal)
+        val started = System.nanoTime()
+        val result = block()
+        val elapsed = System.nanoTime() - started
+        if (active === session) {
+            if (!model) session.values.incrementAndGet(metric.ordinal)
+            (if (model) session.modelTiming else session.drawTiming).record(elapsed)
+        }
+        return result
     }
 
     fun ccVisibilityReceived(visible: Boolean) {
@@ -50,6 +63,8 @@ internal object PerformanceActivityCounters {
         if (previous.request.token != token) return null
         active = null
         if (!previous.request.acceptsObservation(previous.beganMs, nowMs)) return null
+        val modelTiming = previous.modelTiming.finish()
+        val drawTiming = previous.drawTiming.finish()
         val values = previous.values
         return ActivitySummary(
             token = token,
@@ -60,6 +75,8 @@ internal object PerformanceActivityCounters {
             redrawRequests = values.get(ActivityMetric.REDRAW_REQUESTS.ordinal),
             completedDraws = values.get(ActivityMetric.COMPLETED_DRAWS.ordinal),
             ccVisibility = previous.cc.finish(),
+            modelTiming = modelTiming,
+            drawTiming = drawTiming,
         )
     }
 

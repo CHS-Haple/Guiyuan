@@ -16,13 +16,13 @@ class PerformanceActivityCountersTest {
 
     @Test
     fun recordsOnlyInsideExplicitSession() {
-        PerformanceActivityCounters.modelEvaluated()
+        PerformanceActivityCounters.measureModel { Unit }
         PerformanceActivityCounters.redrawRequested()
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
-        repeat(4) { PerformanceActivityCounters.modelEvaluated() }
+        repeat(4) { PerformanceActivityCounters.measureModel { Unit } }
         repeat(2) { PerformanceActivityCounters.modelChanged() }
         repeat(3) { PerformanceActivityCounters.redrawRequested() }
-        PerformanceActivityCounters.completedDraw()
+        PerformanceActivityCounters.measureDraw { Unit }
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         assertEquals(1200L, result.observedFromElapsedMs)
         assertEquals(31000L, result.observedUntilElapsedMs)
@@ -30,14 +30,16 @@ class PerformanceActivityCountersTest {
         assertEquals(2L, result.modelChanges)
         assertEquals(3L, result.redrawRequests)
         assertEquals(1L, result.completedDraws)
-        PerformanceActivityCounters.modelEvaluated()
+        assertEquals(4L, result.modelTiming?.samples)
+        assertEquals(1L, result.drawTiming?.samples)
+        PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
     }
 
     @Test
     fun mismatchedTokenCannotCloseCurrentSession() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
-        PerformanceActivityCounters.modelEvaluated()
+        PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish("other", 31000L))
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         assertEquals(1L, result.modelEvaluations)
@@ -46,7 +48,7 @@ class PerformanceActivityCountersTest {
     @Test
     fun wakingLateAfterSleepDiscardsExpiredCounters() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
-        PerformanceActivityCounters.modelEvaluated()
+        PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 34_000L))
         assertNull(PerformanceActivityCounters.finish(token, 34_100L))
     }
@@ -54,7 +56,7 @@ class PerformanceActivityCountersTest {
     @Test
     fun generationRetirementDiscardsCountersWithoutPublishing() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
-        PerformanceActivityCounters.modelEvaluated()
+        PerformanceActivityCounters.measureModel { Unit }
         PerformanceActivityCounters.retire()
         assertNull(PerformanceActivityCounters.finish(token, 31000L))
     }
@@ -90,7 +92,7 @@ class PerformanceActivityCountersTest {
     @Test
     fun completionGraceDoesNotAcceptAnExpiredStart() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 31000L)
-        PerformanceActivityCounters.modelEvaluated()
+        PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
     }
 }

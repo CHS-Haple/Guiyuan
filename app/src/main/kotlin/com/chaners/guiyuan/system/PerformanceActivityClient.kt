@@ -8,6 +8,7 @@ import android.os.SystemClock
 import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.parseActivityPathTiming
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
@@ -201,7 +202,11 @@ private fun parseMatchingActivity(
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
     val cc = parseCcVisibility(event.fields)
     return ModuleActivitySample(
-        summary = ActivitySummary(request.token, start, end, values[0], values[1], values[2], values[3], cc),
+        summary = ActivitySummary(
+            request.token, start, end, values[0], values[1], values[2], values[3], cc,
+            modelTiming = parseActivityPathTiming(event.fields, "model", values[0]),
+            drawTiming = parseActivityPathTiming(event.fields, "draw", values[3]),
+        ),
         runtimeBuild = build,
         runtimeSessionId = session,
     )
