@@ -26,22 +26,19 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class PreparationCheck(
+internal data class PreparationCheck(
     val access: Boolean? = null,
     val issue: PerformanceInterruption? = null,
     val checking: Boolean = true,
 )
 
 @Composable
-internal fun PerformancePreparationContent(
+internal fun rememberPerformancePreparationCheck(
     plan: PerformancePlan,
     attempt: Int,
     session: PerformanceSession,
-    help: GuidePermissionHelp,
     awaitReady: suspend () -> Unit,
-    onRefresh: () -> Unit,
-    onStart: () -> Unit,
-) {
+): PreparationCheck {
     val context = LocalContext.current.applicationContext
     var check by remember(plan, attempt) { mutableStateOf(PreparationCheck()) }
     LaunchedEffect(plan, attempt) {
@@ -53,6 +50,17 @@ internal fun PerformancePreparationContent(
             PreparationCheck(access, session.preflightIssue(plan), checking = false)
         }
     }
+    return check
+}
+
+@Composable
+internal fun PerformancePreparationContent(
+    plan: PerformancePlan,
+    check: PreparationCheck,
+    help: GuidePermissionHelp,
+    onRefresh: () -> Unit,
+    onStart: () -> Unit,
+) {
     TaskStageHeading(stringResource(R.string.performance_prepare_title), R.drawable.ic_material_symbol_fact_check, plan.taskSummary())
     PreparationChecks(check, help)
     PreparationInstructions(plan)

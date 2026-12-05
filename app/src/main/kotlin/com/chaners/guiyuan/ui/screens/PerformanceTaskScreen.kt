@@ -104,10 +104,10 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
                     )
                     else -> PerformancePreparationContent(
                         plan = plan,
-                        attempt = attempt,
-                        session = session,
+                        check = rememberPerformancePreparationCheck(plan, attempt, session) {
+                            snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
+                        },
                         help = help,
-                        awaitReady = { snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it } },
                         onRefresh = { attempt++ },
                         onStart = {
                             if (!session.busy.value && !help.show && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&

@@ -1,8 +1,5 @@
 package com.chaners.guiyuan.system
 
-import com.chaners.guiyuan.settings.FeatureCfg
-import com.chaners.guiyuan.settings.RuntimeSnapshot
-import com.chaners.guiyuan.settings.VisualCfg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -12,7 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PerformanceSessionTest {
-    private val unexpectedSample = "must not sample"
     private fun plan(scenario: PerformanceScenario) = planPerformance(scenario, 120_000L)
 
     @Test
@@ -88,67 +84,11 @@ class PerformanceSessionTest {
     }
 
     @Test
-    fun changedTimeoutRequiresNewConfirmation() = runBlocking {
-        var timeout = 120_000L
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, readTimeout = { timeout })
-        owner.select(PerformanceScenario.IDLE_HOME)
-        val expected = owner.proposedPlan()
-        timeout = 30_000L
-        owner.start(expected)
-        assertEquals(
-            PerformanceState.Interrupted(planPerformance(PerformanceScenario.IDLE_HOME, timeout), PerformanceInterruption.PLAN_CHANGED),
-            owner.state.value,
-        )
-    }
-
-    @Test
-    fun noninteractiveDeviceDoesNotStartPreparationOrSampling() = runBlocking {
-        var closed = false
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
-            prepare = { error("must not prepare") },
-            interactive = { false },
-            observeInterruptions = { AutoCloseable { closed = true } },
-        )
-        owner.start()
-        repeat(4) { yield() }
-        assertTrue(closed)
-        assertEquals(
-            PerformanceState.Interrupted(plan(PerformanceScenario.IDLE_APP), PerformanceInterruption.SCREEN_NONINTERACTIVE),
-            owner.state.value,
-        )
-    }
-
-    @Test
-    fun changedTimeoutDuringPreparationPreventsSampling() = runBlocking {
-        var timeout = 120_000L
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
-            readTimeout = { timeout },
-            prepare = { timeout = 30_000L },
-        )
-        owner.select(PerformanceScenario.IDLE_HOME)
-        owner.start()
-        repeat(4) { yield() }
-        assertEquals(
-            PerformanceState.Interrupted(plan(PerformanceScenario.IDLE_HOME), PerformanceInterruption.PLAN_CHANGED),
-            owner.state.value,
-        )
-    }
-
-    private val stableConditions = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
-    private val stableConfig = RuntimeSnapshot(0, 0, "General", FeatureCfg(), 0L, VisualCfg())
-
-    private fun measured(percent: Double) = CpuOutcome.Measured(
-        CpuMeasurement(20, 10L, 60_000L, 30L, 0.1, 1L, percent, 1L, 1L, 1, 1),
-    )
-
-    @Test
     fun standardModeRunsExactlyThreeFixedRounds() = runBlocking {
         val windows = mutableListOf<PerformanceDuration>()
         val owner = PerformanceSession(
-            { duration, onWindowStarted -> onWindowStarted(); windows += duration; measured(windows.size.toDouble()) },
-            this, prepare = {}, conditions = { stableConditions }, config = { stableConfig },
+            { duration, onWindowStarted -> onWindowStarted(); windows += duration; measuredPerformanceFixture(windows.size.toDouble()) },
+            this, prepare = {}, conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
         )
         owner.start()
         repeat(6) { yield() }
@@ -163,10 +103,10 @@ class PerformanceSessionTest {
         var preparations = 0
         var samples = 0
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); samples++; measured(1.0) }, this,
+            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(1.0) }, this,
             prepare = { preparations++ },
-            conditions = { stableConditions.copy(plugged = if (preparations > 1) 1 else 0) },
-            config = { stableConfig },
+            conditions = { stablePerformanceConditions.copy(plugged = if (preparations > 1) 1 else 0) },
+            config = { stablePerformanceConfig },
         )
         owner.start()
         repeat(6) { yield() }
@@ -181,8 +121,8 @@ class PerformanceSessionTest {
         var samples = 0
         val second = CompletableDeferred<Unit>()
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); samples++; if (samples == 2) { second.complete(Unit); awaitCancellation() }; measured(1.0) },
-            this, prepare = {}, conditions = { stableConditions }, config = { stableConfig },
+            { _, onWindowStarted -> onWindowStarted(); samples++; if (samples == 2) { second.complete(Unit); awaitCancellation() }; measuredPerformanceFixture(1.0) },
+            this, prepare = {}, conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
         )
         owner.start()
         second.await()
@@ -194,22 +134,12 @@ class PerformanceSessionTest {
     }
 
     @Test
-    fun missingEnvironmentBlocksStandardBeforeSampling() = runBlocking {
-        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {})
-        owner.start()
-        repeat(4) { yield() }
-        val result = owner.state.value as PerformanceState.Interrupted
-        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, result.reason)
-        assertTrue(result.rounds.isEmpty())
-    }
-
-    @Test
     fun chargingEventInterruptsBeforeEndpointsCanHideChange() = runBlocking {
         var signal: ((PerformanceInterruption) -> Unit)? = null
         var closed = false
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {},
-            conditions = { stableConditions }, config = { stableConfig },
+            conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
             observeInterruptions = { callback ->
                 signal = callback
                 AutoCloseable { closed = true }
@@ -224,30 +154,6 @@ class PerformanceSessionTest {
     }
 
     @Test
-    fun severeThermalStatusBlocksStandardBeforeSampling() = runBlocking {
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {},
-            conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
-        )
-        owner.start()
-        repeat(4) { yield() }
-        assertEquals(PerformanceInterruption.THERMAL_LIMIT, (owner.state.value as PerformanceState.Interrupted).reason)
-    }
-
-    @Test
-    fun failedHomeLaunchNeverStartsSampling() = runBlocking {
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
-            prepare = { error("must not prepare") },
-            requestHome = { false },
-        )
-        owner.select(PerformanceScenario.IDLE_HOME)
-        owner.start()
-        repeat(4) { yield() }
-        assertEquals(PerformanceInterruption.HOME_LAUNCH_FAILED, (owner.state.value as PerformanceState.Interrupted).reason)
-    }
-
-    @Test
     fun appIdleDoesNotRequestHome() = runBlocking {
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
@@ -257,29 +163,6 @@ class PerformanceSessionTest {
         owner.start()
         repeat(4) { yield() }
         assertTrue(owner.state.value is PerformanceState.Finished)
-    }
-
-    @Test
-    fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
-            conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
-        )
-        assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.preflightIssue(owner.proposedPlan()))
-        val unknown = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this)
-        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
-    }
-
-    @Test
-    fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {},
-            requestHome = { true }, externalHostVisible = { true },
-        )
-        owner.select(PerformanceScenario.IDLE_HOME)
-        owner.start()
-        repeat(4) { yield() }
-        assertEquals(PerformanceInterruption.HOST_STILL_VISIBLE, (owner.state.value as PerformanceState.Interrupted).reason)
     }
 
     @Test
@@ -336,9 +219,9 @@ class PerformanceSessionTest {
     fun changedEndpointsRetainRejectedRoundAndStopSeries() = runBlocking {
         var samples = 0
         val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); samples++; measured(2.0) }, this, prepare = {},
-            conditions = { stableConditions.copy(plugged = if (samples == 0) 0 else 1) },
-            config = { stableConfig },
+            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(2.0) }, this, prepare = {},
+            conditions = { stablePerformanceConditions.copy(plugged = if (samples == 0) 0 else 1) },
+            config = { stablePerformanceConfig },
         )
         owner.start()
         repeat(6) { yield() }
@@ -354,7 +237,7 @@ class PerformanceSessionTest {
         var samples = 0
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); samples++; CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
-            prepare = {}, conditions = { stableConditions }, config = { stableConfig },
+            prepare = {}, conditions = { stablePerformanceConditions }, config = { stablePerformanceConfig },
         )
         owner.start()
         repeat(6) { yield() }
