@@ -4,7 +4,7 @@ import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.RuntimeSnapshot
 import com.chaners.guiyuan.settings.VisualCfg
 
-internal val stablePerformanceConditions = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
+internal val stablePerformanceConditions = PerformanceConditions(0, 300, 0, false, 1, 100, 0, displayModeRefreshMilliHz = 120_000)
 internal val stablePerformanceConfig = RuntimeSnapshot(0, 0, "General", FeatureCfg(), 0L, VisualCfg())
 
 internal fun measuredPerformanceFixture(percent: Double) = CpuOutcome.Measured(

@@ -24,6 +24,7 @@ private val detailIcons = mapOf(
     R.string.performance_app_config to R.drawable.ic_material_symbol_settings,
     R.string.performance_environment_title to R.drawable.ic_material_symbol_fact_check,
     R.string.performance_battery_temperature to R.drawable.ic_material_symbol_device_thermostat,
+    R.string.performance_display_mode_refresh to R.drawable.ic_material_symbol_display_settings,
     R.string.performance_window_overlap to R.drawable.ic_material_symbol_join_inner,
     R.string.performance_cpu_failed to R.drawable.ic_material_symbol_warning,
     R.string.performance_cpu_time to R.drawable.ic_material_symbol_timer,

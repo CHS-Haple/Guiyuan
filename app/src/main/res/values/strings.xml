@@ -849,6 +849,8 @@
     <string name="performance_endpoints_match">Before and after match</string>
     <string name="performance_environment_unverified">Before/after consistency unverified</string>
     <string name="performance_battery_temperature">Battery temperature</string>
+    <string name="performance_display_mode_refresh">Display mode refresh rate</string>
+    <string name="performance_refresh_value">%1$.3f Hz</string>
     <string name="performance_temperature_value">%1$.1f °C</string>
     <string name="performance_window_overlap">Estimated CPU/activity overlap</string>
     <string name="performance_scope_help">Measurement scope</string>

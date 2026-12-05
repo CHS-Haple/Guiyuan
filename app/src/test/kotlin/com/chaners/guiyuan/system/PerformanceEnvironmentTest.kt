@@ -2,6 +2,7 @@ package com.chaners.guiyuan.system
 
 import android.content.Intent
 import android.os.PowerManager
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,6 +21,25 @@ class PerformanceEnvironmentTest {
         )
         assertNull(event(Intent.ACTION_SCREEN_ON))
         assertNull(event(null))
+    }
+
+    @Test
+    fun displayRefreshConversionRejectsInvalidRates() {
+        assertEquals(120_000, PerformanceEnvironment.refreshMilliHz(120f))
+        assertEquals(59_940, PerformanceEnvironment.refreshMilliHz(59.94f))
+        assertNull(PerformanceEnvironment.refreshMilliHz(Float.NaN))
+        assertNull(PerformanceEnvironment.refreshMilliHz(Float.POSITIVE_INFINITY))
+        assertNull(PerformanceEnvironment.refreshMilliHz(0f))
+        assertNull(PerformanceEnvironment.refreshMilliHz(-60f))
+    }
+
+    @Test
+    fun legacyConditionsDecodeWithoutInventedRefreshRate() {
+        val legacy = Json.decodeFromString<PerformanceConditions>(
+            """{"plugged":0,"temperatureTenths":300,"thermalStatus":0,"powerSave":false,"orientation":1,"brightness":100,"brightnessMode":0}""",
+        )
+        assertEquals(300, legacy.temperatureTenths)
+        assertNull(legacy.displayModeRefreshMilliHz)
     }
 
     private fun event(action: String?) = PerformanceEnvironment.interruptionForEvent(action, 1, 1)

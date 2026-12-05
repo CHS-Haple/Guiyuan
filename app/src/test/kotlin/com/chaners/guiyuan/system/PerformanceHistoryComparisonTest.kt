@@ -104,6 +104,32 @@ class PerformanceHistoryComparisonTest {
     }
 
     @Test
+    fun displayModeAndTemperatureSpanGateRelativeChange() {
+        val earlier = record(2.0)
+        val later = record(1.0)
+        fun withConditions(conditions: PerformanceConditions): PerformanceResultSnapshot {
+            val finished = later.state as PerformanceState.Finished
+            return later.copy(state = finished.copy(rounds = finished.rounds.map {
+                it.copy(before = conditions, after = conditions)
+            }))
+        }
+        fun compare(conditions: PerformanceConditions) = comparePerformanceHistory(earlier, withConditions(conditions))
+        val changed = compare(stablePerformanceConditions.copy(displayModeRefreshMilliHz = 60_000))
+        assertEquals(ComparisonStatus.ENVIRONMENT_DIFFERS, changed.status)
+        assertNull(changed.values.first().relativeChange())
+        val near = compare(stablePerformanceConditions.copy(temperatureTenths = 320))
+        assertEquals(ComparisonStatus.RECORDED_CONDITIONS_MATCH, near.status)
+        val hot = compare(stablePerformanceConditions.copy(temperatureTenths = 321))
+        assertEquals(ComparisonStatus.ENVIRONMENT_DIFFERS, hot.status)
+        val unknown = compare(stablePerformanceConditions.copy(temperatureTenths = null))
+        assertEquals(ComparisonStatus.ENVIRONMENT_UNVERIFIED, unknown.status)
+        val legacy = compare(stablePerformanceConditions.copy(displayModeRefreshMilliHz = null))
+        assertEquals(ComparisonStatus.ENVIRONMENT_UNVERIFIED, legacy.status)
+        assertEquals(1.0, requireNotNull(legacy.values.first().later), 0.0)
+        assertNull(legacy.values.first().relativeChange())
+    }
+
+    @Test
     fun configurationFingerprintExcludesTransientChangeTimestamp() {
         val fingerprint = performanceConfigFingerprint(stablePerformanceConfig)
         assertEquals(fingerprint, performanceConfigFingerprint(stablePerformanceConfig.copy(changedAtNs = 123L)))

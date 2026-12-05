@@ -207,8 +207,18 @@ Center CPU relative changes also require this overlap because visibility
 receipts support workload comparison. App-idle CPU-only comparisons retain
 their existing condition gates. Matching recorded conditions do not establish
 identical workloads or measured energy savings.
-Stronger environment evidence and real-device timing calibration remain
-outstanding.
+History comparison additionally requires the nominal default-display mode refresh
+rate and battery temperature at all endpoints across both records. A refresh
+mode difference or battery-temperature span above 2 °C withholds relative
+changes; missing evidence also withholds changes, but raw rounds remain
+readable (including older records). The temperature gate is a conservative
+engineering proposal, not a calibrated thermal equivalence guarantee.
+Display.Mode.refreshRate describes the reported mode, not actual frame cadence.
+Read it only at existing condition snapshots, with no display listener,
+polling or new permissions. Adaptive changes between endpoints are not
+observed. Standard round acceptance and descriptive per-series aggregation
+retain the existing criteria. Real-device timing and display-mode validation
+remain outstanding.
 
 ## Device comparison protocol
 
