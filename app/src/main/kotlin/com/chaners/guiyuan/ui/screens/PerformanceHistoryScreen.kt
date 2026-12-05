@@ -207,15 +207,14 @@ private fun HistoryOverlays(
         val report = dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) }
         PerformanceDetailsSheet(
             show = details.visible,
-            data = PerformanceDetailsData(record.state, record.reportContext),
+            data = PerformanceDetailsData(
+                record.state, record.reportContext, report,
+                ReportMenuDeletion(view.manageable) { interaction.deleteFromDetails(record.id, view) },
+            ),
             onDismiss = details::dismiss,
             onDismissFinished = {
                 details.finishDismiss()
                 interaction.deliverDetailDeletion(view.manageable)
-            },
-            report = report,
-            deletion = ReportMenuDeletion(view.manageable) {
-                interaction.deleteFromDetails(record.id, view)
             },
         )
     }
@@ -237,15 +236,9 @@ private fun LazyListScope.historyRows(
     items(view.visible, key = { it.id }) { record ->
         HistoryRecordCard(
             record = record,
-            checked = if (view.selecting) record.id in view.chosen else null,
-            manageable = view.manageable,
-            onClick = {
-                if (view.selecting) interaction.toggleRecord(record.id, view)
-                else interaction.details.open(record)
-            },
-            onLongClick = {
-                interaction.selectRecord(record.id, view, onSelectingChange)
-            },
+            view = view,
+            interaction = interaction,
+            onSelectingChange = onSelectingChange,
         ) {
             if (!view.selecting) PerformanceReportMenu(
                 report = dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) },
@@ -282,19 +275,25 @@ private fun LazyListScope.historyRows(
 @Composable
 private fun HistoryRecordCard(
     record: PerformanceResultSnapshot,
-    checked: Boolean?,
-    manageable: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    view: HistoryPageView,
+    interaction: HistoryPageInteraction,
+    onSelectingChange: (Boolean) -> Unit,
     menu: @Composable () -> Unit,
 ) {
+    val checked = if (view.selecting) record.id in view.chosen else null
+    val manageable = view.manageable
     Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
         val longClickLabel = stringResource(R.string.performance_history_select)
         BasicComponent(
             modifier = Modifier.combinedClickable(
                 enabled = checked == null || manageable,
-                onClick = onClick,
-                onLongClick = onLongClick.takeIf { manageable && checked == null },
+                onClick = {
+                    if (view.selecting) interaction.toggleRecord(record.id, view)
+                    else interaction.details.open(record)
+                },
+                onLongClick = if (manageable && checked == null) {
+                    { interaction.selectRecord(record.id, view, onSelectingChange) }
+                } else null,
                 onLongClickLabel = longClickLabel,
             ).then(if (checked != null) Modifier.semantics { selected = checked } else Modifier),
             enabled = checked == null || manageable,

@@ -132,7 +132,7 @@ private fun PerformanceTaskPage(
     actions: PerformanceTaskActions,
 ) {
     val nav = LocalNavTransitionScope.current
-    val (state, busy, terminal, plan, attempt, result) = display
+    val (_, busy, terminal, plan, attempt, result) = display
     val snackbar = remember { SnackbarHostState() }
     val historyAccess = session.historyAccess
     val historyBusy by historyAccess.historyBusy.collectAsState()
@@ -140,7 +140,7 @@ private fun PerformanceTaskPage(
         .let { it.copy(enabled = it.enabled && !historyBusy && display.resultAvailable) }
     val deletion = remember { HistoryOverlay<HistoryDeletion>() }
     var pendingDetailDeletion by remember { mutableStateOf<String?>(null) }
-    val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
+    val (details, onDetailsChange, _, _, _, onBack) = actions
     val check = if (!busy && terminal == null) {
         rememberPerformancePreparationCheck(plan, attempt, session) {
             snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
@@ -154,34 +154,27 @@ private fun PerformanceTaskPage(
         actions = if (result != null && PerformanceReport.canExport(result.state)) {
             { TerminalReportMenu(result, report, deletion) }
         } else null,
-        bottomBar = {
-            PerformanceStageFooter {
-                when {
-                    busy -> PerformanceExecutionFooter(state, session::cancel)
-                    terminal != null -> PerformanceTerminalFooter(terminal, onRetry, onBack)
-                    check != null -> PerformancePreparationFooter(check, onRefresh, onStart)
-                }
-            }
-        },
+        bottomBar = { PerformanceTaskFooter(display, check, actions, session::cancel) },
         overlay = {
             if (!busy && terminal == null) GuidePermissionHelpPopups(help, LocalGlassBackdrop.current)
             if (terminal != null) {
                 PerformanceDetailsSheet(
                     show = details,
-                    data = PerformanceDetailsData(terminal, result?.reportContext),
+                    data = PerformanceDetailsData(
+                        terminal, result?.reportContext, report,
+                        result?.let { snapshot ->
+                            ReportMenuDeletion(report.enabled) {
+                                pendingDetailDeletion = snapshot.id
+                                onDetailsChange(false)
+                            }
+                        },
+                    ),
                     onDismiss = { onDetailsChange(false) },
                     onDismissFinished = {
                         val id = pendingDetailDeletion
                         pendingDetailDeletion = null
                         if (id != null && result?.id == id && report.enabled) {
                             deletion.open(HistoryDeletion(setOf(id)))
-                        }
-                    },
-                    report = report,
-                    deletion = result?.let { snapshot ->
-                        ReportMenuDeletion(report.enabled) {
-                            pendingDetailDeletion = snapshot.id
-                            onDetailsChange(false)
                         }
                     },
                 )
@@ -194,6 +187,22 @@ private fun PerformanceTaskPage(
             PerformanceTaskContent(display, check, help, session) { onDetailsChange(true) }
         },
     )
+}
+
+@Composable
+private fun PerformanceTaskFooter(
+    display: PerformanceTaskDisplay,
+    check: PreparationCheck?,
+    actions: PerformanceTaskActions,
+    onCancel: () -> Unit,
+) {
+    PerformanceStageFooter {
+        when {
+            display.busy -> PerformanceExecutionFooter(display.state, onCancel)
+            display.terminal != null -> PerformanceTerminalFooter(display.terminal, actions.onRetry, actions.onBack)
+            check != null -> PerformancePreparationFooter(check, actions.onRefresh, actions.onStart)
+        }
+    }
 }
 
 @Composable

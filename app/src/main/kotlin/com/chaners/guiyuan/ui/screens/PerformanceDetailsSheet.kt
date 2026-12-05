@@ -46,7 +46,12 @@ import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal data class PerformanceDetailsData(val state: PerformanceState, val reportContext: PerformanceReportContext?)
+internal data class PerformanceDetailsData(
+    val state: PerformanceState,
+    val reportContext: PerformanceReportContext?,
+    val report: PerformanceReportActions,
+    val deletion: ReportMenuDeletion?,
+)
 
 /** One overview and one page per recorded round, following the upstream sheet/pager pattern. */
 @Composable
@@ -55,10 +60,8 @@ internal fun PerformanceDetailsSheet(
     data: PerformanceDetailsData,
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit,
-    report: PerformanceReportActions,
-    deletion: ReportMenuDeletion? = null,
 ) {
-    val (state, reportContext) = data
+    val (state, reportContext, report, deletion) = data
     val rounds = state.recordedRounds()
     val sharedModuleBuild = commonRuntimeBuild(rounds)
     val installedBuild = reportContext?.appIdentity?.build

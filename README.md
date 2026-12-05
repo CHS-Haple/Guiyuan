@@ -164,7 +164,8 @@ Available controls depend on the layout, icon state and font capabilities.
 Guiyuan supports HyperOS 4 only. Not all devices and SystemUI builds have
 been verified. Native presentation takes priority when system state or
 interface structure cannot be reliably identified. Regular settings need no
-additional Root grant; diagnostics, performance testing and process maintenance may require Root.
+additional Root grant; diagnostics, performance testing and process maintenance
+may require Root.
 
 ### Installation and usage
 
