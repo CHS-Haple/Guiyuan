@@ -11,6 +11,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PerformanceLifecycleEvidenceTest {
+    private companion object {
+        const val SESSION_KEY = "sessionId"
+        const val BUILD_KEY = "build"
+    }
+
     private val build = "fixture"
     private val session = "fixture-4321-current"
     private val token = "123e4567-e89b-42d3-a456-426614174000"
@@ -29,7 +34,7 @@ class PerformanceLifecycleEvidenceTest {
         "performance.lifecycleStage", "performanceLifecycle", "returned",
         mapOf("stage" to name, "startedBootNs" to start.toString(),
             "durationNs" to duration.toString(), "linuxTid" to tid.toString(),
-            "sessionId" to session, "build" to build, "healthSnapshot" to "false") + overrides,
+            SESSION_KEY to session, BUILD_KEY to build, "healthSnapshot" to "false") + overrides,
     )
 
     @Test
@@ -38,8 +43,8 @@ class PerformanceLifecycleEvidenceTest {
             stage(duration = 3),
             stage("cold.runtimeBindings", start = 500_000_000L),
             stage(duration = 12_000_000L),
-            stage("reload.old.retirement", overrides = mapOf("sessionId" to "fixture-4321-retired")),
-            stage("cold.networkSource", overrides = mapOf("build" to "wrong")),
+            stage("reload.old.retirement", overrides = mapOf(SESSION_KEY to "fixture-4321-retired")),
+            stage("cold.networkSource", overrides = mapOf(BUILD_KEY to "wrong")),
             stage("cold.batterySource", duration = -1),
             stage("cold.islandSource", start = 42_000_000_000L, duration = 2_000_000L),
             stage("cold.statusHostHook", tid = 0),
@@ -54,7 +59,7 @@ class PerformanceLifecycleEvidenceTest {
     @Test
     fun tokenScopedLogReadCarriesEarlierStageAndFrozenReportExportsIt() {
         val summary = DiagProtocol.format("performance.activitySummary", "performance", "complete", mapOf(
-            "requestToken" to token, "sessionId" to session, "build" to build,
+            "requestToken" to token, SESSION_KEY to session, BUILD_KEY to build,
             "observedFromElapsedMs" to "10300", "observedUntilElapsedMs" to "42000",
             "modelEvaluations" to "5", "modelChanges" to "1",
             "redrawRequests" to "2", "completedDraws" to "3",
