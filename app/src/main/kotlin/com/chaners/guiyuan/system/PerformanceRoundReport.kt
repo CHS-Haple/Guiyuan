@@ -233,5 +233,6 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceCommandExitCode=${verified?.exitCode ?: "unavailable"}")
     appendLine("traceCommandErrorExcerpt=${verified?.stderrExcerpt ?: "unavailable"}")
     appendLine("traceCommandErrorTruncated=${verified?.stderrTruncated ?: "unavailable"}")
-    appendLine("traceLocation=Downloads/Guiyuan")
+    appendLine("traceOutputDirectory=Downloads/Guiyuan")
+    appendLine("traceLocation=${if (verified?.status == TraceCaptureStatus.SAVED) "Downloads/Guiyuan" else "not-saved"}")
 }
