@@ -313,7 +313,8 @@ in-app cancellation, screen-off, charging, power mode, orientation and
 runtime configuration interruption remain. The app is not kept alive by a
 new service or wake lock; process death can lose the report, while the
 existing module lease expires. No screen-off/AOD claim or indefinite capture.
-A module service/scope preflight uses the existing permission presentation,
+A module service/scope preflight checks remote preferences and declared scope,
+not receipt acknowledgement by a running SystemUI loader, and uses the existing permission presentation,
 not a claim that a particular module generation acknowledged the request.
 For exploratory observations only, a failed CPU window does not discard
 module evidence if the completed token and a fresh live SystemUI identity

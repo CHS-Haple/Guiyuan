@@ -1037,7 +1037,7 @@
     <string name="performance_free_active">Switch apps or open Control Center to reproduce the issue. Keep the screen on and return after 60 seconds.</string>
     <string name="performance_free_return">Return to Guiyuan to collect the report. If Android stops Guiyuan, the bounded module request still expires; the report may be unavailable.</string>
     <string name="performance_module_access">Module connection</string>
-    <string name="performance_module_access_purpose">Send a bounded observation request via the LSPosed service and SystemUI scope</string>
+    <string name="performance_module_access_purpose">Check LSPosed service access and SystemUI scope; actual module receipts are verified in the report</string>
     <string name="performance_module_access_failed">Check the LSPosed service connection and SystemUI scope, then refresh</string>
     <string name="performance_countdown_label">Time left</string>
     <string name="performance_cc_stage_label">Action stage</string>

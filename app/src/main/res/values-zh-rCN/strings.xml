@@ -1036,7 +1036,7 @@
     <string name="performance_free_active">可切换应用或操作控制中心复现问题，保持亮屏，60 秒后返回归元</string>
     <string name="performance_free_return">返回归元整理报告。如果系统终止归元，模块采集请求仍会到期，报告可能无法取得</string>
     <string name="performance_module_access">模块通信</string>
-    <string name="performance_module_access_purpose">通过 LSPosed 服务及 SystemUI 作用域发送有时限的采集请求</string>
+    <string name="performance_module_access_purpose">检查 LSPosed 服务与 SystemUI 作用域，实际采集结果以报告为准</string>
     <string name="performance_module_access_failed">检查 LSPosed 服务连接及 SystemUI 作用域后刷新</string>
     <string name="performance_countdown_label">剩余时间</string>
     <string name="performance_cc_stage_label">操作阶段</string>
