@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.PerformanceProgress
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
@@ -121,7 +122,11 @@ private fun PhaseProgress(state: PerformanceState, round: Int, session: Performa
             }
         }
     }
-    val progress = performanceProgress(state, round, timing, now)
+    PhaseProgressCard(state, round, performanceProgress(state, round, timing, now))
+}
+
+@Composable
+private fun PhaseProgressCard(state: PerformanceState, round: Int, progress: PerformanceProgress) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

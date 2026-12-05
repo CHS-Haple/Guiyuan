@@ -41,19 +41,17 @@ internal class PerformanceHistoryStore(private val file: File? = null) {
     suspend fun load() = mutex.withLock { loadLocked() }
 
     suspend fun append(record: PerformanceResultSnapshot): Boolean = mutex.withLock {
-        if (!loadLocked()) return@withLock false
-        if (!PerformanceReport.canExport(record.state)) return@withLock false
-        replaceLocked((listOf(record) + state.value.records.filterNot { it.id == record.id }).take(MAX_RECORDS))
+        if (loadLocked() && PerformanceReport.canExport(record.state)) {
+            replaceLocked((listOf(record) + state.value.records.filterNot { it.id == record.id }).take(MAX_RECORDS))
+        } else false
     }
 
     suspend fun remove(ids: Set<String>): Boolean = mutex.withLock {
-        if (!loadLocked()) return@withLock false
-        replaceLocked(state.value.records.filterNot { it.id in ids })
+        if (loadLocked()) replaceLocked(state.value.records.filterNot { it.id in ids }) else false
     }
 
     suspend fun clear(): Boolean = mutex.withLock {
-        if (!loadLocked()) return@withLock false
-        replaceLocked(emptyList())
+        if (loadLocked()) replaceLocked(emptyList()) else false
     }
 
     private suspend fun loadLocked(): Boolean {
