@@ -23,6 +23,20 @@ class PerformanceDetailIconsTest {
     }
 
     @Test
+    fun extendedEvidenceRowsReuseExistingSemanticSymbols() {
+        assertEquals(performanceDetailIcon(R.string.performance_cc_visibility),
+            performanceDetailIcon(R.string.performance_cc_native_fraction))
+        assertEquals(performanceDetailIcon(R.string.performance_activity_redraws),
+            performanceDetailIcon(R.string.performance_redraw_sources))
+        assertEquals(performanceDetailIcon(R.string.performance_activity_redraws),
+            performanceDetailIcon(R.string.performance_redraw_direct))
+        assertEquals(R.drawable.ic_material_symbol_display_settings,
+            performanceDetailIcon(R.string.performance_display_mode_refresh))
+        assertEquals(R.drawable.ic_material_symbol_extension,
+            performanceDetailIcon(R.string.performance_state_receipts))
+    }
+
+    @Test
     fun timingAndCountOfEachModulePathKeepTheirSemanticFamily() {
         assertEquals(
             performanceDetailIcon(R.string.performance_activity_evaluations),
