@@ -196,10 +196,10 @@ private fun RoundEnvironmentRows(round: PerformanceRound) {
         null -> R.string.performance_unavailable
     }
     BasicComponent(title = stringResource(R.string.performance_app_config), summary = stringResource(config))
-    val endpointStatus = when {
-        before != null && after != null && before.changedFrom(after) -> R.string.performance_endpoints_changed
-        before != null && after != null && before.matches(after) -> R.string.performance_endpoints_match
-        else -> R.string.performance_environment_unverified
+    val endpointStatus = when (round.endpointConditionsMatched) {
+        false -> R.string.performance_endpoints_changed
+        true -> R.string.performance_endpoints_match
+        null -> R.string.performance_environment_unverified
     }
     BasicComponent(
         title = stringResource(R.string.performance_environment_title),

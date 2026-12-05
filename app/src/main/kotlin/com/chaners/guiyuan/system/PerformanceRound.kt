@@ -35,7 +35,16 @@ internal data class PerformanceRound(
     val after: PerformanceConditions? = null,
     val configMatched: Boolean? = null,
     val issue: PerformanceInterruption? = null,
-)
+) {
+    /** False means an observed difference, not missing endpoint evidence. */
+    val endpointConditionsMatched: Boolean?
+        get() {
+            val start = before ?: return null
+            val end = after ?: return null
+            if (start.changedFrom(end)) return false
+            return if (start.matches(end)) true else null
+        }
+}
 
 internal data class PerformanceRepeatability(val median: Double, val min: Double, val max: Double)
 
@@ -58,7 +67,7 @@ internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRou
 /** Endpoint acceptance is distinct from independent scene verification. */
 internal fun roundValidationIssue(mode: PerformanceMode, round: PerformanceRound): PerformanceInterruption? {
     if (round.configMatched == false) return PerformanceInterruption.ENVIRONMENT_CHANGED
-    if (round.before?.let { before -> round.after?.let(before::changedFrom) } == true) {
+    if (round.endpointConditionsMatched == false) {
         return PerformanceInterruption.ENVIRONMENT_CHANGED
     }
     if (mode == PerformanceMode.STANDARD && !round.hasCompleteEndpointEvidence()) {

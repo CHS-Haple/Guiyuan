@@ -107,4 +107,26 @@ class PerformanceReportTest {
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("moduleActivityCountsNotCpuEnergyOrFrameTime"))
     }
+
+    @Test
+    fun exportedEndpointEvidenceDistinguishesUnknownAndChanged() {
+        val before = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
+        val round = PerformanceRound(
+            outcome = CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
+            before = before,
+            configMatched = true,
+        )
+        fun report(after: PerformanceConditions?) = PerformanceReport.build(
+            PerformanceState.Finished(
+                planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
+                listOf(round.copy(after = after)),
+            ),
+            generatedAt = "2026-12-05T03:00:00+08:00",
+            appBuild = "TEST-BUILD",
+        )
+        assertTrue(report(before).contains("roundEndpointConditionsMatched=true"))
+        assertTrue(report(before.copy(brightness = null)).contains("roundEndpointConditionsMatched=unknown"))
+        assertTrue(report(before.copy(plugged = 1, brightness = null)).contains("roundEndpointConditionsMatched=false"))
+        assertTrue(report(null).contains("roundEndpointConditionsMatched=unknown"))
+    }
 }

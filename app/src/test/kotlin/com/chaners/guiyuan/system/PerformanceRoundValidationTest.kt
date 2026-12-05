@@ -30,4 +30,13 @@ class PerformanceRoundValidationTest {
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, roundValidationIssue(PerformanceMode.STANDARD, round.copy(configMatched = null)))
         assertNull(roundValidationIssue(PerformanceMode.STANDARD, round))
     }
+
+    @Test
+    fun endpointEvidenceDistinguishesChangesFromMissingFields() {
+        assertEquals(true, round.endpointConditionsMatched)
+        assertEquals(false, round.copy(after = conditions.copy(plugged = 1)).endpointConditionsMatched)
+        assertNull(round.copy(after = conditions.copy(brightness = null)).endpointConditionsMatched)
+        assertNull(round.copy(after = null).endpointConditionsMatched)
+        assertEquals(false, round.copy(after = conditions.copy(plugged = 1, brightness = null)).endpointConditionsMatched)
+    }
 }

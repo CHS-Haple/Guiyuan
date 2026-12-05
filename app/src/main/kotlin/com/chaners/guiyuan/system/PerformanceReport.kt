@@ -82,7 +82,7 @@ internal object PerformanceReport {
         appendLine("[Round $index]")
         appendLine("roundIssue=${round.issue?.name ?: "none-detected"}")
         appendLine("roundCpuCountersAvailable=${round.outcome is CpuOutcome.Measured}")
-        appendLine("roundEndpointConditionsMatched=${round.before?.let { before -> round.after?.let(before::matches) } ?: "unknown"}")
+        appendLine("roundEndpointConditionsMatched=${round.endpointConditionsMatched ?: "unknown"}")
         appendLine("appConfigEndpointsMatched=${round.configMatched ?: "unknown"}")
         appendLine("environmentBefore=${round.before ?: "unknown"}")
         appendLine("environmentAfter=${round.after ?: "unknown"}")
