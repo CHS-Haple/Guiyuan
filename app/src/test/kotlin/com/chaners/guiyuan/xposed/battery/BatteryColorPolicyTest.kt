@@ -263,23 +263,32 @@ class BatteryColorSourceSelectionTest {
             BatterySemanticState.PERFORMANCE to BatteryColorSlot.PERFORMANCE,
             BatterySemanticState.LOW to BatteryColorSlot.LOW,
         )
-        BatteryColorPreset.entries.forEach { preset ->
-            BatteryColorMode.entries.forEach { mode ->
-                states.forEach { (state, slot) ->
-                    listOf(null, 0xFF2468AC.toInt()).forEach { custom ->
-                        val settings = VisualCfg(
-                            batteryColorPreset = preset,
-                            batteryColorModes = BatteryColorModes().withMode(slot, mode),
-                            batteryColorOverrides = BatteryColorOverrides().withColor(slot, custom),
-                        )
-                        val expected = BatteryColorPolicy.preferencesFor(settings)
-                            .sourceFor(state) is BatteryColorSource.Custom
-                        assertEquals(
-                            "preset=$preset mode=$mode state=$state override=$custom",
-                            expected,
-                            BatteryColorPolicy.isTinted(state, settings),
-                        )
-                    }
+        fun assertCase(
+            state: BatterySemanticState,
+            slot: BatteryColorSlot,
+            preset: BatteryColorPreset,
+            mode: BatteryColorMode,
+            custom: Int?,
+        ) {
+            val settings = VisualCfg(
+                batteryColorPreset = preset,
+                batteryColorModes = BatteryColorModes().withMode(slot, mode),
+                batteryColorOverrides = BatteryColorOverrides().withColor(slot, custom),
+            )
+            val expected = BatteryColorPolicy.preferencesFor(settings)
+                .sourceFor(state) is BatteryColorSource.Custom
+            assertEquals(
+                "preset=$preset mode=$mode state=$state override=$custom",
+                expected,
+                BatteryColorPolicy.isTinted(state, settings),
+            )
+        }
+
+        for (preset in BatteryColorPreset.entries) {
+            for (mode in BatteryColorMode.entries) {
+                for ((state, slot) in states) {
+                    assertCase(state, slot, preset, mode, null)
+                    assertCase(state, slot, preset, mode, 0xFF2468AC.toInt())
                 }
             }
         }
