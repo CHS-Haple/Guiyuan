@@ -421,4 +421,3 @@ private fun PerformanceConfiguration(
         onClick = { if (active) session.cancel() else onPrepare() },
     )
 }
-

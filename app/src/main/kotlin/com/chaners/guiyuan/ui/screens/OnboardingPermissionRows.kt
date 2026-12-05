@@ -170,4 +170,3 @@ private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePer
         AnchoredHelpButton(anchor, detailsLabel, help.show) { help.open(display) }
     }
 }
-
