@@ -23,24 +23,24 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun AnchoredHelpButton(anchor: GlassPopupAnchor, label: String, popupShown: Boolean, onOpen: () -> Unit) {
     val tooltipState = rememberTooltipState()
     TooltipBox(text = label, state = tooltipState, enabled = !popupShown) {
-            Box(
-                modifier = Modifier.size(40.dp),
-                contentAlignment = Alignment.Center,
+        Box(
+            modifier = Modifier.size(40.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            IconButton(
+                onClick = {
+                    tooltipState.dismiss()
+                    onOpen()
+                },
+                modifier = Modifier.size(32.dp).glassPopupAnchor(anchor, cornerRadius = 16.dp),
+                minWidth = 32.dp,
+                minHeight = 32.dp,
+                cornerRadius = 16.dp,
             ) {
-                IconButton(
-                    onClick = {
-                        tooltipState.dismiss()
-                        onOpen()
-                    },
-                    modifier = Modifier.size(32.dp).glassPopupAnchor(anchor, cornerRadius = 16.dp),
-                    minWidth = 32.dp,
-                    minHeight = 32.dp,
-                    cornerRadius = 16.dp,
-                ) {
-                    AnchoredHelpIcon(label, Modifier.glassPopupAnchorContent(anchor))
-                }
+                AnchoredHelpIcon(label, Modifier.glassPopupAnchorContent(anchor))
             }
         }
+    }
 }
 
 @Composable

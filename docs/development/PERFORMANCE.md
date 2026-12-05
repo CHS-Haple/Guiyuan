@@ -146,6 +146,9 @@ is not continuous physical-display, foreground-window or touch validation.
 Home/CC remain single-round, guided and unverified. Explicit confirmation
 requests Android Home navigation before the preparation interval; request
 acceptance is not proof of arrival. Launch failure prevents sampling. The
+companion Activity must be stopped by the end of preparation and remain hidden
+through the round; reopening it interrupts the external workload. This is a
+negative scene check, not verification of the launcher or Control Center. The
 preparation Sheet checks observable conditions and SystemUI access, and the
 result detail Sheet separates per-round resources, activity and environment. App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint

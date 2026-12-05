@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.view.ViewTreeObserver
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.Alignment
@@ -112,23 +114,25 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         keepCompactTitle = appIdle,
         snackbarHost = { SnackbarHost(state = snackbar) },
         overlay = {
-            GlassTransformPopup(
-                show = showScope,
-                onDismissRequest = { showScope = false },
-                anchor = scopeAnchor,
-                backdrop = LocalGlassBackdrop.current,
-                anchorContent = { AnchoredHelpIcon(description = null) },
-                horizontalAlignment = Alignment.Start,
-                contentPadding = PaddingValues(
-                    horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
-                    vertical = GlassPopupDefaults.ItemPaddingVertical,
-                ),
-            ) {
-                Text(
-                    text = stringResource(R.string.performance_cpu_scope_summary),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
+            Box(Modifier.fillMaxSize()) {
+                GlassTransformPopup(
+                    show = showScope,
+                    onDismissRequest = { showScope = false },
+                    anchor = scopeAnchor,
+                    backdrop = LocalGlassBackdrop.current,
+                    anchorContent = { AnchoredHelpIcon(description = null) },
+                    horizontalAlignment = Alignment.Start,
+                    contentPadding = PaddingValues(
+                        horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
+                        vertical = GlassPopupDefaults.ItemPaddingVertical,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.performance_cpu_scope_summary),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
             }
             PerformancePreparationSheet(
                 show = preparation == PreparationOverlay.OPEN,
@@ -279,6 +283,8 @@ internal fun PerformanceInterruption.summaryRes(): Int = when (this) {
     PerformanceInterruption.WINDOW_FOCUS_LOST -> R.string.performance_focus_lost
     PerformanceInterruption.THERMAL_LIMIT -> R.string.performance_thermal_limit
     PerformanceInterruption.HOME_LAUNCH_FAILED -> R.string.performance_home_launch_failed
+    PerformanceInterruption.HOST_STILL_VISIBLE -> R.string.performance_host_still_visible
+    PerformanceInterruption.HOST_RETURNED -> R.string.performance_host_returned
 }
 
 private enum class PreparationOverlay { CLOSED, OPEN, DISMISSING, CONFIRMED }

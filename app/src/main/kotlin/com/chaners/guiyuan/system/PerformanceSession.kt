@@ -42,8 +42,14 @@ internal class PerformanceSession(
     private val conditions: () -> PerformanceConditions? = { null },
     private val config: () -> RuntimeSnapshot? = { null },
     private val requestHome: () -> Boolean = { true },
+    private val externalHostVisible: () -> Boolean = { false },
 ) {
-    constructor(context: Context, activityClient: PerformanceActivityClient, config: () -> RuntimeSnapshot) : this(
+    constructor(
+        context: Context,
+        activityClient: PerformanceActivityClient,
+        config: () -> RuntimeSnapshot,
+        externalHostVisible: () -> Boolean,
+    ) : this(
         measure = { SystemUiCpuSampler.measure(context.applicationContext, it) },
         scope = CoroutineScope(Dispatchers.Main.immediate),
         activityClient = activityClient,
@@ -54,6 +60,7 @@ internal class PerformanceSession(
         conditions = { PerformanceEnvironment.snapshot(context.applicationContext) },
         config = config,
         requestHome = { PerformanceEnvironment.requestHome(context.applicationContext) },
+        externalHostVisible = externalHostVisible,
     )
 
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, readTimeout())))
@@ -121,6 +128,14 @@ internal class PerformanceSession(
         if (job == null && proposedPlan() == plan) mutableState.value = PerformanceState.Interrupted(plan, reason)
     }
 
+    /** Returning to Guiyuan invalidates an external workload, not app-idle. */
+    @MainThread
+    fun onExternalHostVisible() {
+        if (mutableState.value.scenario != PerformanceScenario.IDLE_APP) {
+            interrupt(PerformanceInterruption.HOST_RETURNED)
+        }
+    }
+
     @MainThread
     fun cancel() = stop(null)
 
@@ -153,7 +168,7 @@ internal class PerformanceSession(
                 mutableState.value = PerformanceState.Preparing(plan, index)
                 if (!checkReady(plan, rounds)) return
                 prepare(protocol)
-                if (!checkReady(plan, rounds)) return
+                if (!checkReady(plan, rounds, requireHostHidden = true)) return
                 val before = readConditions()
                 if (plan.mode == PerformanceMode.STANDARD && (before?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE) {
                     mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.THERMAL_LIMIT, rounds.toList())
@@ -168,7 +183,7 @@ internal class PerformanceSession(
                 }
                 mutableState.value = PerformanceState.Running(plan, index)
                 val sample = sampleSafely(protocol.duration)
-                if (mutableState.value !is PerformanceState.Running || !checkReady(plan, rounds)) return
+                if (mutableState.value !is PerformanceState.Running || !checkReady(plan, rounds, requireHostHidden = true)) return
                 val after = readConditions()
                 val configAfter = readConfig()
                 val matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
@@ -209,10 +224,16 @@ internal class PerformanceSession(
     private fun readConditions(): PerformanceConditions? = try { conditions() } catch (_: RuntimeException) { null }
     private fun readConfig(): RuntimeSnapshot? = try { config() } catch (_: RuntimeException) { null }
 
-    private fun checkReady(plan: PerformancePlan, rounds: List<PerformanceRound>): Boolean {
+    private fun checkReady(
+        plan: PerformancePlan,
+        rounds: List<PerformanceRound>,
+        requireHostHidden: Boolean = false,
+    ): Boolean {
         val reason = when {
             !interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
             proposedPlan() != plan -> PerformanceInterruption.PLAN_CHANGED
+            requireHostHidden && plan.scenario != PerformanceScenario.IDLE_APP && externalHostVisible() ->
+                PerformanceInterruption.HOST_STILL_VISIBLE
             else -> return true
         }
         mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())

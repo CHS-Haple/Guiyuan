@@ -65,12 +65,26 @@ class GyApplication :
 
     private val fontAxisRequestId = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
 
+    // Companion Activity visibility is only a negative scene check.
+    private var startedPerformanceHosts = 0
     private val performanceSessionDelegate = lazy {
-        PerformanceSession(this, PerformanceActivityClient { xposedService }) {
-            readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs)
-        }
+        PerformanceSession(
+            this,
+            PerformanceActivityClient { xposedService },
+            config = { readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs) },
+            externalHostVisible = { startedPerformanceHosts > 0 },
+        )
     }
     internal val performanceSession by performanceSessionDelegate
+
+    internal fun onPerformanceHostStarted() {
+        startedPerformanceHosts++
+        if (performanceSessionDelegate.isInitialized()) performanceSession.onExternalHostVisible()
+    }
+
+    internal fun onPerformanceHostStopped() {
+        startedPerformanceHosts = (startedPerformanceHosts - 1).coerceAtLeast(0)
+    }
 
     private val sandbox = SandboxClient { xposedService }
     internal val sandboxActive = sandbox.active

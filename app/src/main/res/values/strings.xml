@@ -851,4 +851,6 @@
     <string name="performance_temperature_value">%1$.1f °C</string>
     <string name="performance_window_overlap">Nominal CPU and module window overlap</string>
     <string name="performance_scope_help">Measurement scope</string>
+    <string name="performance_host_still_visible">Guiyuan is still visible after preparation. No external-scene sample was accepted.</string>
+    <string name="performance_host_returned">Guiyuan was reopened before the test finished. The current round was interrupted.</string>
 </resources>

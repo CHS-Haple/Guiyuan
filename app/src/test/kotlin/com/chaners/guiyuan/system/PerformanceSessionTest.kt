@@ -263,4 +263,44 @@ class PerformanceSessionTest {
         val unknown = PerformanceSession({ error("must not sample") }, this)
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
     }
+    @Test
+    fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
+        val owner = PerformanceSession(
+            { error("must not sample") }, this, prepare = {},
+            requestHome = { true }, externalHostVisible = { true },
+        )
+        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.start()
+        repeat(4) { yield() }
+        assertEquals(PerformanceInterruption.HOST_STILL_VISIBLE, (owner.state.value as PerformanceState.Interrupted).reason)
+    }
+
+    @Test
+    fun returningToAppInterruptsExternalWorkload() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val owner = PerformanceSession(
+            { entered.complete(Unit); awaitCancellation() }, this, prepare = {},
+            externalHostVisible = { false },
+        )
+        owner.select(PerformanceScenario.CONTROL_CENTER)
+        owner.start()
+        entered.await()
+        owner.onExternalHostVisible()
+        repeat(4) { yield() }
+        assertEquals(PerformanceInterruption.HOST_RETURNED, (owner.state.value as PerformanceState.Interrupted).reason)
+    }
+
+    @Test
+    fun appIdleDoesNotTreatHostVisibilityAsExternalInterruption() = runBlocking {
+        val gate = CompletableDeferred<CpuOutcome>()
+        val owner = PerformanceSession({ gate.await() }, this, prepare = {}, externalHostVisible = { true })
+        owner.selectMode(PerformanceMode.QUICK)
+        owner.start()
+        yield()
+        owner.onExternalHostVisible()
+        assertTrue(owner.state.value is PerformanceState.Running)
+        gate.complete(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))
+        repeat(4) { yield() }
+        assertTrue(owner.state.value is PerformanceState.Finished)
+    }
 }

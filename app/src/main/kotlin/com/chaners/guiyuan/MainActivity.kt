@@ -49,10 +49,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        (application as GyApplication).onPerformanceHostStarted()
+    }
+
     // The shade can pause but does not stop the Activity.
     override fun onStop() {
         (application as GyApplication).stopSandbox()
         super.onStop()
+        (application as GyApplication).onPerformanceHostStopped()
     }
 
     override fun onResume() {
