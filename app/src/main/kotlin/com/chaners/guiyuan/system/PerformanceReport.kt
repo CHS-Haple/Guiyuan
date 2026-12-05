@@ -16,6 +16,7 @@ internal data class PerformanceReportContext(
     val appIdentity: PerformanceAppIdentity? = null,
     val protocolVersion: Int? = null,
     val capturedReport: String? = null,
+    val appConfigFingerprint: String? = null,
 )
 
 @Serializable
@@ -74,6 +75,7 @@ internal object PerformanceReport {
         appendLine("testStartedAt=${reportContext?.startedAt ?: "unavailable"}")
         appendLine("testEndedAt=${reportContext?.endedAt ?: "unavailable"}")
         appendLine("testElapsedMs=${reportContext?.elapsedMs ?: "unavailable"}")
+        appendLine("appConfigFingerprint=${reportContext?.appConfigFingerprint ?: "unavailable"}")
         val rounds = when (state) {
             is PerformanceState.Finished -> state.rounds
             is PerformanceState.Interrupted -> state.rounds

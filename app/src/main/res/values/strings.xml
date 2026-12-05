@@ -955,4 +955,22 @@
     <string name="performance_timing_scope_note">Elapsed time of completed operations, not exclusive CPU time or frame time.</string>
     <string name="performance_timing_no_samples">No completed timing samples</string>
     <string name="performance_timing_value">%1$d samples · Total %2$.3f ms\nMean %3$.3f ms · Max %4$.3f ms</string>
+    <string name="performance_compare">Compare records</string>
+    <string name="performance_compare_earlier">Earlier record</string>
+    <string name="performance_compare_later">Later record</string>
+    <string name="performance_compare_identity">%1$s\n%2$s · %3$s</string>
+    <string name="performance_compare_change">%1$s · Change %2$+.2f%%</string>
+    <string name="performance_compare_ms">%1$.3f ms</string>
+    <string name="performance_compare_rate">%1$.2f/s</string>
+    <string name="performance_compare_matched">Recorded conditions match</string>
+    <string name="performance_compare_incomplete">Incomplete tests; data only</string>
+    <string name="performance_compare_protocol">Different test plans; data only</string>
+    <string name="performance_compare_device_unknown">Incomplete device information; data only</string>
+    <string name="performance_compare_device_differs">Different devices or system versions; data only</string>
+    <string name="performance_compare_config_unknown">Missing configuration evidence; data only</string>
+    <string name="performance_compare_config_differs">Different Guiyuan settings; data only</string>
+    <string name="performance_compare_environment_unknown">Unverified conditions; data only</string>
+    <string name="performance_compare_environment_differs">Different conditions; data only</string>
+    <string name="performance_compare_workload_unknown">Interaction count unverified; data only</string>
+    <string name="performance_compare_scope">Standard tests use per-round medians. Matching recorded conditions do not verify the entire environment or workload. Changes do not measure Guiyuan-exclusive performance or energy.</string>
 </resources>

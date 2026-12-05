@@ -32,6 +32,7 @@ internal class HistoryPageInteraction {
     var checked by mutableStateOf(emptySet<String>())
     val details = HistoryOverlay<PerformanceResultSnapshot>()
     val deletion = HistoryOverlay<HistoryDeletion>()
+    val comparison = HistoryOverlay<com.chaners.guiyuan.system.PerformanceHistoryComparison>()
 
     fun exitSelection(onSelectingChange: (Boolean) -> Unit) {
         onSelectingChange(false)

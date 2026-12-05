@@ -174,7 +174,10 @@ internal class PerformanceSession(
                 return null
             }
             val configBefore = checks.readConfig()
-            if (index == 1) initialConfig = configBefore
+            if (index == 1) {
+                initialConfig = configBefore
+                results.captureConfig(configBefore)
+            }
             val issue = checks.checkRoundEnvironment(
                 plan, rounds.firstOrNull(), before, initialConfig, configBefore,
             )

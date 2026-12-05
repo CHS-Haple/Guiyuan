@@ -24,6 +24,7 @@ import com.chaners.guiyuan.system.PerformanceResultSnapshot
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceHistoryAccess
 import com.chaners.guiyuan.system.PerformanceState
+import com.chaners.guiyuan.system.comparePerformanceHistory
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -80,7 +81,14 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
         bottomBar = {
             if (selecting) HistorySelectionToolbar(
                 enabled = view.manageable && view.chosen.isNotEmpty(),
+                canCompare = view.manageable && view.chosen.size == 2,
                 onDelete = { interaction.requestDelete(HistoryDeletion(view.chosen), view.manageable) },
+                onCompare = {
+                    val pair = view.records.filter { it.id in view.chosen }
+                    if (pair.size == 2 && view.manageable) {
+                        interaction.comparison.open(comparePerformanceHistory(pair[1], pair[0]))
+                    }
+                },
             )
         },
         background = { padding ->
@@ -151,6 +159,9 @@ private fun HistoryOverlays(
             onDismissFinished = details::finishDismiss,
             report = report,
         )
+    }
+    interaction.comparison.value?.let { comparison ->
+        PerformanceComparisonSheet(interaction.comparison, comparison)
     }
     HistoryDeleteDialog(interaction.deletion, view.historyBusy, confirmDelete)
 }

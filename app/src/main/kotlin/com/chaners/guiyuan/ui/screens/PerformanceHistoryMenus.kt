@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceScenario
@@ -177,14 +178,20 @@ internal fun HistorySelectAllAction(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun HistorySelectionToolbar(enabled: Boolean, onDelete: () -> Unit) {
+internal fun HistorySelectionToolbar(enabled: Boolean, canCompare: Boolean, onDelete: () -> Unit, onCompare: () -> Unit) {
     val label = stringResource(R.string.performance_history_delete)
+    val compareLabel = stringResource(R.string.performance_compare)
     Box(
         modifier = Modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         contentAlignment = Alignment.Center,
     ) {
         GlassFloatingToolbar(backdrop = LocalGlassBackdrop.current) {
+            TooltipBox(text = compareLabel) {
+                IconButton(onClick = onCompare, enabled = canCompare) {
+                    Icon(painter = painterResource(R.drawable.ic_material_symbol_swap_horiz), contentDescription = compareLabel)
+                }
+            }
             TooltipBox(text = label) {
                 IconButton(onClick = onDelete, enabled = enabled) {
                     Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), contentDescription = label)

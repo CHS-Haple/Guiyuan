@@ -954,4 +954,22 @@
     <string name="performance_timing_scope_note">耗时为已完成操作的实际经过时间，不代表独占 CPU 时间或帧耗时。</string>
     <string name="performance_timing_no_samples">无完整耗时样本</string>
     <string name="performance_timing_value">%1$d 次 · 累计 %2$.3f ms\n平均 %3$.3f ms · 最长 %4$.3f ms</string>
+    <string name="performance_compare">对比记录</string>
+    <string name="performance_compare_earlier">较早记录</string>
+    <string name="performance_compare_later">较新记录</string>
+    <string name="performance_compare_identity">%1$s\n%2$s · %3$s</string>
+    <string name="performance_compare_change">%1$s · 变化 %2$+.2f%%</string>
+    <string name="performance_compare_ms">%1$.3f ms</string>
+    <string name="performance_compare_rate">%1$.2f 次/秒</string>
+    <string name="performance_compare_matched">已记录条件一致</string>
+    <string name="performance_compare_incomplete">测试未完整完成，仅展示数据</string>
+    <string name="performance_compare_protocol">测试方案不同，仅展示数据</string>
+    <string name="performance_compare_device_unknown">设备信息不完整，仅展示数据</string>
+    <string name="performance_compare_device_differs">设备或系统版本不同，仅展示数据</string>
+    <string name="performance_compare_config_unknown">缺少配置证据，仅展示数据</string>
+    <string name="performance_compare_config_differs">归元配置不同，仅展示数据</string>
+    <string name="performance_compare_environment_unknown">环境一致性未确认，仅展示数据</string>
+    <string name="performance_compare_environment_differs">测试环境不同，仅展示数据</string>
+    <string name="performance_compare_workload_unknown">交互次数未确认，仅展示数据</string>
+    <string name="performance_compare_scope">标准测试采用各轮中位数。已记录条件一致不代表全程环境或操作一致，变化量不等于归元独占性能或能耗变化。</string>
 </resources>

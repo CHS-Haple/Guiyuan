@@ -2,6 +2,7 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import androidx.annotation.MainThread
+import com.chaners.guiyuan.settings.RuntimeSnapshot
 import java.time.OffsetDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -48,6 +49,14 @@ internal class PerformanceSessionResults(
         val device = runCatching { RuntimeEnv.resolve(context) }
             .onFailure(::rethrowUserOperationFatal).getOrNull()
         reportContext = reportContext?.copy(device = device)
+    }
+
+    @MainThread
+    fun captureConfig(snapshot: RuntimeSnapshot?) {
+        val fingerprint = snapshot?.let {
+            runCatching { performanceConfigFingerprint(it) }.onFailure(::rethrowUserOperationFatal).getOrNull()
+        }
+        reportContext = reportContext?.copy(appConfigFingerprint = fingerprint)
     }
 
     @MainThread
