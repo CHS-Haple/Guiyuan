@@ -119,8 +119,7 @@ internal object PerformanceActivityCounters {
     }
 }
 
-/** Only active tests observe existing callbacks. Duplicates and unmatched edges cannot add pairs. */
-/** All state belongs to one bounded request; callbacks are serialized with a small lock only while active. */
+/** Active only under an explicit request; one short lock protects native event ordering. */
 private class CcVisibilityObservation {
     private var receipts = 0L
     private var pairs = 0L
@@ -135,29 +134,37 @@ private class CcVisibilityObservation {
     fun record(visible: Boolean) {
         if (closed) return
         receipts++
-        if (visible) {
-            if (!sawVisible) {
-                sawVisible = true
-                sawNearlyFull = false
-                returnedNearZero = false
-            }
-        } else if (sawVisible) {
-            pairs++
-            if (sawNearlyFull && returnedNearZero) fullRangePairs++
-            sawVisible = false
-            sawNearlyFull = false
-            returnedNearZero = false
-        }
+        if (visible) recordVisible() else recordHidden()
+    }
+
+    /** Only the outer synchronized record() entry point calls these helpers. */
+    private fun recordVisible() {
+        if (sawVisible) return
+        sawVisible = true
+        sawNearlyFull = false
+        returnedNearZero = false
+    }
+
+    private fun recordHidden() {
+        if (!sawVisible) return
+        pairs++
+        if (sawNearlyFull && returnedNearZero) fullRangePairs++
+        sawVisible = false
+        sawNearlyFull = false
+        returnedNearZero = false
     }
 
     @Synchronized
     fun recordFraction(value: Float) {
-        if (closed || !value.isFinite() || value !in 0f..1f) return
+        if (closed || !validNativeFraction(value)) return
         fractionReceipts++
         if (!sawVisible) return
         if (value >= 0.98f) sawNearlyFull = true
         if (sawNearlyFull && value <= 0.02f) returnedNearZero = true
     }
+
+    private fun validNativeFraction(value: Float): Boolean =
+        value.isFinite() && value >= 0f && value <= 1f
 
     @Synchronized
     fun finish(): CcVisibilityEvidence? {
