@@ -127,6 +127,17 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
     DetailGroup(stringResource(R.string.performance_details_information)) {
         BasicComponent(title = stringResource(R.string.performance_details_started), summary = performanceTimestamp(reportContext?.startedAt))
         BasicComponent(title = stringResource(R.string.performance_details_ended), summary = performanceTimestamp(reportContext?.endedAt))
+        reportContext?.elapsedMs?.let { elapsed ->
+            val seconds = elapsed / 1_000L
+            BasicComponent(
+                title = stringResource(R.string.performance_details_elapsed),
+                summary = if (seconds >= 60) stringResource(R.string.performance_minutes_seconds, (seconds / 60).toInt(), (seconds % 60).toInt())
+                    else stringResource(R.string.performance_seconds, seconds.toInt()),
+            )
+        }
+        reportContext?.appIdentity?.let { identity ->
+            BasicComponent(title = stringResource(R.string.performance_details_app_build), summary = "${identity.version} · ${identity.build}")
+        }
         state.plan.protocol?.let { protocol ->
             BasicComponent(
                 title = stringResource(R.string.performance_duration),

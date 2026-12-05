@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import android.content.Context
+import java.io.File
 import java.time.OffsetDateTime
 import androidx.annotation.MainThread
 import com.chaners.guiyuan.settings.RuntimeSnapshot
@@ -13,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
@@ -21,6 +23,7 @@ internal class PerformanceSession(
     private val environment: PerformanceSessionEnvironment,
     private val runtime: PerformanceRuntimeAccess? = null,
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
+    private val historyStore: PerformanceHistoryStore = PerformanceHistoryStore(),
 ) {
     constructor(
         context: Context,
@@ -34,6 +37,7 @@ internal class PerformanceSession(
         scope = CoroutineScope(Dispatchers.Main.immediate),
         environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config, externalHostVisible),
         runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
+        historyStore = PerformanceHistoryStore(File(context.filesDir, "performance-history.json")),
     )
 
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, environment.readTimeout())))
@@ -44,9 +48,13 @@ internal class PerformanceSession(
     private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
     private var reportContext: PerformanceReportContext? = null
     val lastResult = mutableLastResult.asStateFlow()
-    // The terminal publisher is the only writer. Disk retention is a separate follow-up.
-    private val mutableHistory = MutableStateFlow<List<PerformanceResultSnapshot>>(emptyList())
-    val history = mutableHistory.asStateFlow()
+    val history = historyStore.state
+    private var sessionStartedMs: Long? = null
+
+    /** Read history only when no timed session owns the measurement window. */
+    suspend fun loadHistory() {
+        if (!busy.value) historyStore.load()
+    }
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
 
@@ -99,7 +107,12 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(current, PerformanceInterruption.PROTOCOL_UNAVAILABLE)
             return
         }
-        reportContext = PerformanceReportContext(startedAt = OffsetDateTime.now().toString())
+        sessionStartedMs = performanceMonotonicMs()
+        reportContext = PerformanceReportContext(
+            startedAt = OffsetDateTime.now().toString(),
+            appIdentity = PerformanceAppIdentity.current(),
+            protocolVersion = PerformanceProtocol.VERSION,
+        )
         mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
         val rounds = mutableListOf<PerformanceRound>()
@@ -341,9 +354,8 @@ internal class PerformanceSession(
         }
 
     @MainThread
-    private fun finish(completed: Job, plan: PerformancePlan, rounds: List<PerformanceRound>) {
+    private suspend fun finish(completed: Job, plan: PerformancePlan, rounds: List<PerformanceRound>) {
         if (job !== completed) return
-        job = null
         when (val current = mutableState.value) {
             is PerformanceState.Preparing, is PerformanceState.Running, is PerformanceState.Collecting ->
                 mutableState.value = PerformanceState.Cancelled(plan, rounds.toList())
@@ -353,15 +365,26 @@ internal class PerformanceSession(
             else -> Unit
         }
         mutablePhaseTiming.value = null
-        val result = PerformanceResultSnapshot(
-            mutableState.value,
-            reportContext?.copy(endedAt = OffsetDateTime.now().toString()),
+        val terminal = mutableState.value
+        val context = reportContext?.copy(
+            endedAt = OffsetDateTime.now().toString(),
+            elapsedMs = sessionStartedMs?.let { (performanceMonotonicMs() - it).coerceAtLeast(0L) },
         )
-        mutableLastResult.value = result
-        if (PerformanceReport.canExport(result.state)) {
-            mutableHistory.value = (listOf(result) + mutableHistory.value).take(100)
+        try {
+            val exportable = PerformanceReport.canExport(terminal)
+            val frozenContext = if (exportable && context != null) {
+                context.copy(capturedReport = withContext(Dispatchers.Default) {
+                    PerformanceReport.build(terminal, reportContext = context)
+                })
+            } else context
+            val result = PerformanceResultSnapshot(terminal, frozenContext)
+            mutableLastResult.value = result
+            if (exportable) historyStore.append(result)
+        } finally {
+            reportContext = null
+            sessionStartedMs = null
+            job = null
+            mutableBusy.value = false
         }
-        reportContext = null
-        mutableBusy.value = false
     }
 }

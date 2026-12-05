@@ -913,6 +913,10 @@
     <string name="performance_details_ended">Ended</string>
     <string name="performance_history_title">Test records</string>
     <string name="performance_history_empty">No test records</string>
-    <string name="performance_history_session_only">Only records from the current app session are available</string>
     <string name="performance_history_status">%1$s · %2$s</string>
+    <string name="performance_history_loading">Loading test records…</string>
+    <string name="performance_history_failed">Unable to read or save test records</string>
+    <string name="performance_history_retention">The most recent %1$d records are retained</string>
+    <string name="performance_details_elapsed">Total test time</string>
+    <string name="performance_details_app_build">App version and build</string>
 </resources>

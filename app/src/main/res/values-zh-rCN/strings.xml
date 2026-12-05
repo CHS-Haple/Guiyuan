@@ -912,6 +912,10 @@
     <string name="performance_details_ended">测试结束</string>
     <string name="performance_history_title">测试记录</string>
     <string name="performance_history_empty">暂无测试记录</string>
-    <string name="performance_history_session_only">当前仅保留本次应用运行期间的记录</string>
     <string name="performance_history_status">%1$s · %2$s</string>
+    <string name="performance_history_loading">正在加载测试记录…</string>
+    <string name="performance_history_failed">无法读取或保存测试记录</string>
+    <string name="performance_history_retention">保留最近 %1$d 条测试记录</string>
+    <string name="performance_details_elapsed">测试总耗时</string>
+    <string name="performance_details_app_build">应用版本与 Build</string>
 </resources>

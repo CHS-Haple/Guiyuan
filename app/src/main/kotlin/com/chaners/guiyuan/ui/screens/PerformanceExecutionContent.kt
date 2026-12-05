@@ -37,7 +37,8 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
         is PerformanceState.Preparing -> R.string.performance_prepare_running
         is PerformanceState.Running -> R.string.performance_cpu_sampling
         is PerformanceState.Collecting -> R.string.performance_collecting
-        else -> R.string.performance_cancelling
+        is PerformanceState.Cancelling -> R.string.performance_cancelling
+        else -> R.string.performance_collecting
     }
     TaskStageHeading(stringResource(title), R.drawable.ic_material_symbol_speed, state.plan.taskSummary())
     if (round != null) {
@@ -71,7 +72,7 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
                 else -> R.string.performance_instruction_external_active
             },
         ))
-    } else CheckNote(stringResource(R.string.performance_guide_cancelling_summary))
+    } else CheckNote(stringResource(if (state is PerformanceState.Cancelling) R.string.performance_guide_cancelling_summary else R.string.performance_collecting_final))
 }
 
 private fun PerformanceState.executionRound(): Int? = when (this) {
@@ -87,7 +88,11 @@ internal fun PerformanceExecutionFooter(state: PerformanceState, onCancel: () ->
     val collecting = state as? PerformanceState.Collecting
     val enabled = round != null && (collecting == null || (round < state.plan.mode.rounds && !collecting.stopAfterRound))
     TaskStageButton(
-        text = stringResource(if (collecting != null) R.string.performance_stop_after_round else R.string.performance_cancel),
+        text = stringResource(when {
+            collecting != null -> R.string.performance_stop_after_round
+            round == null && state !is PerformanceState.Cancelling -> R.string.performance_collecting
+            else -> R.string.performance_cancel
+        }),
         enabled = enabled,
         primary = false,
         onClick = onCancel,

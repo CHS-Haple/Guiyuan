@@ -3,6 +3,7 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +26,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
-    val records by session.history.collectAsState()
+    val history by session.history.collectAsState()
+    val busy by session.busy.collectAsState()
+    val records = history.records
+    LaunchedEffect(busy) { if (!busy) session.loadHistory() }
     var selected by remember { mutableStateOf<PerformanceResultSnapshot?>(null) }
     var detailsVisible by remember { mutableStateOf(false) }
     SettingsPage(
@@ -46,14 +50,18 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
         if (records.isEmpty()) {
             item {
                 Text(
-                    text = stringResource(R.string.performance_history_empty),
+                    text = stringResource(when {
+                        history.failed -> R.string.performance_history_failed
+                        !history.loaded -> R.string.performance_history_loading
+                        else -> R.string.performance_history_empty
+                    }),
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
         } else {
-            items(records) { record ->
+            items(records, key = { it.id }) { record ->
                 Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     BasicComponent(
                         title = record.state.plan.taskSummary(),
@@ -66,13 +74,16 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
                 }
             }
         }
-        item {
-            Text(
-                text = stringResource(R.string.performance_history_session_only),
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+        if (history.loaded && records.isNotEmpty()) {
+            item {
+                Text(
+                    text = if (history.failed) stringResource(R.string.performance_history_failed)
+                    else stringResource(R.string.performance_history_retention, com.chaners.guiyuan.system.PerformanceHistoryStore.MAX_RECORDS),
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
         }
     }
 }
