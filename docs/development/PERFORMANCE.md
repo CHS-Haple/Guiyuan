@@ -370,6 +370,24 @@ operation changes; ordinary removal failures remain owned by the existing
 RetirementGate. The probe host additionally retires immediately if its sole
 expiry callback cannot be posted. No UI expansion for raw receipts.
 
+## Selected queued callbacks and deadline bounds
+
+Observe existing feature, visual and font-axis callbacks from immediately
+before posting until callback entry, separately from entry to normal return.
+Queue duration includes the post operation and scheduling delay. Execution
+includes existing guards and early returns, not proof of productive work.
+Counts may differ when calls throw or cross the observation end. No new
+queue or task is scheduled. A disabled probe returns the original Runnable;
+an active wrapper retains only the original task, token, path and timestamp,
+not the observation arrays. Replaced or expired leases never collect that
+callback but do execute it unchanged. This is not a census of pending tasks.
+With the Android BOOTTIME clock all observation paths also stop accepting
+samples beyond the existing completion grace bound, even if the main
+expiry callback is delayed by suspend or a blocked Looper. The completion
+record still requires timely expiry and matching token. Host relative clocks
+are not interpreted as BOOTTIME. Active-only receipt clock reads and wrapper
+costs need physical calibration; inactive paths perform no clock reads.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

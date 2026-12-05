@@ -60,6 +60,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendSlowPaths(summary)
             appendOwnedWorkTiming(summary.ownedWorkTiming)
             appendOwnedActivity(summary.ownedActivity)
+            appendDispatchTiming(summary.dispatchTiming)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -189,5 +190,18 @@ private fun StringBuilder.appendOwnedActivity(evidence: com.chaners.guiyuan.perf
     val counts = evidence?.takeIf { it.valid() }?.counts
     com.chaners.guiyuan.performance.OwnedActivityEvent.entries.forEach { event ->
         appendLine("ownedActivity.${event.name}=${counts?.get(event.ordinal) ?: "unavailable"}")
+    }
+}
+
+private fun StringBuilder.appendDispatchTiming(evidence: com.chaners.guiyuan.performance.DispatchTimingEvidence?) {
+    appendLine("[Selected queued callback timing]")
+    appendLine("dispatchTimingScope=feature-visual-font-existing-posted-callbacks")
+    appendLine("dispatchQueueTiming=before-post-to-callback-entry")
+    appendLine("dispatchExecutionTiming=callback-entry-to-normal-return-including-early-exit")
+    appendLine("dispatchTimingNotNativeQueueOrExclusiveCpu=true")
+    val paths = evidence?.takeIf { it.valid() }?.paths
+    com.chaners.guiyuan.performance.DispatchPath.entries.forEach { path ->
+        appendPathTiming(path.reportPrefix + "Queue", paths?.get(path.ordinal * 2))
+        appendPathTiming(path.reportPrefix + "Execution", paths?.get(path.ordinal * 2 + 1))
     }
 }

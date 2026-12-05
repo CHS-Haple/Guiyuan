@@ -4918,7 +4918,9 @@ class GyModule : XposedModule() {
                         transportNs = transportNs,
                     )
                 }
-            if (postSettingsChangeToMain(dispatch)) return
+            if (postSettingsChangeToMain(PerformanceActivityCounters.wrapDispatch(
+                    com.chaners.guiyuan.performance.DispatchPath.FEATURE, dispatch,
+                ))) return
             logDiagnostic(
                 level = Log.ERROR,
                 event = "featureSettings.dispatch",
@@ -5118,6 +5120,7 @@ class GyModule : XposedModule() {
                     com.chaners.guiyuan.performance.SlowPathEvidence.FIELD to summary.slowPaths?.encode(summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
                     com.chaners.guiyuan.performance.OwnedWorkTiming.FIELD to summary.ownedWorkTiming?.encode(),
                     com.chaners.guiyuan.performance.OwnedActivityEvidence.FIELD to summary.ownedActivity?.encode(),
+                    com.chaners.guiyuan.performance.DispatchTimingEvidence.FIELD to summary.dispatchTiming?.encode(),
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "redrawSourceModel" to summary.redrawEvidence?.model,
@@ -5177,7 +5180,10 @@ class GyModule : XposedModule() {
     private fun onFontAxisRequest() {
         if (retiredForHotReload) return
         if (Looper.myLooper() !== Looper.getMainLooper()) {
-            val accepted = Handler(Looper.getMainLooper()).post { onFontAxisRequest() }
+            val task = PerformanceActivityCounters.wrapDispatch(
+                com.chaners.guiyuan.performance.DispatchPath.FONT, Runnable { onFontAxisRequest() },
+            )
+            val accepted = Handler(Looper.getMainLooper()).post(task)
             PerformanceActivityCounters.ownedActivity(
                 if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_ACCEPTED
                 else com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_REJECTED,
@@ -5200,7 +5206,9 @@ class GyModule : XposedModule() {
                 Runnable {
                     onVisualCfgChanged(visual)
                 }
-            if (postSettingsChangeToMain(dispatch)) return
+            if (postSettingsChangeToMain(PerformanceActivityCounters.wrapDispatch(
+                    com.chaners.guiyuan.performance.DispatchPath.VISUAL, dispatch,
+                ))) return
             logDiagnostic(
                 level = Log.ERROR,
                 event = "visualSettings.dispatch",

@@ -12,6 +12,9 @@ import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.performance.OwnedWorkTiming
 import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.performance.OwnedActivityEvidence
+import com.chaners.guiyuan.performance.DispatchPath
+import com.chaners.guiyuan.performance.DispatchTimingEvidence
+import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import java.util.concurrent.atomic.AtomicLongArray
 
 /**
@@ -34,6 +37,7 @@ internal object PerformanceActivityCounters {
         val stateReceipts = PerformanceStateReceiptObservation()
         val ownedWork = Array(OwnedWorkPath.entries.size) { PerformancePathTimingAccumulator() }
         val ownedActivity = AtomicLongArray(OwnedActivityEvent.entries.size)
+        val dispatchTiming = Array(DispatchPath.entries.size * 2) { PerformancePathTimingAccumulator() }
         val slowPaths = PerformanceSlowPaths(clock)
         val beganNanos = slowPaths.anchorNs
     }
@@ -44,21 +48,22 @@ internal object PerformanceActivityCounters {
     internal inline fun <T> measureModel(block: () -> T): T = measurePath(ActivityMetric.MODEL_EVALUATIONS, block)
 
     fun modelChanged() {
-        active?.values?.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
+        active?.takeIf { it.receiptAllowed() }?.values?.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
     }
 
     fun redrawRequested(origin: RedrawOrigin = RedrawOrigin.OTHER) {
         val session = active ?: return
+        if (!session.receiptAllowed()) return
         session.values.incrementAndGet(ActivityMetric.REDRAW_REQUESTS.ordinal)
         session.redrawOrigins.incrementAndGet(origin.ordinal)
     }
 
     fun directTransitionInvalidation() {
-        active?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size)
+        active?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size)
     }
 
     fun visibilityRedraw(revealed: Boolean) {
-        active?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
+        active?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
     }
 
     internal inline fun <T> measureDraw(block: () -> T): T = measurePath(ActivityMetric.COMPLETED_DRAWS, block)
@@ -66,12 +71,14 @@ internal object PerformanceActivityCounters {
     // The disabled path never reads the clock or allocates a lambda.
     private inline fun <T> measurePath(metric: ActivityMetric, block: () -> T): T {
         val session = active ?: return block()
+        val started = session.clock.nowNs()
+        if (!session.withinLease(started)) return block()
         val model = metric == ActivityMetric.MODEL_EVALUATIONS
         if (model) session.values.incrementAndGet(metric.ordinal)
-        val started = session.clock.nowNs()
         val result = block()
-        val elapsed = session.clock.nowNs() - started
-        if (active === session) {
+        val ended = session.clock.nowNs()
+        val elapsed = ended - started
+        if (active === session && session.withinLease(ended)) {
             if (!model) session.values.incrementAndGet(metric.ordinal)
             (if (model) session.modelTiming else session.drawTiming).record(elapsed)
             if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
@@ -85,9 +92,11 @@ internal object PerformanceActivityCounters {
     internal inline fun <T : Any> observeStateReceipt(source: StateReceiptSource, block: () -> T?): T? {
         val session = active ?: return block()
         val started = session.clock.nowNs()
+        if (!session.withinLease(started)) return block()
         val result = block()
-        val elapsed = session.clock.nowNs() - started
-        if (active === session) {
+        val ended = session.clock.nowNs()
+        val elapsed = ended - started
+        if (active === session && session.withinLease(ended)) {
             session.stateReceipts.record(source, result != null, elapsed, started - session.beganNanos)
             if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
                 val path = SlowPath.entries[2 + source.ordinal * 2 + if (result != null) 0 else 1]
@@ -101,9 +110,11 @@ internal object PerformanceActivityCounters {
     internal inline fun <T> measureOwnedWork(path: OwnedWorkPath, block: () -> T): T {
         val session = active ?: return block()
         val started = session.clock.nowNs()
+        if (!session.withinLease(started)) return block()
         val result = block()
-        val elapsed = session.clock.nowNs() - started
-        if (active === session) {
+        val ended = session.clock.nowNs()
+        val elapsed = ended - started
+        if (active === session && session.withinLease(ended)) {
             session.ownedWork[path.ordinal].record(elapsed)
             if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
                 session.slowPaths.record(path.slowPath, started, elapsed)
@@ -112,16 +123,56 @@ internal object PerformanceActivityCounters {
         return result
     }
 
+    /**
+     * The disabled path returns the original Runnable. A queued wrapper retains
+     * only its token and enqueue time, never the observation's storage or clock.
+     */
+    fun wrapDispatch(path: DispatchPath, task: Runnable): Runnable {
+        val session = active ?: return task
+        val queued = session.clock.nowNs()
+        if (!session.withinLease(queued)) return task
+        val token = session.request.token
+        return Runnable { runDispatched(path, token, queued, task) }
+    }
+
+    private fun runDispatched(path: DispatchPath, token: String, queued: Long, task: Runnable) {
+        val session = active
+        if (session == null || session.request.token != token) {
+            task.run()
+            return
+        }
+        val started = session.clock.nowNs()
+        if (!session.withinLease(started)) {
+            task.run()
+            return
+        }
+        val index = path.ordinal * 2
+        session.dispatchTiming[index].record(started - queued)
+        task.run()
+        val ended = session.clock.nowNs()
+        if (active === session && session.withinLease(ended)) {
+            session.dispatchTiming[index + 1].record(ended - started)
+        }
+    }
+
+    // BOOTTIME is only available in production; relative host clocks are not
+    // interpreted as absolute elapsedRealtime. Grace bounds late main expiry.
+    private fun Active.withinLease(nowNs: Long): Boolean =
+        !clock.bootTime || (nowNs >= beganNanos &&
+            nowNs / 1_000_000L - request.expiresElapsedMs <= ACTIVITY_FINISH_GRACE_MS)
+
+    private fun Active.receiptAllowed(): Boolean = !clock.bootTime || withinLease(clock.nowNs())
+
     fun ownedActivity(event: OwnedActivityEvent) {
-        active?.ownedActivity?.incrementAndGet(event.ordinal)
+        active?.takeIf { it.receiptAllowed() }?.ownedActivity?.incrementAndGet(event.ordinal)
     }
 
     fun ccVisibilityReceived(visible: Boolean) {
-        active?.recordVisibility(visible)
+        active?.takeIf { it.receiptAllowed() }?.recordVisibility(visible)
     }
 
     fun ccFractionReceived(fraction: Float?) {
-        if (fraction != null) active?.recordFraction(fraction)
+        if (fraction != null) active?.takeIf { it.receiptAllowed() }?.recordFraction(fraction)
     }
 
     /** Called only by the host's main-thread, single-writer session owner. */
@@ -166,12 +217,18 @@ internal object PerformanceActivityCounters {
             slowPaths = previous.slowPaths.finish(nowMs - previous.beganMs),
             ownedWorkTiming = finishOwnedWork(previous),
             ownedActivity = OwnedActivityEvidence(List(OwnedActivityEvent.entries.size) { previous.ownedActivity.get(it) }).takeIf { it.valid() },
+            dispatchTiming = finishDispatchTiming(previous),
         )
     }
 
     private fun finishOwnedWork(previous: Active): OwnedWorkTiming? {
         val paths = previous.ownedWork.map { it.finish() ?: return null }
         return OwnedWorkTiming(paths).takeIf { it.valid() }
+    }
+
+    private fun finishDispatchTiming(previous: Active): DispatchTimingEvidence? {
+        val paths = previous.dispatchTiming.map { it.finish() ?: return null }
+        return DispatchTimingEvidence(paths).takeIf { it.valid() }
     }
 
     fun retire() {
