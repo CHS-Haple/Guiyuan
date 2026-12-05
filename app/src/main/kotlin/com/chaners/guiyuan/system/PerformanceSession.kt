@@ -20,6 +20,16 @@ internal sealed interface PerformanceState {
     data class Idle(override val plan: PerformancePlan) : PerformanceState
     data class Preparing(override val plan: PerformancePlan, val round: Int = 1) : PerformanceState
     data class Running(override val plan: PerformancePlan, val round: Int = 1) : PerformanceState
+    data class Collecting(
+        override val plan: PerformancePlan,
+        val round: Int,
+        val stopAfterRound: Boolean = false,
+        val reason: PerformanceInterruption? = null,
+    ) : PerformanceState {
+        fun stopNext(reason: PerformanceInterruption?): Collecting =
+            if (round >= plan.mode.rounds || stopAfterRound) this
+            else copy(stopAfterRound = true, reason = reason)
+    }
     data class Cancelling(override val plan: PerformancePlan, val reason: PerformanceInterruption? = null) : PerformanceState
     data class Cancelled(override val plan: PerformancePlan, val rounds: List<PerformanceRound> = emptyList()) : PerformanceState
     data class Interrupted(override val plan: PerformancePlan, val reason: PerformanceInterruption, val rounds: List<PerformanceRound> = emptyList()) : PerformanceState
@@ -145,6 +155,10 @@ internal class PerformanceSession(
     private fun stop(reason: PerformanceInterruption?) {
         val active = job ?: return
         val current = mutableState.value
+        if (current is PerformanceState.Collecting) {
+            mutableState.value = current.stopNext(reason)
+            return
+        }
         if (current !is PerformanceState.Running && current !is PerformanceState.Preparing) return
         mutableState.value = PerformanceState.Cancelling(current.plan, reason)
         active.cancel()
@@ -182,14 +196,22 @@ internal class PerformanceSession(
                     return
                 }
                 mutableState.value = PerformanceState.Running(plan, index)
-                val sample = sampleSafely(protocol.duration)
-                if (mutableState.value !is PerformanceState.Running || !checkReady(plan, rounds, requireHostHidden = true)) return
-                val after = readConditions()
-                val configAfter = readConfig()
-                val matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                var after: PerformanceConditions? = null
+                var matched: Boolean? = null
+                val sample = sampleSafely(protocol.duration) {
+                    if (mutableState.value !is PerformanceState.Running ||
+                        !checkReady(plan, rounds, requireHostHidden = true)) false
+                    else {
+                        after = readConditions()
+                        val configAfter = readConfig()
+                        matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                        mutableState.value = PerformanceState.Collecting(plan, index)
+                        true
+                    }
+                } ?: return
                 val issue = when {
                     matched == false -> PerformanceInterruption.ENVIRONMENT_CHANGED
-                    before != null && after != null && before.changedFrom(after) -> PerformanceInterruption.ENVIRONMENT_CHANGED
+                    before != null && after?.let(before::changedFrom) == true -> PerformanceInterruption.ENVIRONMENT_CHANGED
                     plan.mode == PerformanceMode.STANDARD && (matched != true || before?.complete != true || after?.complete != true) ->
                         PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
                     else -> rounds.firstNotNullOfOrNull { roundIdentityIssue(it, sample) }
@@ -197,6 +219,12 @@ internal class PerformanceSession(
                 rounds += sample.copy(before = before, after = after, configMatched = matched, issue = issue)
                 if (issue != null) {
                     mutableState.value = PerformanceState.Interrupted(plan, issue, rounds.toList())
+                    return
+                }
+                val collecting = mutableState.value as? PerformanceState.Collecting ?: return
+                if (collecting.stopAfterRound) {
+                    mutableState.value = collecting.reason?.let { PerformanceState.Interrupted(plan, it, rounds.toList()) }
+                        ?: PerformanceState.Cancelled(plan, rounds.toList())
                     return
                 }
                 if (sample.outcome is CpuOutcome.Unavailable) break
@@ -240,12 +268,20 @@ internal class PerformanceSession(
         return false
     }
 
-    private suspend fun sampleSafely(duration: PerformanceDuration): PerformanceRound {
+    private suspend fun sampleSafely(
+        duration: PerformanceDuration,
+        closeObservation: () -> Boolean,
+    ): PerformanceRound? {
         val client = activityClient
         val context = applicationContext
-        if (client == null || context == null) return PerformanceRound(measureSafely(duration))
+        if (client == null || context == null) {
+            val outcome = measureSafely(duration)
+            return if (closeObservation()) PerformanceRound(outcome) else null
+        }
         return client.withRequest(duration) { request ->
             val outcome = measureSafely(duration)
+            if (request != null && outcome is CpuOutcome.Measured) client.awaitObservationEnd(request)
+            if (!closeObservation()) return@withRequest null
             val activity = when {
                 request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
                 outcome !is CpuOutcome.Measured -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
@@ -284,7 +320,7 @@ internal class PerformanceSession(
         if (job !== completed) return
         job = null
         when (val current = mutableState.value) {
-            is PerformanceState.Preparing, is PerformanceState.Running ->
+            is PerformanceState.Preparing, is PerformanceState.Running, is PerformanceState.Collecting ->
                 mutableState.value = PerformanceState.Cancelled(plan, rounds.toList())
             is PerformanceState.Cancelling ->
                 mutableState.value = current.reason?.let { PerformanceState.Interrupted(plan, it, rounds.toList()) }

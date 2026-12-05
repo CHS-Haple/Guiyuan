@@ -54,6 +54,10 @@ internal fun PerformanceResult(
             title = stringResource(R.string.performance_cpu_sampling),
             summary = stringResource(R.string.performance_guide_running_finish_summary, requireNotNull(state.plan.protocol).duration.seconds),
         )
+        is PerformanceState.Collecting -> BasicComponent(
+            title = stringResource(R.string.performance_collecting),
+            summary = stringResource(R.string.performance_collecting_final),
+        )
         is PerformanceState.Cancelling -> BasicComponent(title = stringResource(R.string.performance_cancelling))
         is PerformanceState.Cancelled -> {
             BasicComponent(title = stringResource(R.string.performance_cancelled))

@@ -21,7 +21,7 @@ internal enum class PerformanceProtocol(
     ;
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
 

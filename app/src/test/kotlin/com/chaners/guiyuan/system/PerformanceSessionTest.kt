@@ -303,4 +303,25 @@ class PerformanceSessionTest {
         repeat(4) { yield() }
         assertTrue(owner.state.value is PerformanceState.Finished)
     }
+
+    @Test
+    fun finalCollectionIgnoresPostObservationInterference() {
+        val plan = plan(PerformanceScenario.CONTROL_CENTER)
+        val collecting = PerformanceState.Collecting(plan, 1)
+        assertEquals(collecting, collecting.stopNext(PerformanceInterruption.HOST_RETURNED))
+        assertEquals(collecting, collecting.stopNext(null))
+    }
+
+    @Test
+    fun intermediateCollectionStopsFutureRoundsWithoutInvalidatingCompletedRound() {
+        val plan = plan(PerformanceScenario.IDLE_APP)
+        val collecting = PerformanceState.Collecting(plan, 1)
+        val interrupted = collecting.stopNext(PerformanceInterruption.SCREEN_NONINTERACTIVE)
+        assertTrue(interrupted.stopAfterRound)
+        assertEquals(PerformanceInterruption.SCREEN_NONINTERACTIVE, interrupted.reason)
+        assertEquals(interrupted, interrupted.stopNext(null))
+        val cancelled = collecting.stopNext(null)
+        assertTrue(cancelled.stopAfterRound)
+        assertEquals(null, cancelled.reason)
+    }
 }

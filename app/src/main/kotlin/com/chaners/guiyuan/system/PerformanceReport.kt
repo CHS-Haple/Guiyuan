@@ -60,6 +60,7 @@ internal object PerformanceReport {
         appendLine("[Repeatability]")
         appendLine("strictComparisonVerified=false")
         appendLine("environmentObservation=endpoints-and-selected-events")
+        appendLine("observationBoundary=cpu-endpoint-and-module-completion-grace-before-log-read")
         appendLine("batteryTemperatureRecordedNotControlled=true")
         appendLine("appConfigEvidence=app-endpoints-and-change-callback-not-runtime-confirmation")
         appendLine("cpuMedianPercent=${stats?.median?.toReportDecimal() ?: "unavailable"}")

@@ -852,4 +852,10 @@
     <string name="performance_scope_help">测量范围说明</string>
     <string name="performance_host_still_visible">准备结束后归元仍处于可见状态，未接受外部场景采样。</string>
     <string name="performance_host_returned">测试结束前返回了归元，当前轮次已中断。</string>
+    <string name="performance_collecting">正在整理结果</string>
+    <string name="performance_collecting_final">采样已结束，正在整理测试结果。</string>
+    <string name="performance_collecting_next">本轮采样已结束，请保持静置，等待下一轮测试。</string>
+    <string name="performance_stop_after_round">结束后续测试</string>
+    <string name="performance_return_title">返回归元</string>
+    <string name="performance_return_summary">建议约 %1$d 秒后返回。若仍在采样，提前返回会中断测试；整理结果可能需要额外时间。</string>
 </resources>

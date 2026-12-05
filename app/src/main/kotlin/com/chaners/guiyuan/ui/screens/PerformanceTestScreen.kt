@@ -76,7 +76,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     val scopeAnchor = rememberGlassPopupAnchor()
     var showScope by remember { mutableStateOf(false) }
     val appIdle = state.scenario == PerformanceScenario.IDLE_APP &&
-        (state is PerformanceState.Preparing || state is PerformanceState.Running)
+        (state is PerformanceState.Preparing || state is PerformanceState.Running || state is PerformanceState.Collecting)
     if (appIdle) AppIdleScreenLease(session, state is PerformanceState.Running)
     val successText = stringResource(R.string.performance_exported)
     val failureText = stringResource(R.string.performance_export_failed)
@@ -243,15 +243,19 @@ private fun AppIdleContent(state: PerformanceState, onCancel: () -> Unit) {
     val round = when (state) {
         is PerformanceState.Preparing -> state.round
         is PerformanceState.Running -> state.round
+        is PerformanceState.Collecting -> state.round
         else -> 1
     }
     BasicComponent(
-        title = stringResource(R.string.performance_cpu_sampling),
-        summary = stringResource(R.string.performance_round_active, round, state.plan.mode.rounds),
+        title = stringResource(if (state is PerformanceState.Collecting) R.string.performance_collecting else R.string.performance_cpu_sampling),
+        summary = if (state is PerformanceState.Collecting) stringResource(
+            if (state.round == state.plan.mode.rounds) R.string.performance_collecting_final else R.string.performance_collecting_next,
+        ) else stringResource(R.string.performance_round_active, round, state.plan.mode.rounds),
     )
     TextButton(
-        text = stringResource(R.string.performance_cancel),
+        text = stringResource(if (state is PerformanceState.Collecting) R.string.performance_stop_after_round else R.string.performance_cancel),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        enabled = state !is PerformanceState.Collecting || (!state.stopAfterRound && state.round < state.plan.mode.rounds),
         onClick = onCancel,
     )
 }
@@ -344,6 +348,15 @@ private fun PerformancePreparationSheet(
                     summary = stringResource(plan.scenario.guideRes()),
                 )
                 PerformancePlanRow(plan)
+                if (plan.protocol != null && plan.scenario != PerformanceScenario.IDLE_APP) {
+                    BasicComponent(
+                        title = stringResource(R.string.performance_return_title),
+                        summary = stringResource(
+                            R.string.performance_return_summary,
+                            plan.protocol.preparationSeconds + plan.protocol.duration.seconds + 7,
+                        ),
+                    )
+                }
                 if (plan.protocol != null) {
                     BasicComponent(
                         title = stringResource(R.string.performance_preflight_conditions),
@@ -387,7 +400,8 @@ private fun PerformanceConfiguration(
     onPrepare: () -> Unit,
 ) {
     val active = state is PerformanceState.Preparing || state is PerformanceState.Running
-    val cancelling = state is PerformanceState.Cancelling
+    val collecting = state is PerformanceState.Collecting
+    val cancelling = state is PerformanceState.Cancelling || collecting
     UiDropdownPreference(
         items = PerformanceScenario.entries.map { stringResource(it.titleRes()) },
         selectedIndex = state.scenario.ordinal,
@@ -415,6 +429,7 @@ private fun PerformanceConfiguration(
     TextButton(
         text = stringResource(
             when {
+                collecting -> R.string.performance_collecting
                 cancelling -> R.string.performance_cancelling
                 active -> R.string.performance_cancel
                 state is PerformanceState.Finished -> R.string.performance_repeat

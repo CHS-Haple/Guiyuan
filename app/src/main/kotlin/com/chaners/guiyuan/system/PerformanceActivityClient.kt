@@ -2,6 +2,7 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import android.os.SystemClock
+import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
@@ -62,14 +63,17 @@ internal class PerformanceActivityClient(
         }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
     }
 
+    /** Keep observing interference until every admissible module completion has ended. */
+    suspend fun awaitObservationEnd(request: ActivityRequest) {
+        val remaining = request.expiresElapsedMs + ACTIVITY_FINISH_GRACE_MS - SystemClock.elapsedRealtime()
+        if (remaining > 0L) delay(remaining)
+    }
+
     suspend fun read(
         context: Context,
         request: ActivityRequest,
         currentPid: Int,
     ): ModuleActivityOutcome {
-        // Wait for the module's bounded deadline plus one log-flush grace period.
-        val remaining = request.expiresElapsedMs - SystemClock.elapsedRealtime() + 750L
-        if (remaining > 0L) delay(remaining)
         val log = DiagLogReader.read(context)
         return interpretModuleActivityLog(log, request, currentPid)
     }
@@ -97,10 +101,6 @@ internal class PerformanceActivityClient(
     }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrNull()
 }
 
-/**
- * Parse only current-session lines from DiagLogReader; do not reconstruct data
- * from unrelated module or app logs. No trustworthy matched result means no data.
- */
 /** Own the token before publication: cancellation of the dispatch back from IO must not leak it. */
 internal suspend fun <T> withOwnedActivityRequest(
     request: ActivityRequest,
@@ -115,6 +115,7 @@ internal suspend fun <T> withOwnedActivityRequest(
     } finally {
         withContext(NonCancellable) { clear(request) }
     }
+    currentCoroutineContext().ensureActive()
     return sample(null)
 }
 
@@ -127,6 +128,7 @@ private fun rethrowPerformanceFatal(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath) throw error
 }
 
+/** Parse only current-session evidence; never reconstruct missing activity. */
 internal fun interpretModuleActivityLog(
     snapshot: DiagLogReader.Snapshot,
     request: ActivityRequest,

@@ -853,4 +853,10 @@
     <string name="performance_scope_help">Measurement scope</string>
     <string name="performance_host_still_visible">Guiyuan is still visible after preparation. No external-scene sample was accepted.</string>
     <string name="performance_host_returned">Guiyuan was reopened before the test finished. The current round was interrupted.</string>
+    <string name="performance_collecting">Preparing results</string>
+    <string name="performance_collecting_final">Sampling has ended. Results are being prepared.</string>
+    <string name="performance_collecting_next">This round has ended. Keep the device still for the next round.</string>
+    <string name="performance_stop_after_round">Stop after this round</string>
+    <string name="performance_return_title">Return to Guiyuan</string>
+    <string name="performance_return_summary">Allow about %1$d seconds before returning. If sampling is still active, returning interrupts it. Result processing may take longer.</string>
 </resources>

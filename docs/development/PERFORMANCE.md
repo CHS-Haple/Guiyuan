@@ -138,7 +138,13 @@ are exported; different protocols are not interchangeable.
 
 A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with interactive
-checks before preparation, before sampling and after processing. Detected
+checks before preparation, before sampling and at the observation boundary.
+Protocol v3 closes the observation after the CPU endpoint and, when present,
+the entire admissible module completion grace. It records environment endpoints
+before diagnostic log reads and exposes a separate result-collection state.
+Interference or cancellation during final result collection does not discard
+the completed round; during intermediate collection it stops future rounds.
+Detected
 noninteractive state interrupts and discards the sample. App-idle also
 interrupts on page disposal, Activity pause or observed window focus loss.
 The existing app runtime preference listener interrupts an active session on

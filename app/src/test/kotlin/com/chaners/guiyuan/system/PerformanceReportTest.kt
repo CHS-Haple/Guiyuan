@@ -37,7 +37,7 @@ class PerformanceReportTest {
         assertTrue(report.contains("scenarioVerified=false"))
         assertTrue(report.contains("preparationSeconds=10"))
         assertTrue(report.contains("protocolId=CC-30"))
-        assertTrue(report.contains("protocolVersion=2"))
+        assertTrue(report.contains("protocolVersion=3"))
         assertTrue(report.contains("screenOffTimeoutMs=120000"))
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("batteryEnergyMeasured=false"))
