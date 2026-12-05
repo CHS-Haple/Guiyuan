@@ -33,9 +33,9 @@ class PerformanceExploratoryTest {
     @Test
     fun freeReproductionKeepsSingleBoundedWindowWithoutForcedVisibleHost() {
         assertEquals(PerformanceMode.QUICK, free.mode)
-        assertEquals(PerformanceProtocol.FREE_SCREEN_ON_60, free.protocol)
+        assertEquals(PerformanceProtocol.FREE_SCREEN_ON_60_V5, free.protocol)
         assertEquals(60, free.protocol?.duration?.seconds)
-        assertEquals(10, free.protocol?.preparationSeconds)
+        assertEquals(0, free.protocol?.preparationSeconds)
         assertNull(free.protocol?.guidedCycleSeconds)
         assertFalse(free.scenario.requiresVisibleHost)
         assertTrue(PerformanceScenario.IDLE_APP.requiresVisibleHost)

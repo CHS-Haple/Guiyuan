@@ -11,18 +11,18 @@ class PerformanceProgressTest {
 
     @Test
     fun preparationContributesToOverallProgress() {
-        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.PREPARATION, start, 10)
-        val result = performanceProgress(PerformanceState.Preparing(plan), 1, timing, start + 5_000L)
-        assertEquals(5f / 210f, result.fraction, 0.00001f)
-        assertEquals(205, result.remainingSeconds)
-        assertEquals(5, result.phaseRemainingSeconds)
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.PREPARATION, start, 5)
+        val result = performanceProgress(PerformanceState.Preparing(plan), 1, timing, start + 2_000L)
+        assertEquals(2f / 195f, result.fraction, 0.00001f)
+        assertEquals(193, result.remainingSeconds)
+        assertEquals(3, result.phaseRemainingSeconds)
     }
 
     @Test
     fun samplerDoesNotAdvanceUntilFirstReadCompletes() {
         val result = performanceProgress(PerformanceState.Running(plan), 1, null, start + 9_000L)
-        assertEquals(10f / 210f, result.fraction, 0.00001f)
-        assertEquals(200, result.remainingSeconds)
+        assertEquals(5f / 195f, result.fraction, 0.00001f)
+        assertEquals(190, result.remainingSeconds)
         assertEquals(null, result.phaseRemainingSeconds)
     }
 
@@ -31,7 +31,7 @@ class PerformanceProgressTest {
         val stale = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60)
         val result = performanceProgress(PerformanceState.Preparing(plan, 2), 2, stale, start + 70_000L)
         assertEquals(1f / 3f, result.fraction, 0.00001f)
-        assertEquals(140, result.remainingSeconds)
+        assertEquals(130, result.remainingSeconds)
         assertEquals(null, result.phaseRemainingSeconds)
     }
 
@@ -46,6 +46,21 @@ class PerformanceProgressTest {
         assertEquals(0, last.remainingSeconds)
         assertEquals(0, last.phaseRemainingSeconds)
         assertEquals(null, first.phaseRemainingSeconds)
+    }
+
+    @Test
+    fun zeroPreparationStillWaitsForTheSamplingBoundary() {
+        val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L)
+        val waiting = performanceProgress(PerformanceState.Running(free), 1, null, start)
+        assertEquals(0f, waiting.fraction, 0.00001f)
+        assertEquals(60, waiting.remainingSeconds)
+        assertNull(waiting.phaseRemainingSeconds)
+        val active = performanceProgress(
+            PerformanceState.Running(free), 1,
+            PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60),
+            start + 1_000L,
+        )
+        assertEquals(59, active.phaseRemainingSeconds)
     }
 
     @Test
