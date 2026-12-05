@@ -140,15 +140,7 @@ private fun PerformanceTaskPage(
         onBack = { if (busy) session.cancel() else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
         actions = if (result != null && PerformanceReport.canExport(result.state)) {
-            {
-                PerformanceReportMenu(
-                    report = report,
-                    placement = ReportMenuPlacement.PAGE,
-                    deletion = ReportMenuDeletion(report.enabled) {
-                        if (report.enabled) deletion.open(HistoryDeletion(setOf(result.id)))
-                    },
-                )
-            }
+            { TerminalReportMenu(result, report, deletion) }
         } else null,
         bottomBar = {
             PerformanceStageFooter {
@@ -176,6 +168,21 @@ private fun PerformanceTaskPage(
         },
         scrollContent = {
             PerformanceTaskContent(display, check, help, session) { onDetailsChange(true) }
+        },
+    )
+}
+
+@Composable
+private fun TerminalReportMenu(
+    result: PerformanceResultSnapshot,
+    report: PerformanceReportActions,
+    deletion: HistoryOverlay<HistoryDeletion>,
+) {
+    PerformanceReportMenu(
+        report = report,
+        placement = ReportMenuPlacement.PAGE,
+        deletion = ReportMenuDeletion(report.enabled) {
+            if (report.enabled) deletion.open(HistoryDeletion(setOf(result.id)))
         },
     )
 }

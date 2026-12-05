@@ -252,7 +252,6 @@ These are acceptance requirements, not results. Whole-SystemUI CPU and
 module work counts do not establish energy savings; use the independent
 device comparison protocol above for that claim.
 
-
 ### Report interaction acceptance
 
 - Use the same report menu action model on terminal results, history rows and
