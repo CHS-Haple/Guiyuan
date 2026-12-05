@@ -1,6 +1,12 @@
 package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.performance.ActivityRequest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -98,5 +104,63 @@ class PerformanceActivityClientTest {
         val wrong = event(tokenValue = "different")
         val observed = parseModuleActivitySummary(listOf(wrong, event()), request, 4321)
         assertEquals(99L, observed?.summary?.modelEvaluations)
+    }
+
+    @Test
+    fun cancellationDuringPublicationClearsOwnedToken() = runBlocking {
+        val committed = CompletableDeferred<Unit>()
+        val cleared = mutableListOf<ActivityRequest>()
+        val job = launch {
+            withOwnedActivityRequest(
+                request,
+                publish = { committed.complete(Unit); awaitCancellation() },
+                clear = { yield(); cleared += it },
+                sample = { error("cancelled publication must not sample") },
+            )
+        }
+        committed.await()
+        job.cancelAndJoin()
+        assertEquals(listOf(request), cleared)
+    }
+
+    @Test
+    fun cancellationDuringSampleAlsoClearsToken() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val cleared = mutableListOf<ActivityRequest>()
+        val job = launch {
+            withOwnedActivityRequest(
+                request, publish = { true }, clear = { yield(); cleared += it },
+                sample = { assertEquals(request, it); entered.complete(Unit); awaitCancellation() },
+            )
+        }
+        entered.await()
+        job.cancelAndJoin()
+        assertEquals(listOf(request), cleared)
+    }
+
+    @Test
+    fun uncertainPublicationIsClearedBeforeCpuOnlyFallback() = runBlocking {
+        val events = mutableListOf<String>()
+        val result = withOwnedActivityRequest(
+            request,
+            publish = { events += "publish"; false },
+            clear = { assertEquals(request, it); events += "clear" },
+            sample = { assertNull(it); events += "sample"; 7 },
+        )
+        assertEquals(7, result)
+        assertEquals(listOf("publish", "clear", "sample"), events)
+    }
+
+    @Test
+    fun normalSampleClearsExactlyOnce() = runBlocking {
+        val events = mutableListOf<String>()
+        val result = withOwnedActivityRequest(
+            request,
+            publish = { events += "publish"; true },
+            clear = { assertEquals(request, it); events += "clear" },
+            sample = { assertEquals(request, it); events += "sample"; 7 },
+        )
+        assertEquals(7, result)
+        assertEquals(listOf("publish", "sample", "clear"), events)
     }
 }

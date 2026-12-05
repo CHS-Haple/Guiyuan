@@ -8,7 +8,10 @@ import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.delay
@@ -37,18 +40,26 @@ internal sealed interface ModuleActivityOutcome {
 internal class PerformanceActivityClient(
     private val service: () -> XposedService?,
 ) {
-    suspend fun start(duration: PerformanceDuration): ActivityRequest? = withContext(Dispatchers.IO) {
-        val remote = remotePreferences() ?: return@withContext null
+    suspend fun <T> withRequest(
+        duration: PerformanceDuration,
+        sample: suspend (ActivityRequest?) -> T,
+    ): T {
         val now = SystemClock.elapsedRealtime()
         val request = ActivityRequest(
             token = UUID.randomUUID().toString(),
             createdElapsedMs = now,
             expiresElapsedMs = now + duration.seconds * 1_000L + 2_000L,
         )
-        if (!request.isValid(now)) return@withContext null
+        if (!request.isValid(now)) return sample(null)
+        return withOwnedActivityRequest(request, ::publish, ::clear, sample)
+    }
+
+    private suspend fun publish(request: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
+        val remote = remotePreferences() ?: return@withContext false
+        if (!request.isValid(SystemClock.elapsedRealtime())) return@withContext false
         runCatching {
             remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, request.encode())?.commit() == true
-        }.onFailure(::rethrowPerformanceFatal).getOrDefault(false).takeIf { it }?.let { request }
+        }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
     }
 
     suspend fun read(
@@ -63,10 +74,10 @@ internal class PerformanceActivityClient(
         return interpretModuleActivityLog(log, request, currentPid)
     }
 
-    suspend fun clear(request: ActivityRequest) {
+    private suspend fun clear(request: ActivityRequest) {
         // An interrupted app must not keep the module's observer alive; absolute
         // expiry on the module side is the final safety bound if Binder is unavailable.
-        withContext(NonCancellable + Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             runCatching {
                 withTimeout(2_000L) {
                     val remote = remotePreferences() ?: return@withTimeout
@@ -83,13 +94,35 @@ internal class PerformanceActivityClient(
             ?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
             ?: return@runCatching null
         remoteService.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
-    }.onFailure(::rethrowPerformanceFatal).getOrNull()
+    }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrNull()
 }
 
 /**
  * Parse only current-session lines from DiagLogReader; do not reconstruct data
  * from unrelated module or app logs. No trustworthy matched result means no data.
  */
+/** Own the token before publication: cancellation of the dispatch back from IO must not leak it. */
+internal suspend fun <T> withOwnedActivityRequest(
+    request: ActivityRequest,
+    publish: suspend (ActivityRequest) -> Boolean,
+    clear: suspend (ActivityRequest) -> Unit,
+    sample: suspend (ActivityRequest?) -> T,
+): T {
+    try {
+        val published = publish(request)
+        currentCoroutineContext().ensureActive()
+        if (published) return sample(request)
+    } finally {
+        withContext(NonCancellable) { clear(request) }
+    }
+    return sample(null)
+}
+
+private fun rethrowPerformanceCancellationOrFatal(error: Throwable) {
+    if (error is CancellationException) throw error
+    rethrowPerformanceFatal(error)
+}
+
 private fun rethrowPerformanceFatal(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath) throw error
 }

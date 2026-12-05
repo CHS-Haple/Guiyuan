@@ -243,32 +243,16 @@ internal class PerformanceSession(
     private suspend fun sampleSafely(duration: PerformanceDuration): PerformanceRound {
         val client = activityClient
         val context = applicationContext
-        val request = startActivitySafely(client, duration)
-        try {
+        if (client == null || context == null) return PerformanceRound(measureSafely(duration))
+        return client.withRequest(duration) { request ->
             val outcome = measureSafely(duration)
             val activity = when {
-                client == null || context == null || request == null ->
-                    ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
-                outcome !is CpuOutcome.Measured ->
-                    ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+                request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
+                outcome !is CpuOutcome.Measured -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
                 else -> readActivitySafely(client, context, request, outcome.value.pid)
             }
-            return PerformanceRound(outcome, activity)
-        } finally {
-            if (request != null) client?.clear(request)
+            PerformanceRound(outcome, activity)
         }
-    }
-
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun startActivitySafely(
-        client: PerformanceActivityClient?,
-        duration: PerformanceDuration,
-    ): com.chaners.guiyuan.performance.ActivityRequest? = try {
-        client?.start(duration)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
     }
 
     @Suppress("TooGenericExceptionCaught")

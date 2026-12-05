@@ -94,7 +94,10 @@ and reads an existing bounded diagnostic snapshot **after** the CPU sample.
 A result is accepted only when its request token, current SystemUI PID,
 module runtime session marker, expiry bounds and nonnegative counters match.
 Missing, truncated, delayed, mismatched or retired summaries remain unavailable,
-not zero. The request is cleared in the test job's cleanup; the module's
+not zero. The request token is owned before the remote write, so cancellation during
+publication also enters the same non-cancellable, token-matched cleanup.
+Uncertain publication is cleared before CPU-only fallback. The request is
+cleared in the test job's cleanup; the module's
 absolute deadline independently stops counting after an App crash.
 
 The module summary declares its runtime Build, but this is not a source SHA or
