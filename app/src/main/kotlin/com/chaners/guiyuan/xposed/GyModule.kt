@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.ViewGroup
 import com.chaners.guiyuan.BuildConfig
+import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.sandbox.SANDBOX_PREFS
@@ -5044,21 +5045,27 @@ class GyModule : XposedModule() {
                     "drawTimingMaxNs" to summary.drawTiming?.maxNs,
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
-                    "redrawSourceModel" to summary.redrawEvidence?.model,
-                    "redrawSourceTint" to summary.redrawEvidence?.tint,
-                    "redrawSourceVisual" to summary.redrawEvidence?.visual,
-                    "redrawSourceViewport" to summary.redrawEvidence?.viewport,
-                    "redrawSourceOther" to summary.redrawEvidence?.other,
-                    "redrawDirectTransition" to summary.redrawEvidence?.nativeTransition,
-                    "redrawVisibilityRevealed" to summary.redrawEvidence?.visibilityRevealed,
-                    "redrawVisibilityRedundant" to summary.redrawEvidence?.redundantVisible,
-                    "ccNativeFractionReceipts" to summary.ccExpansionEvidence?.fractionReceipts,
-                    "ccFullRangeVisibleHiddenPairs" to summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs,
+                    *performanceEvidenceFields(summary),
                     "build" to BuildConfig.BUILD_ID,
                 )
             }
         }
     }
+
+    /** Built once per completed opt-in sample, never on the frame or Hook callback path. */
+    private fun performanceEvidenceFields(summary: ActivitySummary): Array<Pair<String, Any?>> =
+        arrayOf(
+            "redrawSourceModel" to summary.redrawEvidence?.model,
+            "redrawSourceTint" to summary.redrawEvidence?.tint,
+            "redrawSourceVisual" to summary.redrawEvidence?.visual,
+            "redrawSourceViewport" to summary.redrawEvidence?.viewport,
+            "redrawSourceOther" to summary.redrawEvidence?.other,
+            "redrawDirectTransition" to summary.redrawEvidence?.nativeTransition,
+            "redrawVisibilityRevealed" to summary.redrawEvidence?.visibilityRevealed,
+            "redrawVisibilityRedundant" to summary.redrawEvidence?.redundantVisible,
+            "ccNativeFractionReceipts" to summary.ccExpansionEvidence?.fractionReceipts,
+            "ccFullRangeVisibleHiddenPairs" to summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs,
+        )
 
     private fun bindVisualCfg() {
         runCatching {
