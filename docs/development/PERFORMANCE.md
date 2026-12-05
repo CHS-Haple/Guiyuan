@@ -55,7 +55,12 @@ RSS and thread count are snapshots, not peak or leak measurements.
 
 The user may export or share immutable terminal test evidence through
 Android's CreateDocument picker or system chooser. ReportFiles owns UTF-8
-writes and per-kind managed share cleanup, as for diagnostic reports. Schema 5
+writes and per-kind managed share cleanup, as for diagnostic reports. Keep the
+device-accepted MediaStore Downloads transport; new managed shares use a
+distinct Guiyuan-Share-* prefix and unique name. Never prune old ambiguous
+names or user-owned exports by inference. History keeps the newest records
+within both the count and byte limits, preserving committed data if the newest
+record alone exceeds capacity. Schema 5
 records test-start device metadata, test start/end and report generation time
 separately; export never re-runs measurement. Installed app Build is separate
 from module-reported runtime Build and generation, which remain unverified

@@ -6,8 +6,7 @@ import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 internal object RootShell {
@@ -30,61 +29,59 @@ internal object RootShell {
         timeoutSeconds: Long,
         cacheDir: File,
     ): Result = withContext(Dispatchers.IO) {
-        coroutineScope {
-            var process: Process? = null
-            var capture: File? = null
-            try {
-                // A redirected file cannot be held open as a pipe by a shell descendant.
-                val output = File.createTempFile("guiyuan-root-", ".log", cacheDir)
-                capture = output
-                val running =
-                    builder
-                        .redirectErrorStream(true)
-                        .redirectOutput(output)
-                        .start()
-                process = running
+        var process: Process? = null
+        var capture: File? = null
+        try {
+            // A redirected file cannot be held open as a pipe by a shell descendant.
+            val output = File.createTempFile("guiyuan-root-", ".log", cacheDir)
+            capture = output
+            val running =
+                builder
+                    .redirectErrorStream(true)
+                    .redirectOutput(output)
+                    .start()
+            process = running
 
-                val finished = async(Dispatchers.IO) {
-                    running.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            val finished = runInterruptible(Dispatchers.IO) {
+                running.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            }
+            if (!finished) {
+                running.destroy()
+                if (!running.waitFor(1, TimeUnit.SECONDS)) {
+                    running.destroyForcibly()
                 }
-                if (!finished.await()) {
-                    running.destroy()
-                    if (!running.waitFor(1, TimeUnit.SECONDS)) {
-                        running.destroyForcibly()
-                    }
-                    val captured = readOutput(output)
-                    Result(
-                        exitCode = null,
-                        output = captured.text,
-                        timedOut = true,
-                        error = null,
-                        truncated = captured.truncated,
-                    )
-                } else {
-                    val captured = readOutput(output)
-                    Result(
-                        exitCode = running.exitValue(),
-                        output = captured.text,
-                        timedOut = false,
-                        error = null,
-                        truncated = captured.truncated,
-                    )
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
+                val captured = readOutput(output)
                 Result(
                     exitCode = null,
-                    output = "",
-                    timedOut = false,
-                    error = error.javaClass.simpleName,
+                    output = captured.text,
+                    timedOut = true,
+                    error = null,
+                    truncated = captured.truncated,
                 )
-            } finally {
-                process?.let { running ->
-                    if (running.isAlive) running.destroyForcibly()
-                }
-                capture?.delete()
+            } else {
+                val captured = readOutput(output)
+                Result(
+                    exitCode = running.exitValue(),
+                    output = captured.text,
+                    timedOut = false,
+                    error = null,
+                    truncated = captured.truncated,
+                )
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result(
+                exitCode = null,
+                output = "",
+                timedOut = false,
+                error = error.javaClass.simpleName,
+            )
+        } finally {
+            process?.let { running ->
+                if (running.isAlive) running.destroyForcibly()
+            }
+            capture?.delete()
         }
     }
 

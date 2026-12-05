@@ -42,7 +42,8 @@ internal class PerformanceHistoryStore(private val file: File? = null) {
 
     suspend fun append(record: PerformanceResultSnapshot): Boolean = mutex.withLock {
         if (loadLocked() && PerformanceReport.canExport(record.state)) {
-            replaceLocked((listOf(record) + state.value.records.filterNot { it.id == record.id }).take(MAX_RECORDS))
+            val candidates = (listOf(record) + state.value.records.filterNot { it.id == record.id }).take(MAX_RECORDS)
+            replaceLocked(candidates, trimOldest = true)
         } else false
     }
 
@@ -70,14 +71,24 @@ internal class PerformanceHistoryStore(private val file: File? = null) {
             }
         }
         mutableState.value = if (records == null) PerformanceHistoryState(failed = true)
-        else PerformanceHistoryState(records, loaded = true)
+        else {
+            storageOperation {
+                val source = requireNotNull(file)
+                File(source.parentFile, "${source.name}.tmp").delete()
+            }
+            PerformanceHistoryState(records, loaded = true)
+        }
         return records != null
     }
 
-    private suspend fun replaceLocked(records: List<PerformanceResultSnapshot>): Boolean {
+    private suspend fun replaceLocked(
+        records: List<PerformanceResultSnapshot>,
+        trimOldest: Boolean = false,
+    ): Boolean {
         val target = file
-        val written = if (target == null) true else storageOperation {
-            val bytes = JsonCodec.encodeToString(PerformanceHistoryDocument(SCHEMA_VERSION, records)).encodeToByteArray()
+        val committed = if (target == null) records else storageOperation {
+            val retained = if (trimOldest) fitHistory(records) else records
+            val bytes = encodeHistory(retained)
             check(bytes.size <= MAX_BYTES) { "History size exceeds limit" }
             val temporary = File(target.parentFile, "${target.name}.tmp")
             try {
@@ -89,11 +100,30 @@ internal class PerformanceHistoryStore(private val file: File? = null) {
             } finally {
                 temporary.delete()
             }
-            true
-        } == true
-        mutableState.value = if (written) PerformanceHistoryState(records, loaded = true)
+            retained
+        }
+        mutableState.value = if (committed != null) PerformanceHistoryState(committed, loaded = true)
         else state.value.copy(failed = true)
-        return written
+        return committed != null
+    }
+
+    private fun encodeHistory(records: List<PerformanceResultSnapshot>): ByteArray =
+        JsonCodec.encodeToString(PerformanceHistoryDocument(SCHEMA_VERSION, records)).encodeToByteArray()
+
+    /** Keep the newest record or fail without evicting anything if it alone is too large. */
+    private fun fitHistory(records: List<PerformanceResultSnapshot>): List<PerformanceResultSnapshot> {
+        if (encodeHistory(records).size <= MAX_BYTES) return records
+        check(records.isNotEmpty() && encodeHistory(records.take(1)).size <= MAX_BYTES) {
+            "Newest history record exceeds limit"
+        }
+        var low = 1
+        var high = records.size - 1
+        while (low < high) {
+            val middle = (low + high + 1) / 2
+            if (encodeHistory(records.take(middle)).size <= MAX_BYTES) low = middle
+            else high = middle - 1
+        }
+        return records.take(low)
     }
 
     private suspend fun <T> storageOperation(block: () -> T): T? = withContext(Dispatchers.IO) {
