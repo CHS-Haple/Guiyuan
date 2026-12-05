@@ -407,11 +407,16 @@ checks, history and report exports. Only this scenario attempts a 20-second
 Perfetto capture in parallel. A fixed pbtxt config requests sched switch/
 waking, CPU frequency, gfx/view/input atrace for com.android.systemui,
 initial process identities and SurfaceFlinger FrameTimeline (Android 12+).
-The bounded tracer is launched once through su and consumes an 8 MiB
-discard-mode Perfetto buffer. The native config writes into the output FD
-every second and requests a 64 MiB file limit; the process wait is 28 seconds.
-These settings require device validation, especially FD/SELinux compatibility.
-The file is admitted only after command success and bounded outer framing.
+The bounded tracer is launched once through su with a 32 MiB
+discard-mode Perfetto buffer and a 28-second process wait. The previously
+tried write_into_file output-FD transport was rejected by the tested system
+tracing service, so this revision uses the working CLI readback transport
+(`perfetto --out -`). The staged output is admitted only after bounded
+64 MiB file-size and outer protobuf framing checks. The 64 MiB threshold
+is a post-capture admission limit, not a hard limit on CLI writes during capture.
+The 32 MiB buffer is a device-validation candidate, not a proven loss fix.
+The output is never saved simply because the CLI exits with status zero;
+a rejected EnableTracing IPC request has a distinct failure status.
 Post-capture inspection reports positive loss flags, TraceStats buffer loss,
 ftrace and FrameTimeline packet presence, and service markers. These are not
 proof of complete event coverage. Compressed or malformed packet inspection
