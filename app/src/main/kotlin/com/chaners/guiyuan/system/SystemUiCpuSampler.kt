@@ -20,10 +20,11 @@ internal object SystemUiCpuSampler {
             "/system/bin/head -n 1 /proc/stat || exit 5; " +
             "[ \"\$(/system/bin/pidof com.android.systemui 2>/dev/null)\" = \"\$pid\" ] || exit 6"
 
-    suspend fun measure(context: Context, duration: PerformanceDuration): CpuOutcome {
+    suspend fun measure(context: Context, duration: PerformanceDuration, onWindowStarted: () -> Unit = {}): CpuOutcome {
         val hertz = positiveSysconf(OsConstants._SC_CLK_TCK)
         val pageSize = positiveSysconf(OsConstants._SC_PAGESIZE)
         val first = read(context) ?: return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
+        onWindowStarted()
         delay(duration.seconds * 1_000L)
         val second = read(context) ?: return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
         return calculateCpuMeasurement(first, second, duration, hertz, pageSize)

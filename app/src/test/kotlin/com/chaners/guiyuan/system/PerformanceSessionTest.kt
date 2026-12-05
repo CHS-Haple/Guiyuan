@@ -19,7 +19,7 @@ class PerformanceSessionTest {
     fun onlyOneSessionRunsAndSelectionCannotChangeDuringSampling() = runBlocking {
         val gate = CompletableDeferred<CpuOutcome>()
         var starts = 0
-        val owner = PerformanceSession({ starts++; gate.await() }, this, prepare = {})
+        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); starts++; gate.await() }, this, prepare = {})
         owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         owner.start()
@@ -36,7 +36,7 @@ class PerformanceSessionTest {
 
     @Test
     fun cancellingBeforeCoroutineStartsClearsAdmission() = runBlocking {
-        val owner = PerformanceSession({ awaitCancellation() }, this, prepare = {})
+        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {})
         owner.start()
         owner.cancel()
         repeat(4) { yield() }
@@ -53,7 +53,7 @@ class PerformanceSessionTest {
     fun preparationDoesNotStartSamplingAndCanBeCancelled() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         var starts = 0
-        val owner = PerformanceSession({ starts++; awaitCancellation() }, this, prepare = { gate.await() })
+        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); starts++; awaitCancellation() }, this, prepare = { gate.await() })
         owner.start()
         yield()
         assertEquals(PerformanceState.Preparing(plan(PerformanceScenario.IDLE_APP)), owner.state.value)
@@ -68,7 +68,7 @@ class PerformanceSessionTest {
         var onOff: ((PerformanceInterruption) -> Unit)? = null
         var closed = 0
         val owner = PerformanceSession(
-            { awaitCancellation() }, this, prepare = {},
+            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {},
             observeInterruptions = { callback ->
                 onOff = callback
                 AutoCloseable { closed++ }
@@ -90,7 +90,7 @@ class PerformanceSessionTest {
     @Test
     fun changedTimeoutRequiresNewConfirmation() = runBlocking {
         var timeout = 120_000L
-        val owner = PerformanceSession({ error(unexpectedSample) }, this, readTimeout = { timeout })
+        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, readTimeout = { timeout })
         owner.select(PerformanceScenario.IDLE_HOME)
         val expected = owner.proposedPlan()
         timeout = 30_000L
@@ -105,7 +105,7 @@ class PerformanceSessionTest {
     fun noninteractiveDeviceDoesNotStartPreparationOrSampling() = runBlocking {
         var closed = false
         val owner = PerformanceSession(
-            { error(unexpectedSample) }, this,
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
             prepare = { error("must not prepare") },
             interactive = { false },
             observeInterruptions = { AutoCloseable { closed = true } },
@@ -123,7 +123,7 @@ class PerformanceSessionTest {
     fun changedTimeoutDuringPreparationPreventsSampling() = runBlocking {
         var timeout = 120_000L
         val owner = PerformanceSession(
-            { error(unexpectedSample) }, this,
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
             readTimeout = { timeout },
             prepare = { timeout = 30_000L },
         )
@@ -147,7 +147,7 @@ class PerformanceSessionTest {
     fun standardModeRunsExactlyThreeFixedRounds() = runBlocking {
         val windows = mutableListOf<PerformanceDuration>()
         val owner = PerformanceSession(
-            { duration -> windows += duration; measured(windows.size.toDouble()) },
+            { duration, onWindowStarted -> onWindowStarted(); windows += duration; measured(windows.size.toDouble()) },
             this, prepare = {}, conditions = { stableConditions }, config = { stableConfig },
         )
         owner.start()
@@ -163,7 +163,7 @@ class PerformanceSessionTest {
         var preparations = 0
         var samples = 0
         val owner = PerformanceSession(
-            { samples++; measured(1.0) }, this,
+            { _, onWindowStarted -> onWindowStarted(); samples++; measured(1.0) }, this,
             prepare = { preparations++ },
             conditions = { stableConditions.copy(plugged = if (preparations > 1) 1 else 0) },
             config = { stableConfig },
@@ -181,7 +181,7 @@ class PerformanceSessionTest {
         var samples = 0
         val second = CompletableDeferred<Unit>()
         val owner = PerformanceSession(
-            { samples++; if (samples == 2) { second.complete(Unit); awaitCancellation() }; measured(1.0) },
+            { _, onWindowStarted -> onWindowStarted(); samples++; if (samples == 2) { second.complete(Unit); awaitCancellation() }; measured(1.0) },
             this, prepare = {}, conditions = { stableConditions }, config = { stableConfig },
         )
         owner.start()
@@ -195,7 +195,7 @@ class PerformanceSessionTest {
 
     @Test
     fun missingEnvironmentBlocksStandardBeforeSampling() = runBlocking {
-        val owner = PerformanceSession({ error(unexpectedSample) }, this, prepare = {})
+        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {})
         owner.start()
         repeat(4) { yield() }
         val result = owner.state.value as PerformanceState.Interrupted
@@ -208,7 +208,7 @@ class PerformanceSessionTest {
         var signal: ((PerformanceInterruption) -> Unit)? = null
         var closed = false
         val owner = PerformanceSession(
-            { awaitCancellation() }, this, prepare = {},
+            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() }, this, prepare = {},
             conditions = { stableConditions }, config = { stableConfig },
             observeInterruptions = { callback ->
                 signal = callback
@@ -226,7 +226,7 @@ class PerformanceSessionTest {
     @Test
     fun severeThermalStatusBlocksStandardBeforeSampling() = runBlocking {
         val owner = PerformanceSession(
-            { error(unexpectedSample) }, this, prepare = {},
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {},
             conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
         )
         owner.start()
@@ -237,7 +237,7 @@ class PerformanceSessionTest {
     @Test
     fun failedHomeLaunchNeverStartsSampling() = runBlocking {
         val owner = PerformanceSession(
-            { error(unexpectedSample) }, this,
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
             prepare = { error("must not prepare") },
             requestHome = { false },
         )
@@ -250,7 +250,7 @@ class PerformanceSessionTest {
     @Test
     fun appIdleDoesNotRequestHome() = runBlocking {
         val owner = PerformanceSession(
-            { CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
+            { _, onWindowStarted -> onWindowStarted(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
             prepare = {}, requestHome = { error("must not navigate") },
         )
         owner.selectMode(PerformanceMode.QUICK)
@@ -262,18 +262,18 @@ class PerformanceSessionTest {
     @Test
     fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
         val owner = PerformanceSession(
-            { error(unexpectedSample) }, this,
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this,
             conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
         )
         assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.preflightIssue(owner.proposedPlan()))
-        val unknown = PerformanceSession({ error(unexpectedSample) }, this)
+        val unknown = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this)
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
     }
 
     @Test
     fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
         val owner = PerformanceSession(
-            { error(unexpectedSample) }, this, prepare = {},
+            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) }, this, prepare = {},
             requestHome = { true }, externalHostVisible = { true },
         )
         owner.select(PerformanceScenario.IDLE_HOME)
@@ -286,7 +286,7 @@ class PerformanceSessionTest {
     fun returningToAppInterruptsExternalWorkload() = runBlocking {
         val entered = CompletableDeferred<Unit>()
         val owner = PerformanceSession(
-            { entered.complete(Unit); awaitCancellation() }, this, prepare = {},
+            { _, onWindowStarted -> onWindowStarted(); entered.complete(Unit); awaitCancellation() }, this, prepare = {},
             externalHostVisible = { false },
         )
         owner.select(PerformanceScenario.CONTROL_CENTER)
@@ -300,7 +300,7 @@ class PerformanceSessionTest {
     @Test
     fun appIdleDoesNotTreatHostVisibilityAsExternalInterruption() = runBlocking {
         val gate = CompletableDeferred<CpuOutcome>()
-        val owner = PerformanceSession({ gate.await() }, this, prepare = {}, externalHostVisible = { true })
+        val owner = PerformanceSession({ _, onWindowStarted -> onWindowStarted(); gate.await() }, this, prepare = {}, externalHostVisible = { true })
         owner.selectMode(PerformanceMode.QUICK)
         owner.start()
         yield()
@@ -336,7 +336,7 @@ class PerformanceSessionTest {
     fun changedEndpointsRetainRejectedRoundAndStopSeries() = runBlocking {
         var samples = 0
         val owner = PerformanceSession(
-            { samples++; measured(2.0) }, this, prepare = {},
+            { _, onWindowStarted -> onWindowStarted(); samples++; measured(2.0) }, this, prepare = {},
             conditions = { stableConditions.copy(plugged = if (samples == 0) 0 else 1) },
             config = { stableConfig },
         )
@@ -353,7 +353,7 @@ class PerformanceSessionTest {
     fun unavailableCpuStopsSeriesWithoutFabricatingRemainingRounds() = runBlocking {
         var samples = 0
         val owner = PerformanceSession(
-            { samples++; CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
+            { _, onWindowStarted -> onWindowStarted(); samples++; CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
             prepare = {}, conditions = { stableConditions }, config = { stableConfig },
         )
         owner.start()

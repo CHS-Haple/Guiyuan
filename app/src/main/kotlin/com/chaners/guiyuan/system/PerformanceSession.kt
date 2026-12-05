@@ -41,7 +41,7 @@ internal sealed interface PerformanceState {
 
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
-    private val measure: suspend (PerformanceDuration) -> CpuOutcome,
+    private val measure: suspend (PerformanceDuration, () -> Unit) -> CpuOutcome,
     private val scope: CoroutineScope,
     private val activityClient: PerformanceActivityClient? = null,
     private val applicationContext: Context? = null,
@@ -60,7 +60,9 @@ internal class PerformanceSession(
         config: () -> RuntimeSnapshot,
         externalHostVisible: () -> Boolean,
     ) : this(
-        measure = { SystemUiCpuSampler.measure(context.applicationContext, it) },
+        measure = { duration, onWindowStarted ->
+            SystemUiCpuSampler.measure(context.applicationContext, duration, onWindowStarted)
+        },
         scope = CoroutineScope(Dispatchers.Main.immediate),
         activityClient = activityClient,
         applicationContext = context.applicationContext,
@@ -80,11 +82,11 @@ internal class PerformanceSession(
     val busy = mutableBusy.asStateFlow()
     private val mutableLastResult = MutableStateFlow<PerformanceState?>(null)
     val lastResult = mutableLastResult.asStateFlow()
-    private val mutablePhaseDeadline = MutableStateFlow<Long?>(null)
-    val phaseDeadline = mutablePhaseDeadline.asStateFlow()
+    private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
+    val phaseTiming = mutablePhaseTiming.asStateFlow()
 
-    private fun setPhaseDeadline(seconds: Int) {
-        mutablePhaseDeadline.value = System.nanoTime() / 1_000_000L + seconds * 1_000L
+    private fun beginTimedPhase(round: Int, phase: PerformanceTimedPhase, seconds: Int) {
+        mutablePhaseTiming.value = PerformancePhaseTiming(round, phase, performanceMonotonicMs(), seconds)
     }
 
     @MainThread
@@ -216,7 +218,7 @@ internal class PerformanceSession(
         val plan = series.plan
         mutableState.value = PerformanceState.Preparing(plan, index)
         if (!checkReady(plan, series.rounds)) return false
-        setPhaseDeadline(series.protocol.preparationSeconds)
+        beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, series.protocol.preparationSeconds)
         prepare(series.protocol)
         return checkReady(plan, series.rounds, requireHostHidden = true)
     }
@@ -237,18 +239,18 @@ internal class PerformanceSession(
             interruptSeries(series, issue)
             return null
         }
-        setPhaseDeadline(series.protocol.duration.seconds)
+        mutablePhaseTiming.value = null
         mutableState.value = PerformanceState.Running(plan, index)
         var after: PerformanceConditions? = null
         var matched: Boolean? = null
-        val sample = sampleSafely(series.protocol.duration) {
+        val sample = sampleSafely(series.protocol.duration, index) {
             if (mutableState.value !is PerformanceState.Running ||
                 !checkReady(plan, series.rounds, requireHostHidden = true)) false
             else {
                 after = readConditions()
                 val configAfter = readConfig()
                 matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
-                mutablePhaseDeadline.value = null
+                mutablePhaseTiming.value = null
                 mutableState.value = PerformanceState.Collecting(plan, index)
                 true
             }
@@ -315,16 +317,17 @@ internal class PerformanceSession(
 
     private suspend fun sampleSafely(
         duration: PerformanceDuration,
+        round: Int,
         closeObservation: () -> Boolean,
     ): PerformanceRound? {
         val client = activityClient
         val context = applicationContext
         if (client == null || context == null) {
-            val outcome = measureSafely(duration)
+            val outcome = measureSafely(duration, round)
             return if (closeObservation()) PerformanceRound(outcome) else null
         }
         return client.withRequest(duration) { request ->
-            val outcome = measureSafely(duration)
+            val outcome = measureSafely(duration, round)
             if (request != null && outcome is CpuOutcome.Measured) client.awaitObservationEnd(request)
             if (closeObservation()) {
                 val activity = when {
@@ -352,9 +355,11 @@ internal class PerformanceSession(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun measureSafely(duration: PerformanceDuration): CpuOutcome =
+    private suspend fun measureSafely(duration: PerformanceDuration, round: Int): CpuOutcome =
         try {
-            measure(duration)
+            measure(duration) {
+                beginTimedPhase(round, PerformanceTimedPhase.SAMPLING, duration.seconds)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -373,7 +378,7 @@ internal class PerformanceSession(
                     ?: PerformanceState.Cancelled(plan, rounds.toList())
             else -> Unit
         }
-        mutablePhaseDeadline.value = null
+        mutablePhaseTiming.value = null
         mutableLastResult.value = mutableState.value
         mutableBusy.value = false
     }

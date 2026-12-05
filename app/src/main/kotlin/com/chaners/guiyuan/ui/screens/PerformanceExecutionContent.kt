@@ -21,6 +21,8 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
+import com.chaners.guiyuan.system.performanceProgress
+import com.chaners.guiyuan.system.performanceMonotonicMs
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -89,43 +91,39 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
 
 @Composable
 private fun PhaseProgress(state: PerformanceState, round: Int, session: PerformanceSession) {
-    val deadline by session.phaseDeadline.collectAsState()
+    val timing by session.phaseTiming.collectAsState()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var now by remember(deadline) { mutableLongStateOf(System.nanoTime() / 1_000_000L) }
-    LaunchedEffect(deadline, lifecycle) {
-        val end = deadline
+    var now by remember(timing) { mutableLongStateOf(performanceMonotonicMs()) }
+    LaunchedEffect(timing, lifecycle) {
+        val end = timing?.deadlineMs
         if (end != null) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
-                    now = System.nanoTime() / 1_000_000L
+                    now = performanceMonotonicMs()
                     if (now >= end) break
-                    delay(1_000L)
+                    delay(minOf(1_000L, end - now))
                 }
             }
         }
     }
-    val protocol = state.plan.protocol
-    val elapsedFraction = when (state) {
-        is PerformanceState.Preparing -> 0f
-        is PerformanceState.Collecting -> 1f
-        is PerformanceState.Running -> if (deadline != null && protocol != null) {
-            1f - ((requireNotNull(deadline) - now).coerceAtLeast(0L) / (protocol.duration.seconds * 1_000f)).coerceIn(0f, 1f)
-        } else 0f
-        else -> 0f
-    }
+    // Lambda-backed native indicator reads the same monotonic state as the countdown.
     LinearProgressIndicator(
-        progress = { (round - 1 + elapsedFraction) / state.plan.mode.rounds },
+        progress = { performanceProgress(state, round, timing, now).fraction },
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
-    if ((state is PerformanceState.Preparing || state is PerformanceState.Running) && deadline != null) {
-        val remaining = ((requireNotNull(deadline) - now).coerceAtLeast(0L) + 999) / 1_000
+    val progress = performanceProgress(state, round, timing, now)
+    if (state !is PerformanceState.Collecting) {
         BasicComponent(
             title = stringResource(R.string.performance_remaining_time),
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
             endActions = {
+                val remaining = progress.remainingSeconds
                 Text(
-                    text = if (remaining == 0L) stringResource(R.string.performance_waiting_boundary)
-                    else stringResource(R.string.performance_seconds, remaining.toInt()),
+                    text = when {
+                        progress.awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
+                        remaining >= 60 -> stringResource(R.string.performance_minutes_seconds, remaining / 60, remaining % 60)
+                        else -> stringResource(R.string.performance_seconds, remaining)
+                    },
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
