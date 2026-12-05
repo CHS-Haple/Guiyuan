@@ -174,12 +174,14 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
                 BasicComponent(
                     title = record.state.plan.taskSummary(),
                     summary = historySummary(record),
-                    startAction = if (selecting) @Composable {
-                        Checkbox(
-                            state = if (record.id in chosen) ToggleableState.On else ToggleableState.Off,
-                            onClick = null,
-                            enabled = manageable,
-                        )
+                    startAction = if (selecting) {
+                        {
+                            Checkbox(
+                                state = if (record.id in chosen) ToggleableState.On else ToggleableState.Off,
+                                onClick = null,
+                                enabled = manageable,
+                            )
+                        }
                     } else null,
                     endActions = {
                         if (!selecting) HistoryRecordMenu(
