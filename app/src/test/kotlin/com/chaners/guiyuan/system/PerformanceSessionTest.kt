@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PerformanceSessionTest {
+    private val unexpectedSample = "must not sample"
     private fun plan(scenario: PerformanceScenario) = planPerformance(scenario, 120_000L)
 
     @Test
@@ -89,7 +90,7 @@ class PerformanceSessionTest {
     @Test
     fun changedTimeoutRequiresNewConfirmation() = runBlocking {
         var timeout = 120_000L
-        val owner = PerformanceSession({ error("must not sample") }, this, readTimeout = { timeout })
+        val owner = PerformanceSession({ error(unexpectedSample) }, this, readTimeout = { timeout })
         owner.select(PerformanceScenario.IDLE_HOME)
         val expected = owner.proposedPlan()
         timeout = 30_000L
@@ -104,7 +105,7 @@ class PerformanceSessionTest {
     fun noninteractiveDeviceDoesNotStartPreparationOrSampling() = runBlocking {
         var closed = false
         val owner = PerformanceSession(
-            { error("must not sample") }, this,
+            { error(unexpectedSample) }, this,
             prepare = { error("must not prepare") },
             interactive = { false },
             observeInterruptions = { AutoCloseable { closed = true } },
@@ -122,7 +123,7 @@ class PerformanceSessionTest {
     fun changedTimeoutDuringPreparationPreventsSampling() = runBlocking {
         var timeout = 120_000L
         val owner = PerformanceSession(
-            { error("must not sample") }, this,
+            { error(unexpectedSample) }, this,
             readTimeout = { timeout },
             prepare = { timeout = 30_000L },
         )
@@ -194,7 +195,7 @@ class PerformanceSessionTest {
 
     @Test
     fun missingEnvironmentBlocksStandardBeforeSampling() = runBlocking {
-        val owner = PerformanceSession({ error("must not sample") }, this, prepare = {})
+        val owner = PerformanceSession({ error(unexpectedSample) }, this, prepare = {})
         owner.start()
         repeat(4) { yield() }
         val result = owner.state.value as PerformanceState.Interrupted
@@ -225,7 +226,7 @@ class PerformanceSessionTest {
     @Test
     fun severeThermalStatusBlocksStandardBeforeSampling() = runBlocking {
         val owner = PerformanceSession(
-            { error("must not sample") }, this, prepare = {},
+            { error(unexpectedSample) }, this, prepare = {},
             conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
         )
         owner.start()
@@ -236,7 +237,7 @@ class PerformanceSessionTest {
     @Test
     fun failedHomeLaunchNeverStartsSampling() = runBlocking {
         val owner = PerformanceSession(
-            { error("must not sample") }, this,
+            { error(unexpectedSample) }, this,
             prepare = { error("must not prepare") },
             requestHome = { false },
         )
@@ -261,18 +262,18 @@ class PerformanceSessionTest {
     @Test
     fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
         val owner = PerformanceSession(
-            { error("must not sample") }, this,
+            { error(unexpectedSample) }, this,
             conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
         )
         assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.preflightIssue(owner.proposedPlan()))
-        val unknown = PerformanceSession({ error("must not sample") }, this)
+        val unknown = PerformanceSession({ error(unexpectedSample) }, this)
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
     }
 
     @Test
     fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
         val owner = PerformanceSession(
-            { error("must not sample") }, this, prepare = {},
+            { error(unexpectedSample) }, this, prepare = {},
             requestHome = { true }, externalHostVisible = { true },
         )
         owner.select(PerformanceScenario.IDLE_HOME)

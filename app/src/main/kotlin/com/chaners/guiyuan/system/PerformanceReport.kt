@@ -38,8 +38,16 @@ internal object PerformanceReport {
             is PerformanceState.Cancelled -> state.rounds
             else -> error("Only terminal reports are supported")
         }
+        appendSessionScope(state, rounds.size)
+        appendProtocol(state.plan)
+        rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
+        appendRepeatability(state, rounds)
+        appendLimitations()
+    }
+
+    private fun StringBuilder.appendSessionScope(state: PerformanceState, recordedRounds: Int) {
         appendLine("plannedRounds=${state.plan.mode.rounds}")
-        appendLine("recordedRounds=${rounds.size}")
+        appendLine("recordedRounds=$recordedRounds")
         appendLine("terminalState=${when (state) {
             is PerformanceState.Finished -> "finished"
             is PerformanceState.Interrupted -> "interrupted"
@@ -49,20 +57,23 @@ internal object PerformanceReport {
         appendLine("target=whole-SystemUI-process")
         appendLine("guiyuanExclusiveAttribution=false")
         appendLine("batteryEnergyMeasured=false")
-        val protocol = requireNotNull(state.plan.protocol)
+    }
+
+    private fun StringBuilder.appendProtocol(plan: PerformancePlan) {
+        val protocol = requireNotNull(plan.protocol)
         appendLine("requestedDurationSeconds=${protocol.duration.seconds}")
-        appendLine("scenario=${state.scenario.name}")
+        appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
         appendLine("protocolVersion=${PerformanceProtocol.VERSION}")
-        appendLine("screenOffTimeoutMs=${state.plan.screenOffTimeoutMs ?: "unknown"}")
-        appendLine("keepScreenOnPolicy=${if (state.scenario == PerformanceScenario.IDLE_APP) "view" else "system"}")
+        appendLine("screenOffTimeoutMs=${plan.screenOffTimeoutMs ?: "unknown"}")
+        appendLine("keepScreenOnPolicy=${if (plan.scenario == PerformanceScenario.IDLE_APP) "view" else "system"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
         appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
-        appendLine("appIdleWindowFocusPolicy=${state.scenario == PerformanceScenario.IDLE_APP}")
-        appendLine("automationMode=${if (state.scenario == PerformanceScenario.IDLE_APP) "app-static" else "home-request-guided"}")
+        appendLine("appIdleWindowFocusPolicy=${plan.scenario == PerformanceScenario.IDLE_APP}")
+        appendLine("automationMode=${if (plan.scenario == PerformanceScenario.IDLE_APP) "app-static" else "home-request-guided"}")
         appendLine("scenarioVerified=false")
-        appendLine("homeNavigationPolicy=${state.scenario != PerformanceScenario.IDLE_APP}")
-        appendLine("externalHostHiddenRequired=${state.scenario != PerformanceScenario.IDLE_APP}")
+        appendLine("homeNavigationPolicy=${plan.scenario != PerformanceScenario.IDLE_APP}")
+        appendLine("externalHostHiddenRequired=${plan.scenario != PerformanceScenario.IDLE_APP}")
         appendLine("externalHostVisibilityIsNotSceneVerification=true")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
         if (protocol.guidedCycles > 0) {
@@ -70,7 +81,9 @@ internal object PerformanceReport {
             appendLine("plannedGuidedCycleSeconds=${protocol.guidedCycleSeconds}")
             appendLine("guidedCyclesObserved=unavailable")
         }
-        rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
+    }
+
+    private fun StringBuilder.appendRepeatability(state: PerformanceState, rounds: List<PerformanceRound>) {
         val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
         appendLine("[Repeatability]")
         appendLine("strictComparisonVerified=false")
@@ -81,6 +94,9 @@ internal object PerformanceReport {
         appendLine("cpuMedianPercent=${stats?.median?.toReportDecimal() ?: "unavailable"}")
         appendLine("cpuMinPercent=${stats?.min?.toReportDecimal() ?: "unavailable"}")
         appendLine("cpuMaxPercent=${stats?.max?.toReportDecimal() ?: "unavailable"}")
+    }
+
+    private fun StringBuilder.appendLimitations() {
         appendLine("[Limitations]")
         appendLine("cpuTimesAreProcessCountersNotEnergy")
         appendLine("rssIsAnEndpointSnapshotNotALeakMeasurement")

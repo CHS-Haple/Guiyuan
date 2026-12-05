@@ -63,10 +63,8 @@ internal object PerformanceActivityHost {
         activeToken = null
         onComplete = null
         PerformanceActivityCounters.finish(token, SystemClock.elapsedRealtime())?.let { result ->
-            try {
-                callback?.invoke(result)
-            } catch (error: Throwable) {
-                SysUiHotReload.rethrowFatal(error)
+            runCatching { callback?.invoke(result) }.onFailure { error ->
+                SysUiFatal.rethrow(error)
                 Log.w("CombinedStatus", "Unable to publish optional performance summary", error)
             }
         }

@@ -17,6 +17,9 @@ class PerformanceActivityClientTest {
     private val token = "123e4567-e89b-42d3-a456-426614174000"
     private val visibilityReceiptsKey = "ccVisibilityReceipts"
     private val visibilityPairsKey = "ccVisibleHiddenPairs"
+    private val publishEvent = "publish"
+    private val clearEvent = "clear"
+    private val sampleEvent = "sample"
     private val request = ActivityRequest(token, 10_000L, 42_000L)
 
     private fun event(
@@ -150,21 +153,21 @@ class PerformanceActivityClientTest {
         val result = withOwnedActivityRequest(
             request,
             publish = {
-                events += "publish"
+                events += publishEvent
                 false
             },
             clear = {
                 assertEquals(request, it)
-                events += "clear"
+                events += clearEvent
             },
             sample = {
                 assertNull(it)
-                events += "sample"
+                events += sampleEvent
                 7
             },
         )
         assertEquals(7, result)
-        assertEquals(listOf("publish", "clear", "sample"), events)
+        assertEquals(listOf(publishEvent, clearEvent, sampleEvent), events)
     }
 
     @Test
@@ -173,21 +176,21 @@ class PerformanceActivityClientTest {
         val result = withOwnedActivityRequest(
             request,
             publish = {
-                events += "publish"
+                events += publishEvent
                 true
             },
             clear = {
                 assertEquals(request, it)
-                events += "clear"
+                events += clearEvent
             },
             sample = {
                 assertEquals(request, it)
-                events += "sample"
+                events += sampleEvent
                 7
             },
         )
         assertEquals(7, result)
-        assertEquals(listOf("publish", "sample", "clear"), events)
+        assertEquals(listOf(publishEvent, sampleEvent, clearEvent), events)
     }
 
     @Test
