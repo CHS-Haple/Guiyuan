@@ -26,8 +26,8 @@ charging-resource receipts now return before copying state.
 ## On-demand SystemUI resource measurement
 
 The companion app owns a single bounded test session. The selectable protocol
-v4 workloads are app-idle (60 s, one or three rounds) and Control Center over
-the app (30 s, one round). Retired Home protocols remain readable in historical
+v5 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
+over the app (30 s, one round). Historical v4 protocol identities remain readable. Retired Home protocols remain readable in historical
 reports but are not selectable. The test page temporarily keeps its view awake;
 leaving the host interrupts observation. Cancellation keeps admission closed
 until RootShell completes cleanup. Process death loses an unfinished sample.
@@ -171,9 +171,9 @@ unverified; the combined integration source is not an accepted release.
 The full-screen preparation page displays an immutable protocol before confirmation.
 A separate bounded read of the existing SystemUI endpoint checks access before
 the timed workload; a failed check disables confirmation. It is not a sample.
-App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
+APP-IDLE-60-V5 uses 5 s preparation and 60 s sampling, with a view-owned native
 keep-screen-on flag restored on disposal. No system setting is changed.
-Control Center uses the distinct CC-APP-30 protocol: 10 s preparation and 30 s
+Control Center uses CC-APP-30-V5: 3 s preparation and 30 s
 sampling, with a conservative minimum configured screen timeout of 60 s.
 Both active scenarios keep the test page on screen with a view-owned native
 keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain
@@ -184,7 +184,7 @@ A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
 interactive
 checks before preparation, before sampling and at the observation boundary.
-Protocol v4 closes the observation after the CPU endpoint and, when present,
+Protocol v5 retains the v4 observation boundary: it closes observation after the CPU endpoint and, when present,
 the entire admissible module completion grace. It records environment endpoints
 before diagnostic log reads and exposes a separate result-collection state.
 Interference or cancellation during final result collection does not discard
@@ -310,8 +310,8 @@ overhead and correlation against a matching Perfetto trace remain unverified.
 
 ## Exploratory screen-on reproduction
 
-FREE-SCREEN-ON-60 is a new immutable, one-round diagnostic workload with
-10 seconds of preparation and a nominal 60-second capture. It never launches
+FREE-SCREEN-ON-60-V5 is an immutable one-round diagnostic workload without
+a fixed preparation delay and with a nominal 60-second capture. It never launches
 Home or requires a particular scene. The user may switch apps or open the
 shade and return; unlike the fixed workloads this does not take a view
 keep-screen-on lease or interrupt on host focus/stop/disposal. Explicit
@@ -398,18 +398,22 @@ costs need physical calibration; inactive paths perform no clock reads.
 
 ## Opt-in bounded system frame and scheduling trace (device validation required)
 
-JANK-TRACE-30 is a separate, explicit 30-second screen-on reproduction
-scenario with 10 seconds of preparation. It reuses the existing task UI,
+JANK-TRACE-30-V5 is a separate, explicit 30-second screen-on reproduction
+scenario without a fixed preparation delay. It reuses the existing task UI,
 root and SystemUI module preflight, token-scoped module evidence, interruption
 checks, history and report exports. Only this scenario attempts a 20-second
 Perfetto capture in parallel. A fixed pbtxt config requests sched switch/
 waking, CPU frequency, gfx/view/input atrace for com.android.systemui,
 initial process identities and SurfaceFlinger FrameTimeline (Android 12+).
 The bounded tracer is launched once through su and consumes an 8 MiB
-discard-mode Perfetto ring buffer, with 28-second process wait and a 32 MiB
-file admission cap. Output is treated as opaque binary protobuf and retained
-only if the command succeeds and the file passes minimal framing/size checks.
-This minimal check does not prove all sources were active or validate protobuf.
+discard-mode Perfetto buffer. The native config writes into the output FD
+every second and requests a 64 MiB file limit; the process wait is 28 seconds.
+These settings require device validation, especially FD/SELinux compatibility.
+The file is admitted only after command success and bounded outer framing.
+Post-capture inspection reports positive loss flags, TraceStats buffer loss,
+ftrace and FrameTimeline packet presence, and service markers. These are not
+proof of complete event coverage. Compressed or malformed packet inspection
+is explicitly incomplete. No complete trace claim is made by file publication.
 Only a successfully completed command (not necessarily all data sources)
 saves its raw file to
 Downloads/Guiyuan through MediaStore with pending-write rollback; text reports
@@ -534,11 +538,11 @@ device comparison protocol above for that claim.
   no-bounce, medium-low stiffness height spring. Immediate clear-history
   repositioning synchronizes the actual endpoint. Test manual takeover and
   another manual scroll after each command, including a short list.
-- Settings retain both project and mode rows; CC fixes the mode to quick.
+- Settings show the mode row only for app-idle. Single-round scenarios show their own sampling scope.
   Preparation uses the shared OOBE permission row and help anchor, with
   check-only success and explicit failure explanations in the help.
 - During sampling retain heading, progress card, two-column countdown and
-  status region. CC protocol v4 provides five consecutive six-second action
+  status region. CC protocol v5 provides five consecutive six-second action
   slots from the actual sampling clock after the user starts the test. No
   additional confirmation pauses or per-slot CPU samples are introduced.
   Slot numbers are instructions, not verified gesture counts. Test preparation

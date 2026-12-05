@@ -65,6 +65,13 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
                 summary = stringResource(R.string.performance_scope_resources),
                 startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
             )
+            if (plan.scenario == PerformanceScenario.JANK_TRACE) {
+                BasicComponent(
+                    title = stringResource(R.string.performance_trace_result),
+                    summary = stringResource(R.string.performance_explain_trace),
+                    startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_trace_result)) },
+                )
+            }
         }
         item(key = "scope-note") {
             Text(

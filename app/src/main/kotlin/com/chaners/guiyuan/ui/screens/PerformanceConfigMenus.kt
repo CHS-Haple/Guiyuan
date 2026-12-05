@@ -97,12 +97,14 @@ internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConf
         menu = menus.scenario,
         enabled = enabled,
     )
-    ConfigRow(
-        selected = modeOptions()[plan.mode.ordinal].title,
-        icon = R.drawable.ic_material_symbol_tune,
-        menu = menus.mode,
-        enabled = enabled && plan.scenario == PerformanceScenario.IDLE_APP,
-    )
+    if (plan.scenario == PerformanceScenario.IDLE_APP) {
+        ConfigRow(
+            selected = modeOptions()[plan.mode.ordinal].title,
+            icon = R.drawable.ic_material_symbol_tune,
+            menu = menus.mode,
+            enabled = enabled,
+        )
+    }
 }
 
 /** The pinned MIUIX GlassDropdownPopup demo exposes a custom BasicComponent title without cloning the popup. */
@@ -168,15 +170,10 @@ internal fun PerformanceConfigPopups(
 ) {
     Box(Modifier.fillMaxSize()) {
         ConfigPopups(menus.scenario, scenarioOptions(), PerformanceScenario.selectable.indexOf(plan.scenario), enabled) { onScenario(PerformanceScenario.selectable[it]) }
-        val canChangeMode = plan.scenario == PerformanceScenario.IDLE_APP
-        val modes = if (canChangeMode) modeOptions() else listOf(
-            ConfigOption(stringResource(R.string.performance_mode_quick), stringResource(
-                if (plan.scenario.exploratory) R.string.performance_mode_free_fixed
-                else R.string.performance_mode_cc_fixed,
-            )),
-        )
-        ConfigPopups(menus.mode, modes, plan.mode.ordinal, enabled && canChangeMode) {
-            if (canChangeMode) onMode(PerformanceMode.entries[it])
+        if (plan.scenario == PerformanceScenario.IDLE_APP) {
+            ConfigPopups(menus.mode, modeOptions(), plan.mode.ordinal, enabled) {
+                onMode(PerformanceMode.entries[it])
+            }
         }
     }
 }
