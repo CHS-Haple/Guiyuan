@@ -34,7 +34,9 @@ internal class PerformanceRoundSampler(
             if (independent) onWindowStarted()
             val outcome = measureSafely(duration, if (independent) ({}) else onWindowStarted)
             if (request != null && (outcome is CpuOutcome.Measured || independent)) client.awaitObservationEnd(request)
-            if (closeObservation()) {
+            val shouldRetain = closeObservation()
+            if (!shouldRetain) traceCapture?.cancel()
+            if (shouldRetain) {
                 val pid = activityPid(context, outcome, independent)
                 val activity = when {
                     request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)

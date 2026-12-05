@@ -406,7 +406,8 @@ Only a successfully completed command (not necessarily all data sources) saves i
 Downloads/Guiyuan through MediaStore with pending-write rollback; text reports
 include the command BOOTTIME envelope, outcome, filename and size. A failed
 or missing trace is never presented as a zero-jank result. Process death may
-lose both artifacts. Raw trace files can contain sensitive system/app activity;
+lose both artifacts. Cancellation or a rejected round discards in-flight
+trace work rather than continuing to save it. Raw trace files can contain sensitive system/app activity;
 they are neither uploaded nor embedded into the text history. The trace file
 has its own user-controlled device lifecycle and may be removed externally.
 Root, SELinux, Perfetto producer availability, native trace coverage, CLI

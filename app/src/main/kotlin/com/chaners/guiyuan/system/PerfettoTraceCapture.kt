@@ -29,7 +29,19 @@ internal data class PerfettoTraceReceipt(
     val commandEndedBootNs: Long?,
     val savedName: String? = null,
     val bytes: Long? = null,
-)
+) {
+    fun valid(): Boolean {
+        if (commandStartedBootNs != null && commandStartedBootNs <= 0L) return false
+        if (commandEndedBootNs != null && (commandStartedBootNs == null ||
+                commandEndedBootNs < commandStartedBootNs)) return false
+        return if (status == TraceCaptureStatus.SAVED) {
+            savedName?.startsWith("Guiyuan-Trace-") == true &&
+                savedName.endsWith(".perfetto-trace") &&
+                '/' !in savedName && '\\' !in savedName &&
+                bytes != null && bytes in 128L..(32L * 1024 * 1024)
+        } else savedName == null && bytes == null
+    }
+}
 
 /**
  * One opt-in, non-background capture. No shell arguments contain user-supplied input.
@@ -112,8 +124,7 @@ internal object PerfettoTraceCapture {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: InterruptedException) {
-            Thread.currentThread().interrupt()
-            PerfettoTraceReceipt(TraceCaptureStatus.TIMED_OUT, started, SystemClock.elapsedRealtimeNanos())
+            throw CancellationException("Perfetto capture interrupted").apply { initCause(error) }
         } catch (error: Exception) {
             PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, started, SystemClock.elapsedRealtimeNanos())
         } finally {

@@ -127,11 +127,12 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
 
 @Composable
 private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
+    val accepted = receipt?.takeIf { it.valid() }
     DetailSummaryRow(
         R.string.performance_trace_result,
-        if (receipt?.status == com.chaners.guiyuan.system.TraceCaptureStatus.SAVED) {
-            stringResource(R.string.performance_trace_saved, receipt.savedName ?: "")
-        } else stringResource(R.string.performance_trace_not_saved, receipt?.status?.name ?: "unavailable"),
+        if (accepted?.status == com.chaners.guiyuan.system.TraceCaptureStatus.SAVED) {
+            stringResource(R.string.performance_trace_saved, accepted.savedName ?: "")
+        } else stringResource(R.string.performance_trace_not_saved, accepted?.status?.name ?: "unavailable"),
     )
     CheckNote(stringResource(R.string.performance_trace_result_note))
 }
