@@ -22,10 +22,11 @@ jobs:
           import json
           import re
           import subprocess
+          import time
           repo = "CHS-Haple/Guiyuan"
-          sha = "e4d4db5c66ff0f498e969819e9ad07df317983c1"
+          sha = "4fb147af0fc143103ae28e45f0f4b6f7a17f20fb"
           pr = 2139
-          check_id = 145501126391
+          check_id = 145518189704
           rules = (
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
@@ -54,11 +55,18 @@ jobs:
               if data["state"] != "open" or data["head"]["sha"] != sha or data["head"]["repo"]["full_name"] != repo:
                   raise ValueError("PR source changed")
               check = api("check-runs/" + str(check_id))
-              if check["head_sha"] != sha or check["status"] != "completed" or check["name"] != "Codacy Static Code Analysis" or check["app"]["slug"] != "codacy-production":
+              if check["head_sha"] != sha or check["name"] != "Codacy Static Code Analysis" or check["app"]["slug"] != "codacy-production":
                   raise ValueError("Unexpected check identity")
-              return check["output"]["annotations_count"]
+              return check["output"]["annotations_count"] if check["status"] == "completed" else None
           try:
               count = current()
+              for _ in range(12):
+                  if count is not None:
+                      break
+                  time.sleep(5)
+                  count = current()
+              if count is None:
+                  raise ValueError("Check not complete within bounded audit window")
               files = api("pulls/" + str(pr) + "/files?per_page=100", True)
               allowed = {f["filename"] for f in files}
               annotations = api("check-runs/" + str(check_id) + "/annotations?per_page=100", True)
