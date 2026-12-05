@@ -68,6 +68,33 @@ class PerformanceHistoryComparisonTest {
         assertFalse(eligible(record(1.0, cpuStart = null)))
     }
 
+    private fun guidedRecord(activityStart: Long): PerformanceResultSnapshot {
+        val source = record(2.0)
+        val plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
+        val round = (source.state as PerformanceState.Finished).rounds.single()
+        val cpu = (round.outcome as CpuOutcome.Measured).value
+        val activity = (round.activity as ModuleActivityOutcome.Measured).value
+        return source.copy(state = PerformanceState.Finished(plan, listOf(round.copy(
+            outcome = CpuOutcome.Measured(cpu.copy(elapsedMs = 30_000L, endElapsedMs = 30_001L)),
+            activity = ModuleActivityOutcome.Measured(activity.copy(summary = activity.summary.copy(
+                observedFromElapsedMs = activityStart,
+                observedUntilElapsedMs = 30_001L,
+                ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(10L, 5L),
+            ))),
+        ))))
+    }
+
+    @Test
+    fun guidedCpuComparisonRequiresContemporaneousVisibilityEvidence() {
+        val earlier = guidedRecord(1L)
+        val short = comparePerformanceHistory(earlier, guidedRecord(1_502L))
+        assertEquals(ComparisonStatus.RECORDED_CONDITIONS_MATCH, short.status)
+        assertEquals(2.0, requireNotNull(short.values.first().later), 0.0)
+        assertNull(short.values.first().relativeChange())
+        val adequate = comparePerformanceHistory(earlier, guidedRecord(1_501L))
+        assertEquals(0.0, requireNotNull(adequate.values.first().relativeChange()), 0.0)
+    }
+
     @Test
     fun unknownOrChangedConfigurationAndProtocolRemainDistinguishable() {
         assertEquals(ComparisonStatus.CONFIG_UNVERIFIED, comparePerformanceHistory(record(2.0, null), record(1.0)).status)

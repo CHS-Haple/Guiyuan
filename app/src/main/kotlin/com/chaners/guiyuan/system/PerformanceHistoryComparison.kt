@@ -48,11 +48,12 @@ internal fun comparePerformanceHistory(
     val status = comparisonStatus(earlier, later, before, after)
     val activityComparable = before?.let(::activityWindowsComparable) == true &&
         after?.let(::activityWindowsComparable) == true
+    val cpuComparable = before?.scenario != PerformanceScenario.CONTROL_CENTER || activityComparable
     return PerformanceHistoryComparison(earlier, later, status, ComparisonMetric.entries.map { metric ->
         ComparisonValue(
             metric, before?.let { comparisonMetric(it, metric) }, after?.let { comparisonMetric(it, metric) },
             relativeChangeEligible = status == ComparisonStatus.RECORDED_CONDITIONS_MATCH &&
-                (metric == ComparisonMetric.CPU || activityComparable),
+                (if (metric == ComparisonMetric.CPU) cpuComparable else activityComparable),
         )
     })
 }
@@ -70,10 +71,10 @@ private fun comparisonStatus(
         old?.protocolVersion == null || old.protocolVersion != new?.protocolVersion
     ) return ComparisonStatus.PROTOCOL_DIFFERS
     val oldDevice = deviceEvidence(old.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
-    val newDevice = deviceEvidence(new?.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
+    val newDevice = deviceEvidence(new.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
     if (oldDevice != newDevice) return ComparisonStatus.DEVICE_DIFFERS
     val oldConfig = old.appConfigFingerprint ?: return ComparisonStatus.CONFIG_UNVERIFIED
-    val newConfig = new?.appConfigFingerprint ?: return ComparisonStatus.CONFIG_UNVERIFIED
+    val newConfig = new.appConfigFingerprint ?: return ComparisonStatus.CONFIG_UNVERIFIED
     if (oldConfig != newConfig) return ComparisonStatus.CONFIG_DIFFERS
     val oldConditions = matchingEndpoints(before) ?: return ComparisonStatus.ENVIRONMENT_UNVERIFIED
     val newConditions = matchingEndpoints(after) ?: return ComparisonStatus.ENVIRONMENT_UNVERIFIED

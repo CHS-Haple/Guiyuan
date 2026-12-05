@@ -44,7 +44,7 @@ class PerformanceReportTest {
         assertTrue(report.contains("plannedGuidedCycles=5"))
         assertTrue(report.contains("plannedGuidedCycleSeconds=6"))
         assertTrue(report.contains("guidedCyclesObserved=unavailable"))
-        assertTrue(report.contains("protocolVersion=3"))
+        assertTrue(report.contains("protocolVersion=4"))
         assertTrue(report.contains("screenOffTimeoutMs=120000"))
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("batteryEnergyMeasured=false"))
@@ -156,6 +156,7 @@ class PerformanceReportTest {
             startedAt = "test-start",
             device = RuntimeEnv("manufacturer", "market", "model", "codename", "17", 37, "OS4", "SystemUI-build", 17L),
             endedAt = "test-end",
+            protocolVersion = 3,
         )
         val state = PerformanceState.Finished(
             PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
@@ -166,6 +167,7 @@ class PerformanceReportTest {
         assertTrue(report.contains("systemUiVersion=SystemUI-build"))
         assertTrue(report.contains("testStartedAt=test-start"))
         assertTrue(report.contains("testEndedAt=test-end"))
+        assertTrue(report.contains("protocolVersion=3"))
         assertTrue(report.contains("generatedAt=$generatedAt"))
         assertTrue(PerformanceReport.build(state, generatedAt, testBuild).contains("deviceSnapshotSource=unavailable"))
     }
