@@ -68,7 +68,7 @@ class PerformanceHistoryComparisonTest {
         assertFalse(eligible(record(1.0, cpuStart = null)))
     }
 
-    private fun guidedRecord(activityStart: Long): PerformanceResultSnapshot {
+    private fun guidedRecord(activityStart: Long, hasFullRangeEvidence: Boolean = true): PerformanceResultSnapshot {
         val source = record(2.0)
         val plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
         val round = (source.state as PerformanceState.Finished).rounds.single()
@@ -80,6 +80,8 @@ class PerformanceHistoryComparisonTest {
                 observedFromElapsedMs = activityStart,
                 observedUntilElapsedMs = 30_001L,
                 ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(10L, 5L),
+                ccExpansionEvidence = if (hasFullRangeEvidence)
+                    com.chaners.guiyuan.performance.CcExpansionEvidence(60L, 5L) else null,
             ))),
         ))))
     }
@@ -96,11 +98,46 @@ class PerformanceHistoryComparisonTest {
     }
 
     @Test
+    fun guideComparisonDoesNotUpgradeLegacyPairsIntoFullRangeProof() {
+        val fullyObserved = guidedRecord(1L)
+        val onlyVisibility = guidedRecord(1L, hasFullRangeEvidence = false)
+        val comparison = comparePerformanceHistory(fullyObserved, onlyVisibility)
+        assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)
+        assertNull(comparison.values.first().relativeChange())
+    }
+
+    @Test
     fun unknownOrChangedConfigurationAndProtocolRemainDistinguishable() {
         assertEquals(ComparisonStatus.CONFIG_UNVERIFIED, comparePerformanceHistory(record(2.0, null), record(1.0)).status)
         assertEquals(ComparisonStatus.CONFIG_DIFFERS, comparePerformanceHistory(record(2.0, "old"), record(1.0)).status)
         assertEquals(ComparisonStatus.PROTOCOL_DIFFERS, comparePerformanceHistory(record(2.0, mode = PerformanceMode.STANDARD), record(1.0)).status)
         assertNull(ComparisonValue(ComparisonMetric.CPU, 0.0, 1.0).relativeChange())
+    }
+
+    @Test
+    fun displayModeAndTemperatureSpanGateRelativeChange() {
+        val earlier = record(2.0)
+        val later = record(1.0)
+        fun withConditions(conditions: PerformanceConditions): PerformanceResultSnapshot {
+            val finished = later.state as PerformanceState.Finished
+            return later.copy(state = finished.copy(rounds = finished.rounds.map {
+                it.copy(before = conditions, after = conditions)
+            }))
+        }
+        fun compare(conditions: PerformanceConditions) = comparePerformanceHistory(earlier, withConditions(conditions))
+        val changed = compare(stablePerformanceConditions.copy(displayModeRefreshMilliHz = 60_000))
+        assertEquals(ComparisonStatus.ENVIRONMENT_DIFFERS, changed.status)
+        assertNull(changed.values.first().relativeChange())
+        val near = compare(stablePerformanceConditions.copy(temperatureTenths = 320))
+        assertEquals(ComparisonStatus.RECORDED_CONDITIONS_MATCH, near.status)
+        val hot = compare(stablePerformanceConditions.copy(temperatureTenths = 321))
+        assertEquals(ComparisonStatus.ENVIRONMENT_DIFFERS, hot.status)
+        val unknown = compare(stablePerformanceConditions.copy(temperatureTenths = null))
+        assertEquals(ComparisonStatus.ENVIRONMENT_UNVERIFIED, unknown.status)
+        val legacy = compare(stablePerformanceConditions.copy(displayModeRefreshMilliHz = null))
+        assertEquals(ComparisonStatus.ENVIRONMENT_UNVERIFIED, legacy.status)
+        assertEquals(1.0, requireNotNull(legacy.values.first().later), 0.0)
+        assertNull(legacy.values.first().relativeChange())
     }
 
     @Test

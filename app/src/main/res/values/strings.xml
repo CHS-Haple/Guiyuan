@@ -849,6 +849,8 @@
     <string name="performance_endpoints_match">Before and after match</string>
     <string name="performance_environment_unverified">Before/after consistency unverified</string>
     <string name="performance_battery_temperature">Battery temperature</string>
+    <string name="performance_display_mode_refresh">Display mode refresh rate</string>
+    <string name="performance_refresh_value">%1$.3f Hz</string>
     <string name="performance_temperature_value">%1$.1f °C</string>
     <string name="performance_window_overlap">Estimated CPU/activity overlap</string>
     <string name="performance_scope_help">Measurement scope</string>
@@ -862,6 +864,15 @@
     <string name="performance_endpoints_changed">Before and after differ</string>
     <string name="performance_interaction_cycle">Interaction sequence</string>
     <string name="performance_interaction_cycle_summary">Fully open Control Center, pause briefly, fully close it, then remain still until the next cycle. Follow the approximate rhythm yourself; completion is not independently verified.</string>
+    <string name="performance_redraw_sources">Redraw request sources</string>
+    <string name="performance_redraw_sources_value">Model %1$d · Tint %2$d · Config %3$d · Viewport %4$d · Other %5$d</string>
+    <string name="performance_redraw_direct">Animation and visibility</string>
+    <string name="performance_redraw_direct_value">Animation %1$d · Shown %2$d · Skipped repeated show %3$d</string>
+    <string name="performance_redraw_evidence_note">Requests are not displayed frames; repeated visible updates were skipped without invalidation.</string>
+    <string name="performance_cc_native_fraction">Native expansion evidence</string>
+    <string name="performance_cc_native_fraction_unavailable">No native expansion fraction recorded</string>
+    <string name="performance_cc_native_fraction_value">%1$d near-full → near-zero → hidden sequences; %2$d fraction callbacks</string>
+    <string name="performance_cc_native_fraction_note">Does not verify the six-second schedule or fully stable presentation.</string>
     <string name="performance_cc_visibility">Control Center visibility</string>
     <string name="performance_cc_visibility_unavailable">No visibility records; cycle count unverified</string>
     <string name="performance_cc_visibility_value">%2$d visibility callbacks, %1$d visible–hidden pairs; not verified full cycles</string>
@@ -954,6 +965,11 @@
     <string name="performance_activity_draw_request_ratio">Draws per redraw request</string>
     <string name="performance_activity_draw_request_value">%1$.2f</string>
     <string name="performance_activity_ratio_note">Ratios describe activity relationships, not wasted computation or drawing.</string>
+    <string name="performance_state_receipts">State callbacks</string>
+    <string name="performance_receipts_wifi">Wi-Fi</string>
+    <string name="performance_receipts_mobile">Mobile signal</string>
+    <string name="performance_state_receipts_value">%1$s: %2$d calls · %3$d published</string>
+    <string name="performance_state_receipts_note">Counts selected completed state updates, not all Hook calls. No publication does not imply wasted work.</string>
     <string name="performance_history_delete_single_confirm">Delete this test record? Exported reports are not affected.</string>
     <string name="performance_history_sort">Sort order</string>
     <string name="performance_model_timing">Model construction time</string>
@@ -961,6 +977,8 @@
     <string name="performance_timing_scope_note">Elapsed time of completed operations, not exclusive CPU time or frame time.</string>
     <string name="performance_timing_no_samples">No completed timing samples</string>
     <string name="performance_timing_value">%1$d samples · Total %2$.3f ms\nMean %3$.3f ms · Max %4$.3f ms</string>
+    <string name="performance_timing_bands_value">Under 1 ms: %1$d · 1–&lt;4 ms: %2$d\n4–&lt;8 ms: %3$d · 8 ms and above: %4$d</string>
+    <string name="performance_timing_bands_unavailable">Timing distribution unavailable</string>
     <string name="performance_compare">Compare records</string>
     <string name="performance_compare_earlier">Earlier record</string>
     <string name="performance_compare_later">Later record</string>

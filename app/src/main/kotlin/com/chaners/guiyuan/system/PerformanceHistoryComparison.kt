@@ -79,6 +79,8 @@ private fun comparisonStatus(
     val oldConditions = matchingEndpoints(before) ?: return ComparisonStatus.ENVIRONMENT_UNVERIFIED
     val newConditions = matchingEndpoints(after) ?: return ComparisonStatus.ENVIRONMENT_UNVERIFIED
     if (!oldConditions.matches(newConditions)) return ComparisonStatus.ENVIRONMENT_DIFFERS
+    val environment = comparisonDisplayAndTemperature(before.rounds + after.rounds)
+    if (environment != ComparisonStatus.RECORDED_CONDITIONS_MATCH) return environment
     if (!guidedReceiptsMatch(before) || !guidedReceiptsMatch(after)) return ComparisonStatus.WORKLOAD_UNVERIFIED
     return ComparisonStatus.RECORDED_CONDITIONS_MATCH
 }
@@ -104,11 +106,31 @@ private fun matchingEndpoints(state: PerformanceState.Finished): PerformanceCond
     }
 }
 
+private const val COMPARISON_TEMPERATURE_SPAN_TENTHS = 20L
+
+/** Conservative endpoint comparison, not proof of continuous temperature or refresh cadence. */
+private fun comparisonDisplayAndTemperature(rounds: List<PerformanceRound>): ComparisonStatus {
+    val endpoints = rounds.flatMap { listOf(it.before, it.after) }
+    val rates = endpoints.map { it?.displayModeRefreshMilliHz?.takeIf { rate -> rate > 0 } }
+    val temperatures = endpoints.map { it?.temperatureTenths }
+    val observedRates = rates.filterNotNull()
+    val observedTemperatures = temperatures.filterNotNull()
+    val temperatureSpan = if (observedTemperatures.isEmpty()) 0L else
+        observedTemperatures.max().toLong() - observedTemperatures.min().toLong()
+    if (observedRates.distinct().size > 1 || temperatureSpan > COMPARISON_TEMPERATURE_SPAN_TENTHS) {
+        return ComparisonStatus.ENVIRONMENT_DIFFERS
+    }
+    if (rates.any { it == null } || temperatures.any { it == null }) return ComparisonStatus.ENVIRONMENT_UNVERIFIED
+    return ComparisonStatus.RECORDED_CONDITIONS_MATCH
+}
+
 private fun guidedReceiptsMatch(state: PerformanceState.Finished): Boolean {
     if (state.scenario != PerformanceScenario.CONTROL_CENTER) return true
     val cycles = state.plan.protocol?.guidedCycles ?: return false
     return cycles > 0 && state.rounds.all {
-        (it.activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccVisibility?.visibleHiddenPairs == cycles.toLong()
+        val summary = (it.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+        summary?.ccVisibility?.visibleHiddenPairs == cycles.toLong() &&
+            summary?.ccExpansionEvidence?.fullRangeVisibleHiddenPairs == cycles.toLong()
     }
 }
 

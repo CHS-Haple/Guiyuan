@@ -14,6 +14,7 @@ internal object StatusStateStore {
     @Synchronized
     fun updateBattery(state: BatteryState): Snapshot? {
         val previous = current.battery
+        if (previous == state) return null
         val next = state.withRetainedChargingIcon(previous)
         if (previous == next) return null
 

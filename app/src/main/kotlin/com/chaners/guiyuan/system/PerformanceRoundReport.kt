@@ -48,11 +48,13 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("drawsPerRedrawRequest=${relationships.drawsPerRequest?.toReportDecimal() ?: "unavailable"}")
             appendLine("activityRelationshipsNotWasteMeasurements=true")
             appendLine("pathTimingMeasurement=elapsed-not-cpu-or-frame-latency")
+            appendLine("pathTimingBandsV1LowerBoundsNs=0,1000000,4000000,8000000")
             appendPathTiming("model", summary.modelTiming)
             appendPathTiming("draw", summary.drawTiming)
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
             appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
-            appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
+            appendAdditionalActivityEvidence(summary)
+            appendStateReceipts(summary.stateReceipts)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -65,6 +67,25 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             }
         }
     }
+}
+
+/** Optional evidence is grouped separately so older report readers keep the original layout. */
+private fun StringBuilder.appendAdditionalActivityEvidence(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val redraw = summary.redrawEvidence
+    appendLine("redrawSourceModel=${redraw?.model ?: "unavailable"}")
+    appendLine("redrawSourceTint=${redraw?.tint ?: "unavailable"}")
+    appendLine("redrawSourceVisual=${redraw?.visual ?: "unavailable"}")
+    appendLine("redrawSourceViewport=${redraw?.viewport ?: "unavailable"}")
+    appendLine("redrawSourceOther=${redraw?.other ?: "unavailable"}")
+    appendLine("redrawDirectTransition=${redraw?.nativeTransition ?: "unavailable"}")
+    appendLine("redrawVisibilityRevealed=${redraw?.visibilityRevealed ?: "unavailable"}")
+    appendLine("redrawVisibilityRedundant=${redraw?.redundantVisible ?: "unavailable"}")
+    appendLine("redrawSourcesAreRequestsNotFrames=true")
+    appendLine("ccNativeFractionReceipts=${summary.ccExpansionEvidence?.fractionReceipts ?: "unavailable"}")
+    appendLine("ccFullRangeVisibleHiddenPairs=${summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs ?: "unavailable"}")
+    appendLine("ccFullRangeRequiresNearFullNearZeroAndHidden=true")
+    appendLine("ccFullRangeDoesNotVerifyGuidedTiming=true")
+    appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
 }
 
 private fun StringBuilder.appendSample(sample: CpuMeasurement) {
@@ -90,4 +111,12 @@ private fun StringBuilder.appendPathTiming(prefix: String, timing: com.chaners.g
     appendLine("${prefix}TimingTotalNs=${timing?.totalNs ?: "unavailable"}")
     appendLine("${prefix}TimingMeanNs=${timing?.meanNs?.toReportDecimal() ?: "unavailable"}")
     appendLine("${prefix}TimingMaxNs=${timing?.maxNs ?: "unavailable"}")
+    appendLine("${prefix}TimingBandsV1=${timing?.verifiedBands()?.joinToString(",") ?: "unavailable"}")
+}
+
+private fun StringBuilder.appendStateReceipts(evidence: com.chaners.guiyuan.performance.StateReceiptEvidence?) {
+    appendLine("stateReceiptScope=selected-completed-collector-store-calls")
+    appendLine("stateReceiptOrderV1=batteryCompleted,batteryPublished,wifiCompleted,wifiPublished,mobileSignalCompleted,mobileSignalPublished")
+    appendLine("${com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD}=${evidence?.encode() ?: "unavailable"}")
+    appendLine("stateReceiptNonPublicationIsNotWastedWork=true")
 }

@@ -75,8 +75,31 @@ internal data class ActivitySummary(
     val ccVisibility: CcVisibilityEvidence? = null,
     val modelTiming: ActivityPathTiming? = null,
     val drawTiming: ActivityPathTiming? = null,
+    val redrawEvidence: RedrawOriginEvidence? = null,
+    val ccExpansionEvidence: CcExpansionEvidence? = null,
+    val stateReceipts: StateReceiptEvidence? = null,
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */
 @Serializable
 internal data class CcVisibilityEvidence(val receipts: Long, val visibleHiddenPairs: Long)
+
+/** Counters describe requests, not distinct displayed frames or energy. */
+@Serializable
+internal data class RedrawOriginEvidence(
+    val model: Long,
+    val tint: Long,
+    val visual: Long,
+    val viewport: Long,
+    val other: Long,
+    val nativeTransition: Long,
+    val visibilityRevealed: Long,
+    val redundantVisible: Long,
+)
+
+/** Conservative native callbacks: almost-full, return-to-zero, then hidden. */
+@Serializable
+internal data class CcExpansionEvidence(
+    val fractionReceipts: Long,
+    val fullRangeVisibleHiddenPairs: Long,
+)

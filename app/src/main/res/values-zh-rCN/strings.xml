@@ -848,6 +848,8 @@
     <string name="performance_endpoints_match">采样前后一致</string>
     <string name="performance_environment_unverified">采样前后一致性未确认</string>
     <string name="performance_battery_temperature">电池温度</string>
+    <string name="performance_display_mode_refresh">显示模式刷新率</string>
+    <string name="performance_refresh_value">%1$.3f Hz</string>
     <string name="performance_temperature_value">%1$.1f °C</string>
     <string name="performance_window_overlap">CPU 与模块活动重合时长（估算）</string>
     <string name="performance_scope_help">测量范围说明</string>
@@ -861,6 +863,15 @@
     <string name="performance_endpoints_changed">采样前后存在变化</string>
     <string name="performance_interaction_cycle">交互步骤</string>
     <string name="performance_interaction_cycle_summary">完整展开控制中心，短暂停留后完整收起，再保持静置至下一次操作。请自行掌握节奏，操作完成情况尚未独立校验。</string>
+    <string name="performance_redraw_sources">重绘请求来源</string>
+    <string name="performance_redraw_sources_value">模型 %1$d · 颜色 %2$d · 配置 %3$d · 视口 %4$d · 其他 %5$d</string>
+    <string name="performance_redraw_direct">动画与可见性</string>
+    <string name="performance_redraw_direct_value">动画 %1$d · 恢复显示 %2$d · 已略过的重复显示 %3$d</string>
+    <string name="performance_redraw_evidence_note">这些是请求计数，不等于实际显示帧数；略过的重复显示未再次请求绘制。</string>
+    <string name="performance_cc_native_fraction">原生展开比例证据</string>
+    <string name="performance_cc_native_fraction_unavailable">未取得原生展开比例记录</string>
+    <string name="performance_cc_native_fraction_value">%1$d 次接近完全展开、返回零并隐藏；共 %2$d 条比例回调</string>
+    <string name="performance_cc_native_fraction_note">不代表操作符合每轮时长，也不能证明画面完全稳定。</string>
     <string name="performance_cc_visibility">控制中心可见性记录</string>
     <string name="performance_cc_visibility_unavailable">未取得可见性记录，无法验证操作次数</string>
     <string name="performance_cc_visibility_value">%2$d 次可见性回调，%1$d 对可见与不可见状态；不代表完整操作次数</string>
@@ -953,6 +964,11 @@
     <string name="performance_activity_draw_request_ratio">每次重绘请求对应绘制数</string>
     <string name="performance_activity_draw_request_value">%1$.2f 次</string>
     <string name="performance_activity_ratio_note">比例仅用于分析活动关系，不代表无效计算或绘制。</string>
+    <string name="performance_state_receipts">状态回调</string>
+    <string name="performance_receipts_wifi">Wi-Fi</string>
+    <string name="performance_receipts_mobile">移动信号</string>
+    <string name="performance_state_receipts_value">%1$s：%2$d 次 · 提交 %3$d 次</string>
+    <string name="performance_state_receipts_note">统计指定的已完成状态更新，并非全部 Hook 调用。未提交新状态不代表无效工作。</string>
     <string name="performance_history_delete_single_confirm">删除此测试记录？已导出的报告不受影响。</string>
     <string name="performance_history_sort">排序方式</string>
     <string name="performance_model_timing">模型构建耗时</string>
@@ -960,6 +976,8 @@
     <string name="performance_timing_scope_note">耗时为已完成操作的实际经过时间，不代表独占 CPU 时间或帧耗时。</string>
     <string name="performance_timing_no_samples">无完整耗时样本</string>
     <string name="performance_timing_value">%1$d 次 · 累计 %2$.3f ms\n平均 %3$.3f ms · 最长 %4$.3f ms</string>
+    <string name="performance_timing_bands_value">不足 1 ms：%1$d · 1–&lt;4 ms：%2$d\n4–&lt;8 ms：%3$d · 8 ms 及以上：%4$d</string>
+    <string name="performance_timing_bands_unavailable">耗时分布不可用</string>
     <string name="performance_compare">对比记录</string>
     <string name="performance_compare_earlier">较早记录</string>
     <string name="performance_compare_later">较新记录</string>

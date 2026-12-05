@@ -11,6 +11,8 @@ class PerformanceActivityClientTest {
     private val token = "123e4567-e89b-42d3-a456-426614174000"
     private val visibilityReceiptsKey = "ccVisibilityReceipts"
     private val visibilityPairsKey = "ccVisibleHiddenPairs"
+    private val redrawSourceOtherKey = "redrawSourceOther"
+    private val ccFullRangePairsKey = "ccFullRangeVisibleHiddenPairs"
     private val request = ActivityRequest(token, 10_000L, 42_000L)
 
     private fun event(
@@ -103,6 +105,54 @@ class PerformanceActivityClientTest {
         val wrong = event(tokenValue = "different")
         val observed = parseModuleActivitySummary(listOf(wrong, event()), request, 4321)
         assertEquals(99L, observed?.summary?.modelEvaluations)
+    }
+
+    @Test
+    fun optionalRedrawAndNativeFractionEvidenceRequiresCompleteCounters() {
+        fun observed(extra: Map<String, String>) =
+            requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary
+        val sources = mapOf(
+            "redrawSourceModel" to "4",
+            "redrawSourceTint" to "2",
+            "redrawSourceVisual" to "3",
+            "redrawSourceViewport" to "2",
+            redrawSourceOtherKey to "1",
+            "redrawDirectTransition" to "5",
+            "redrawVisibilityRevealed" to "1",
+            "redrawVisibilityRedundant" to "8",
+        )
+        val native = mapOf(
+            visibilityReceiptsKey to "12",
+            visibilityPairsKey to "5",
+            "ccNativeFractionReceipts" to "40",
+            ccFullRangePairsKey to "4",
+        )
+        val result = observed(sources + native)
+        assertEquals(4L, result.redrawEvidence?.model)
+        assertEquals(8L, result.redrawEvidence?.redundantVisible)
+        assertEquals(4L, result.ccExpansionEvidence?.fullRangeVisibleHiddenPairs)
+        assertNull(observed(sources - redrawSourceOtherKey).redrawEvidence)
+        assertNull(observed(sources + (redrawSourceOtherKey to "3")).redrawEvidence)
+        assertNull(observed(native - visibilityPairsKey).ccExpansionEvidence)
+        assertNull(observed(native + (ccFullRangePairsKey to "6")).ccExpansionEvidence)
+        assertNull(observed(emptyMap()).redrawEvidence)
+    }
+
+    @Test
+    fun optionalStateReceiptsRejectMalformedEvidenceWithoutDiscardingActivity() {
+        val key = com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD
+        fun observed(raw: String?) = requireNotNull(parseModuleActivitySummary(
+            listOf(event(extra = raw?.let { mapOf(key to it) } ?: emptyMap())), request, 4321,
+        )).summary
+        assertNull(observed(null).stateReceipts)
+        assertNull(observed("1,2,0,0,0,0").stateReceipts)
+        assertNull(observed("1,0,-1,0,0,0").stateReceipts)
+        assertNull(observed("1,0,0,0,0").stateReceipts)
+        assertEquals(99L, observed("bad").modelEvaluations)
+        val evidence = requireNotNull(observed("4,1,2,2,0,0").stateReceipts)
+        assertEquals(4L, evidence.battery.completed)
+        assertEquals(1L, evidence.battery.published)
+        assertEquals("4,1,2,2,0,0", evidence.encode())
     }
 
     @Test

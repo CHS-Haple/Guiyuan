@@ -89,7 +89,15 @@ volatile session without reading a clock or allocating event records. During
 one bounded session it accumulates four AtomicLongArray counters, optional
 Control Center visibility receipt/pair evidence, and model/draw timing
 aggregates (completed sample count, total and maximum elapsed nanoseconds).
-Timing uses System.nanoTime and bounded synchronized accumulators, not per-event
+Each path additionally keeps four fixed, exclusive elapsed-time counts:
+[0,1), [1,4), [4,8) and [8,infinity) milliseconds. The four counters
+are allocated only with the active lease and updated under the existing
+timing lock, one bucket increment per completed sample. They are not
+frame-time budgets, jank counts or exact percentiles. Optional V1 distribution
+fields travel in the existing final summary; malformed or missing distributions
+do not discard valid base timing aggregates. The report and existing detail
+rows expose the counts without retaining individual samples. Timing uses
+System.nanoTime and bounded synchronized accumulators, not per-event
 samples. This is elapsed path time, not thread CPU or frame latency; the active
 probe's own overhead and concurrent expiry boundary remain uncalibrated.
 A single delayed main callback ends the session and emits a structured
@@ -117,6 +125,19 @@ absolute deadline independently stops counting after an App crash.
 
 The module summary declares its runtime Build, but this is not a source SHA or
 a substitute for identifying the installed signed APK at a device checkpoint.
+The optional V1 state receipt evidence counts completed calls into the existing
+battery, Wi-Fi semantic state and mobile signal store update paths from the
+selected live collector callbacks. A nonnull returned snapshot is counted as
+a publication; a null result is not proof of wasted work, in particular mobile
+presentation refresh still runs. Restore, other state writers, native calls
+before collector filtering, and incomplete calls are outside this scope.
+The disabled wrapper reads only the active lease before invoking the original
+operation. The active lease uses six primitive counters, one bounded
+synchronized update after a completed call, and a frozen summary at expiry.
+There are no additional native Hook registrations, clocks or per-event logs.
+Missing/invalid optional evidence remains unavailable. Active instrumentation
+overhead still requires calibration.
+
 The module counting interval is separate from the whole-SystemUI CPU interval;
 the report and per-round detail show descriptive operation rates using the
 actual observed module interval. Missing or invalid durations do not produce
@@ -207,8 +228,18 @@ Center CPU relative changes also require this overlap because visibility
 receipts support workload comparison. App-idle CPU-only comparisons retain
 their existing condition gates. Matching recorded conditions do not establish
 identical workloads or measured energy savings.
-Stronger environment evidence and real-device timing calibration remain
-outstanding.
+History comparison additionally requires the nominal default-display mode refresh
+rate and battery temperature at all endpoints across both records. A refresh
+mode difference or battery-temperature span above 2 °C withholds relative
+changes; missing evidence also withholds changes, but raw rounds remain
+readable (including older records). The temperature gate is a conservative
+engineering proposal, not a calibrated thermal equivalence guarantee.
+Display.Mode.refreshRate describes the reported mode, not actual frame cadence.
+Read it only at existing condition snapshots, with no display listener,
+polling or new permissions. Adaptive changes between endpoints are not
+observed. Standard round acceptance and descriptive per-series aggregation
+retain the existing criteria. Real-device timing and display-mode validation
+remain outstanding.
 
 ## Device comparison protocol
 

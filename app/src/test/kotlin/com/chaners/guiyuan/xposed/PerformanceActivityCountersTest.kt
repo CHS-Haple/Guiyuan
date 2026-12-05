@@ -4,6 +4,7 @@ import com.chaners.guiyuan.performance.ActivityRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class PerformanceActivityCountersTest {
@@ -87,6 +88,57 @@ class PerformanceActivityCountersTest {
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 62000L))
         assertEquals(1L, result.ccVisibility?.receipts)
         assertEquals(0L, result.ccVisibility?.visibleHiddenPairs)
+    }
+
+    @Test
+    fun redrawSourcesSeparateDirectAndSuppressedRequests() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.MODEL)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.TINT)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.VISUAL)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.VIEWPORT)
+        PerformanceActivityCounters.directTransitionInvalidation()
+        PerformanceActivityCounters.visibilityRedraw(true)
+        repeat(4) { PerformanceActivityCounters.visibilityRedraw(false) }
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals(4L, result.redrawRequests)
+        val evidence = requireNotNull(result.redrawEvidence)
+        assertEquals(1L, evidence.model)
+        assertEquals(1L, evidence.tint)
+        assertEquals(1L, evidence.visual)
+        assertEquals(1L, evidence.viewport)
+        assertEquals(1L, evidence.nativeTransition)
+        assertEquals(1L, evidence.visibilityRevealed)
+        assertEquals(4L, evidence.redundantVisible)
+    }
+
+    @Test
+    fun nativeFractionPairNeedsFullThenReturnZeroThenNativeHidden() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.ccFractionReceived(0.99f) // no visible start
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.ccFractionReceived(0.5f)
+        PerformanceActivityCounters.ccFractionReceived(0.99f)
+        PerformanceActivityCounters.ccVisibilityReceived(false) // missing zero: not full range
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.ccFractionReceived(Float.NaN)
+        PerformanceActivityCounters.ccFractionReceived(0.99f)
+        PerformanceActivityCounters.ccFractionReceived(0.01f)
+        PerformanceActivityCounters.ccVisibilityReceived(false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals(2L, result.ccVisibility?.visibleHiddenPairs)
+        assertEquals(5L, result.ccExpansionEvidence?.fractionReceipts)
+        assertEquals(1L, result.ccExpansionEvidence?.fullRangeVisibleHiddenPairs)
+    }
+
+    @Test
+    fun missingNativeFractionIsUnavailableNotZeroFullRange() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.ccVisibilityReceived(false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertNull(result.ccExpansionEvidence)
+        assertNotNull(result.ccVisibility)
     }
 
     @Test
