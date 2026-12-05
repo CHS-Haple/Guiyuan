@@ -1015,10 +1015,12 @@
     <string name="performance_mode_cc_fixed">控制中心按指引采集一轮</string>
     <string name="performance_free_reproduction">自由复现</string>
     <string name="performance_review_results">查看测试结果</string>
+    <string name="performance_trace_prepare_title">采集开始后复现卡顿</string>
+    <string name="performance_free_prepare_title">采集开始后复现问题</string>
     <string name="performance_trace_reproduce">现在复现卡顿</string>
     <string name="performance_trace_title">卡顿追踪</string>
     <string name="performance_explain_trace">亮屏复现卡顿 30 秒，尝试采集 20 秒系统帧与线程追踪</string>
-    <string name="performance_trace_guide">开始采集后复现卡顿，期间保持亮屏</string>
+    <string name="performance_trace_guide">保持亮屏，按执行页提示操作</string>
     <string name="performance_trace_active">保持亮屏并复现卡顿\n追踪状态以最终报告为准</string>
     <string name="performance_trace_return">结束后返回归元查看报告\n追踪成功后保存至 Download/Guiyuan 目录</string>
     <string name="performance_trace_privacy">追踪可能包含其他应用和线程活动\n删除测试记录不会删除已保存的追踪文件</string>

@@ -1016,10 +1016,12 @@
     <string name="performance_mode_cc_fixed">Control Center uses one guided round</string>
     <string name="performance_free_reproduction">Free reproduction</string>
     <string name="performance_review_results">Review the results</string>
+    <string name="performance_trace_prepare_title">Reproduce jank during sampling</string>
+    <string name="performance_free_prepare_title">Reproduce the issue during sampling</string>
     <string name="performance_trace_reproduce">Reproduce jank now</string>
     <string name="performance_trace_title">Jank trace</string>
     <string name="performance_explain_trace">Reproduce jank for 30 seconds while attempting a 20-second system frame and thread trace</string>
-    <string name="performance_trace_guide">Reproduce jank when sampling begins. Keep the screen on</string>
+    <string name="performance_trace_guide">Keep the screen on and follow the live test prompt</string>
     <string name="performance_trace_active">Keep the screen on and reproduce jank\nCheck the final report for trace status</string>
     <string name="performance_trace_return">Return to Guiyuan to view the report\nSuccessful traces are saved to the Download/Guiyuan directory</string>
     <string name="performance_trace_privacy">Traces may include other apps and threads\nDeleting test history does not remove saved trace files</string>
