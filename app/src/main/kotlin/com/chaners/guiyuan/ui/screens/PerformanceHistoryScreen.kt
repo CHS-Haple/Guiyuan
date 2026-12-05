@@ -1,0 +1,90 @@
+package com.chaners.guiyuan.ui.screens
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.chaners.guiyuan.GyApplication
+import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.PerformanceResultSnapshot
+import com.chaners.guiyuan.system.PerformanceState
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** Reads the terminal publisher, never starts or repeats a measurement. */
+@Composable
+internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
+    val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
+    val records by session.history.collectAsState()
+    var selected by remember { mutableStateOf<PerformanceResultSnapshot?>(null) }
+    var detailsVisible by remember { mutableStateOf(false) }
+    SettingsPage(
+        title = stringResource(R.string.performance_history_title),
+        onBack = onBack,
+        overlay = {
+            selected?.let { record ->
+                PerformanceDetailsSheet(
+                    show = detailsVisible,
+                    state = record.state,
+                    reportContext = record.reportContext,
+                    onDismiss = { detailsVisible = false },
+                    onDismissFinished = { if (!detailsVisible) selected = null },
+                )
+            }
+        },
+    ) {
+        if (records.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.performance_history_empty),
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        } else {
+            items(records) { record ->
+                Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                    BasicComponent(
+                        title = record.state.plan.taskSummary(),
+                        summary = historySummary(record),
+                        onClick = {
+                            selected = record
+                            detailsVisible = true
+                        },
+                    )
+                }
+            }
+        }
+        item {
+            Text(
+                text = stringResource(R.string.performance_history_session_only),
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun historySummary(record: PerformanceResultSnapshot): String {
+    val time = performanceTimestamp(record.reportContext?.startedAt)
+    val status = when (record.state) {
+        is PerformanceState.Interrupted -> R.string.performance_interrupted
+        is PerformanceState.Cancelled -> R.string.performance_cancelled
+        else -> null
+    }
+    return if (status == null) time
+    else stringResource(R.string.performance_history_status, time, stringResource(status))
+}

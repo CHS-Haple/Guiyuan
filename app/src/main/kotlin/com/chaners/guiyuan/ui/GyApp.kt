@@ -54,6 +54,7 @@ import com.chaners.guiyuan.ui.screens.AppearanceVisualActions
 import com.chaners.guiyuan.ui.screens.DiagnosticsScreen
 import com.chaners.guiyuan.ui.screens.DebugScreen
 import com.chaners.guiyuan.ui.screens.PerformanceTestScreen
+import com.chaners.guiyuan.ui.screens.PerformanceHistoryScreen
 import com.chaners.guiyuan.ui.screens.PerformanceTaskScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxBatteryActions
@@ -356,7 +357,11 @@ private fun NavEntryBuilder.registerInformationRoutes(
         PerformanceTestScreen(
             onBack = navigation::back,
             onOpenTask = { navigation.navigate(AppRoute.PerformanceTask(it)) },
+            onOpenHistory = { navigation.navigate(AppRoute.PerformanceHistory) },
         )
+    }
+    entry<AppRoute.PerformanceHistory>(swipeDismiss = swipeBack) {
+        PerformanceHistoryScreen(onBack = navigation::back)
     }
     entry<AppRoute.PerformanceTask>(swipeDismiss = if (taskBusy) NavSwipeDirection.None else swipeBack) { route ->
         PerformanceTaskScreen(showResult = route.showResult, onBack = navigation::back)

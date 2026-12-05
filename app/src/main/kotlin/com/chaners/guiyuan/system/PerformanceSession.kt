@@ -44,6 +44,9 @@ internal class PerformanceSession(
     private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
     private var reportContext: PerformanceReportContext? = null
     val lastResult = mutableLastResult.asStateFlow()
+    // The terminal publisher is the only writer. Disk retention is a separate follow-up.
+    private val mutableHistory = MutableStateFlow<List<PerformanceResultSnapshot>>(emptyList())
+    val history = mutableHistory.asStateFlow()
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
 
@@ -350,10 +353,14 @@ internal class PerformanceSession(
             else -> Unit
         }
         mutablePhaseTiming.value = null
-        mutableLastResult.value = PerformanceResultSnapshot(
+        val result = PerformanceResultSnapshot(
             mutableState.value,
             reportContext?.copy(endedAt = OffsetDateTime.now().toString()),
         )
+        mutableLastResult.value = result
+        if (PerformanceReport.canExport(result.state)) {
+            mutableHistory.value = (listOf(result) + mutableHistory.value).take(100)
+        }
         reportContext = null
         mutableBusy.value = false
     }

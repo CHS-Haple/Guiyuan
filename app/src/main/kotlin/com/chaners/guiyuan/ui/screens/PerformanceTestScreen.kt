@@ -15,20 +15,25 @@ import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceScenario
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import com.chaners.guiyuan.ui.glass.GlassIconButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> Unit) {
+internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> Unit, onOpenHistory: () -> Unit) {
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
     val state by session.state.collectAsState()
     val busy by session.busy.collectAsState()
-    val lastResult by session.lastResult.collectAsState()
     val plan = session.proposedPlan()
     val menus = rememberPerformanceConfigMenus()
     SettingsPage(
         title = stringResource(R.string.performance_test_title),
         onBack = onBack,
+        actions = { PerformanceHistoryAction(onOpenHistory) },
         overlay = {
             PerformanceConfigPopups(menus, state.plan, !busy, session::select, session::selectMode)
         },
@@ -65,15 +70,18 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
-        if (lastResult != null) {
-            Section(titleRes = R.string.performance_results, key = "last-result") {
-                ArrowPreference(
-                    title = stringResource(R.string.performance_last_result),
-                    summary = stringResource(requireNotNull(lastResult).state.scenario.titleRes()),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
-                    onClick = { if (!busy) onOpenTask(true) },
-                )
-            }
+    }
+}
+
+@Composable
+private fun PerformanceHistoryAction(onOpenHistory: () -> Unit) {
+    val label = stringResource(R.string.performance_history_title)
+    TooltipBox(text = label) {
+        GlassIconButton(onClick = onOpenHistory) {
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Recent, defaultSize = 28.dp),
+                contentDescription = label,
+            )
         }
     }
 }

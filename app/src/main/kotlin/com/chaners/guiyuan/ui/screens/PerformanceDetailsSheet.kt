@@ -125,8 +125,8 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
         PerformanceResultSummary(state)
     }
     DetailGroup(stringResource(R.string.performance_details_information)) {
-        BasicComponent(title = stringResource(R.string.performance_details_started), summary = detailTimestamp(reportContext?.startedAt))
-        BasicComponent(title = stringResource(R.string.performance_details_ended), summary = detailTimestamp(reportContext?.endedAt))
+        BasicComponent(title = stringResource(R.string.performance_details_started), summary = performanceTimestamp(reportContext?.startedAt))
+        BasicComponent(title = stringResource(R.string.performance_details_ended), summary = performanceTimestamp(reportContext?.endedAt))
         state.plan.protocol?.let { protocol ->
             BasicComponent(
                 title = stringResource(R.string.performance_duration),
@@ -140,7 +140,7 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
 }
 
 @Composable
-private fun detailTimestamp(raw: String?): String {
+internal fun performanceTimestamp(raw: String?): String {
     val context = LocalContext.current
     val locale = Locale.getDefault()
     val skeleton = if (DateFormat.is24HourFormat(context)) "yMdHms" else "yMdhms"
