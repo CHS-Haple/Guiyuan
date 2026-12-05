@@ -62,6 +62,18 @@ internal class GuidePermissionHelp(val anchors: Map<Int, GlassPopupAnchor>) {
 }
 
 @Composable
+internal fun rememberPerformanceCheckHelp(): GuidePermissionHelp {
+    val access = rememberGlassPopupAnchor()
+    val conditions = rememberGlassPopupAnchor()
+    return remember(access, conditions) {
+        GuidePermissionHelp(mapOf(
+            R.drawable.ic_material_symbol_admin_panel_settings to access,
+            R.drawable.ic_material_symbol_fact_check to conditions,
+        ))
+    }
+}
+
+@Composable
 internal fun rememberGuidePermissionHelp(): GuidePermissionHelp {
     val framework = rememberGlassPopupAnchor()
     val scope = rememberGlassPopupAnchor()

@@ -40,4 +40,7 @@ internal sealed interface AppRoute : NavKey {
 
     @Serializable
     data object PerformanceTest : AppRoute
+
+    @Serializable
+    data class PerformanceTask(val showResult: Boolean = false) : AppRoute
 }

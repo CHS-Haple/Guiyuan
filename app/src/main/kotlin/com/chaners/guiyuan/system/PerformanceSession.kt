@@ -76,6 +76,10 @@ internal class PerformanceSession(
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, readTimeout())))
     val state = mutableState.asStateFlow()
     private var job: Job? = null
+    private val mutableBusy = MutableStateFlow(false)
+    val busy = mutableBusy.asStateFlow()
+    private val mutableLastResult = MutableStateFlow<PerformanceState?>(null)
+    val lastResult = mutableLastResult.asStateFlow()
 
     @MainThread
     fun select(scenario: PerformanceScenario) {
@@ -94,7 +98,7 @@ internal class PerformanceSession(
     @MainThread
     fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, readTimeout(), mutableState.value.plan.mode)
 
-    /** Cheap, read-only checks shared by the preparation Sheet and execution boundaries. */
+    /** Cheap, read-only checks shared by the preparation page and execution boundaries. */
     @MainThread
     fun preflightIssue(plan: PerformancePlan): PerformanceInterruption? {
         if (plan != proposedPlan()) return PerformanceInterruption.PLAN_CHANGED
@@ -122,6 +126,7 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(current, PerformanceInterruption.PROTOCOL_UNAVAILABLE)
             return
         }
+        mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
         val rounds = mutableListOf<PerformanceRound>()
         val next = scope.launch(start = CoroutineStart.LAZY) {
@@ -359,5 +364,7 @@ internal class PerformanceSession(
                     ?: PerformanceState.Cancelled(plan, rounds.toList())
             else -> Unit
         }
+        mutableLastResult.value = mutableState.value
+        mutableBusy.value = false
     }
 }
