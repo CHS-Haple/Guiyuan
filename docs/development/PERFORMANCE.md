@@ -52,14 +52,13 @@ start-tick changes and inconsistent CPU counters. Exclude guest columns
 already represented in user/nice. Endpoint observations are not atomic;
 RSS and thread count are snapshots, not peak or leak measurements.
 
-The user may export only the immutable completed sample through Android's
-standard CreateDocument picker. The report is formatted after a user action,
-does not trigger another probe, and is written by the existing DiagFiles.write
-helper only to the selected URI. It labels the installed app Build
-independently from the module-reported
-runtime Build and generation, which remain unverified when no matching
-module summary is available. No
-automatic upload, file history or performance ranking is added.
+The user may export or share immutable terminal test evidence through
+Android's CreateDocument picker or system chooser. ReportFiles owns UTF-8
+writes and per-kind managed share cleanup, as for diagnostic reports. Schema 5
+records test-start device metadata, test start/end and report generation time
+separately; export never re-runs measurement. Installed app Build is separate
+from module-reported runtime Build and generation, which remain unverified
+without matching evidence. No automatic upload or persistent test history.
 
 This resource layer measures the whole process, not Guiyuan-exclusive CPU,
 memory, wakeups, frame latency or battery energy. Module-specific counters
@@ -132,7 +131,7 @@ unverified; the combined integration source is not an accepted release.
 
 ## User-facing test protocol
 
-The native preparation Sheet displays an immutable protocol before confirmation.
+The full-screen preparation page displays an immutable protocol before confirmation.
 A separate bounded read of the existing SystemUI endpoint checks access before
 the timed workload; a failed check disables confirmation. It is not a sample.
 App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
@@ -179,13 +178,20 @@ acceptance is not proof of arrival. Launch failure prevents sampling. The
 companion Activity must be stopped by the end of preparation and remain hidden
 through the round; reopening it interrupts the external workload. This is a
 negative scene check, not verification of the launcher or Control Center. The
-preparation Sheet checks observable conditions and SystemUI access, and the
+preparation page checks observable conditions and SystemUI access, and the
 result detail Sheet separates per-round resources, activity and environment.
 App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
 generation are checked; completed rounds survive cancellation/interruption.
 CPU median/range is available only for a complete matched three-round series.
+The dedicated task route retains interrupted/cancelled results and permits a
+fresh preflight before retry. Native cumulative progress represents planned
+preparation and sample windows, not IO or evidence validity. The countdown
+starts after the first CPU read, uses monotonic time and updates at most once
+per second while the page is resumed. Boundary reads and result collection
+may extend the estimate; only the session owner declares completion. No
+frame-rate progress animation is added.
 CPU endpoint midpoint timestamps and nominal CPU/module window intersection
 are exported; the two windows are explicitly not interchangeable.
 Endpoint/event evidence is not continuous observation, and strict comparisons
@@ -223,10 +229,10 @@ the report for any failure; a screenshot alone is not sampling evidence.
 
 | Test | Expected evidence |
 | --- | --- |
-| App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; no recurring UI animation during observation |
+| App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; bounded one-second progress updates, no continuous animation |
 | Configured timeout 30 / 60 / 120 s | Home offers the corresponding 15 / 30 / 60 s protocol; smaller or unknown timeout blocks unavailable protocols without changing system settings |
 | CC guided, timeout at least 60 s | Five planned cycles; optional paired native visibility receipts, never asserted as verified complete cycles |
-| Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained |
+| Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
 | Return during final result collection | Completed observation retained; no new measurement or unexpected screen wake |
 | Cancel and immediate retry | One session at a time; request cleanup or bounded expiry; no stale activity accepted |
 | Root denied, missing Xposed service or truncated log | Explicit missing evidence; no fabricated zero counters |
