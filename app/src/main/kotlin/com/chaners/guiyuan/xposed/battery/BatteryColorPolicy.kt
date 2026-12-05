@@ -37,10 +37,31 @@ internal data class BatteryColorPrefs(
 }
 
 internal object BatteryColorPolicy {
-    fun preferencesFor(
-        settings: VisualCfg,
-    ): BatteryColorPrefs {
-        fun presetSource(slot: BatteryColorSlot): BatteryColorSource =
+    fun preferencesFor(settings: VisualCfg): BatteryColorPrefs =
+        BatteryColorPrefs(
+            normal = sourceFor(BatteryColorSlot.NORMAL, settings),
+            charging = sourceFor(BatteryColorSlot.CHARGING, settings),
+            powerSave = sourceFor(BatteryColorSlot.POWER_SAVE, settings),
+            superPowerSave = sourceFor(BatteryColorSlot.SUPER_POWER_SAVE, settings),
+            performance = sourceFor(BatteryColorSlot.PERFORMANCE, settings),
+            low = sourceFor(BatteryColorSlot.LOW, settings),
+        )
+
+    /** CC animation needs only its current slot, not six materialized color sources. */
+    fun isTinted(state: BatterySemanticState, settings: VisualCfg): Boolean {
+        val slot = when (state) {
+            BatterySemanticState.NORMAL -> BatteryColorSlot.NORMAL
+            BatterySemanticState.CHARGING -> BatteryColorSlot.CHARGING
+            BatterySemanticState.POWER_SAVE -> BatteryColorSlot.POWER_SAVE
+            BatterySemanticState.SUPER_POWER_SAVE -> BatteryColorSlot.SUPER_POWER_SAVE
+            BatterySemanticState.PERFORMANCE -> BatteryColorSlot.PERFORMANCE
+            BatterySemanticState.LOW -> BatteryColorSlot.LOW
+        }
+        return sourceFor(slot, settings) is BatteryColorSource.Custom
+    }
+
+    private fun sourceFor(slot: BatteryColorSlot, settings: VisualCfg): BatteryColorSource {
+        fun presetSource(): BatteryColorSource =
             when (settings.batteryColorPreset) {
                 BatteryColorPreset.RECOMMENDED ->
                     RecommendedBatteryPalette.colorFor(slot)
@@ -55,33 +76,15 @@ internal object BatteryColorPolicy {
                         ?.let(BatteryColorSource::Custom)
                         ?: BatteryColorSource.FollowStatusIcon
             }
-
-        fun source(slot: BatteryColorSlot): BatteryColorSource =
-            when (settings.batteryColorModes.modeFor(slot)) {
-                BatteryColorMode.PRESET -> presetSource(slot)
-                BatteryColorMode.FOLLOW_SYSTEM ->
-                    BatteryColorSource.FollowStatusIcon
-                BatteryColorMode.CUSTOM ->
-                    settings.batteryColorOverrides.colorFor(slot)
-                        ?.let(BatteryColorSource::Custom)
-                        ?: presetSource(slot)
-            }
-
-        return BatteryColorPrefs(
-            normal = source(BatteryColorSlot.NORMAL),
-            charging = source(BatteryColorSlot.CHARGING),
-            powerSave = source(BatteryColorSlot.POWER_SAVE),
-            superPowerSave = source(BatteryColorSlot.SUPER_POWER_SAVE),
-            performance = source(BatteryColorSlot.PERFORMANCE),
-            low = source(BatteryColorSlot.LOW),
-        )
+        return when (settings.batteryColorModes.modeFor(slot)) {
+            BatteryColorMode.PRESET -> presetSource()
+            BatteryColorMode.FOLLOW_SYSTEM -> BatteryColorSource.FollowStatusIcon
+            BatteryColorMode.CUSTOM ->
+                settings.batteryColorOverrides.colorFor(slot)
+                    ?.let(BatteryColorSource::Custom)
+                    ?: presetSource()
+        }
     }
-
-    fun isTinted(
-        state: BatterySemanticState,
-        settings: VisualCfg,
-    ): Boolean =
-        preferencesFor(settings).sourceFor(state) is BatteryColorSource.Custom
 
     fun resolve(
         state: BatterySemanticState,
