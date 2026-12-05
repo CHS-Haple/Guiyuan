@@ -201,9 +201,10 @@ fraction at least 0.98, a subsequent fraction at most 0.02, then hidden.
 Neither count proves the instructed cadence, actual presented frames or intent.
 Cross-record CC comparisons require five pairs and five full-range witnesses
 per round, plus the existing nominal window overlap. Historical reports
-without the full-range field remain readable but do not establish this workload. Leaving the Activity
-(ON_STOP) or task route interrupts active observation; shade-related focus
-loss and pause are permitted for the guided scenario. App-idle retains its
+without the full-range field remain readable but do not establish this
+workload. Leaving the Activity (ON_STOP) or task route interrupts active
+observation; shade-related focus loss and pause are permitted for the guided
+scenario. App-idle retains its
 stricter focus/pause rule. Actual shade lifecycle behavior still requires
 device verification. The results page is reached when the session completes,
 without a launcher transition.
@@ -313,9 +314,10 @@ in-app cancellation, screen-off, charging, power mode, orientation and
 runtime configuration interruption remain. The app is not kept alive by a
 new service or wake lock; process death can lose the report, while the
 existing module lease expires. No screen-off/AOD claim or indefinite capture.
-A module service/scope preflight checks remote preferences and declared scope,
-not receipt acknowledgement by a running SystemUI loader, and uses the existing permission presentation,
-not a claim that a particular module generation acknowledged the request.
+A module service/scope preflight checks remote preferences and declared scope;
+it does not confirm receipt by a running SystemUI loader. The preflight uses
+the existing permission presentation and does not claim that a particular
+module generation acknowledged the request.
 For exploratory observations only, a failed CPU window does not discard
 module evidence if the completed token and a fresh live SystemUI identity
 match. Explicit detected process restart is excluded. The nominal UI timer
@@ -403,13 +405,16 @@ discard-mode Perfetto ring buffer, with 28-second process wait and a 32 MiB
 file admission cap. Output is treated as opaque binary protobuf and retained
 only if the command succeeds and the file passes minimal framing/size checks.
 This minimal check does not prove all sources were active or validate protobuf.
-Only a successfully completed command (not necessarily all data sources) saves its raw file to
+Only a successfully completed command (not necessarily all data sources)
+saves its raw file to
 Downloads/Guiyuan through MediaStore with pending-write rollback; text reports
 include the command BOOTTIME envelope, outcome, filename and size. A failed
 or missing trace is never presented as a zero-jank result. Process death may
 lose both artifacts. Cancellation or a rejected round discards in-flight
-trace work rather than continuing to save it. Raw trace files can contain sensitive system/app activity;
-they are neither uploaded nor embedded into the text history. A valid outer protobuf structure does not validate individual TracePacket
+trace work rather than continuing to save it. Raw trace files can contain
+sensitive system/app activity;
+they are neither uploaded nor embedded into the text history. A valid outer
+protobuf structure does not validate individual TracePacket
 contents, data-source availability, frame coverage or timestamp correlation.
 Before publishing the staged file, its structure and size are checked again;
 saved receipts require both command-envelope BOOTTIME endpoints.
@@ -424,7 +429,8 @@ removed externally.
 Successful MediaStore exports also calculate SHA-256 during the same bounded
 copy and record it with the name and size. Compare the trace file against this
 hash when sharing diagnostic evidence; a hash does not validate FrameTimeline
-availability. The report retains the root command exit status and at most 512 bytes of
+availability. The report retains the root command exit status and at most 512
+bytes of
 sanitized stderr (plus a truncation indicator) for troubleshooting failed
 traces. These diagnostics are stored locally and never automatically uploaded.
 The result UI maps each distinct capture failure into concise localised text,

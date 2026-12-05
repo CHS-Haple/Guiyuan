@@ -14,6 +14,7 @@ import org.junit.Test
 class PerformanceExploratoryTest {
     private val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L, PerformanceMode.STANDARD)
     private val failedCpu = CpuOutcome.Unavailable(CpuFailure.TIMING_UNCERTAIN)
+    private val captureTime = "2026-12-06T00:00:00Z"
 
     private fun capturedRound(start: Long = 1_000L, end: Long = 61_000L): PerformanceRound {
         val summary = ActivitySummary(
@@ -68,7 +69,7 @@ class PerformanceExploratoryTest {
     @Test
     fun reportAndHistoryRetainRawEvidenceWithoutPretendingFreeWorkloadIsComparable() {
         val state = PerformanceState.Finished(free, listOf(capturedRound()))
-        val report = PerformanceReport.build(state, generatedAt = "2026-12-06T00:00:00Z")
+        val report = PerformanceReport.build(state, generatedAt = captureTime)
         assertTrue(report.contains("automationMode=user-reproduction"))
         assertTrue(report.contains("externalScreenOnAllowed=true"))
         assertTrue(report.contains("homeNavigationPolicy=false"))
@@ -77,7 +78,7 @@ class PerformanceExploratoryTest {
         assertTrue(report.contains("modelTotalObservedNs=6000000"))
         assertTrue(report.contains("reason=TIMING_UNCERTAIN"))
         val record = PerformanceResultSnapshot(state, PerformanceReportContext(
-            startedAt = "2026-12-06T00:00:00Z", protocolVersion = PerformanceProtocol.VERSION,
+            startedAt = captureTime, protocolVersion = PerformanceProtocol.VERSION,
         ))
         val comparison = comparePerformanceHistory(record, record)
         assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)
@@ -99,7 +100,7 @@ class PerformanceExploratoryTest {
             configMatched = true,
         )
         val state = PerformanceState.Finished(tracePlan, listOf(round))
-        val report = PerformanceReport.build(state, generatedAt = "2026-12-06T00:00:00Z")
+        val report = PerformanceReport.build(state, generatedAt = captureTime)
         assertTrue(report.contains("requestedPerfettoTrace=true"))
         assertTrue(report.contains("requestedPerfettoDurationMs=20000"))
         assertTrue(report.contains("automationMode=user-trace-reproduction"))
@@ -108,7 +109,7 @@ class PerformanceExploratoryTest {
         assertTrue(report.contains("traceSavedName=Guiyuan-Trace-test.perfetto-trace"))
         assertTrue(report.contains("traceCompletenessAndFrameSourcesNotVerified=true"))
         val record = PerformanceResultSnapshot(state, PerformanceReportContext(
-            startedAt = "2026-12-06T00:00:00Z", protocolVersion = PerformanceProtocol.VERSION,
+            startedAt = captureTime, protocolVersion = PerformanceProtocol.VERSION,
         ))
         val comparison = comparePerformanceHistory(record, record)
         assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)

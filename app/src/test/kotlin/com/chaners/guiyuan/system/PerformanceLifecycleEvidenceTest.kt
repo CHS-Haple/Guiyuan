@@ -24,13 +24,12 @@ class PerformanceLifecycleEvidenceTest {
         start: Long = 1_000_000_000L,
         duration: Long = 8_000_000L,
         tid: Int = 4321,
-        generation: String = session,
-        runtimeBuild: String = build,
+        overrides: Map<String, String> = emptyMap(),
     ): String = DiagProtocol.format(
         "performance.lifecycleStage", "performanceLifecycle", "returned",
         mapOf("stage" to name, "startedBootNs" to start.toString(),
             "durationNs" to duration.toString(), "linuxTid" to tid.toString(),
-            "sessionId" to generation, "build" to runtimeBuild, "healthSnapshot" to "false"),
+            "sessionId" to session, "build" to build, "healthSnapshot" to "false") + overrides,
     )
 
     @Test
@@ -39,8 +38,8 @@ class PerformanceLifecycleEvidenceTest {
             stage(duration = 3),
             stage("cold.runtimeBindings", start = 500_000_000L),
             stage(duration = 12_000_000L),
-            stage("reload.old.retirement", generation = "fixture-4321-retired"),
-            stage("cold.networkSource", runtimeBuild = "wrong"),
+            stage("reload.old.retirement", overrides = mapOf("sessionId" to "fixture-4321-retired")),
+            stage("cold.networkSource", overrides = mapOf("build" to "wrong")),
             stage("cold.batterySource", duration = -1),
             stage("cold.islandSource", start = 42_000_000_000L, duration = 2_000_000L),
             stage("cold.statusHostHook", tid = 0),
