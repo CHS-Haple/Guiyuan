@@ -2,6 +2,8 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /** Bounded sample acquisition; timing and observation boundaries remain session-owned. */
 internal class PerformanceRoundSampler(
@@ -12,6 +14,7 @@ internal class PerformanceRoundSampler(
         duration: PerformanceDuration,
         onWindowStarted: () -> Unit,
         exploratory: Boolean = false,
+        trace: Boolean = false,
         closeObservation: () -> Boolean,
     ): PerformanceRound? {
         val client = runtime?.activityClient
@@ -20,7 +23,10 @@ internal class PerformanceRoundSampler(
             val outcome = measureSafely(duration, onWindowStarted)
             return if (closeObservation()) PerformanceRound(outcome) else null
         }
-        return client.withRequest(duration) { request ->
+        return client.withRequest(duration) { request -> coroutineScope {
+            val traceCapture = if (trace && request != null) async {
+                PerfettoTraceCapture.capture(context)
+            } else null
             // In the exploratory case the module request, not successful CPU
             // endpoint acquisition, is the primary observation. It still expires
             // in SystemUI even when this app is temporarily cached/frozen.
@@ -35,9 +41,9 @@ internal class PerformanceRoundSampler(
                     pid == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
                     else -> readActivitySafely(client, context, request, pid)
                 }
-                PerformanceRound(outcome, activity)
+                PerformanceRound(outcome, activity, trace = traceCapture?.await())
             } else null
-        }
+        } }
     }
 
     @Suppress("TooGenericExceptionCaught")

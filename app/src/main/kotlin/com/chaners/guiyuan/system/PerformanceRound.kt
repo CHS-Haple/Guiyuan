@@ -40,6 +40,7 @@ internal data class PerformanceRound(
     val after: PerformanceConditions? = null,
     val configMatched: Boolean? = null,
     val issue: PerformanceInterruption? = null,
+    val trace: PerfettoTraceReceipt? = null,
 ) {
     /** False means an observed difference, not missing endpoint evidence. */
     val endpointConditionsMatched: Boolean?

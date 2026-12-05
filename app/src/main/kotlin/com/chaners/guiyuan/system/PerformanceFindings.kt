@@ -20,7 +20,7 @@ internal fun performanceFindings(state: PerformanceState): PerformanceFindings? 
     val observations = rounds.map { (it.activity as? ModuleActivityOutcome.Measured)?.value ?: return null }
     if (observations.map { it.runtimeSessionId }.distinct().size != 1) return null
     val summaries = observations.map { it.summary }
-    val admitted = if (state.scenario == PerformanceScenario.FREE_REPRODUCTION) {
+    val admitted = if (state.scenario.exploratory) {
         exploratoryWindowsComplete(finished.plan, summaries)
     } else activityWindowsComparable(finished)
     if (!admitted) return null

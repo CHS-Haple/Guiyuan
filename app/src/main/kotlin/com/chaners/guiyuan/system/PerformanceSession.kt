@@ -193,7 +193,8 @@ internal class PerformanceSession(
             var matched: Boolean? = null
             val sample = sampler.sample(
                 protocol.duration,
-                exploratory = plan.scenario == PerformanceScenario.FREE_REPRODUCTION,
+                exploratory = plan.scenario.exploratory,
+                trace = plan.scenario == PerformanceScenario.JANK_TRACE,
                 onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, protocol.duration.seconds) },
             ) {
                 if (mutableState.value !is PerformanceState.Running ||

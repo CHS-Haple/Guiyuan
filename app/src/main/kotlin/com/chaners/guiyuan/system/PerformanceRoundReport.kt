@@ -20,6 +20,7 @@ internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
     }
     appendActivity(round.activity)
     appendLifecycleStages(module?.lifecycleStages)
+    appendTraceReceipt(round.trace)
     val cpu = (round.outcome as? CpuOutcome.Measured)?.value
     val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
     val overlap = measuredWindowOverlap(cpu, activity)
@@ -204,4 +205,18 @@ private fun StringBuilder.appendDispatchTiming(evidence: com.chaners.guiyuan.per
         appendPathTiming(path.reportPrefix + "Queue", paths?.get(path.ordinal * 2))
         appendPathTiming(path.reportPrefix + "Execution", paths?.get(path.ordinal * 2 + 1))
     }
+}
+
+/** Trace command envelope is distinct from its actual producers' clock domains. */
+private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
+    appendLine("[System trace]")
+    appendLine("traceCaptureRequested=${receipt != null}")
+    appendLine("traceContainsSystemEventsMayBeSensitive=true")
+    appendLine("traceCompletenessAndFrameSourcesNotVerified=true")
+    appendLine("traceCommandBootStartNs=${receipt?.commandStartedBootNs ?: "unavailable"}")
+    appendLine("traceCommandBootEndNs=${receipt?.commandEndedBootNs ?: "unavailable"}")
+    appendLine("traceStatus=${receipt?.status?.name ?: "not-requested-or-not-started"}")
+    appendLine("traceSavedName=${receipt?.savedName ?: "unavailable"}")
+    appendLine("traceSavedBytes=${receipt?.bytes ?: "unavailable"}")
+    appendLine("traceLocation=Downloads/Guiyuan")
 }
