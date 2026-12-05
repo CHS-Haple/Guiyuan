@@ -1,0 +1,126 @@
+name: Codacy PR annotation snapshot
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/codacy-pr-annotation-snapshot.yml'
+permissions:
+  checks: read
+  contents: read
+  pull-requests: read
+jobs:
+  snapshot:
+    if: github.repository == 'CHS-Haple/Guiyuan' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read exact public check annotation locations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import subprocess
+          import time
+          repo = "CHS-Haple/Guiyuan"
+          sha = "34b85841cff7b7a5e16d147a01df34f2fef6a086"
+          pr = 2152
+          check_id = 145843522767
+          rules = (
+              "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
+              "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
+              "ComplexMethod", "CognitiveComplexMethod", "NestedBlockDepth",
+              "ComplexCondition", "ReturnCount", "MagicNumber", "UnusedPrivateMember",
+              "UnusedPrivateProperty", "UnusedPrivateFunction", "UnusedParameter",
+              "UnusedImports", "MatchingDeclarationName", "MaxLineLength",
+              "NewLineAtEndOfFile", "TrailingWhitespace", "ForbiddenComment",
+              "SwallowedException", "TooGenericExceptionCaught", "EmptyCatchBlock",
+              "UnsafeCallOnNullableType", "UnsafeCast", "UnreachableCode",
+              "Lizard_parameter-count-medium", "Lizard_file-nloc-medium",
+              "Agentlinter_consistency_referenced-files-exist"
+          )
+          def api(endpoint, paginate=False):
+              args = ["gh", "api"]
+              if paginate:
+                  args += ["--paginate", "--slurp"]
+              args += ["repos/" + repo + "/" + endpoint]
+              result = subprocess.run(args, capture_output=True, text=True)
+              if result.returncode != 0:
+                  raise ValueError("GitHub API request failed")
+              data = json.loads(result.stdout)
+              return [item for page in data for item in page] if paginate else data
+          def current():
+              data = api("pulls/" + str(pr))
+              if data["state"] != "open" or data["head"]["sha"] != sha or data["head"]["repo"]["full_name"] != repo:
+                  raise ValueError("PR source changed")
+              check = api("check-runs/" + str(check_id))
+              if check["head_sha"] != sha or check["name"] != "Codacy Static Code Analysis" or check["app"]["slug"] != "codacy-production":
+                  raise ValueError("Unexpected check identity")
+              return check["output"]["annotations_count"] if check["status"] == "completed" else None
+          try:
+              count = current()
+              for _ in range(12):
+                  if count is not None:
+                      break
+                  time.sleep(5)
+                  count = current()
+              if count is None:
+                  raise ValueError("Check not complete within bounded audit window")
+              files = api("pulls/" + str(pr) + "/files?per_page=100", True)
+              allowed = {f["filename"] for f in files}
+              annotations = api("check-runs/" + str(check_id) + "/annotations?per_page=100", True)
+              if len(annotations) != count or current() != count:
+                  raise ValueError("Annotation snapshot incomplete")
+              # Emit only fixed descriptions of recognized benign rules, never raw messages.
+              phrases = {
+                  "labeled-expression": r"label(?:ed|led) (?:expression|return)|return with (?:a )?label",
+                  "long-method": r"too long|long method|method length|function length",
+                  "long-parameter-list": r"too many (?:parameters|arguments)|parameter (?:list|count)|number of parameters",
+                  "too-many-functions": r"too many (?:functions|methods)|number of (?:functions|methods)",
+                  "file-length": r"too many lines|file (?:length|size)|lines of code|large class|class length",
+                  "complexity": r"cyclomatic|cognitive complexity|too complex|complex condition|complexity",
+                  "generic-catch": r"too generic|catch(?:ing)? (?:a )?(?:generic|throwable|exception)|generic exception",
+                  "string-duplication": r"string literal|duplicate(?:d)? string|same string",
+                  "multiple-statements": r"multiple statements|semicolon|separate lines",
+                  "line-length": r"line (?:is )?too long|line length|characters per line|maximum line",
+                  "unused": r"unused (?:import|parameter|property|function|variable)",
+                  "unreachable": r"unreachable code",
+                  "unsafe-null": r"unsafe (?:call|cast)|non-null assertion",
+                  "naming": r"naming convention|declaration name|file name",
+                  "whitespace": r"trailing whitespace|blank line|newline|indentation",
+                  "reference": r"referenced file|broken link|file does not exist",
+                  "class-member-count": r"\b(?:class|object|interface)\b[^\n]{0,180}\b(?:functions|methods|members|properties)\b|\b(?:functions|methods|members|properties)\b[^\n]{0,100}\b(?:class|object|interface)\b",
+                  "class-complexity": r"\b(?:class|object)\b[^\n]{0,120}\b(?:complex|complexity|weighted methods)\b|\b(?:complexity|weighted methods)\b[^\n]{0,100}\b(?:class|object)\b",
+                  "length-threshold": r"\b(?:lines|statements|loc|nloc)\b[^\n]{0,120}\b(?:limit|threshold|maximum|allowed)\b|\b(?:limit|threshold|maximum|allowed)\b[^\n]{0,120}\b(?:lines|statements|loc|nloc)\b",
+                  "constructor-count": r"\b(?:constructor|parameters|arguments)\b[^\n]{0,120}\b(?:limit|threshold|maximum|allowed)\b|\b(?:limit|threshold|maximum|allowed)\b[^\n]{0,120}\b(?:constructor|parameters|arguments)\b",
+              }
+              member_patterns = {
+                  "TooManyFunctions": r"too many functions|number of functions|functions in (?:the )?(?:class|object)|functions count|function count",
+                  "TooManyMethods": r"too many methods|number of methods|methods in (?:the )?(?:class|object)|methods count|method count",
+                  "TooManyProperties": r"too many properties|number of properties|properties in (?:the )?(?:class|object)|property count",
+                  "TooManyMembers": r"too many members|number of members|member count",
+                  "ConstructorParameterCount": r"constructor.{0,100}parameters|parameters.{0,100}constructor",
+                  "LargeClass": r"large class|class.{0,100}too (?:large|long)",
+              }
+              safe = []
+              for item in annotations:
+                  path = item.get("path", "")
+                  start = item.get("start_line")
+                  level = item.get("annotation_level")
+                  if path not in allowed or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or not isinstance(start, int) or start < 1 or level not in ("notice", "warning", "failure"):
+                      continue
+                  # No arbitrary annotation messages, snippets, or titles are emitted.
+                  content = str(item.get("title") or "") + " " + str(item.get("message") or "")
+                  matched = [r for r in rules if re.search(r"(?<![A-Za-z0-9_])" + re.escape(r) + r"(?![A-Za-z0-9_])", content, re.I)]
+                  classifications = [name for name, pattern in phrases.items() if re.search(pattern, content, re.I)]
+                  member_kinds = [name for name, pattern in member_patterns.items() if re.search(pattern, content, re.I)]
+                  # Preserve only a fixed diagnostic vocabulary and bounded small counts.
+                  # Never expose arbitrary words, identifiers, snippets or raw messages.
+                  vocabulary = r"\b(?:class|object|interface|function|functions|method|methods|member|members|property|properties|constructor|parameter|parameters|field|fields|threshold|allowed|limit|detected|has|contains|with|too|many|number|maximum|exceed|exceeds|should|more|than|less|at|most|is|of|in|set|to|defined|public|private|total|count|counts|actual|expected|configured|per|but|only|must|not|may|have|declared|declares|declaration|declarations|nested|including|excluding|complexity|complex|consider|refactoring)\b"
+                  shape = [token.group(0).lower() for token in re.finditer(vocabulary + r"|(?<![A-Za-z0-9])(?:[1-9][0-9]?|0)(?![A-Za-z0-9])", content, re.I)][:40]
+                  safe.append({"path": path, "line": start, "level": level, "rules": matched, "classifications": classifications, "memberKinds": member_kinds, "diagnosticShape": shape})
+              print("CODACY_ANNOTATION_SNAPSHOT " + json.dumps({"sha": sha, "checkId": check_id, "total": count, "exported": len(safe), "withheld": count-len(safe), "annotations": safe}, separators=(",", ":")))
+          except Exception:
+              raise SystemExit("Annotation snapshot failed; no raw remote data emitted") from None
+          PY
