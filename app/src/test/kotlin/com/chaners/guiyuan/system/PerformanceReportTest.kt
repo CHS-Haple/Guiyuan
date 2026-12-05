@@ -9,7 +9,7 @@ class PerformanceReportTest {
     fun measuredReportIsDeterministicAndDoesNotClaimModuleAttribution() {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
-                duration = PerformanceDuration.STANDARD,
+                scenario = PerformanceScenario.CONTROL_CENTER,
                 outcome = CpuOutcome.Measured(
                     CpuMeasurement(
                         pid = 2345,
@@ -32,6 +32,10 @@ class PerformanceReportTest {
         assertTrue(report.contains("installedAppBuild=TEST-BUILD"))
         assertTrue(report.contains("systemUiRuntimeBuild=unverified"))
         assertTrue(report.contains("systemUiModuleGeneration=unverified"))
+        assertTrue(report.contains("scenario=CONTROL_CENTER"))
+        assertTrue(report.contains("automationMode=guided"))
+        assertTrue(report.contains("scenarioVerified=false"))
+        assertTrue(report.contains("preparationSeconds=10"))
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("batteryEnergyMeasured=false"))
         assertTrue(report.contains("allCoreCpuTimeSharePercent=0.6250"))
@@ -45,13 +49,13 @@ class PerformanceReportTest {
     fun unavailableReportPreservesReasonInsteadOfInventingMetrics() {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
-                duration = PerformanceDuration.QUICK,
+                scenario = PerformanceScenario.IDLE_HOME,
                 outcome = CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED),
             ),
             generatedAt = "2026-12-05T03:00:00+08:00",
             appBuild = "TEST-BUILD",
         )
-        assertTrue(report.contains("requestedDurationSeconds=15"))
+        assertTrue(report.contains("requestedDurationSeconds=60"))
         assertTrue(report.contains("reason=PROCESS_RESTARTED"))
         assertTrue(report.contains("status=unavailable"))
         assertFalse(report.contains("processCpuMs=0"))
@@ -75,14 +79,14 @@ class PerformanceReportTest {
         )
         val report = PerformanceReport.build(
             PerformanceState.Finished(
-                PerformanceDuration.STANDARD,
+                PerformanceScenario.CONTROL_CENTER,
                 CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
                 ModuleActivityOutcome.Measured(sample),
             ),
             generatedAt = "2026-12-05T03:00:00+08:00",
             appBuild = "INSTALLED-BUILD",
         )
-        assertTrue(report.contains("schemaVersion=2"))
+        assertTrue(report.contains("schemaVersion=3"))
         assertTrue(report.contains("systemUiRuntimeBuild=LOADED-BUILD"))
         assertTrue(report.contains("installedAppBuild=INSTALLED-BUILD"))
         assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))

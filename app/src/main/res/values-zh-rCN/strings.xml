@@ -112,16 +112,16 @@
     <string name="debug_title">调试</string>
     <string name="debug_summary">运行诊断、性能测试与初始引导</string>
     <string name="performance_guide">测试指引</string>
-    <string name="performance_guide_idle_title">亮屏静置</string>
-    <string name="performance_guide_idle_summary">点击开始后保持屏幕点亮，不操作状态栏、控制中心或其他应用，观察相对静置时的资源占用。</string>
-    <string name="performance_guide_interaction_title">日常交互</string>
-    <string name="performance_guide_interaction_summary">点击开始后可以离开本页面，反复下拉与收起通知栏、控制中心，正常查看状态栏，观察操作期间的表现。</string>
+    <string name="performance_guide_idle_title">桌面静置</string>
+    <string name="performance_guide_idle_summary">准备阶段返回系统桌面，保持屏幕点亮，不触摸设备，直至测试结束。</string>
+    <string name="performance_guide_interaction_title">控制中心交互</string>
+    <string name="performance_guide_interaction_summary">准备阶段返回桌面。10 秒后每隔 6 秒完整展开并收起控制中心一次，共 5 次。</string>
     <string name="performance_guide_common_title">开始前须知</string>
-    <string name="performance_guide_common_summary">每次选择一种场景，保持亮屏，不重启 SystemUI；对比时使用相同时长。测试不会自动替你执行这些操作。</string>
+    <string name="performance_guide_common_summary">保持亮屏，不重启 SystemUI、不改变充电状态、不进行无关操作。本次为引导式测试，不自动验证操作及环境。</string>
     <string name="performance_guide_running_title">现在应该做什么</string>
     <string name="performance_guide_running_summary">保持亮屏：静置测试就不要操作；交互测试就正常展开与收起状态栏、控制中心。一次测试中不要切换场景。</string>
     <string name="performance_guide_running_finish_title">测试会自动结束</string>
-    <string name="performance_guide_running_finish_summary">观察时长为 %1$d 秒，之后还需短暂读取及处理日志。可以离开本页，完成后返回查看结果；请勿熄屏或重启 SystemUI。</string>
+    <string name="performance_guide_running_finish_summary">正式采样 %1$d 秒，随后短暂处理。提前返回会改变测试负载；应用进程被终止时结果丢失。</string>
     <string name="performance_guide_cancelling_summary">正在停止本次采集并释放资源，完成后可重新开始测试。</string>
     <string name="performance_guide_finished_title">接下来</string>
     <string name="performance_guide_finished_summary">查看下方结果或导出报告。仅对比相同时长、相同使用场景的数据；单次测试不能证明节电效果。</string>
@@ -797,4 +797,9 @@
     <string name="guide_read_terms_first">请先查看使用条款</string>
     <string name="guide_read_privacy_first">请先查看隐私政策</string>
     <string name="guide_open_required_document">查看待阅读文件</string>
+    <string name="performance_scenario">测试项目</string>
+    <string name="performance_prepare_title">准备测试</string>
+    <string name="performance_prepare_duration">准备 %1$d 秒 · 采样 %2$d 秒</string>
+    <string name="performance_prepare_running">正在准备…</string>
+    <string name="performance_scenario_unverified">引导式测试 · 场景未经独立校验</string>
 </resources>

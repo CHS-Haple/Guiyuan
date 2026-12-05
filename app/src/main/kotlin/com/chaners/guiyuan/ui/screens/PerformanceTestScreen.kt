@@ -3,7 +3,10 @@ package com.chaners.guiyuan.ui.screens
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,12 +28,16 @@ import com.chaners.guiyuan.system.CpuOutcome
 import com.chaners.guiyuan.system.DiagFiles
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.ModuleActivityFailure
-import com.chaners.guiyuan.system.PerformanceDuration
+import com.chaners.guiyuan.system.PerformanceScenario
+import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import com.chaners.guiyuan.system.PerformanceReport
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.SnackbarHost
@@ -45,6 +52,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var pendingReport by rememberSaveable { mutableStateOf<String?>(null) }
+    var preparation by remember { mutableStateOf(PreparationOverlay.CLOSED) }
     val successText = stringResource(R.string.performance_exported)
     val failureText = stringResource(R.string.performance_export_failed)
 
@@ -76,12 +84,30 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         title = stringResource(R.string.performance_test_title),
         onBack = onBack,
         snackbarHost = { SnackbarHost(state = snackbar) },
+        overlay = {
+            PerformancePreparationSheet(
+                show = preparation == PreparationOverlay.OPEN,
+                scenario = state.scenario,
+                onDismiss = {
+                    if (preparation == PreparationOverlay.OPEN) preparation = PreparationOverlay.DISMISSING
+                },
+                onConfirm = {
+                    if (preparation == PreparationOverlay.OPEN) preparation = PreparationOverlay.CONFIRMED
+                },
+                onDismissFinished = {
+                    val confirmed = preparation == PreparationOverlay.CONFIRMED
+                    preparation = PreparationOverlay.CLOSED
+                    if (confirmed) session.start()
+                },
+            )
+        },
     ) {
-        Section(titleRes = R.string.performance_guide, key = "performance-guide") {
-            PerformanceGuide(state)
-        }
         Section(titleRes = R.string.performance_configuration, key = "performance-config") {
-            PerformanceConfiguration(state, session)
+            PerformanceConfiguration(
+                state, session,
+                preparingOverlay = preparation != PreparationOverlay.CLOSED,
+                onPrepare = { preparation = PreparationOverlay.OPEN },
+            )
         }
         Section(titleRes = R.string.performance_results, key = "performance-results") {
             PerformanceResult(state, onExport = ::exportReport, exportEnabled = pendingReport == null)
@@ -102,73 +128,102 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     }
 }
 
+private enum class PreparationOverlay { CLOSED, OPEN, DISMISSING, CONFIRMED }
+
+private fun PerformanceScenario.titleRes(): Int = when (this) {
+    PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_title
+    PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_title
+}
+
+private fun PerformanceScenario.guideRes(): Int = when (this) {
+    PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_summary
+    PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_summary
+}
+
 @Composable
-private fun PerformanceGuide(state: PerformanceState) {
-    when (state) {
-        is PerformanceState.Idle, is PerformanceState.Cancelled -> {
-            BasicComponent(
-                title = stringResource(R.string.performance_guide_idle_title),
-                summary = stringResource(R.string.performance_guide_idle_summary),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_guide_interaction_title),
-                summary = stringResource(R.string.performance_guide_interaction_summary),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_guide_common_title),
-                summary = stringResource(R.string.performance_guide_common_summary),
+private fun PerformancePreparationSheet(
+    show: Boolean,
+    scenario: PerformanceScenario,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismissFinished: () -> Unit,
+) {
+    val scroll = rememberScrollState()
+    UiOverlayBottomSheet(
+        show = show,
+        modifier = Modifier,
+        title = stringResource(R.string.performance_prepare_title),
+        backgroundColor = MiuixTheme.colorScheme.surface,
+        onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(padding)
+                .padding(horizontal = BottomSheetDefaults.insideMargin.width)
+                .padding(bottom = 12.dp),
+        ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                BasicComponent(
+                    title = stringResource(scenario.titleRes()),
+                    summary = stringResource(scenario.guideRes()),
+                )
+                BasicComponent(
+                    title = stringResource(R.string.performance_guide_common_title),
+                    summary = stringResource(R.string.performance_guide_common_summary),
+                )
+            }
+            TextButton(
+                text = stringResource(R.string.performance_start),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                enabled = show,
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+                onClick = onConfirm,
             )
         }
-        is PerformanceState.Running -> {
-            BasicComponent(
-                title = stringResource(R.string.performance_guide_running_title),
-                summary = stringResource(R.string.performance_guide_running_summary),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_guide_running_finish_title),
-                summary = stringResource(R.string.performance_guide_running_finish_summary, state.duration.seconds),
-            )
-        }
-        is PerformanceState.Cancelling -> BasicComponent(
-            title = stringResource(R.string.performance_cancelling),
-            summary = stringResource(R.string.performance_guide_cancelling_summary),
-        )
-        is PerformanceState.Finished -> BasicComponent(
-            title = stringResource(R.string.performance_guide_finished_title),
-            summary = stringResource(R.string.performance_guide_finished_summary),
-        )
     }
 }
 
 @Composable
-private fun PerformanceConfiguration(state: PerformanceState, session: PerformanceSession) {
-    val running = state is PerformanceState.Running
+private fun PerformanceConfiguration(
+    state: PerformanceState,
+    session: PerformanceSession,
+    preparingOverlay: Boolean,
+    onPrepare: () -> Unit,
+) {
+    val active = state is PerformanceState.Preparing || state is PerformanceState.Running
     val cancelling = state is PerformanceState.Cancelling
     UiDropdownPreference(
-        items = PerformanceDuration.entries.map { stringResource(R.string.performance_seconds, it.seconds) },
-        selectedIndex = state.duration.ordinal,
-        title = stringResource(R.string.performance_duration),
-        enabled = !running && !cancelling,
-        onSelectedIndexChange = { session.select(PerformanceDuration.entries[it]) },
+        items = PerformanceScenario.entries.map { stringResource(it.titleRes()) },
+        selectedIndex = state.scenario.ordinal,
+        title = stringResource(R.string.performance_scenario),
+        startAction = {
+            SemanticLeadingIcon(
+                R.drawable.ic_material_symbol_format_list_bulleted,
+                enabled = !active && !cancelling && !preparingOverlay,
+            )
+        },
+        enabled = !active && !cancelling && !preparingOverlay,
+        onSelectedIndexChange = { session.select(PerformanceScenario.entries[it]) },
     )
     BasicComponent(
-        title = stringResource(R.string.performance_cpu_title),
-        summary = stringResource(R.string.performance_cpu_description),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
+        title = stringResource(R.string.performance_duration),
+        summary = stringResource(R.string.performance_prepare_duration, PerformanceScenario.PREPARATION_SECONDS, state.duration.seconds),
     )
     TextButton(
         text = stringResource(
             when {
                 cancelling -> R.string.performance_cancelling
-                running -> R.string.performance_cancel
+                active -> R.string.performance_cancel
                 state is PerformanceState.Finished -> R.string.performance_repeat
                 else -> R.string.performance_start
             },
         ),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        enabled = !cancelling,
-        colors = if (running || cancelling) ButtonDefaults.textButtonColors() else ButtonDefaults.textButtonColorsPrimary(),
-        onClick = { if (running) session.cancel() else session.start() },
+        enabled = !cancelling && !preparingOverlay,
+        colors = if (active || cancelling) ButtonDefaults.textButtonColors() else ButtonDefaults.textButtonColorsPrimary(),
+        onClick = { if (active) session.cancel() else onPrepare() },
     )
 }
 
@@ -179,13 +234,21 @@ private fun PerformanceResult(state: PerformanceState, onExport: () -> Unit, exp
             title = stringResource(R.string.performance_empty),
             summary = stringResource(R.string.performance_empty_summary),
         )
+        is PerformanceState.Preparing -> BasicComponent(
+            title = stringResource(R.string.performance_prepare_running),
+            summary = stringResource(state.scenario.guideRes()),
+        )
         is PerformanceState.Running -> BasicComponent(
             title = stringResource(R.string.performance_cpu_sampling),
-            summary = stringResource(R.string.performance_cpu_sampling_info),
+            summary = stringResource(R.string.performance_guide_running_finish_summary, state.duration.seconds),
         )
         is PerformanceState.Cancelling -> BasicComponent(title = stringResource(R.string.performance_cancelling))
         is PerformanceState.Cancelled -> BasicComponent(title = stringResource(R.string.performance_cancelled))
         is PerformanceState.Finished -> {
+            BasicComponent(
+                title = stringResource(state.scenario.titleRes()),
+                summary = stringResource(R.string.performance_scenario_unverified),
+            )
             PerformanceFinishedOutcome(state.outcome)
             TextButton(
                 text = stringResource(R.string.performance_export),

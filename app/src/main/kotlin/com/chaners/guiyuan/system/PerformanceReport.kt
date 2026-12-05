@@ -18,7 +18,7 @@ internal object PerformanceReport {
         appBuild: String = BuildConfig.BUILD_ID,
     ): String = buildString {
         appendLine("Guiyuan Performance Report")
-        appendLine("schemaVersion=2")
+        appendLine("schemaVersion=3")
         appendLine("generatedAt=$generatedAt")
         appendLine("[Scope]")
         appendLine("installedAppBuild=$appBuild")
@@ -29,6 +29,11 @@ internal object PerformanceReport {
         appendLine("guiyuanExclusiveAttribution=false")
         appendLine("batteryEnergyMeasured=false")
         appendLine("requestedDurationSeconds=${state.duration.seconds}")
+        appendLine("scenario=${state.scenario.name}")
+        appendLine("protocolVersion=1")
+        appendLine("automationMode=guided")
+        appendLine("scenarioVerified=false")
+        appendLine("preparationSeconds=${PerformanceScenario.PREPARATION_SECONDS}")
         when (val outcome = state.outcome) {
             is CpuOutcome.Unavailable -> {
                 appendLine("status=unavailable")

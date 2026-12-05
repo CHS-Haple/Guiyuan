@@ -113,16 +113,16 @@
     <string name="debug_title">Debug</string>
     <string name="debug_summary">Runtime diagnostics, performance testing and setup guide</string>
     <string name="performance_guide">How to test</string>
-    <string name="performance_guide_idle_title">Screen-on idle</string>
-    <string name="performance_guide_idle_summary">After starting, leave the screen on and avoid touching the status bar, Control Center or other apps.</string>
-    <string name="performance_guide_interaction_title">Everyday interaction</string>
-    <string name="performance_guide_interaction_summary">After starting, you may leave this page. Repeatedly open and close notifications or Control Center and use the status bar normally.</string>
+    <string name="performance_guide_idle_title">Home screen idle</string>
+    <string name="performance_guide_idle_summary">Return to the Home screen during preparation. Keep the display on and avoid touching the device until the test finishes.</string>
+    <string name="performance_guide_interaction_title">Control Center interaction</string>
+    <string name="performance_guide_interaction_summary">Return to the Home screen during preparation. After 10 seconds, fully open and close Control Center once every 6 seconds, five times in total.</string>
     <string name="performance_guide_common_title">Before you start</string>
-    <string name="performance_guide_common_summary">Choose one scenario per test. Keep the screen awake, do not restart SystemUI, and use the same duration when comparing runs. No actions are performed automatically.</string>
+    <string name="performance_guide_common_summary">Keep the display on and avoid restarting SystemUI, changing charging state or unrelated actions. This guided test does not verify your actions or the environment.</string>
     <string name="performance_guide_running_title">What to do now</string>
     <string name="performance_guide_running_summary">Follow one scenario: keep the screen awake and do nothing for idle, or use the status bar and Control Center normally for interaction. Do not switch scenarios mid-test.</string>
     <string name="performance_guide_running_finish_title">The test stops automatically</string>
-    <string name="performance_guide_running_finish_summary">The observation lasts %1$d seconds, plus brief reading and log processing. You may leave this page; return to view results when it finishes. Avoid screen-off and SystemUI restart.</string>
+    <string name="performance_guide_running_finish_summary">Sampling lasts %1$d seconds, followed by brief processing. Returning early changes the workload. Results are lost if the app process is killed.</string>
     <string name="performance_guide_cancelling_summary">Stopping the current session and releasing its resources. You can start a new test after cancellation completes.</string>
     <string name="performance_guide_finished_title">Next step</string>
     <string name="performance_guide_finished_summary">Review the results below or export a report. Compare only tests with the same duration and usage scenario; one reading cannot establish battery savings.</string>
@@ -798,4 +798,9 @@
     <string name="guide_read_terms_first">View the Terms of Use first</string>
     <string name="guide_read_privacy_first">View the Privacy Policy first</string>
     <string name="guide_open_required_document">View required document</string>
+    <string name="performance_scenario">Test scenario</string>
+    <string name="performance_prepare_title">Prepare test</string>
+    <string name="performance_prepare_duration">%1$d s preparation · %2$d s sampling</string>
+    <string name="performance_prepare_running">Preparing…</string>
+    <string name="performance_scenario_unverified">Guided test · scenario not independently verified</string>
 </resources>
