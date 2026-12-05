@@ -13,6 +13,7 @@ import com.chaners.guiyuan.performance.CcVisibilityEvidence
 import com.chaners.guiyuan.performance.CcExpansionEvidence
 import com.chaners.guiyuan.performance.RedrawOriginEvidence
 import com.chaners.guiyuan.performance.StateReceiptEvidence
+import com.chaners.guiyuan.performance.StatePathTimingEvidence
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
@@ -204,6 +205,7 @@ private fun parseMatchingActivity(
     val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
     val cc = parseCcVisibility(event.fields)
+    val receipts = StateReceiptEvidence.decode(event.fields[StateReceiptEvidence.FIELD])
     return ModuleActivitySample(
         summary = ActivitySummary(
             request.token, start, end, values[0], values[1], values[2], values[3], cc,
@@ -211,7 +213,8 @@ private fun parseMatchingActivity(
             drawTiming = parseActivityPathTiming(event.fields, "draw", values[3]),
             redrawEvidence = parseRedrawOrigins(event.fields, values[2]),
             ccExpansionEvidence = parseCcExpansion(event.fields, cc),
-            stateReceipts = StateReceiptEvidence.decode(event.fields[StateReceiptEvidence.FIELD]),
+            stateReceipts = receipts,
+            statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts),
         ),
         runtimeBuild = build,
         runtimeSessionId = session,

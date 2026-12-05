@@ -265,6 +265,24 @@ module-owned path attribution, real production work-count regressions,
 calibrated probes, actual frame evidence and startup timing; not yet-measured
 capabilities are not exposed as completed test projects.
 
+## Selected state-path evidence (V1)
+
+The existing battery, Wi-Fi and mobile-signal collector-to-store calls now
+capture six independent groups, each split by publication outcome. The same
+lease and one observation lock hold bounded counts, elapsed totals, maximum,
+four timing bands and the first maximum's relative start offset and Java
+thread ID. This is a monotonic offset from probe activation, not wall time,
+Linux TID, a stack trace, or a frame correlation. The measured store call
+includes possible lock wait and excludes the native callback and downstream
+presentation. No payload values, per-call logging, extra Hook or listener.
+Inactive calls do not read the timing clock. Active overhead still requires
+calibration. Count evidence survives missing/invalid optional timing.
+The report includes human-readable path/outcome fields and the validated
+versioned wire payload; UI only adds an existing semantic detail row.
+The 10,000 repeated production-store calls per source regression verifies
+unchanged input does not publish a new snapshot; invocation count does not
+prove that actual processing is free or that later mobile refresh is redundant.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

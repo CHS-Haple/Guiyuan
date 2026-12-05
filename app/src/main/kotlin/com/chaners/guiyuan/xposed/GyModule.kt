@@ -5050,6 +5050,7 @@ class GyModule : XposedModule() {
                     "modelTimingBandsV1" to summary.modelTiming?.verifiedBands()?.joinToString(","),
                     "drawTimingBandsV1" to summary.drawTiming?.verifiedBands()?.joinToString(","),
                     com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD to summary.stateReceipts?.encode(),
+                    com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD to summary.statePathTiming?.encode(summary.stateReceipts),
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "redrawSourceModel" to summary.redrawEvidence?.model,

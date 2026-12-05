@@ -36,7 +36,10 @@ class PerformanceStateReceiptTest {
             StatusStateStore.updateMobileSignal(1, SignalStrength.Level(3))
         }
         assertSame(mobile, StatusStateStore.snapshot())
-        val evidence = requireNotNull(PerformanceActivityCounters.finish(token, 31000L)?.stateReceipts)
+        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        val evidence = requireNotNull(summary.stateReceipts)
+        val timing = requireNotNull(summary.statePathTiming)
+        assertEquals(listOf(0L, 1L, 1L, 1L, 1L, 0L), timing.paths.map { it.timing.samples })
         assertEquals(StateReceiptCount(1L, 0L), evidence.battery)
         assertEquals(StateReceiptCount(2L, 1L), evidence.wifi)
         assertEquals(StateReceiptCount(1L, 1L), evidence.mobileSignal)
@@ -59,4 +62,28 @@ class PerformanceStateReceiptTest {
         val evidence = requireNotNull(PerformanceActivityCounters.finish(token, 31000L)?.stateReceipts)
         assertEquals("0,0,0,0,0,0", evidence.encode())
     }
+
+    @Test
+    fun repeatedProductionStoreCallsNeverPublishUnchangedState() {
+        StatusStateStore.restoreHotReloadState(null)
+        val battery = StatusStateStore.BatteryState(80, false)
+        val wifi = StatusStateStore.WifiState.Hidden
+        val signal = SignalStrength.Level(3)
+        requireNotNull(StatusStateStore.updateBattery(battery))
+        requireNotNull(StatusStateStore.updateWifi(wifi))
+        requireNotNull(StatusStateStore.updateMobileSignal(1, signal))
+        val initial = StatusStateStore.snapshot()
+        begin()
+        repeat(10_000) {
+            assertNull(PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) })
+            assertNull(PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.WIFI) { StatusStateStore.updateWifi(wifi) })
+            assertNull(PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) { StatusStateStore.updateMobileSignal(1, signal) })
+        }
+        assertSame(initial, StatusStateStore.snapshot())
+        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals("10000,0,10000,0,10000,0", summary.stateReceipts?.encode())
+        assertEquals(listOf(0L, 10000L, 0L, 10000L, 0L, 10000L),
+            summary.statePathTiming?.paths?.map { it.timing.samples })
+    }
+
 }

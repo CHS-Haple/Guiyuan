@@ -55,6 +55,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
             appendAdditionalActivityEvidence(summary)
             appendStateReceipts(summary.stateReceipts)
+            appendStatePathTiming(summary)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -119,4 +120,20 @@ private fun StringBuilder.appendStateReceipts(evidence: com.chaners.guiyuan.perf
     appendLine("stateReceiptOrderV1=batteryCompleted,batteryPublished,wifiCompleted,wifiPublished,mobileSignalCompleted,mobileSignalPublished")
     appendLine("${com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD}=${evidence?.encode() ?: "unavailable"}")
     appendLine("stateReceiptNonPublicationIsNotWastedWork=true")
+}
+
+private fun StringBuilder.appendStatePathTiming(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val evidence = summary.statePathTiming?.takeIf { it.valid(summary.stateReceipts) }
+    appendLine("statePathTimingScope=selected-store-boundary-including-lock-wait")
+    appendLine("statePathTimingOrderV1=batteryPublished,batteryNotPublished,wifiPublished,wifiNotPublished,mobilePublished,mobileNotPublished")
+    appendLine("statePathTimingFieldsV1=samples,totalNs,maxNs,band0,band1,band2,band3,peakStartOffsetNs,peakJavaThreadId")
+    appendLine("statePathPeakClock=relative-monotonic-nanoseconds-from-probe-activation-not-wall-time")
+    appendLine("statePathPeakThreadId=java-thread-id-not-linux-tid")
+    appendLine("${com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD}=${evidence?.encode(summary.stateReceipts) ?: "unavailable"}")
+    val labels = listOf("batteryPublished", "batteryNotPublished", "wifiPublished", "wifiNotPublished", "mobilePublished", "mobileNotPublished")
+    evidence?.paths?.forEachIndexed { i, path ->
+        appendPathTiming(labels[i], path.timing)
+        appendLine("${labels[i]}PeakStartOffsetNs=${path.peakStartOffsetNs ?: "unavailable"}")
+        appendLine("${labels[i]}PeakJavaThreadId=${path.peakJavaThreadId ?: "unavailable"}")
+    }
 }

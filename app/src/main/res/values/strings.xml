@@ -975,6 +975,8 @@
     <string name="performance_receipts_wifi">Wi-Fi</string>
     <string name="performance_receipts_mobile">Mobile signal</string>
     <string name="performance_state_receipts_value">%1$s: %2$d calls · %3$d published</string>
+    <string name="performance_state_path_timing">State handling elapsed time</string>
+    <string name="performance_state_path_timing_value">%1$s · Published %2$.3f ms / Not published %3$.3f ms</string>
     <string name="performance_state_receipts_note">Counts selected completed state updates, not all Hook calls. No publication does not imply wasted work.</string>
     <string name="performance_history_delete_single_confirm">Delete this test record? Exported reports are not affected.</string>
     <string name="performance_history_sort">Sort order</string>

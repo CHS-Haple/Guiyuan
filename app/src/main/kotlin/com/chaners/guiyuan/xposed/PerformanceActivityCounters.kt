@@ -26,6 +26,7 @@ internal object PerformanceActivityCounters {
         val modelTiming = PerformancePathTimingAccumulator()
         val drawTiming = PerformancePathTimingAccumulator()
         val stateReceipts = PerformanceStateReceiptObservation()
+        val beganNanos = System.nanoTime()
     }
 
     @Volatile
@@ -71,8 +72,10 @@ internal object PerformanceActivityCounters {
     /** Observe the existing call result without changing native/collector behavior. */
     internal inline fun <T : Any> observeStateReceipt(source: StateReceiptSource, block: () -> T?): T? {
         val session = active ?: return block()
+        val started = System.nanoTime()
         val result = block()
-        if (active === session) session.stateReceipts.record(source, result != null)
+        val elapsed = System.nanoTime() - started
+        if (active === session) session.stateReceipts.record(source, result != null, elapsed, started - session.beganNanos)
         return result
     }
 
@@ -98,6 +101,7 @@ internal object PerformanceActivityCounters {
         val modelTiming = previous.modelTiming.finish()
         val drawTiming = previous.drawTiming.finish()
         val values = previous.values
+        val receipts = previous.stateReceipts.finish()
         return ActivitySummary(
             token = token,
             observedFromElapsedMs = previous.beganMs,
@@ -120,7 +124,8 @@ internal object PerformanceActivityCounters {
                 redundantVisible = previous.redrawOrigins.get(RedrawOrigin.entries.size + 2),
             ),
             ccExpansionEvidence = previous.finishExpansion(),
-            stateReceipts = previous.stateReceipts.finish(),
+            stateReceipts = receipts,
+            statePathTiming = previous.stateReceipts.timingSnapshot(receipts),
         )
     }
 

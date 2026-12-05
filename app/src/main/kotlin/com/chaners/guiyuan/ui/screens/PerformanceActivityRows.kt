@@ -6,6 +6,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.StateReceiptEvidence
+import com.chaners.guiyuan.performance.StatePathTimingEvidence
 import com.chaners.guiyuan.performance.StateReceiptCount
 import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
@@ -80,7 +81,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
             )
             ActivityRelationshipRows(summary)
             RedrawEvidenceRows(summary)
-            StateReceiptRow(summary.stateReceipts)
+            StateReceiptRow(summary.stateReceipts, summary.statePathTiming)
             ActivityPathTimingRows(summary)
         }
     }
@@ -160,7 +161,7 @@ private fun timingSummary(timing: ActivityPathTiming): String {
 }
 
 @Composable
-private fun StateReceiptRow(evidence: StateReceiptEvidence?) {
+private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTimingEvidence?) {
     val summary = if (evidence?.valid() != true) stringResource(R.string.performance_unavailable)
         else listOf(
             stateReceiptLine(R.string.section_battery, evidence.battery),
@@ -168,6 +169,18 @@ private fun StateReceiptRow(evidence: StateReceiptEvidence?) {
             stateReceiptLine(R.string.performance_receipts_mobile, evidence.mobileSignal),
         ).joinToString("\n")
     DetailSummaryRow(R.string.performance_state_receipts, summary)
+    val paths = timing?.takeIf { it.valid(evidence) }?.paths
+    if (paths != null) {
+        val labels = listOf(R.string.section_battery, R.string.performance_receipts_wifi, R.string.performance_receipts_mobile)
+        val lines = labels.mapIndexed { index, label ->
+            stringResource(
+                R.string.performance_state_path_timing_value, stringResource(label),
+                paths[index * 2].timing.totalNs / 1_000_000.0,
+                paths[index * 2 + 1].timing.totalNs / 1_000_000.0,
+            )
+        }
+        DetailSummaryRow(R.string.performance_state_path_timing, lines.joinToString("\n"))
+    }
     CheckNote(stringResource(R.string.performance_state_receipts_note))
 }
 

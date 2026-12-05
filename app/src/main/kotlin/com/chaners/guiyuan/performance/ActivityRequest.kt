@@ -78,6 +78,7 @@ internal data class ActivitySummary(
     val redrawEvidence: RedrawOriginEvidence? = null,
     val ccExpansionEvidence: CcExpansionEvidence? = null,
     val stateReceipts: StateReceiptEvidence? = null,
+    val statePathTiming: StatePathTimingEvidence? = null,
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */
