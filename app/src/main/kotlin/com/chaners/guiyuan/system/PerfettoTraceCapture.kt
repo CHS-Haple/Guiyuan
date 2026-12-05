@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import com.chaners.guiyuan.BuildConfig
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -34,9 +35,13 @@ internal data class PerfettoTraceReceipt(
     val exitCode: Int? = null,
     val stderrExcerpt: String? = null,
     val stderrTruncated: Boolean = false,
+    val sha256: String? = null,
 ) {
     fun valid(): Boolean {
         if (exitCode != null && exitCode < 0) return false
+        if (sha256 != null && (sha256.length != 64 ||
+                sha256.any { it !in '0'..'9' && it !in 'a'..'f' })) return false
+        if (status != TraceCaptureStatus.SAVED && sha256 != null) return false
         if (stderrExcerpt != null && (stderrExcerpt.length > 512 ||
                 stderrExcerpt.any { Character.isISOControl(it) })) return false
         if (commandStartedBootNs != null && commandStartedBootNs <= 0L) return false
@@ -66,9 +71,10 @@ internal class StagedPerfettoTrace(
     private val stderrExcerpt: String? = null,
     private val stderrTruncated: Boolean = false,
 ) {
-    private fun receipt(status: TraceCaptureStatus, name: String? = null, bytes: Long? = null) =
-        PerfettoTraceReceipt(status, startedBootNs, endedBootNs, name, bytes,
-            exitCode, stderrExcerpt, stderrTruncated)
+    private fun receipt(
+        status: TraceCaptureStatus, name: String? = null, bytes: Long? = null, sha256: String? = null,
+    ) = PerfettoTraceReceipt(status, startedBootNs, endedBootNs, name, bytes,
+        exitCode, stderrExcerpt, stderrTruncated, sha256)
 
     suspend fun publish(): PerfettoTraceReceipt {
         if (source == null) return receipt(failure ?: TraceCaptureStatus.INVALID_OUTPUT)
@@ -80,9 +86,9 @@ internal class StagedPerfettoTrace(
                 }
                 val name = PerfettoTraceCapture.fileName()
                 val bytes = source.length()
-                if (PerfettoTraceCapture.save(context, source, name)) {
-                    receipt(TraceCaptureStatus.SAVED, name, bytes)
-                } else receipt(TraceCaptureStatus.SAVE_FAILED)
+                val hash = PerfettoTraceCapture.save(context, source, name)
+                if (hash != null) receipt(TraceCaptureStatus.SAVED, name, bytes, hash)
+                else receipt(TraceCaptureStatus.SAVE_FAILED)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -268,8 +274,9 @@ internal object PerfettoTraceCapture {
     }
 
     /** Publish with rollback if cancellation or a file error occurs mid-copy. */
-    internal suspend fun save(context: Context, source: File, name: String): Boolean {
+    internal suspend fun save(context: Context, source: File, name: String): String? {
         val resolver = context.contentResolver
+        val digest = MessageDigest.getInstance("SHA-256")
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, MIME)
@@ -278,10 +285,10 @@ internal object PerfettoTraceCapture {
         }
         currentCoroutineContext().ensureActive()
         val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-            ?: return false
+            ?: return null
         var saved = false
         try {
-            val output = resolver.openOutputStream(uri, "w") ?: return false
+            val output = resolver.openOutputStream(uri, "w") ?: return null
             output.use { writer ->
                 source.inputStream().use { reader ->
                     val buffer = ByteArray(32 * 1024)
@@ -290,13 +297,14 @@ internal object PerfettoTraceCapture {
                         val count = reader.read(buffer)
                         if (count < 0) break
                         writer.write(buffer, 0, count)
+                        digest.update(buffer, 0, count)
                     }
                 }
             }
             currentCoroutineContext().ensureActive()
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             saved = resolver.update(uri, publish, null, null) > 0
-            return saved
+            return if (saved) digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) } else null
         } finally {
             if (!saved) runCatching { resolver.delete(uri, null, null) }
         }

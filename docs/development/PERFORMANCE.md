@@ -420,7 +420,10 @@ and delete the staged file after the export attempt. Stale private staging
 files left by prior process death are purged at the next explicit capture.
 The trace file has its own user-controlled device lifecycle and may be
 removed externally.
-The report retains the root command exit status and at most 512 bytes of
+Successful MediaStore exports also calculate SHA-256 during the same bounded
+copy and record it with the name and size. Compare the trace file against this
+hash when sharing diagnostic evidence; a hash does not validate FrameTimeline
+availability. The report retains the root command exit status and at most 512 bytes of
 sanitized stderr (plus a truncation indicator) for troubleshooting failed
 traces. These diagnostics are stored locally and never automatically uploaded.
 The result UI maps each distinct capture failure into concise localised text,
