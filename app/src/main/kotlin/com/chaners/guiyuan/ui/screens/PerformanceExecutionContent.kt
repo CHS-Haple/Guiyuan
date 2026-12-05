@@ -139,37 +139,7 @@ private fun PhaseProgressCard(state: PerformanceState, round: Int, progress: Per
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_material_symbol_timer),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                    Text(
-                        stringResource(when (state) {
-                            is PerformanceState.Preparing -> R.string.performance_prepare_remaining
-                            is PerformanceState.Collecting -> R.string.performance_phase_status
-                            else -> R.string.performance_round_remaining
-                        }),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-                val seconds = progress.phaseRemainingSeconds
-                Text(
-                    text = when {
-                        state is PerformanceState.Collecting -> stringResource(R.string.performance_sampling_complete)
-                        progress.awaitingBoundary && state is PerformanceState.Preparing -> stringResource(R.string.performance_preparing_sample)
-                        progress.awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
-                        seconds == null -> stringResource(R.string.performance_preparing_sample)
-                        else -> String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60)
-                    },
-                    style = if (seconds != null && !progress.awaitingBoundary) MiuixTheme.textStyles.title1
-                        else MiuixTheme.textStyles.headline1,
-                )
-            }
+            PhaseCountdown(state, progress)
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.performance_round_label),
@@ -190,5 +160,40 @@ private fun PhaseProgressCard(state: PerformanceState, round: Int, progress: Per
             )
             LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun PhaseCountdown(state: PerformanceState, progress: PerformanceProgress) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(R.drawable.ic_material_symbol_timer),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Text(
+                stringResource(when (state) {
+                    is PerformanceState.Preparing -> R.string.performance_prepare_remaining
+                    is PerformanceState.Collecting -> R.string.performance_phase_status
+                    else -> R.string.performance_round_remaining
+                }),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        val seconds = progress.phaseRemainingSeconds
+        Text(
+            text = when {
+                state is PerformanceState.Collecting -> stringResource(R.string.performance_sampling_complete)
+                progress.awaitingBoundary && state is PerformanceState.Preparing -> stringResource(R.string.performance_preparing_sample)
+                progress.awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
+                seconds == null -> stringResource(R.string.performance_preparing_sample)
+                else -> String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60)
+            },
+            style = if (seconds != null && !progress.awaitingBoundary) MiuixTheme.textStyles.title1
+                else MiuixTheme.textStyles.headline1,
+        )
     }
 }

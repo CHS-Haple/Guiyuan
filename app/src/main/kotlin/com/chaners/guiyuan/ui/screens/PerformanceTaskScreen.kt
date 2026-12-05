@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,7 +30,6 @@ import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
@@ -123,27 +121,14 @@ private fun PerformanceTaskPage(
     actions: PerformanceTaskActions,
 ) {
     val nav = LocalNavTransitionScope.current
-    val (state, busy, terminal, plan, attempt) = display
+    val (state, busy, terminal, plan, attempt, result) = display
     val snackbar = remember { SnackbarHostState() }
-    val result = display.result
     val historyAccess = session.historyAccess
     val historyBusy by historyAccess.historyBusy.collectAsState()
     val report = rememberPerformanceReportActions(result?.state, result?.reportContext, snackbar)
         .let { it.copy(enabled = it.enabled && !historyBusy) }
     val deletion = remember { HistoryOverlay<HistoryDeletion>() }
-    var deleted by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val deleteFailed = stringResource(R.string.performance_history_delete_failed)
     val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
-    fun confirmDelete() {
-        val request = deletion.value ?: return
-        if (!deletion.visible || historyAccess.historyBusy.value || !report.enabled || result == null || result.id !in request.ids) return
-        scope.launch {
-            deleted = historyAccess.deleteHistory(request.ids)
-            deletion.dismiss()
-            if (!deleted) snackbar.showSnackbar(deleteFailed)
-        }
-    }
     val check = if (!busy && terminal == null) {
         rememberPerformancePreparationCheck(plan, attempt, session) {
             snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
@@ -181,34 +166,33 @@ private fun PerformanceTaskPage(
                     report = report,
                 )
             }
-            HistoryDeleteDialog(
-                deletion,
-                historyBusy,
-                onConfirm = ::confirmDelete,
-                onDismissFinished = {
-                    if (deleted) {
-                        deleted = false
-                        onBack()
-                    }
-                },
+            TerminalReportDeleteDialog(
+                historyAccess, deletion, result?.id, report.enabled, snackbar, onBack,
             )
         },
         scrollContent = {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            ) {
-                when {
-                    busy -> PerformanceExecutionContent(state, session)
-                    terminal != null -> PerformanceTerminalContent(
-                        state = terminal,
-                        onDetails = { onDetailsChange(true) },
-                    )
-                    check != null -> PerformancePreparationContent(plan, check, help)
-                }
-                Spacer(Modifier.height(24.dp))
-            }
+            PerformanceTaskContent(display, check, help, session) { onDetailsChange(true) }
         },
     )
+}
+
+@Composable
+private fun PerformanceTaskContent(
+    display: PerformanceTaskDisplay,
+    check: PreparationCheck?,
+    help: GuidePermissionHelp,
+    session: com.chaners.guiyuan.system.PerformanceSession,
+    onDetails: () -> Unit,
+) {
+    val (state, busy, terminal, plan) = display
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        when {
+            busy -> PerformanceExecutionContent(state, session)
+            terminal != null -> PerformanceTerminalContent(terminal, onDetails)
+            check != null -> PerformancePreparationContent(plan, check, help)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
 }
 
 private fun PerformanceState.isObservationActive(): Boolean =

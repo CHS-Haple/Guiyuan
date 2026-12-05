@@ -147,7 +147,12 @@ A separate bounded read of the existing SystemUI endpoint checks access before
 the timed workload; a failed check disables confirmation. It is not a sample.
 App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
 keep-screen-on flag restored on disposal. No system setting is changed.
-Control Center uses the distinct CC-APP-30 protocol: 10 s preparation and 30 s sampling, with a conservative minimum configured screen timeout of 60 s. Both active scenarios keep the test page on screen with a view-owned native keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain readable only for historical evidence. No Home navigation is requested; a changed configuration still requires fresh confirmation.
+Control Center uses the distinct CC-APP-30 protocol: 10 s preparation and 30 s
+sampling, with a conservative minimum configured screen timeout of 60 s.
+Both active scenarios keep the test page on screen with a view-owned native
+keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain
+readable only for historical evidence. No Home navigation is requested;
+a changed configuration still requires fresh confirmation.
 
 A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
@@ -167,7 +172,15 @@ Standard tests stop under severe thermal status at round entry. The receiver is
 removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
-Control Center remains a single-round guided test. The user waits for sampling, then opens and closes the shade over the test page in five planned six-second cycles. Native visibility receipts are optional descriptive pairs, not proof of full expansion, cadence or completion. Leaving the Activity (ON_STOP) or task route interrupts active observation; shade-related focus loss and pause are permitted for the guided scenario. App-idle retains its stricter focus/pause rule. Actual shade lifecycle behavior still requires device verification. The results page is reached when the session completes, without a launcher transition.
+Control Center remains a single-round guided test. The user waits for
+sampling, then opens and closes the shade over the test page in five planned
+six-second cycles. Native visibility receipts are optional descriptive pairs,
+not proof of full expansion, cadence or completion. Leaving the Activity
+(ON_STOP) or task route interrupts active observation; shade-related focus
+loss and pause are permitted for the guided scenario. App-idle retains its
+stricter focus/pause rule. Actual shade lifecycle behavior still requires
+device verification. The results page is reached when the session completes,
+without a launcher transition.
 App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
