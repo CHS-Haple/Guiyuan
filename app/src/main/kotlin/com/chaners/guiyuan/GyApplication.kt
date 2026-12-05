@@ -24,6 +24,7 @@ import com.chaners.guiyuan.sandbox.SandboxClient
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
 import com.chaners.guiyuan.system.PerformanceActivityClient
 import com.chaners.guiyuan.system.PerformanceSession
+import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.RestartTarget
 import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.system.XposedStatus
@@ -64,11 +65,12 @@ class GyApplication :
 
     private val fontAxisRequestId = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
 
-    internal val performanceSession by lazy {
+    private val performanceSessionDelegate = lazy {
         PerformanceSession(this, PerformanceActivityClient { xposedService }) {
             readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs)
         }
     }
+    internal val performanceSession by performanceSessionDelegate
 
     private val sandbox = SandboxClient { xposedService }
     internal val sandboxActive = sandbox.active
@@ -113,7 +115,12 @@ class GyApplication :
                 prefs === settingsPrefs -> isSettingsEntryKey(key)
                 else -> false
             }
-            if (runtimeKey) xposedService?.let(::syncRuntime)
+            if (runtimeKey) {
+                if (performanceSessionDelegate.isInitialized()) {
+                    performanceSession.interrupt(PerformanceInterruption.CONFIGURATION_CHANGED)
+                }
+                xposedService?.let(::syncRuntime)
+            }
         }
 
     override fun onCreate() {

@@ -26,6 +26,8 @@ class SystemUiCpuSamplerTest {
         val sample = measured(first, second)
         assertEquals(1000L, sample.processCpuMs)
         assertEquals(30_100L, sample.elapsedMs)
+        assertEquals(50L, sample.startElapsedMs)
+        assertEquals(30_150L, sample.endElapsedMs)
         assertEquals(200L, sample.readUncertaintyMs)
         assertEquals(100.0 / 240.0, sample.cpuSharePercent, 0.0001)
         assertEquals(100_000.0 / 30_100.0, requireNotNull(sample.coreEquivalentPercent), 0.0001)

@@ -64,11 +64,11 @@ class PerformanceSessionTest {
 
     @Test
     fun screenOffInterruptsAndClosesObserverBeforeRetry() = runBlocking {
-        var onOff: (() -> Unit)? = null
+        var onOff: ((PerformanceInterruption) -> Unit)? = null
         var closed = 0
         val owner = PerformanceSession(
             { awaitCancellation() }, this, prepare = {},
-            observeScreenOff = { callback ->
+            observeInterruptions = { callback ->
                 onOff = callback
                 AutoCloseable { closed++ }
             },
@@ -76,7 +76,7 @@ class PerformanceSessionTest {
         owner.selectMode(PerformanceMode.QUICK)
         owner.start()
         yield()
-        requireNotNull(onOff).invoke()
+        requireNotNull(onOff).invoke(PerformanceInterruption.SCREEN_NONINTERACTIVE)
         owner.start()
         repeat(4) { yield() }
         assertEquals(1, closed)
@@ -106,7 +106,7 @@ class PerformanceSessionTest {
             { error("must not sample") }, this,
             prepare = { error("must not prepare") },
             interactive = { false },
-            observeScreenOff = { AutoCloseable { closed = true } },
+            observeInterruptions = { AutoCloseable { closed = true } },
         )
         owner.start()
         repeat(4) { yield() }
@@ -198,5 +198,35 @@ class PerformanceSessionTest {
         val result = owner.state.value as PerformanceState.Interrupted
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, result.reason)
         assertTrue(result.rounds.isEmpty())
+    }
+    @Test
+    fun chargingEventInterruptsBeforeEndpointsCanHideChange() = runBlocking {
+        var signal: ((PerformanceInterruption) -> Unit)? = null
+        var closed = false
+        val owner = PerformanceSession(
+            { awaitCancellation() }, this, prepare = {},
+            conditions = { stableConditions }, config = { stableConfig },
+            observeInterruptions = { callback ->
+                signal = callback
+                AutoCloseable { closed = true }
+            },
+        )
+        owner.start()
+        yield()
+        requireNotNull(signal).invoke(PerformanceInterruption.CHARGING_CHANGED)
+        repeat(4) { yield() }
+        assertEquals(PerformanceInterruption.CHARGING_CHANGED, (owner.state.value as PerformanceState.Interrupted).reason)
+        assertTrue(closed)
+    }
+
+    @Test
+    fun severeThermalStatusBlocksStandardBeforeSampling() = runBlocking {
+        val owner = PerformanceSession(
+            { error("must not sample") }, this, prepare = {},
+            conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
+        )
+        owner.start()
+        repeat(4) { yield() }
+        assertEquals(PerformanceInterruption.THERMAL_LIMIT, (owner.state.value as PerformanceState.Interrupted).reason)
     }
 }

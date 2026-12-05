@@ -38,6 +38,8 @@ internal data class CpuMeasurement(
     val rssAfterBytes: Long?,
     val threadsBefore: Int?,
     val threadsAfter: Int?,
+    val startElapsedMs: Long? = null,
+    val endElapsedMs: Long? = null,
 )
 
 internal enum class CpuFailure {
@@ -144,6 +146,8 @@ internal fun calculateCpuMeasurement(
             rssAfterBytes = safeScale(to.rssPages, pageSize),
             threadsBefore = from.threads,
             threadsAfter = to.threads,
+            startElapsedMs = first.midpointMs,
+            endElapsedMs = second.midpointMs,
         ),
     )
 }

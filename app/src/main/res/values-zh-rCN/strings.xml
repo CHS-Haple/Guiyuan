@@ -829,4 +829,10 @@
     <string name="performance_recorded_rounds">已记录轮次</string>
     <string name="performance_round_count">%1$d / %2$d</string>
     <string name="performance_round_measured">已采集，环境及场景仍需校验。</string>
+    <string name="performance_charging_changed">充电连接发生变化，本轮测试已中断。</string>
+    <string name="performance_power_mode_changed">省电模式发生变化，本轮测试已中断。</string>
+    <string name="performance_orientation_changed">屏幕方向发生变化，本轮测试已中断。</string>
+    <string name="performance_config_changed">归元设置发生变化，本轮测试已中断。</string>
+    <string name="performance_focus_lost">测试窗口失去焦点，本轮测试已中断。</string>
+    <string name="performance_thermal_limit">设备处于严重温控限制状态，已停止标准测试。</string>
 </resources>

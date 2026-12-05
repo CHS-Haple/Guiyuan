@@ -830,4 +830,10 @@
     <string name="performance_recorded_rounds">Recorded rounds</string>
     <string name="performance_round_count">%1$d of %2$d</string>
     <string name="performance_round_measured">Measurement recorded; see validation details.</string>
+    <string name="performance_charging_changed">The charging connection changed. This round was interrupted.</string>
+    <string name="performance_power_mode_changed">Power saving mode changed. This round was interrupted.</string>
+    <string name="performance_orientation_changed">Screen orientation changed. This round was interrupted.</string>
+    <string name="performance_config_changed">Guiyuan settings changed. This round was interrupted.</string>
+    <string name="performance_focus_lost">The test window lost focus. This round was interrupted.</string>
+    <string name="performance_thermal_limit">The device is under severe thermal throttling. Standard testing was stopped.</string>
 </resources>

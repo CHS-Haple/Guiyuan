@@ -38,7 +38,7 @@ internal class PerformanceSession(
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
     private val readTimeout: () -> Long? = { 120_000L },
     private val interactive: () -> Boolean = { true },
-    private val observeScreenOff: (() -> Unit) -> AutoCloseable = { AutoCloseable {} },
+    private val observeInterruptions: ((PerformanceInterruption) -> Unit) -> AutoCloseable = { AutoCloseable {} },
     private val conditions: () -> PerformanceConditions? = { null },
     private val config: () -> RuntimeSnapshot? = { null },
 ) {
@@ -49,7 +49,7 @@ internal class PerformanceSession(
         applicationContext = context.applicationContext,
         readTimeout = { PerformanceEnvironment.screenOffTimeoutMs(context.applicationContext) },
         interactive = { PerformanceEnvironment.isInteractive(context.applicationContext) },
-        observeScreenOff = { callback -> PerformanceEnvironment.observeScreenOff(context.applicationContext, callback) },
+        observeInterruptions = { callback -> PerformanceEnvironment.observeInterruptions(context.applicationContext, callback) },
         conditions = { PerformanceEnvironment.snapshot(context.applicationContext) },
         config = config,
     )
@@ -115,7 +115,7 @@ internal class PerformanceSession(
 
     private suspend fun runObserved(plan: PerformancePlan, protocol: PerformanceProtocol, rounds: MutableList<PerformanceRound>) {
         val observation = try {
-            observeScreenOff { interrupt(PerformanceInterruption.SCREEN_NONINTERACTIVE) }
+            observeInterruptions(::interrupt)
         } catch (_: RuntimeException) {
             mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.MONITOR_UNAVAILABLE)
             return
@@ -128,6 +128,10 @@ internal class PerformanceSession(
                 prepare(protocol)
                 if (!checkReady(plan, rounds)) return
                 val before = readConditions()
+                if (plan.mode == PerformanceMode.STANDARD && (before?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE) {
+                    mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.THERMAL_LIMIT, rounds.toList())
+                    return
+                }
                 val configBefore = readConfig()
                 if (index == 1) initialConfig = configBefore
                 val issueBefore = checkRoundEnvironment(plan, rounds.firstOrNull(), before, initialConfig, configBefore)

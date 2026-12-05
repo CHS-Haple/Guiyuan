@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import android.content.ActivityNotFoundException
+import android.view.ViewTreeObserver
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     var preparationRequest by remember { mutableStateOf(0) }
     val appIdle = state.scenario == PerformanceScenario.IDLE_APP &&
         (state is PerformanceState.Preparing || state is PerformanceState.Running)
-    if (appIdle) AppIdleScreenLease(session)
+    if (appIdle) AppIdleScreenLease(session, state is PerformanceState.Running)
     val successText = stringResource(R.string.performance_exported)
     val failureText = stringResource(R.string.performance_export_failed)
 
@@ -102,6 +103,8 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     SettingsPage(
         title = stringResource(R.string.performance_test_title),
         onBack = onBack,
+        userScrollEnabled = !appIdle,
+        keepCompactTitle = appIdle,
         snackbarHost = { SnackbarHost(state = snackbar) },
         overlay = {
             PerformancePreparationSheet(
@@ -156,21 +159,31 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
 
 /** View-owned native keep-screen-on; leaving this scene invalidates the app-idle sample. */
 @Composable
-private fun AppIdleScreenLease(session: PerformanceSession) {
+private fun AppIdleScreenLease(session: PerformanceSession, sampling: Boolean) {
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(view, sampling) {
+        if (sampling && !view.hasWindowFocus()) session.interrupt(PerformanceInterruption.WINDOW_FOCUS_LOST)
+    }
     DisposableEffect(view, lifecycle, session) {
         val previous = view.keepScreenOn
         view.keepScreenOn = true
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) session.interrupt(PerformanceInterruption.SCENE_LEFT)
         }
+        val treeObserver = view.viewTreeObserver
+        val focusObserver = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if (!focused) session.interrupt(PerformanceInterruption.WINDOW_FOCUS_LOST)
+        }
+        treeObserver.addOnWindowFocusChangeListener(focusObserver)
         lifecycle.addObserver(observer)
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             session.interrupt(PerformanceInterruption.SCENE_LEFT)
         }
         onDispose {
             lifecycle.removeObserver(observer)
+            if (treeObserver.isAlive) treeObserver.removeOnWindowFocusChangeListener(focusObserver)
+            else view.viewTreeObserver.removeOnWindowFocusChangeListener(focusObserver)
             view.keepScreenOn = previous
             session.interrupt(PerformanceInterruption.SCENE_LEFT)
         }
@@ -215,6 +228,12 @@ private fun PerformanceInterruption.summaryRes(): Int = when (this) {
     PerformanceInterruption.ENVIRONMENT_UNAVAILABLE -> R.string.performance_environment_unavailable
     PerformanceInterruption.PROCESS_CHANGED -> R.string.performance_cpu_restarted
     PerformanceInterruption.RUNTIME_CHANGED -> R.string.performance_runtime_changed
+    PerformanceInterruption.CHARGING_CHANGED -> R.string.performance_charging_changed
+    PerformanceInterruption.POWER_MODE_CHANGED -> R.string.performance_power_mode_changed
+    PerformanceInterruption.ORIENTATION_CHANGED -> R.string.performance_orientation_changed
+    PerformanceInterruption.CONFIGURATION_CHANGED -> R.string.performance_config_changed
+    PerformanceInterruption.WINDOW_FOCUS_LOST -> R.string.performance_focus_lost
+    PerformanceInterruption.THERMAL_LIMIT -> R.string.performance_thermal_limit
 }
 
 private enum class PreparationOverlay { CLOSED, OPEN, DISMISSING, CONFIRMED }

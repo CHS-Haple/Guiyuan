@@ -32,13 +32,37 @@ internal object PerformanceEnvironment {
         )
     }
 
-    fun observeScreenOff(context: Context, onScreenOff: () -> Unit): AutoCloseable {
+    /** Protected broadcasts only. No receiver is registered outside the bounded session. */
+    fun observeInterruptions(context: Context, onInterrupt: (PerformanceInterruption) -> Unit): AutoCloseable {
+        val initialOrientation = context.resources.configuration.orientation
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            addAction(Intent.ACTION_CONFIGURATION_CHANGED)
+        }
+        var active = true
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.action == Intent.ACTION_SCREEN_OFF) onScreenOff()
+                if (!active) return
+                val reason = interruptionForEvent(intent.action, initialOrientation, context.resources.configuration.orientation)
+                if (reason != null) onInterrupt(reason)
             }
         }
-        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
-        return AutoCloseable { context.unregisterReceiver(receiver) }
+        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        return AutoCloseable {
+            active = false
+            context.unregisterReceiver(receiver)
+        }
     }
+
+    internal fun interruptionForEvent(action: String?, initialOrientation: Int, orientation: Int): PerformanceInterruption? =
+        when (action) {
+            Intent.ACTION_SCREEN_OFF -> PerformanceInterruption.SCREEN_NONINTERACTIVE
+            Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> PerformanceInterruption.CHARGING_CHANGED
+            PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> PerformanceInterruption.POWER_MODE_CHANGED
+            Intent.ACTION_CONFIGURATION_CHANGED -> PerformanceInterruption.ORIENTATION_CHANGED.takeIf { orientation != initialOrientation }
+            else -> null
+        }
 }

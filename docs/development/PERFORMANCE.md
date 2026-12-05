@@ -133,10 +133,14 @@ engineering proposals, not observed remaining awake time. A changed
 configuration requires fresh confirmation. Protocol ID/version and timeout
 are exported; different protocols are not interchangeable.
 
-A dynamic screen-off receiver is owned by the bounded job, with interactive
+A dynamic receiver observes screen-off, charging connect/disconnect, power-save
+changes and detectable orientation changes during the bounded job, with interactive
 checks before preparation, before sampling and after processing. Detected
 noninteractive state interrupts and discards the sample. App-idle also
-interrupts on page disposal or Activity pause. The receiver is removed in
+interrupts on page disposal, Activity pause or observed window focus loss.
+The existing app runtime preference listener interrupts an active session on
+runtime-setting changes without initializing a session outside the test page.
+Standard tests stop under severe thermal status at round entry. The receiver is removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
 Home/CC remain single-round, guided and unverified. App-idle supports one or
@@ -144,7 +148,9 @@ three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
 generation are checked; completed rounds survive cancellation/interruption.
 CPU median/range is available only for a complete matched three-round series.
-Endpoint evidence is not continuous observation, and strict comparisons remain
+CPU endpoint midpoint timestamps and nominal CPU/module window intersection
+are exported; the two windows are explicitly not interchangeable.
+Endpoint/event evidence is not continuous observation, and strict comparisons remain
 unverified. Stronger
 environment evidence and real-device timing calibration remain outstanding.
 

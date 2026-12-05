@@ -47,6 +47,8 @@ internal object PerformanceReport {
         appendLine("screenOffTimeoutMs=${state.plan.screenOffTimeoutMs ?: "unknown"}")
         appendLine("keepScreenOnPolicy=${if (state.scenario == PerformanceScenario.IDLE_APP) "view" else "system"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
+        appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
+        appendLine("appIdleWindowFocusPolicy=${state.scenario == PerformanceScenario.IDLE_APP}")
         appendLine("automationMode=${if (state.scenario == PerformanceScenario.IDLE_APP) "app-static" else "guided"}")
         appendLine("scenarioVerified=false")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
@@ -54,9 +56,9 @@ internal object PerformanceReport {
         val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
         appendLine("[Repeatability]")
         appendLine("strictComparisonVerified=false")
-        appendLine("environmentObservation=endpoints-only")
+        appendLine("environmentObservation=endpoints-and-selected-events")
         appendLine("batteryTemperatureRecordedNotControlled=true")
-        appendLine("appConfigEvidence=endpoints-only-not-runtime-confirmation")
+        appendLine("appConfigEvidence=app-endpoints-and-change-callback-not-runtime-confirmation")
         appendLine("cpuMedianPercent=${stats?.median?.toReportDecimal() ?: "unavailable"}")
         appendLine("cpuMinPercent=${stats?.min?.toReportDecimal() ?: "unavailable"}")
         appendLine("cpuMaxPercent=${stats?.max?.toReportDecimal() ?: "unavailable"}")
@@ -86,6 +88,11 @@ internal object PerformanceReport {
             is CpuOutcome.Measured -> appendSample(outcome.value)
         }
         appendActivity(round.activity)
+        val cpu = (round.outcome as? CpuOutcome.Measured)?.value
+        val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+        val overlap = measuredWindowOverlap(cpu, activity)
+        appendLine("cpuModuleWindowOverlapMs=${overlap ?: "unavailable"}")
+        appendLine("cpuModuleWindowsInterchangeable=false")
     }
 
     private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
@@ -115,6 +122,8 @@ internal object PerformanceReport {
         appendLine("pid=${sample.pid}")
         appendLine("processStartTicks=${sample.startTicks}")
         appendLine("actualWindowMs=${sample.elapsedMs}")
+        appendLine("cpuStartElapsedMs=${sample.startElapsedMs ?: "unavailable"}")
+        appendLine("cpuEndElapsedMs=${sample.endElapsedMs ?: "unavailable"}")
         appendLine("endpointReadUncertaintyMs=${sample.readUncertaintyMs}")
         appendLine("processCpuMs=${sample.processCpuMs ?: "unavailable"}")
         appendLine("singleCoreEquivalentPercent=${sample.coreEquivalentPercent?.toReportDecimal() ?: "unavailable"}")
@@ -126,4 +135,17 @@ internal object PerformanceReport {
     }
 
     private fun Double.toReportDecimal(): String = String.format(Locale.ROOT, "%.4f", this)
+}
+
+/** Nominal midpoint intersection only, not a claim that endpoint reads are atomic. */
+internal fun measuredWindowOverlap(
+    cpu: CpuMeasurement?,
+    activity: com.chaners.guiyuan.performance.ActivitySummary?,
+): Long? {
+    val start = cpu?.startElapsedMs ?: return null
+    val end = cpu.endElapsedMs ?: return null
+    val observed = activity ?: return null
+    if (start < 0L || end <= start || observed.observedFromElapsedMs < 0L ||
+        observed.observedUntilElapsedMs <= observed.observedFromElapsedMs) return null
+    return (minOf(end, observed.observedUntilElapsedMs) - maxOf(start, observed.observedFromElapsedMs)).coerceAtLeast(0L)
 }
