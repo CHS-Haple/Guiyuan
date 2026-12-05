@@ -863,7 +863,7 @@
     <string name="performance_host_still_visible">Guiyuan is still visible after preparation. No external-scene sample was accepted.</string>
     <string name="performance_host_returned">Guiyuan was reopened before the test finished. The current round was interrupted.</string>
     <string name="performance_collecting">Preparing results</string>
-    <string name="performance_collecting_final">Collection complete; preparing results</string>
+    <string name="performance_collecting_final">Sampling ended. Checking collected data.</string>
     <string name="performance_collecting_next">Wait for the next round</string>
     <string name="performance_stop_after_round">Stop after this round</string>
     <string name="performance_activity_count_rate">%1$d · %2$.2f/s</string>
@@ -878,7 +878,7 @@
     <string name="performance_cc_native_fraction">Native expansion fraction</string>
     <string name="performance_cc_native_fraction_unavailable">Native expansion fraction unavailable</string>
     <string name="performance_cc_native_fraction_value">%1$d expansion-to-collapse sequences · %2$d fraction callbacks</string>
-    <string name="performance_cc_native_fraction_note">Shows native fraction changes, not gesture timing or frame stability.</string>
+    <string name="performance_cc_native_fraction_note">Counts near-full expansion followed by zero expansion and hiding; not gesture timing or frame stability.</string>
     <string name="performance_cc_visibility">Control Center visibility</string>
     <string name="performance_cc_visibility_unavailable">No visibility changes recorded; cycle count cannot be checked</string>
     <string name="performance_cc_visibility_value">%1$d visible/hidden pairs · %2$d callbacks; not verified full cycles</string>
@@ -900,7 +900,7 @@
     <string name="performance_instruction_idle">Keep still</string>
     <string name="performance_instruction_bright">Keep screen on</string>
     <string name="performance_screen_auto">Screen stays on during testing</string>
-    <string name="performance_instruction_wait">Wait for collection</string>
+    <string name="performance_instruction_wait">Wait for collection to start</string>
     <string name="performance_cc_active">After collection starts, follow %2$d open-and-close cycles of %1$d seconds each</string>
     <string name="performance_instruction_cycle">Open and close Control Center</string>
     <string name="performance_progress">Test progress</string>
@@ -935,7 +935,7 @@
     <string name="performance_details_device_unavailable">Device information unavailable for this test</string>
     <string name="performance_details_systemui_version">SystemUI version</string>
     <string name="performance_hold_still">Keep still</string>
-    <string name="performance_preparation_wait">Collection starts automatically after preparation</string>
+    <string name="performance_preparation_wait">Follow the next instruction when collection starts</string>
     <string name="performance_prepare_remaining">Preparation time left</string>
     <string name="performance_round_remaining">Round time left</string>
     <string name="performance_round_label">Test round</string>
@@ -1013,10 +1013,11 @@
     <string name="performance_compare_scope">Standard tests use per-round medians. Module changes require at least 95% overlap between CPU and module windows in every round. Matching recorded conditions do not prove identical workloads or Guiyuan-exclusive CPU or energy changes.</string>
     <string name="performance_mode_cc_fixed">Control Center uses one guided round</string>
     <string name="performance_free_reproduction">Free reproduction</string>
+    <string name="performance_trace_reproduce">Reproduce jank now</string>
     <string name="performance_trace_title">Jank trace</string>
     <string name="performance_explain_trace">Reproduce jank for 30 seconds while attempting a 20-second system frame and thread trace</string>
     <string name="performance_trace_guide">Reproduce jank as collection starts and keep the screen on. Review the report and trace afterward.</string>
-    <string name="performance_trace_active">Reproduce jank now. The system trace lasts about 20 seconds; module collection runs for 30 seconds.</string>
+    <string name="performance_trace_active">Reproduce jank now; the system trace is requested, but producer startup is not confirmed.</string>
     <string name="performance_trace_return">Return to Guiyuan for the report; successful traces are saved separately in Downloads/Guiyuan</string>
     <string name="performance_trace_privacy">Traces may contain activity from other apps and threads. Collection runs only on request; deleting history does not delete exported traces.</string>
     <string name="performance_trace_result">System trace file</string>
@@ -1033,8 +1034,8 @@
     <string name="performance_explain_free">Reproduce a screen-on issue for 60 seconds and record module activity; workload is not standardized</string>
     <string name="performance_mode_free_fixed">Free reproduction uses one round</string>
     <string name="performance_free_guide">Wait for collection to start, then reproduce the issue with the screen on</string>
-    <string name="performance_free_active_title">Reproduce the issue</string>
-    <string name="performance_free_active">Keep the screen on and reproduce the issue in other apps or Control Center. Return after 60 seconds.</string>
+    <string name="performance_free_active_title">Reproduce the issue now</string>
+    <string name="performance_free_active">Keep the screen on. Reproduce the issue and return after 60 seconds.</string>
     <string name="performance_free_return">Return to Guiyuan for the report. If the app is stopped, the request still expires but the report may be lost.</string>
     <string name="performance_module_access">Module connection</string>
     <string name="performance_module_access_purpose">Check LSPosed service and SystemUI scope; verify collection in the report</string>

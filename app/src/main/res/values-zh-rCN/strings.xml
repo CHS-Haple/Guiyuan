@@ -862,7 +862,7 @@
     <string name="performance_host_still_visible">准备结束后归元仍处于可见状态，未接受外部场景采样。</string>
     <string name="performance_host_returned">测试结束前返回了归元，当前轮次已中断。</string>
     <string name="performance_collecting">正在整理结果</string>
-    <string name="performance_collecting_final">采集结束，正在整理结果</string>
+    <string name="performance_collecting_final">采样结束，正在核对数据</string>
     <string name="performance_collecting_next">等待下一轮测试</string>
     <string name="performance_stop_after_round">结束后续测试</string>
     <string name="performance_activity_count_rate">%1$d 次 · %2$.2f 次/秒</string>
@@ -877,7 +877,7 @@
     <string name="performance_cc_native_fraction">原生展开比例</string>
     <string name="performance_cc_native_fraction_unavailable">未记录原生展开比例</string>
     <string name="performance_cc_native_fraction_value">展开→收起序列 %1$d 组 · 比例回调 %2$d 次</string>
-    <string name="performance_cc_native_fraction_note">仅反映原生比例变化，不验证操作时长或画面稳定性</string>
+    <string name="performance_cc_native_fraction_note">记录接近完全展开、回到零并隐藏的序列，不验证操作时长或画面稳定性</string>
     <string name="performance_cc_visibility">控制中心可见性</string>
     <string name="performance_cc_visibility_unavailable">未记录可见性变化，无法核对操作次数</string>
     <string name="performance_cc_visibility_value">可见/隐藏 %1$d 组 · 回调 %2$d 次，非完整操作次数</string>
@@ -934,7 +934,7 @@
     <string name="performance_details_device_unavailable">缺少测试时的设备信息</string>
     <string name="performance_details_systemui_version">SystemUI 版本</string>
     <string name="performance_hold_still">请保持静置</string>
-    <string name="performance_preparation_wait">准备结束后自动开始采集</string>
+    <string name="performance_preparation_wait">采集开始后按下一步提示操作</string>
     <string name="performance_prepare_remaining">准备剩余时间</string>
     <string name="performance_round_remaining">本轮剩余时间</string>
     <string name="performance_round_label">测试轮次</string>
@@ -1012,10 +1012,11 @@
     <string name="performance_compare_scope">标准测试采用各轮中位数。仅当每轮 CPU 与模块采样窗口重合达到计划时长的 95% 时，才显示模块变化量。条件一致仅指已记录信息，不代表全程一致或归元独占性能、能耗变化。</string>
     <string name="performance_mode_cc_fixed">控制中心按指引采集一轮</string>
     <string name="performance_free_reproduction">自由复现</string>
+    <string name="performance_trace_reproduce">现在复现卡顿</string>
     <string name="performance_trace_title">卡顿追踪</string>
     <string name="performance_explain_trace">亮屏复现卡顿 30 秒，尝试采集 20 秒系统帧与线程追踪</string>
     <string name="performance_trace_guide">采集开始后立即复现卡顿，保持亮屏；结束后查看报告与追踪文件</string>
-    <string name="performance_trace_active">现在复现卡顿。系统追踪约 20 秒，模块采集持续 30 秒</string>
+    <string name="performance_trace_active">现在复现卡顿；已请求系统追踪，尚未确认数据源启动</string>
     <string name="performance_trace_return">返回归元查看报告；追踪成功时另存至下载/Guiyuan</string>
     <string name="performance_trace_privacy">追踪可能包含其他应用和线程信息，仅在主动测试时采集。删除测试记录不会删除下载目录中的追踪文件</string>
     <string name="performance_trace_result">系统追踪文件</string>
@@ -1032,8 +1033,8 @@
     <string name="performance_explain_free">亮屏自由复现 60 秒，记录模块活动；操作场景不固定</string>
     <string name="performance_mode_free_fixed">自由复现采集一轮</string>
     <string name="performance_free_guide">等待采集开始，再在亮屏状态下复现问题</string>
-    <string name="performance_free_active_title">复现问题</string>
-    <string name="performance_free_active">保持亮屏，可切换应用或操作控制中心复现问题；60 秒后返回归元</string>
+    <string name="performance_free_active_title">现在复现问题</string>
+    <string name="performance_free_active">保持亮屏，复现问题，60 秒后返回归元</string>
     <string name="performance_free_return">返回归元整理报告；应用若被终止，请求仍会到期，但报告可能丢失</string>
     <string name="performance_module_access">模块通信</string>
     <string name="performance_module_access_purpose">检查 LSPosed 服务与 SystemUI 作用域，采集是否成功以报告为准</string>

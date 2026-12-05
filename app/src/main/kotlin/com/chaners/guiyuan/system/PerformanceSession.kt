@@ -165,7 +165,10 @@ internal class PerformanceSession(
         private suspend fun prepareRound(index: Int): Boolean {
             mutableState.value = PerformanceState.Preparing(plan, index)
             if (!checkReady()) return false
-            beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, protocol.preparationSeconds)
+            mutablePhaseTiming.value = null
+            if (protocol.preparationSeconds > 0) {
+                beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, protocol.preparationSeconds)
+            }
             prepare(protocol)
             return checkReady()
         }
@@ -188,6 +191,7 @@ internal class PerformanceSession(
                 interruptSeries(issue)
                 return null
             }
+            mutablePhaseTiming.value = null
             mutableState.value = PerformanceState.Running(plan, index)
             var after: PerformanceConditions? = null
             var matched: Boolean? = null
