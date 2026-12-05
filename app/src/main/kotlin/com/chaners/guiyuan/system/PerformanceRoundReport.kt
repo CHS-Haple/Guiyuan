@@ -19,6 +19,7 @@ internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
         is CpuOutcome.Measured -> appendSample(outcome.value)
     }
     appendActivity(round.activity)
+    appendLifecycleStages(module?.lifecycleStages)
     val cpu = (round.outcome as? CpuOutcome.Measured)?.value
     val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
     val overlap = measuredWindowOverlap(cpu, activity)
@@ -152,5 +153,18 @@ private fun StringBuilder.appendSlowPaths(summary: com.chaners.guiyuan.performan
     evidence?.events?.forEach { event ->
         val absolute = evidence.bootTimeAnchorNs?.let { it + event.startOffsetNs }
         appendLine("slowPath=${event.path.name},${event.startOffsetNs},${event.durationNs},${event.linuxTid ?: "unavailable"},${absolute ?: "unavailable"}")
+    }
+}
+
+private fun StringBuilder.appendLifecycleStages(stages: List<PerformanceLifecycleStage>?) {
+    appendLine("[Recent module lifecycle]")
+    appendLine("lifecycleScope=retained-returned-stages-of-observed-generation")
+    appendLine("lifecycleMayPrecedeCapture=true")
+    appendLine("lifecycleReturnedIsNotHookSuccess=true")
+    appendLine("lifecycleNotWholeProcessStartup=true")
+    appendLine("lifecycleStageCount=${stages?.size ?: "unavailable"}")
+    appendLine("lifecycleStageFields=stage,startedBootNs,durationNs,linuxTid")
+    stages?.forEach { stage ->
+        appendLine("lifecycleStage=${stage.stage},${stage.startedBootNs},${stage.durationNs},${stage.linuxTid}")
     }
 }

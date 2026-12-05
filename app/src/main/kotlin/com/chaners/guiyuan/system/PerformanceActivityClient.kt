@@ -34,6 +34,7 @@ internal data class ModuleActivitySample(
     val summary: ActivitySummary,
     val runtimeBuild: String,
     val runtimeSessionId: String,
+    val lifecycleStages: List<PerformanceLifecycleStage>? = null,
 )
 
 @Serializable
@@ -177,7 +178,8 @@ internal fun parseVerifiedModuleActivitySummary(
     currentPid: Int,
 ): ModuleActivitySample? {
     if (!snapshot.result.isSuccess || snapshot.result.truncated) return null
-    return parseModuleActivitySummary(snapshot.sessionLines, request, currentPid)
+    val sample = parseModuleActivitySummary(snapshot.sessionLines, request, currentPid) ?: return null
+    return sample.copy(lifecycleStages = lifecycleStages(snapshot.sessionLines, sample))
 }
 
 internal fun parseModuleActivitySummary(

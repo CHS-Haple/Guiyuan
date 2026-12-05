@@ -137,10 +137,12 @@ class GyModule : XposedModule() {
         inSettings = param.processName == SETTINGS_PACKAGE
         if (inSettings) return
 
-        bindRuntimeDiagnostics()
-        bindFeatureCfg()
-        bindVisualCfg()
-        bindSandbox()
+        measureLifecycleStage("cold.runtimeBindings") {
+            bindRuntimeDiagnostics()
+            bindFeatureCfg()
+            bindVisualCfg()
+            bindSandbox()
+        }
         logDiagnostic(
             level = Log.INFO,
             event = "module.loaded",
@@ -181,7 +183,9 @@ class GyModule : XposedModule() {
         }
         if (param.packageName != SYSTEM_UI_PACKAGE) return
 
-        val compatibility = SysUiCompatibilityProbe.inspect(param.classLoader)
+        val compatibility = measureLifecycleStage("cold.compatibility") {
+            SysUiCompatibilityProbe.inspect(param.classLoader)
+        }
         log(Log.INFO, TAG, compatibility.summary)
         val statusHostAvailable = compatibility.isAvailable("statusHost")
         logDiagnostic(
@@ -196,21 +200,27 @@ class GyModule : XposedModule() {
             return
         }
 
-        installHomePresentationOwner(
-            classLoader = param.classLoader,
-            source = "coldStart",
-        )
-        installStatusIconObserver(
-            classLoader = param.classLoader,
-            source = "coldStart",
-        )
+        measureLifecycleStage("cold.homePresentation") {
+            installHomePresentationOwner(
+                classLoader = param.classLoader,
+                source = "coldStart",
+            )
+        }
+        measureLifecycleStage("cold.statusIconObserver") {
+            installStatusIconObserver(
+                classLoader = param.classLoader,
+                source = "coldStart",
+            )
+        }
 
         runCatching {
-            SysUiHostHook.install(
-                module = this,
-                classLoader = param.classLoader,
-                onCaptured = ::onStatusHostCaptured,
-            )
+            measureLifecycleStage("cold.statusHostHook") {
+                SysUiHostHook.install(
+                    module = this,
+                    classLoader = param.classLoader,
+                    onCaptured = ::onStatusHostCaptured,
+                )
+            }
         }.onSuccess {
             logDiagnostic(
                 level = Log.INFO,
@@ -231,26 +241,36 @@ class GyModule : XposedModule() {
         }
 
         if (SysUiHostHook.isReady) {
-            installBatteryStateSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installNetworkStateSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installPresentationSources(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installCcSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installIslandSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
+            measureLifecycleStage("cold.batterySource") {
+                installBatteryStateSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.networkSource") {
+                installNetworkStateSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.presentationSources") {
+                installPresentationSources(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.controlCenterSource") {
+                installCcSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.islandSource") {
+                installIslandSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
         }
     }
 
@@ -270,7 +290,7 @@ class GyModule : XposedModule() {
                 false
             }
         }
-        val prepared = SysUiHotReload.prepare(param)
+        val prepared = measureLifecycleStage("reload.old.prepareTransfer") { SysUiHotReload.prepare(param) }
         if (prepared is SysUiHotReload.PrepareResult.Unavailable) {
             logDiagnostic(
                 level = Log.WARN,
@@ -319,7 +339,9 @@ class GyModule : XposedModule() {
 
         val retired =
             runCatching {
-                SysUiHotReload.retireOnMain(::teardownOldGeneration)
+                measureLifecycleStage("reload.old.retirement") {
+                    SysUiHotReload.retireOnMain(::teardownOldGeneration)
+                }
             }.onFailure { error ->
                 SysUiHotReload.rethrowFatal(error)
                 log(Log.ERROR, TAG, "Hot reload old-generation retirement failed", error)
@@ -353,7 +375,9 @@ class GyModule : XposedModule() {
         if (inSettings) return
         rotateDiagnosticSession()
         val restored =
-            runCatching { SysUiHotReload.restoreTransfer(param) }
+            runCatching {
+                measureLifecycleStage("reload.new.readTransfer") { SysUiHotReload.restoreTransfer(param) }
+            }
                 .onFailure { error ->
                     SysUiHotReload.rethrowFatal(error)
                     Log.w(TAG, "Hot reload transfer unavailable; restart SystemUI", error)
@@ -375,10 +399,12 @@ class GyModule : XposedModule() {
 
         val takeoverResult =
             runCatching {
-                SysUiHotReload.takeOverHooks(
-                    param = param,
-                    onCaptured = ::onStatusHostCaptured,
-                )
+                measureLifecycleStage("reload.new.takeoverHooks") {
+                    SysUiHotReload.takeOverHooks(
+                        param = param,
+                        onCaptured = ::onStatusHostCaptured,
+                    )
+                }
             }.onFailure(SysUiHotReload::rethrowFatal)
         val takeover = takeoverResult.getOrNull()
 
@@ -437,10 +463,12 @@ class GyModule : XposedModule() {
             SysUiKeyguardHostResolver.resetRuntimeState()
             SysUiPresentationOwner.resetRuntimeState("hotReload")
             NativeStatusObserver.resetRuntimeState()
-            bindRuntimeDiagnostics()
-            bindFeatureCfg()
-            bindVisualCfg()
-            bindSandbox()
+            measureLifecycleStage("reload.new.runtimeBindings") {
+                bindRuntimeDiagnostics()
+                bindFeatureCfg()
+                bindVisualCfg()
+                bindSandbox()
+            }
             logDiagnostic(
                 level = Log.INFO,
                 event = "module.reloaded",
@@ -470,34 +498,36 @@ class GyModule : XposedModule() {
             logCurrentDiagnosticsHealth()
 
             val classLoader = takeover.classLoader
-            installBatteryStateSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installNetworkStateSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installPresentationSources(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installHomePresentationOwner(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installStatusIconObserver(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installCcSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installIslandSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
+            measureLifecycleStage("reload.new.sourceInstallation") {
+                installBatteryStateSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+                installNetworkStateSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+                installPresentationSources(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+                installHomePresentationOwner(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+                installStatusIconObserver(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+                installCcSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+                installIslandSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
 
             logDiagnostic(
                 level = Log.INFO,
@@ -519,11 +549,13 @@ class GyModule : XposedModule() {
                         else -> null
                     }
                 if (reason == null) {
-                    restoreHotReloadRuntimeOnMain(
-                        capture = capture,
-                        restored = restored,
-                        removedHooks = removed,
-                    )
+                    measureLifecycleStage("reload.new.mainRestore") {
+                        restoreHotReloadRuntimeOnMain(
+                            capture = capture,
+                            restored = restored,
+                            removedHooks = removed,
+                        )
+                    }
                 } else {
                     logDiagnostic(
                         level = Log.WARN,
@@ -552,6 +584,30 @@ class GyModule : XposedModule() {
             reportHotReloadFailure(error)
             log(Log.ERROR, TAG, "Hot reload failed restartScope=true", error)
         }
+    }
+
+    /** Low-frequency lifecycle boundaries only; the timing excludes publishing its own record. */
+    private inline fun <T> measureLifecycleStage(stage: String, block: () -> T): T {
+        val started = SystemClock.elapsedRealtimeNanos()
+        val result = block()
+        val elapsed = SystemClock.elapsedRealtimeNanos() - started
+        if (elapsed >= 0L) {
+            runCatching {
+                logDiagnostic(
+                    level = Log.INFO,
+                    event = "performance.lifecycleStage",
+                    component = "performanceLifecycle",
+                    state = "returned",
+                    "stage" to stage,
+                    "startedBootNs" to started,
+                    "durationNs" to elapsed,
+                    "linuxTid" to Process.myTid(),
+                    "build" to BuildConfig.BUILD_ID,
+                    "healthSnapshot" to false,
+                )
+            }.onFailure { SysUiFatal.rethrow(it) }
+        }
+        return result
     }
 
     private fun reportHotReloadFailure(error: Throwable) {

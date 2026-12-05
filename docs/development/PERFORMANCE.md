@@ -325,6 +325,25 @@ unstandardized workloads. Existing fixed workload semantics remain intact.
 Real device background/freeze, cancellation, return, and module expiry
 behavior must be validated before release.
 
+## Recent lifecycle timing evidence
+
+Record elapsed BOOTTIME and Linux TID once at returned cold-load and hot-reload
+boundaries already executed by the runtime. Cold stages distinguish runtime
+binding, compatibility, Home presentation, status icon/host hooks, battery,
+network, presentation, control-center and island source installation. Reload
+stages distinguish old-generation transfer/retirement, new transfer reading,
+hook takeover, binding, source installation and main-thread restoration.
+Timing includes any synchronous work/wait within the named call but excludes
+its own log publication. Returned does not mean success: existing install,
+restore and fallback diagnostics remain authoritative. Exceptions escaping a
+boundary have no returned record. No new startup Hook or forced restart.
+Retained records from the exact matching runtime generation and Build are
+included in performance exports, even if they precede the capture window;
+missing stages remain missing. Old-generation records are not joined across
+reloads and remain in runtime logs, not inferred from the new-generation report.
+This is not app/SystemUI TTID, first-frame timing or a controlled startup test.
+The additional low-frequency instrumentation must still be measured on device.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical
