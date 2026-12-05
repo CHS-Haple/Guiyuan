@@ -140,9 +140,9 @@ private fun PerformanceInstruction(
     val icon = when (instructionTitle) {
         R.string.performance_cancelling -> R.drawable.ic_material_symbol_cancel
         R.string.performance_collecting -> R.drawable.ic_material_symbol_fact_check
-        R.string.performance_hold_still -> R.drawable.ic_material_symbol_bedtime
+        R.string.performance_hold_still -> R.drawable.ic_material_symbol_smartphone
         R.string.performance_instruction_cycle -> R.drawable.ic_material_symbol_swipe
-        R.string.performance_free_active_title -> R.drawable.ic_material_symbol_target
+        R.string.performance_free_active_title -> R.drawable.ic_material_symbol_bug_report
         R.string.performance_trace_reproduce -> R.drawable.ic_material_symbol_speed
         else -> R.drawable.ic_material_symbol_timer
     }

@@ -13,6 +13,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
@@ -236,14 +237,28 @@ internal object PerfettoTraceCapture {
         }
     }
 
-    suspend fun capture(context: Context): StagedPerfettoTrace = withContext(Dispatchers.IO) {
+    suspend fun capture(context: Context): StagedPerfettoTrace {
+        var staged: StagedPerfettoTrace? = null
+        var handedOff = false
+        try {
+            val result = withContext(Dispatchers.IO) {
+                capturePrivate(context).also { staged = it }
+            }
+            handedOff = true
+            return result
+        } finally {
+            if (!handedOff) withContext(NonCancellable + Dispatchers.IO) { staged?.discard() }
+        }
+    }
+
+    private suspend fun capturePrivate(context: Context): StagedPerfettoTrace {
         purgeStale(context)
         val raw = try {
             File.createTempFile(STAGED_PREFIX, ".partial", context.cacheDir)
         } catch (_: IOException) {
             null
         }
-        if (raw == null) {
+        return if (raw == null) {
             StagedPerfettoTrace(context, null, TraceCaptureStatus.START_FAILED, TraceCommandEvidence())
         } else {
             val errors = try {

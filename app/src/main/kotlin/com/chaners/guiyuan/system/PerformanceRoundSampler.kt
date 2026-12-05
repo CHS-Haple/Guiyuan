@@ -3,6 +3,8 @@ package com.chaners.guiyuan.system
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -26,8 +28,9 @@ internal class PerformanceRoundSampler(
             return if (closeObservation()) PerformanceRound(outcome) else null
         }
         return client.withRequest(duration) { request -> coroutineScope {
+            var stagedTrace: StagedPerfettoTrace? = null
             val traceCapture = if (trace && request != null) async {
-                PerfettoTraceCapture.capture(context)
+                PerfettoTraceCapture.capture(context).also { stagedTrace = it }
             } else null
             try {
             // In the exploratory case the module request, not successful CPU
@@ -52,9 +55,9 @@ internal class PerformanceRoundSampler(
             } else null
             } finally {
                 if (traceCapture != null) {
-                    traceCapture.cancel()
                     withContext(NonCancellable) {
-                        runCatching { traceCapture.await() }.getOrNull()?.discard()
+                        traceCapture.cancelAndJoin()
+                        withContext(Dispatchers.IO) { stagedTrace?.discard() }
                     }
                 }
             }

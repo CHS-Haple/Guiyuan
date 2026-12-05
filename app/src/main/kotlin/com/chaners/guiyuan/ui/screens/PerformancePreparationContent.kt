@@ -152,7 +152,7 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             PerformanceScenario.IDLE_APP -> BasicComponent(
                 title = stringResource(R.string.performance_instruction_idle),
                 summary = stringResource(R.string.performance_app_idle_active),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_bedtime) },
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_smartphone) },
             )
             PerformanceScenario.CONTROL_CENTER -> if (protocol != null) {
                 InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
@@ -166,7 +166,7 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             }
             PerformanceScenario.JANK_TRACE -> {
                 InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
-                InstructionStep(2, stringResource(R.string.performance_trace_title), stringResource(R.string.performance_trace_active))
+                InstructionStep(2, stringResource(R.string.performance_trace_reproduce), stringResource(R.string.performance_trace_guide))
                 InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_trace_return))
             }
             PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
