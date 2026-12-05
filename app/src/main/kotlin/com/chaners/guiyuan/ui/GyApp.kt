@@ -11,6 +11,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.chaners.guiyuan.GyApplication
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -52,6 +54,8 @@ import com.chaners.guiyuan.ui.screens.AppearanceVisualActions
 import com.chaners.guiyuan.ui.screens.DiagnosticsScreen
 import com.chaners.guiyuan.ui.screens.DebugScreen
 import com.chaners.guiyuan.ui.screens.PerformanceTestScreen
+import com.chaners.guiyuan.ui.screens.PerformanceHistoryScreen
+import com.chaners.guiyuan.ui.screens.PerformanceTaskScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxBatteryActions
 import com.chaners.guiyuan.ui.screens.PreviewSandboxSimSelectionActions
@@ -164,9 +168,10 @@ internal data class AppPresentation(
 )
 
 /** One owner of the main route stack and the Appearance visit identity. */
-private class MainNavigation(val backStack: NavBackStack) {
+private class MainNavigation(val backStack: NavBackStack, private val cancelTaskIfBusy: () -> Boolean) {
     var appearanceVisit by mutableIntStateOf(0)
         private set
+    var historySelecting by mutableStateOf(false)
 
     val currentRoute get() = backStack.lastOrNull()
 
@@ -177,6 +182,11 @@ private class MainNavigation(val backStack: NavBackStack) {
     }
 
     fun back() {
+        if (currentRoute == AppRoute.PerformanceHistory && historySelecting) {
+            historySelecting = false
+            return
+        }
+        if (currentRoute is AppRoute.PerformanceTask && cancelTaskIfBusy()) return
         if (backStack.size > 1) backStack.removeLastOrNull()
     }
 }
@@ -197,8 +207,20 @@ private fun MainApp(
     }
 
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
-    val navigation = remember(backStack) { MainNavigation(backStack) }
+    val app = LocalContext.current.applicationContext as GyApplication
+    val navigation = remember(backStack, app) {
+        MainNavigation(backStack) {
+            val session = app.performanceSession
+            if (session.busy.value) {
+                session.cancel()
+                true
+            } else false
+        }
+    }
     val currentRoute = navigation.currentRoute
+    val taskBusy = if (currentRoute is AppRoute.PerformanceTask) {
+        app.performanceSession.busy.collectAsState().value
+    } else false
     DisposableEffect(currentRoute) {
         onDispose {
             if (currentRoute == AppRoute.PreviewSandbox) sandbox.onSandboxStop()
@@ -221,7 +243,7 @@ private fun MainApp(
         registerHomeRoute(presentation, previewSelection, navigation, actions)
         registerAppearanceRoute(presentation, navigation, swipeBack, actions)
         registerPreviewSandboxRoute(presentation, sandbox, previewSelection, navigation, swipeBack)
-        registerInformationRoutes(navigation, swipeBack, diagnostics)
+        registerInformationRoutes(navigation, swipeBack, diagnostics, taskBusy)
         entry<AppRoute.Onboarding>(swipeDismiss = swipeBack) {
             OnboardingFlow(
                 config = OnboardingConfig(presentation.lang, presentation.iconHidden, presentation.appearance.swipeBack),
@@ -305,6 +327,7 @@ private fun NavEntryBuilder.registerInformationRoutes(
     navigation: MainNavigation,
     swipeBack: NavSwipeDirection,
     diagnostics: MutableState<DiagSnapshot?>,
+    taskBusy: Boolean,
 ) {
     entry<AppRoute.About>(swipeDismiss = swipeBack) {
         AboutScreen(
@@ -336,7 +359,26 @@ private fun NavEntryBuilder.registerInformationRoutes(
         )
     }
     entry<AppRoute.PerformanceTest>(swipeDismiss = swipeBack) {
-        PerformanceTestScreen(onBack = navigation::back)
+        PerformanceTestScreen(
+            onBack = navigation::back,
+            onOpenTask = { navigation.navigate(AppRoute.PerformanceTask(it)) },
+            onOpenHistory = { navigation.navigate(AppRoute.PerformanceHistory) },
+        )
+    }
+    entry<AppRoute.PerformanceHistory>(swipeDismiss = if (navigation.historySelecting) NavSwipeDirection.None else swipeBack) {
+        PerformanceHistoryScreen(
+            onBack = navigation::back,
+            selecting = navigation.historySelecting,
+            onSelectingChange = { navigation.historySelecting = it },
+        )
+    }
+    entry<AppRoute.PerformanceTask>(swipeDismiss = if (taskBusy) NavSwipeDirection.None else swipeBack) { route ->
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = taskBusy,
+            onBackCompleted = navigation::back,
+        )
+        PerformanceTaskScreen(showResult = route.showResult, onBack = navigation::back)
     }
     entry<AppRoute.Diagnostics>(swipeDismiss = swipeBack) {
         DiagnosticsScreen(

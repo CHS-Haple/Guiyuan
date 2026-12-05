@@ -1,0 +1,30 @@
+package com.chaners.guiyuan.xposed
+
+import com.chaners.guiyuan.performance.ActivityPathTiming
+
+/** Bounded, active-test-only aggregate; never retain individual samples. */
+internal class PerformancePathTimingAccumulator {
+    private var samples = 0L
+    private var totalNs = 0L
+    private var maxNs = 0L
+    private var closed = false
+    private var invalid = false
+
+    @Synchronized
+    fun record(elapsedNs: Long) {
+        if (closed || invalid) return
+        if (elapsedNs < 0L || samples == Long.MAX_VALUE || elapsedNs > Long.MAX_VALUE - totalNs) {
+            invalid = true
+            return
+        }
+        samples++
+        totalNs += elapsedNs
+        maxNs = maxOf(maxNs, elapsedNs)
+    }
+
+    @Synchronized
+    fun finish(): ActivityPathTiming? {
+        closed = true
+        return if (invalid) null else ActivityPathTiming(samples, totalNs, maxNs)
+    }
+}

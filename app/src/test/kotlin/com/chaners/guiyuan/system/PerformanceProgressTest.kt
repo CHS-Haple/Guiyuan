@@ -1,0 +1,76 @@
+package com.chaners.guiyuan.system
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PerformanceProgressTest {
+    private val plan = planPerformance(PerformanceScenario.IDLE_APP, 120_000L)
+    private val start = 100_000L
+
+    @Test
+    fun preparationContributesToOverallProgress() {
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.PREPARATION, start, 10)
+        val result = performanceProgress(PerformanceState.Preparing(plan), 1, timing, start + 5_000L)
+        assertEquals(5f / 210f, result.fraction, 0.00001f)
+        assertEquals(205, result.remainingSeconds)
+        assertEquals(5, result.phaseRemainingSeconds)
+    }
+
+    @Test
+    fun samplerDoesNotAdvanceUntilFirstReadCompletes() {
+        val result = performanceProgress(PerformanceState.Running(plan), 1, null, start + 9_000L)
+        assertEquals(10f / 210f, result.fraction, 0.00001f)
+        assertEquals(200, result.remainingSeconds)
+        assertEquals(null, result.phaseRemainingSeconds)
+    }
+
+    @Test
+    fun staleTimingCannotAdvanceNewRound() {
+        val stale = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60)
+        val result = performanceProgress(PerformanceState.Preparing(plan, 2), 2, stale, start + 70_000L)
+        assertEquals(1f / 3f, result.fraction, 0.00001f)
+        assertEquals(140, result.remainingSeconds)
+        assertEquals(null, result.phaseRemainingSeconds)
+    }
+
+    @Test
+    fun collectingPreservesCompletedRoundAndLastRoundWaitsForBoundary() {
+        val first = performanceProgress(PerformanceState.Collecting(plan, 1), 1, null, start)
+        val timing = PerformancePhaseTiming(3, PerformanceTimedPhase.SAMPLING, start, 60)
+        val last = performanceProgress(PerformanceState.Running(plan, 3), 3, timing, start + 65_000L)
+        assertEquals(1f / 3f, first.fraction, 0.00001f)
+        assertEquals(1f, last.fraction, 0.00001f)
+        assertTrue(last.awaitingBoundary)
+        assertEquals(0, last.remainingSeconds)
+        assertEquals(0, last.phaseRemainingSeconds)
+        assertEquals(null, first.phaseRemainingSeconds)
+    }
+
+    @Test
+    fun guidedSlotsStartOnlyAtActualSamplingBoundary() {
+        val cc = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
+        val active = PerformanceState.Running(cc)
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 30)
+        assertNull(guidedCcStage(active, null, start))
+        assertNull(guidedCcStage(active, timing, start - 1))
+        assertNull(guidedCcStage(PerformanceState.Preparing(cc), timing, start))
+        assertEquals(GuidedCcStage(1, 6), guidedCcStage(active, timing, start))
+        assertEquals(GuidedCcStage(1, 1), guidedCcStage(active, timing, start + 5_999))
+        assertEquals(GuidedCcStage(2, 6), guidedCcStage(active, timing, start + 6_000))
+        assertEquals(GuidedCcStage(5, 6), guidedCcStage(active, timing, start + 24_000))
+        assertEquals(GuidedCcStage(5, 1), guidedCcStage(active, timing, start + 29_999))
+        assertNull(guidedCcStage(active, timing, start + 30_000))
+    }
+
+    @Test
+    fun staleOrWrongWindowsCannotProduceGuidance() {
+        val cc = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
+        val active = PerformanceState.Running(cc)
+        assertNull(guidedCcStage(active, PerformancePhaseTiming(2, PerformanceTimedPhase.SAMPLING, start, 30), start))
+        assertNull(guidedCcStage(active, PerformancePhaseTiming(1, PerformanceTimedPhase.PREPARATION, start, 10), start))
+        assertNull(guidedCcStage(active, PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60), start))
+        assertNull(guidedCcStage(PerformanceState.Running(plan), PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60), start))
+    }
+}

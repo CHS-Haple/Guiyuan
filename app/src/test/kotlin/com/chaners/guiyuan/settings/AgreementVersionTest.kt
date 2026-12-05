@@ -13,18 +13,18 @@ class AgreementVersionTest {
         assertFalse(first.canAcknowledge(true, false))
         assertTrue(first.canAcknowledge(true, true))
 
-        val privacyOnly = OnboardingPrefs.readingRequirements(3, 3)
+        val privacyOnly = OnboardingPrefs.readingRequirements(4, 4)
         assertFalse(privacyOnly.terms)
         assertTrue(privacyOnly.privacy)
         assertFalse(privacyOnly.canAcknowledge(false, false))
         assertTrue(privacyOnly.canAcknowledge(false, true))
 
-        val termsOnly = OnboardingPrefs.readingRequirements(4, 2)
+        val termsOnly = OnboardingPrefs.readingRequirements(5, 3)
         assertTrue(termsOnly.terms)
         assertFalse(termsOnly.privacy)
         assertTrue(termsOnly.canAcknowledge(true, false))
 
-        val current = OnboardingPrefs.readingRequirements(4, 3)
+        val current = OnboardingPrefs.readingRequirements(5, 4)
         assertFalse(current.terms || current.privacy)
         assertTrue(current.canAcknowledge(false, false))
     }
@@ -39,6 +39,9 @@ class AgreementVersionTest {
         assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(3, 2))
         assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 1))
         assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 2))
-        assertTrue(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 3))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 3))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(5, 3))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 4))
+        assertTrue(OnboardingPrefs.hasCurrentAgreementAcknowledgment(5, 4))
     }
 }

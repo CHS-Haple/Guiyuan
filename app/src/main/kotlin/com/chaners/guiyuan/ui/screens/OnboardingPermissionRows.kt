@@ -23,20 +23,14 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipBox
-import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.symbol.Help
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -68,6 +62,18 @@ internal class GuidePermissionHelp(val anchors: Map<Int, GlassPopupAnchor>) {
 }
 
 @Composable
+internal fun rememberPerformanceCheckHelp(): GuidePermissionHelp {
+    val access = rememberGlassPopupAnchor()
+    val conditions = rememberGlassPopupAnchor()
+    return remember(access, conditions) {
+        GuidePermissionHelp(mapOf(
+            R.drawable.ic_material_symbol_admin_panel_settings to access,
+            R.drawable.ic_material_symbol_fact_check to conditions,
+        ))
+    }
+}
+
+@Composable
 internal fun rememberGuidePermissionHelp(): GuidePermissionHelp {
     val framework = rememberGlassPopupAnchor()
     val scope = rememberGlassPopupAnchor()
@@ -93,7 +99,7 @@ internal fun GuidePermissionHelpPopups(help: GuidePermissionHelp, backdrop: Back
                     onDismissRequest = help::dismiss,
                     anchor = anchor,
                     backdrop = backdrop,
-                    anchorContent = { GuideHelpIcon(description = null) },
+                    anchorContent = { AnchoredHelpIcon(description = null) },
                     horizontalAlignment = Alignment.Start,
                     contentPadding = PaddingValues(
                         horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
@@ -101,10 +107,10 @@ internal fun GuidePermissionHelpPopups(help: GuidePermissionHelp, backdrop: Back
                     ),
                 ) {
                     if (display != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = stringResource(R.string.guide_purpose_label),
-                                style = MiuixTheme.textStyles.subtitle,
+                                text = display.title,
+                                style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Text(
@@ -113,16 +119,18 @@ internal fun GuidePermissionHelpPopups(help: GuidePermissionHelp, backdrop: Back
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                             display.guidance?.let { guidance ->
-                                Text(
-                                    text = stringResource(R.string.guide_guidance_label),
-                                    style = MiuixTheme.textStyles.subtitle,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = guidance,
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.guide_guidance_label),
+                                        style = MiuixTheme.textStyles.subtitle,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = guidance,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
                             }
                         }
                     }
@@ -165,8 +173,7 @@ private fun GuidePermissionStatus(checked: Boolean, status: String) {
 @Composable
 private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePermissionHelp) {
     val anchor = help.anchors.getValue(display.iconRes)
-    val detailsLabel = stringResource(R.string.guide_permission_details)
-    val tooltipState = rememberTooltipState()
+    val detailsLabel = stringResource(R.string.guide_item_details, display.title)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = display.title,
@@ -174,34 +181,6 @@ private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePer
             style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
             color = MiuixTheme.colorScheme.onBackground,
         )
-        TooltipBox(text = detailsLabel, state = tooltipState, enabled = !help.show) {
-            Box(
-                modifier = Modifier.size(40.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                IconButton(
-                    onClick = {
-                        tooltipState.dismiss()
-                        help.open(display)
-                    },
-                    modifier = Modifier.size(32.dp).glassPopupAnchor(anchor, cornerRadius = 16.dp),
-                    minWidth = 32.dp,
-                    minHeight = 32.dp,
-                    cornerRadius = 16.dp,
-                ) {
-                    GuideHelpIcon(detailsLabel, Modifier.glassPopupAnchorContent(anchor))
-                }
-            }
-        }
+        AnchoredHelpButton(anchor, detailsLabel, help.show) { help.open(display) }
     }
-}
-
-@Composable
-private fun GuideHelpIcon(description: String?, modifier: Modifier = Modifier) {
-    Icon(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Help),
-        contentDescription = description,
-        modifier = modifier.size(20.dp),
-        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-    )
 }

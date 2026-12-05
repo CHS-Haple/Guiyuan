@@ -176,7 +176,7 @@ internal fun LogFilterMenu(
         }
     }
 
-    DiagToolbarMenu(
+    SettingsToolbarMenu(
         title = title,
         entries = entries,
         collapseOnSelection = false,
@@ -186,7 +186,7 @@ internal fun LogFilterMenu(
 }
 
 @Composable
-private fun DiagToolbarMenu(
+internal fun SettingsToolbarMenu(
     title: String,
     entries: List<DropdownEntry>,
     collapseOnSelection: Boolean = true,
@@ -307,7 +307,7 @@ internal fun DiagMenu(
             modifier = Modifier.size(28.dp),
         )
     }
-    DiagToolbarMenu(title = title, entries = entries, content = icon)
+    SettingsToolbarMenu(title = title, entries = entries, content = icon)
 }
 
 /** Rendering only; the screen owns report capture, export and share lifecycles. */

@@ -1,0 +1,216 @@
+package com.chaners.guiyuan.ui.screens
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.PerformanceProgress
+import com.chaners.guiyuan.system.PerformanceScenario
+import com.chaners.guiyuan.system.PerformanceSession
+import com.chaners.guiyuan.system.PerformanceState
+import com.chaners.guiyuan.system.performanceProgress
+import com.chaners.guiyuan.system.GuidedCcStage
+import com.chaners.guiyuan.system.guidedCcStage
+import com.chaners.guiyuan.system.performanceMonotonicMs
+import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import androidx.compose.foundation.layout.PaddingValues
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+internal fun PerformanceExecutionContent(state: PerformanceState, session: PerformanceSession) {
+    val round = state.executionRound()
+    // Keep the heading and card mounted through all active states, including cancellation.
+    TaskStageHeading(stringResource(R.string.performance_test_title), R.drawable.ic_material_symbol_speed, state.plan.taskSummary())
+    SmallTitle(stringResource(R.string.performance_progress), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        PhaseProgress(state, round, session)
+    }
+}
+
+private fun PerformanceState.executionRound(): Int? = when (this) {
+    is PerformanceState.Preparing -> round
+    is PerformanceState.Running -> round
+    is PerformanceState.Collecting -> round
+    else -> null
+}
+
+@Composable
+internal fun PerformanceExecutionFooter(state: PerformanceState, onCancel: () -> Unit) {
+    val round = state.executionRound()
+    val collecting = state as? PerformanceState.Collecting
+    val enabled = round != null && (collecting == null || (round < state.plan.mode.rounds && !collecting.stopAfterRound))
+    TaskStageButton(
+        text = stringResource(when {
+            state is PerformanceState.Cancelling -> R.string.performance_cancelling
+            collecting != null && enabled -> R.string.performance_stop_after_round
+            collecting != null || round == null -> R.string.performance_collecting
+            else -> R.string.performance_cancel
+        }),
+        enabled = enabled,
+        primary = false,
+        onClick = onCancel,
+    )
+}
+
+@Composable
+private fun PhaseProgress(state: PerformanceState, round: Int?, session: PerformanceSession) {
+    val timing by session.phaseTiming.collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var now by remember(timing) { mutableLongStateOf(performanceMonotonicMs()) }
+    LaunchedEffect(timing, lifecycle) {
+        val end = timing?.deadlineMs
+        if (end != null) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    now = performanceMonotonicMs()
+                    if (now >= end) break
+                    delay(minOf(1_000L, end - now))
+                }
+            }
+        }
+    }
+    var previous by remember { mutableStateOf(ExecutionProgressSnapshot(1, PerformanceProgress(0f, 0, false))) }
+    val stage = guidedCcStage(state, timing, now)
+    val observed = round?.let {
+        ExecutionProgressSnapshot(it, performanceProgress(state, it, timing, now), stage?.number ?: previous.stageNumber)
+    }
+    val snapshot = if (observed == null || observed.progress.fraction < previous.progress.fraction) previous else observed
+    SideEffect { if (previous != snapshot) previous = snapshot }
+    PhaseProgressCard(state, snapshot, stage)
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+    PerformanceInstruction(state, snapshot.round, stage, snapshot.progress.awaitingBoundary && state is PerformanceState.Running)
+}
+
+private data class ExecutionProgressSnapshot(val round: Int, val progress: PerformanceProgress, val stageNumber: Int = 0)
+
+@Composable
+private fun PerformanceInstruction(state: PerformanceState, round: Int, stage: GuidedCcStage?, awaitingBoundary: Boolean) {
+    val collecting = state is PerformanceState.Collecting
+    val protocol = state.plan.protocol
+    BasicComponent(
+        title = stringResource(when {
+            state is PerformanceState.Cancelling -> R.string.performance_cancelling
+            collecting || awaitingBoundary -> R.string.performance_collecting
+            state is PerformanceState.Preparing -> R.string.performance_instruction_wait
+            state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
+            stage != null -> R.string.performance_instruction_cycle
+            else -> R.string.performance_instruction_wait
+        }),
+        summary = when {
+            state is PerformanceState.Cancelling -> stringResource(R.string.performance_guide_cancelling_summary)
+            collecting && (round == state.plan.mode.rounds || (state as PerformanceState.Collecting).stopAfterRound) ->
+                stringResource(R.string.performance_collecting_final)
+            collecting -> stringResource(R.string.performance_collecting_next)
+            awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
+            state is PerformanceState.Preparing -> stringResource(R.string.performance_preparation_wait)
+            state.scenario == PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_active)
+            stage != null -> stringResource(R.string.performance_cc_stage_instruction)
+            protocol?.guidedCycleSeconds != null -> stringResource(R.string.performance_cc_wait_for_stage)
+            else -> stringResource(R.string.performance_protocol_unavailable)
+        },
+    )
+}
+
+@Composable
+private fun PhaseProgressCard(state: PerformanceState, snapshot: ExecutionProgressSnapshot, stage: GuidedCcStage?) {
+    val (round, progress, stageNumber) = snapshot
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            PhaseCountdown(state, progress, stage, Modifier.weight(1f))
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    stringResource(if (state.scenario == PerformanceScenario.CONTROL_CENTER) R.string.performance_cc_stage_label else R.string.performance_round_label),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Text(
+                    if (state.scenario == PerformanceScenario.CONTROL_CENTER) {
+                        val stages = state.plan.protocol?.guidedCycles ?: 0
+                        val number = stage?.number ?: stageNumber
+                        stringResource(R.string.performance_round_count, number, stages)
+                    } else stringResource(R.string.performance_round_count, round, state.plan.mode.rounds),
+                    style = MiuixTheme.textStyles.title1.copy(fontFeatureSettings = "tnum"),
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.performance_overall_progress),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun PhaseCountdown(
+    state: PerformanceState,
+    progress: PerformanceProgress,
+    stage: GuidedCcStage?,
+    modifier: Modifier,
+) {
+    val seconds = when (state) {
+        is PerformanceState.Collecting, is PerformanceState.Cancelling -> null
+        else -> stage?.secondsLeft ?: progress.phaseRemainingSeconds
+    }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(R.drawable.ic_material_symbol_timer),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Text(
+                stringResource(R.string.performance_countdown_label),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        Text(
+            text = seconds?.let { String.format(Locale.getDefault(), "%02d:%02d", it / 60, it % 60) } ?: "—:—",
+            style = MiuixTheme.textStyles.title1.copy(fontFeatureSettings = "tnum"),
+        )
+    }
+}

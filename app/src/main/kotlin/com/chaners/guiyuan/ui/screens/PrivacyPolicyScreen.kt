@@ -39,8 +39,8 @@ private data class AgreementSection(
 private val privacySections = listOf(
     AgreementSection(R.string.privacy_local_title, listOf(R.string.privacy_local_body, R.string.privacy_local_body_2)),
     AgreementSection(R.string.privacy_scope_title, listOf(R.string.privacy_scope_body, R.string.privacy_scope_body_2)),
-    AgreementSection(R.string.privacy_diagnostics_title, listOf(R.string.privacy_diagnostics_body, R.string.privacy_diagnostics_body_2)),
-    AgreementSection(R.string.privacy_retention_title, listOf(R.string.privacy_retention_body, R.string.privacy_retention_body_2)),
+    AgreementSection(R.string.privacy_diagnostics_title, listOf(R.string.privacy_diagnostics_body, R.string.privacy_diagnostics_body_2, R.string.privacy_performance_body)),
+    AgreementSection(R.string.privacy_retention_title, listOf(R.string.privacy_retention_body, R.string.privacy_retention_body_2, R.string.privacy_performance_retention)),
     AgreementSection(R.string.privacy_sharing_title, listOf(R.string.privacy_sharing_body, R.string.privacy_sharing_body_2)),
     AgreementSection(R.string.privacy_choice_title, listOf(R.string.privacy_choice_body, R.string.privacy_choice_body_2, R.string.privacy_choice_body_3)),
     AgreementSection(R.string.privacy_contact_title, listOf(R.string.privacy_contact_body)),

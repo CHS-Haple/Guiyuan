@@ -24,10 +24,12 @@ import com.chaners.guiyuan.system.DiagLogReader
 import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.system.DiagReport
 import com.chaners.guiyuan.system.DiagFiles
+import com.chaners.guiyuan.system.ReportKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
@@ -44,6 +46,7 @@ internal fun DiagnosticsScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
     val diagRepo =
         remember(context.applicationContext) {
             DiagRepo(context.applicationContext)
@@ -159,7 +162,7 @@ internal fun DiagnosticsScreen(
                 if (cleared) {
                     loading = true
                     val refreshed = runCatchingUiOperation { captureSnapshot() }.isSuccess
-                    listState.scrollToItem(0)
+                    listState.scrollDiagnosticsToEdge(scrollBehavior, top = true, animated = false)
                     if (refreshed) clearedMsg else refreshFailedMsg
                 } else {
                     clearFailedMsg
@@ -255,7 +258,7 @@ internal fun DiagnosticsScreen(
                 },
                 onShare = {
                     withReport { report ->
-                        if (shareDiagnosticReport(context, report, shareTitle)) null else shareFailMsg
+                        if (shareReport(context, report, shareTitle, ReportKind.DIAGNOSTIC)) null else shareFailMsg
                     }
                 },
                 shareTitle = shareTitle,
@@ -266,7 +269,7 @@ internal fun DiagnosticsScreen(
                 status = DiagMenuStatus(
                     diagnosticsLevel = selectedLevel,
                     canChangeLevel = operationsAvailable,
-                    canScrollTop = !loading && listState.canScrollBackward,
+                    canScrollTop = !loading && (listState.canScrollBackward || scrollBehavior.state.heightOffset < 0f),
                     canScrollBottom = !loading && listState.canScrollForward,
                     canClear = operationsAvailable && snapshot?.log?.sessionLines?.isNotEmpty() == true,
                 ),
@@ -278,19 +281,17 @@ internal fun DiagnosticsScreen(
                         }
                     },
                     onScrollTop = {
-                        scope.launch { listState.animateScrollToItem(0) }
+                        scope.launch { listState.scrollDiagnosticsToEdge(scrollBehavior, top = true) }
                     },
                     onScrollBottom = {
-                        scope.launch {
-                            val lastIndex = listState.layoutInfo.totalItemsCount - 1
-                            if (lastIndex >= 0) listState.animateScrollToItem(lastIndex)
-                        }
+                        scope.launch { listState.scrollDiagnosticsToEdge(scrollBehavior, top = false) }
                     },
                     onClear = { if (canStartOperation()) clearConfirmOpen = true },
                 ),
             )
         },
         listState = listState,
+        scrollBehavior = scrollBehavior,
         // Use MIUIX's auto-fading scrollbar for the potentially long diagnostic log.
         // Keep the Root failure guide non-scrollable and free of decorative controls.
         userScrollEnabled = !captureStatus.showRootGuide,

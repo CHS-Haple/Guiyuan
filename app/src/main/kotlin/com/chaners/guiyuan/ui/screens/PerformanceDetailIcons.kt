@@ -1,0 +1,69 @@
+package com.chaners.guiyuan.ui.screens
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.PerformanceState
+import top.yukonga.miuix.kmp.basic.BasicComponent
+
+/** The same measurement keeps its Material symbol in results, rounds and comparisons. */
+private val detailIcons = mapOf(
+    R.string.performance_details_started to R.drawable.ic_material_symbol_play_circle,
+    R.string.performance_details_ended to R.drawable.ic_material_symbol_stop_circle,
+    R.string.performance_details_elapsed to R.drawable.ic_material_symbol_timer,
+    R.string.performance_duration to R.drawable.ic_material_symbol_schedule,
+    R.string.performance_details_app_build to R.drawable.ic_material_symbol_tag,
+    R.string.performance_activity_runtime to R.drawable.ic_material_symbol_extension,
+    R.string.device_name_label to R.drawable.ic_material_symbol_smartphone,
+    R.string.android_version_label to R.drawable.ic_material_symbol_android,
+    R.string.os_version_label to R.drawable.ic_material_symbol_layers,
+    R.string.performance_details_systemui_version to R.drawable.ic_material_symbol_display_settings,
+    R.string.performance_round_status to R.drawable.ic_material_symbol_warning,
+    R.string.performance_app_config to R.drawable.ic_material_symbol_settings,
+    R.string.performance_environment_title to R.drawable.ic_material_symbol_fact_check,
+    R.string.performance_battery_temperature to R.drawable.ic_material_symbol_device_thermostat,
+    R.string.performance_window_overlap to R.drawable.ic_material_symbol_join_inner,
+    R.string.performance_cpu_failed to R.drawable.ic_material_symbol_warning,
+    R.string.performance_cpu_time to R.drawable.ic_material_symbol_timer,
+    R.string.performance_cpu_equivalent to R.drawable.ic_material_symbol_memory,
+    R.string.performance_cpu_share to R.drawable.ic_material_symbol_donut_large,
+    R.string.performance_rss to R.drawable.ic_material_symbol_memory_alt,
+    R.string.performance_threads to R.drawable.ic_material_symbol_account_tree,
+    R.string.performance_actual_window to R.drawable.ic_material_symbol_schedule,
+    R.string.performance_cc_visibility to R.drawable.ic_material_symbol_dashboard,
+    R.string.performance_activity_unavailable to R.drawable.ic_material_symbol_warning,
+    R.string.performance_activity_window to R.drawable.ic_material_symbol_schedule,
+    R.string.performance_activity_evaluations to R.drawable.ic_material_symbol_calculate,
+    R.string.performance_activity_model_changes to R.drawable.ic_material_symbol_swap_horiz,
+    R.string.performance_activity_redraws to R.drawable.ic_material_symbol_refresh,
+    R.string.performance_activity_draws to R.drawable.ic_material_symbol_draw,
+    R.string.performance_activity_model_change_ratio to R.drawable.ic_material_symbol_swap_horiz,
+    R.string.performance_activity_draw_request_ratio to R.drawable.ic_material_symbol_draw,
+    R.string.performance_model_timing to R.drawable.ic_material_symbol_calculate,
+    R.string.performance_draw_timing to R.drawable.ic_material_symbol_draw,
+    R.string.performance_compare_earlier to R.drawable.ic_material_symbol_history,
+    R.string.performance_compare_later to R.drawable.ic_material_symbol_history,
+)
+
+@DrawableRes
+internal fun performanceDetailIcon(@StringRes titleRes: Int): Int = detailIcons.getValue(titleRes)
+
+@DrawableRes
+internal fun performanceTerminalIcon(state: PerformanceState): Int = when (state) {
+    is PerformanceState.Finished -> R.drawable.ic_material_symbol_fact_check
+    is PerformanceState.Interrupted -> R.drawable.ic_material_symbol_warning
+    is PerformanceState.Cancelled -> R.drawable.ic_material_symbol_cancel
+    else -> R.drawable.ic_material_symbol_info
+}
+
+/** Bind the label and icon to the same resource identity, not to a translated string. */
+@Composable
+internal fun DetailSummaryRow(@StringRes titleRes: Int, summary: String) {
+    BasicComponent(
+        title = stringResource(titleRes),
+        summary = summary,
+        startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) },
+    )
+}

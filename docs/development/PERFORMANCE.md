@@ -1,13 +1,15 @@
 # Performance validation
 
-Use independent evidence for work counts, elapsed responsiveness, CPU and energy.
+Use independent evidence for work counts, elapsed responsiveness, CPU and
+energy.
 A clean static analysis or high JVM coverage does not establish energy savings.
 
 ## Current measurements
 
 The detailed diagnostic export summarizes existing current-SystemUI-session
 pipeline.latency events. It reports up to 1024 recent unique trace IDs, observed
-sample counts per stage and nearest-rank p50/p95/p99/max (microseconds). Negative
+sample counts per stage and nearest-rank p50/p95/p99/max (microseconds).
+Negative
 durations and missing/malformed fields are counted separately. The current
 SystemUI PID and generation must be established. This is a bounded,
 latest-visible-change-only diagnostic sample, not all native events, frame time,
@@ -20,6 +22,193 @@ the real state writer, checking zero additional snapshot publications and
 preservation of subsequent real updates. This is an operation-count invariant,
 not a claim about allocation bytes or device CPU. Duplicate mobile signal and
 charging-resource receipts now return before copying state.
+
+## On-demand SystemUI resource measurement
+
+The companion app owns a single bounded test session. The selectable protocol
+v3 workloads are app-idle (60 s, one or three rounds) and Control Center over
+the app (30 s, one round). Retired Home protocols remain readable in historical
+reports but are not selectable. The test page temporarily keeps its view awake;
+leaving the host interrupts observation. Cancellation keeps admission closed
+until RootShell completes cleanup. Process death loses an unfinished sample.
+No foreground service, wake lock, permanent Hook, sampling thread or background
+polling is added.
+
+Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
+verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
+The existing RootShell transport uses short-lived private temporary capture
+files; history IO and report generation run outside the measured window.
+Both endpoint reads have independent three-second timeouts. Endpoint brackets
+use elapsed realtime and uptime; the combined read time may not exceed 5%
+of the requested duration. The actual midpoint interval must be within
+the requested duration plus two seconds. Observable suspend beyond 250 ms
+invalidates a normal screen-on result. These conservative initial timing
+budgets are engineering proposals pending target-device verification.
+
+Report CPU ticks converted with `_SC_CLK_TCK`, one-core equivalent CPU time
+per actual elapsed interval, all-core CPU time share, approximate RSS
+(convert with `_SC_PAGESIZE`) and thread count before/after. Missing clock
+rate or page size makes only the affected result unavailable. Reject PID or
+start-tick changes and inconsistent CPU counters. Exclude guest columns
+already represented in user/nice. Endpoint observations are not atomic;
+RSS and thread count are snapshots, not peak or leak measurements.
+
+The user may export or share immutable terminal test evidence through
+Android's CreateDocument picker or system chooser. ReportFiles owns UTF-8
+writes and per-kind managed share cleanup, as for diagnostic reports. Schema 5
+records test-start device metadata, test start/end and report generation time
+separately; export never re-runs measurement. Installed app Build is separate
+from module-reported runtime Build and generation, which remain unverified
+without matching evidence. Exportable terminal evidence is also retained in the
+app-private history store (up to 100 records, 4 MiB file limit). It uses one
+mutex-serialized snapshot, atomic replacement and immutable captured report
+text. Failed reads do not authorize overwriting history. There is no automatic
+upload. The terminal and history pages share report export, share and delete
+semantics; deletion targets the stored record ID and clears the matching
+in-memory last result only after the storage operation succeeds.
+
+This resource layer measures the whole process, not Guiyuan-exclusive CPU,
+memory, wakeups, frame latency or battery energy. Module-specific counters
+and runtime identity are separate generation-scoped observations, described
+below. Never infer runtime identity from the installed app version. Use external
+tracing for AOD, suspend and energy; no automatic diagnosis or score.
+The current source candidate still needs exact-head CI and physical-device
+validation, including background suspension and Root authorization latency.
+
+## Module-local activity probe (candidate only)
+
+The source candidate adds a deliberately narrow four-counter observer over
+existing Guiyuan rendering operations: model evaluations, changed models,
+redraw requests and completed draws. These counters are **not** a diagnosis of
+redundant rendering or a frame-rate/energy measurement. Repeated redraws can
+be legitimate animation, and model changes across Home/Keyguard/CC do not
+share a single rendering owner. Preview-only RenderView drawing is excluded.
+
+The recorder is off by default. Its idle hot-path branch checks a nullable
+volatile session without reading a clock or allocating event records. During
+one bounded session it accumulates four AtomicLongArray counters, optional
+Control Center visibility receipt/pair evidence, and model/draw timing
+aggregates (completed sample count, total and maximum elapsed nanoseconds).
+Timing uses System.nanoTime and bounded synchronized accumulators, not per-event
+samples. This is elapsed path time, not thread CPU or frame latency; the active
+probe's own overhead and concurrent expiry boundary remain uncalibrated.
+A single delayed main callback ends the session and emits a structured
+`performance.activitySummary` event through existing diagnostic logging. It is
+independent of the detailed diagnostic level and produces no per-event logs.
+
+The existing VisualPrefsOwner remote-preference listener multiplexes one
+`performance.activity.request` command key, rather than installing another
+listener or hook. The command includes a random session token and absolute
+elapsed-realtime deadline. The transport technically persists its last value
+until cleared, so the receiver validates strict bounds and ignores expired
+requests; it never treats the value as a durable setting. The App-side
+candidate now issues a UUIDv4 request through the existing
+XposedService remote-preference writer, waits for the absolute expiry boundary,
+and reads an existing bounded diagnostic snapshot **after** the CPU sample.
+A result is accepted only when its request token, current SystemUI PID,
+module runtime session marker, expiry bounds and nonnegative counters match.
+Missing, truncated, delayed, mismatched or retired summaries remain unavailable,
+not zero. The request token is owned before the remote write, so cancellation
+during
+publication also enters the same non-cancellable, token-matched cleanup.
+Uncertain publication is cleared before CPU-only fallback. The request is
+cleared in the test job's cleanup; the module's
+absolute deadline independently stops counting after an App crash.
+
+The module summary declares its runtime Build, but this is not a source SHA or
+a substitute for identifying the installed signed APK at a device checkpoint.
+The module counting interval is separate from the whole-SystemUI CPU interval;
+the report and per-round detail show descriptive operation rates using the
+actual observed module interval. Missing or invalid durations do not produce
+rates. Neither these rates nor raw work counters identify unnecessary work,
+Guiyuan-exclusive CPU or battery savings. Log capture can involve Root work and
+happens only after sampling.
+Hot Reload retires pending counters without publishing a successful result.
+A newly bound runtime loader also rejects any outstanding request issued
+before the current generation began. This prevents a live remote preference
+from resurrecting old collection activity after Hot Reload; an interrupted
+test is therefore unavailable rather than partly sampled by a new loader.
+The App rejects failed or truncated log captures explicitly and preserves
+distinct missing-evidence reasons in both the result UI and the report.
+Android Handler expiry callbacks are uptime-based, while requests use
+elapsed realtime. If a device sleeps or the main Looper stalls past the
+2-second completion grace, module-side counters are discarded and the App
+rejects summaries finishing before the requested expiry. The producer and
+reader share the same observation-window rule: the start must precede expiry;
+the completion grace cannot authorize a late start. No wake lock,
+alarm or new background observer is added to force an exact deadline.
+End-to-end Xposed transport behavior and real-device accuracy are still
+unverified; the combined integration source is not an accepted release.
+
+## User-facing test protocol
+
+The full-screen preparation page displays an immutable protocol before confirmation.
+A separate bounded read of the existing SystemUI endpoint checks access before
+the timed workload; a failed check disables confirmation. It is not a sample.
+App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
+keep-screen-on flag restored on disposal. No system setting is changed.
+Control Center uses the distinct CC-APP-30 protocol: 10 s preparation and 30 s
+sampling, with a conservative minimum configured screen timeout of 60 s.
+Both active scenarios keep the test page on screen with a view-owned native
+keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain
+readable only for historical evidence. No Home navigation is requested;
+a changed configuration still requires fresh confirmation.
+
+A dynamic receiver observes screen-off, charging connect/disconnect, power-save
+changes and detectable orientation changes during the bounded job, with
+interactive
+checks before preparation, before sampling and at the observation boundary.
+Protocol v3 closes the observation after the CPU endpoint and, when present,
+the entire admissible module completion grace. It records environment endpoints
+before diagnostic log reads and exposes a separate result-collection state.
+Interference or cancellation during final result collection does not discard
+the completed round; during intermediate collection it stops future rounds.
+Detected noninteractive state during observation interrupts and discards the
+current sample. App-idle also
+interrupts on page disposal, Activity pause or observed window focus loss.
+The existing app runtime preference listener interrupts an active session on
+runtime-setting changes without initializing a session outside the test page.
+Standard tests stop under severe thermal status at round entry. The receiver is
+removed in
+finally; no permanent listener, wake lock or system setting write. This
+is not continuous physical-display, foreground-window or touch validation.
+Control Center remains a single-round guided test. The user waits for
+sampling, then opens and closes the shade over the test page in five planned
+six-second cycles. Native visibility receipts are optional descriptive pairs,
+not proof of full expansion, cadence or completion. Leaving the Activity
+(ON_STOP) or task route interrupts active observation; shade-related focus
+loss and pause are permitted for the guided scenario. App-idle retains its
+stricter focus/pause rule. Actual shade lifecycle behavior still requires
+device verification. The results page is reached when the session completes,
+without a launcher transition.
+App-idle supports one or
+three fixed rounds with a fresh preparation period before each one. Endpoint
+settings, app runtime configuration equality, process and observed module
+generation are checked; completed rounds survive cancellation/interruption.
+CPU median/range is available only for a complete matched three-round series.
+The dedicated task route retains interrupted/cancelled results and permits a
+fresh preflight before retry. Native cumulative progress represents planned
+preparation and sample windows, not IO or evidence validity. The countdown
+starts after the first CPU read, uses monotonic time and updates at most once
+per second while the page is resumed. Boundary reads and result collection
+may extend the estimate; only the session owner declares completion. No
+frame-rate progress animation is added.
+CPU endpoint midpoint timestamps and nominal CPU/module window intersection
+are exported; the two windows are explicitly not interchangeable.
+Endpoint/event evidence is not continuous observation. The two-record history
+comparison checks protocol, device, app configuration fingerprint, recorded
+environment endpoints and guided visibility evidence before labeling conditions
+as matching. The displayed rates and mean path times remain descriptive;
+missing values are not zero. Module relative changes additionally require
+nominal CPU/module overlap of at least 95% of the planned sampling duration
+in every round of both reports. This is a conservative comparison policy,
+not a calibrated accuracy bound; raw values remain visible. Guided Control
+Center CPU relative changes also require this overlap because visibility
+receipts support workload comparison. App-idle CPU-only comparisons retain
+their existing condition gates. Matching recorded conditions do not establish
+identical workloads or measured energy savings.
+Stronger environment evidence and real-device timing calibration remain
+outstanding.
 
 ## Device comparison protocol
 
@@ -42,3 +231,60 @@ charging-resource receipts now return before copying state.
 - Treat correctness as a gate: no missed true state changes, native handoff,
   layout readiness, AOD or hot-reload regressions. A draw witness cannot be
   removed merely because its triggering state appears equal.
+
+## First installable candidate acceptance checklist
+
+Record exact APK hash, installed Build, loaded module Build when available,
+OS/SystemUI version, locale, display font scale and test protocol. Preserve
+the report for any failure; a screenshot alone is not sampling evidence.
+
+| Test | Expected evidence |
+| --- | --- |
+| App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; bounded one-second progress updates, no continuous animation |
+| Retired Home protocols | Not selectable; historical protocol identifiers and reports remain readable |
+| CC-APP-30 guided, timeout at least 60 s | No launcher transition; five planned cycles over the test page, optional paired native visibility receipts; leaving the host interrupts |
+| Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
+| Return during final result collection | Completed observation retained; no new measurement or unexpected screen wake |
+| Cancel and immediate retry | One session at a time; request cleanup or bounded expiry; no stale activity accepted |
+| Root denied, missing Xposed service or truncated log | Explicit missing evidence; no fabricated zero counters |
+| SystemUI restart / Hot Reload | Changed process or observed generation prevents matched-series aggregation; old request cannot replay |
+| Result details, report, dark mode, English and larger fonts | Consistent tri-state endpoint evidence; readable native MIUIX layout; export matches stored data |
+
+These are acceptance requirements, not results. Whole-SystemUI CPU and
+module work counts do not establish energy savings; use the independent
+device comparison protocol above for that claim.
+
+### Report interaction acceptance
+
+- Use the same report menu action model on terminal results, history rows and
+  detail sheets. Export and share remain available for a valid frozen report;
+  deletion belongs to a retained record and requires confirmation.
+- Check opening and closing from the real button anchor, including a scrolled
+  sheet, dark mode, and native fallback. A selection is delivered only after
+  dismissal. Exiting or disposing a menu must not replay an action.
+- History uses the leading filter slot shared with diagnostics; the trailing
+  management menu owns ordering, selection and clear-all. Resetting filters
+  preserves ordering. Long-press selects exactly that visible record, retaining
+  the collapsing header, keyed list and trailing action slot. The first card
+  has 12 dp leading space, and cards have 12 dp side and inter-card spacing.
+- Multi-select overlays the upstream floating-toolbar row outside the sampled
+  backdrop: 40 dp minimum buttons, 8 dp inner padding and spacing, and native
+  press feedback. Compare requires exactly two records, delete at least one.
+  Back exits selection before predictive route animation and clears checked IDs.
+- Detail deletion waits for sheet dismissal before confirmation. A successful
+  terminal deletion retains its presentation until dialog exit and route pop;
+  a rejected or failed deletion must not remove the record.
+- Diagnostics animated edge scrolling follows the pinned MIUIX ScrollBar
+  no-bounce, medium-low stiffness height spring. Immediate clear-history
+  repositioning synchronizes the actual endpoint. Test manual takeover and
+  another manual scroll after each command, including a short list.
+- Settings retain both project and mode rows; CC fixes the mode to quick.
+  Preparation uses the shared OOBE permission row and help anchor, with
+  check-only success and explicit failure explanations in the help.
+- During sampling retain heading, progress card, two-column countdown and
+  status region. CC protocol v4 provides five consecutive six-second action
+  slots from the actual sampling clock after the user starts the test. No
+  additional confirmation pauses or per-slot CPU samples are introduced.
+  Slot numbers are instructions, not verified gesture counts. Test preparation
+  through terminal, cancellation, retries, narrow/large-font layouts and
+  background/resume; timer and toolbar updates must not rebuild the route.

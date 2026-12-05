@@ -83,7 +83,7 @@ A customizable, unified status indicator for HyperOS 4.
 
 归元仅支持 HyperOS 4。其他机型及 SystemUI 版本尚未全部验证，无法可靠识别
 系统状态或界面结构时，优先保留原生显示。常规设置无需额外 Root 授权，
-部分诊断和进程维护操作需要 Root。
+部分诊断、性能测试及进程维护操作需要 Root。
 
 ### 安装与使用
 
@@ -164,7 +164,8 @@ Available controls depend on the layout, icon state and font capabilities.
 Guiyuan supports HyperOS 4 only. Not all devices and SystemUI builds have
 been verified. Native presentation takes priority when system state or
 interface structure cannot be reliably identified. Regular settings need no
-additional Root grant; some diagnostics and process maintenance require Root.
+additional Root grant; diagnostics, performance testing and process maintenance
+may require Root.
 
 ### Installation and usage
 

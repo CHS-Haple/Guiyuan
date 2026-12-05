@@ -1,0 +1,175 @@
+package com.chaners.guiyuan.system
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PerformanceReportTest {
+    private val generatedAt = "2026-12-05T03:00:00+08:00"
+    private val testBuild = "TEST-BUILD"
+
+    @Test
+    fun measuredReportIsDeterministicAndDoesNotClaimModuleAttribution() {
+        val report = PerformanceReport.build(
+            state = PerformanceState.Finished(
+                plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
+                rounds = listOf(PerformanceRound(CpuOutcome.Measured(
+                    CpuMeasurement(
+                        pid = 2345,
+                        startTicks = 4000L,
+                        elapsedMs = 30100L,
+                        readUncertaintyMs = 80L,
+                        cpuSharePercent = 0.625,
+                        processCpuMs = 1875L,
+                        coreEquivalentPercent = 6.2292359,
+                        rssBeforeBytes = 4194304L,
+                        rssAfterBytes = 4505600L,
+                        threadsBefore = 58,
+                        threadsAfter = 59,
+                    ),
+                ))),
+            ),
+            generatedAt = generatedAt,
+            appBuild = testBuild,
+        )
+        assertTrue(report.contains("installedAppBuild=TEST-BUILD"))
+        assertTrue(report.contains("systemUiRuntimeBuild=unverified"))
+        assertTrue(report.contains("systemUiModuleGeneration=unverified"))
+        assertTrue(report.contains("scenario=CONTROL_CENTER"))
+        assertTrue(report.contains("automationMode=app-guided"))
+        assertTrue(report.contains("homeNavigationPolicy=false"))
+        assertTrue(report.contains("scenarioVerified=false"))
+        assertTrue(report.contains("preparationSeconds=10"))
+        assertTrue(report.contains("protocolId=CC-APP-30"))
+        assertTrue(report.contains("plannedGuidedCycles=5"))
+        assertTrue(report.contains("plannedGuidedCycleSeconds=6"))
+        assertTrue(report.contains("guidedCyclesObserved=unavailable"))
+        assertTrue(report.contains("protocolVersion=4"))
+        assertTrue(report.contains("screenOffTimeoutMs=120000"))
+        assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
+        assertTrue(report.contains("batteryEnergyMeasured=false"))
+        assertTrue(report.contains("allCoreCpuTimeSharePercent=0.6250"))
+        assertTrue(report.contains("singleCoreEquivalentPercent=6.2292"))
+        assertTrue(report.contains("rssBeforeBytes=4194304"))
+        assertTrue(report.contains("processStartTicks=4000"))
+        assertFalse(report.contains("status=unavailable"))
+    }
+
+    @Test
+    fun unavailableReportPreservesReasonInsteadOfInventingMetrics() {
+        val report = PerformanceReport.build(
+            state = PerformanceState.Finished(
+                plan = PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
+                rounds = listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED))),
+            ),
+            generatedAt = generatedAt,
+            appBuild = testBuild,
+        )
+        assertTrue(report.contains("requestedDurationSeconds=60"))
+        assertTrue(report.contains("reason=PROCESS_RESTARTED"))
+        assertTrue(report.contains("status=unavailable"))
+        assertFalse(report.contains("processCpuMs=0"))
+        assertFalse(report.contains("pid="))
+    }
+
+    @Test
+    fun matchedModuleActivityIsReportedButNotConfusedWithCpuAttribution() {
+        val sample = ModuleActivitySample(
+            summary = com.chaners.guiyuan.performance.ActivitySummary(
+                token = "123e4567-e89b-42d3-a456-426614174000",
+                observedFromElapsedMs = 1500L,
+                observedUntilElapsedMs = 31500L,
+                modelEvaluations = 40L,
+                modelChanges = 8L,
+                redrawRequests = 9L,
+                completedDraws = 11L,
+                ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(12L, 5L),
+            ),
+            runtimeBuild = "LOADED-BUILD",
+            runtimeSessionId = "LOADED-BUILD-4321-abc",
+        )
+        val report = PerformanceReport.build(
+            PerformanceState.Finished(
+                planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
+                listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE), ModuleActivityOutcome.Measured(sample))),
+            ),
+            generatedAt = generatedAt,
+            appBuild = "INSTALLED-BUILD",
+        )
+        assertTrue(report.contains("schemaVersion=5"))
+        assertTrue(report.contains("systemUiRuntimeBuild=LOADED-BUILD"))
+        assertTrue(report.contains("installedAppBuild=INSTALLED-BUILD"))
+        assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))
+        assertTrue(report.contains("modelEvaluations=40"))
+        assertTrue(report.contains("completedDraws=11"))
+        assertTrue(report.contains("modelEvaluationsPerSecond=1.3333"))
+        assertTrue(report.contains("completedDrawsPerSecond=0.3667"))
+        assertTrue(report.contains("ccVisibilityReceipts=12"))
+        assertTrue(report.contains("ccVisibleHiddenPairs=5"))
+        assertTrue(report.contains("ccVisibilityPairsAreNotFullExpansionProof=true"))
+        assertTrue(report.contains("guidedCyclesObserved=unavailable"))
+        assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
+        assertTrue(report.contains("moduleActivityCountsNotCpuEnergyOrFrameTime"))
+    }
+
+    @Test
+    fun exportedEndpointEvidenceDistinguishesUnknownAndChanged() {
+        val before = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
+        val round = PerformanceRound(
+            outcome = CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
+            before = before,
+            configMatched = true,
+        )
+        fun report(after: PerformanceConditions?) = PerformanceReport.build(
+            PerformanceState.Finished(
+                PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
+                listOf(round.copy(after = after)),
+            ),
+            generatedAt = generatedAt,
+            appBuild = testBuild,
+        )
+        assertTrue(report(before).contains("roundEndpointConditionsMatched=true"))
+        assertTrue(report(before.copy(brightness = null)).contains("roundEndpointConditionsMatched=unknown"))
+        assertTrue(report(before.copy(plugged = 1, brightness = null)).contains("roundEndpointConditionsMatched=false"))
+        assertTrue(report(null).contains("roundEndpointConditionsMatched=unknown"))
+    }
+
+    @Test
+    fun reportExportRequiresTerminalStateAndUsablePlan() {
+        val plan = PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK)
+        val unavailablePlan = planPerformance(PerformanceScenario.IDLE_HOME, 15_000L)
+        val round = PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Idle(plan)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Running(plan)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Collecting(plan, 1)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Cancelled(plan)))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Interrupted(plan, PerformanceInterruption.SCENE_LEFT)))
+        assertTrue(PerformanceReport.canExport(PerformanceState.Cancelled(plan, listOf(round))))
+        assertTrue(PerformanceReport.canExport(PerformanceState.Interrupted(plan, PerformanceInterruption.SCENE_LEFT, listOf(round))))
+        assertTrue(PerformanceReport.canExport(PerformanceState.Finished(plan, listOf(round))))
+        assertTrue(!PerformanceReport.canExport(PerformanceState.Finished(unavailablePlan, listOf(round))))
+    }
+
+    @Test
+    fun reportPreservesTestStartDeviceAndTimestamps() {
+        val context = PerformanceReportContext(
+            startedAt = "test-start",
+            device = RuntimeEnv("manufacturer", "market", "model", "codename", "17", 37, "OS4", "SystemUI-build", 17L),
+            endedAt = "test-end",
+            protocolVersion = 3,
+        )
+        val state = PerformanceState.Finished(
+            PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
+            listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))),
+        )
+        val report = PerformanceReport.build(state, generatedAt, testBuild, context)
+        assertTrue(report.contains("deviceSnapshotSource=test-start"))
+        assertTrue(report.contains("systemUiVersion=SystemUI-build"))
+        assertTrue(report.contains("testStartedAt=test-start"))
+        assertTrue(report.contains("testEndedAt=test-end"))
+        assertTrue(report.contains("protocolVersion=3"))
+        assertTrue(report.contains("generatedAt=$generatedAt"))
+        assertTrue(PerformanceReport.build(state, generatedAt, testBuild).contains("deviceSnapshotSource=unavailable"))
+    }
+
+}

@@ -107,6 +107,7 @@ class GyModule : XposedModule() {
     // Queued old-loader preference work must not regain native ownership after API 102 retirement.
     @Volatile private var retiredForHotReload = false
     private var runtimeSessionId = newRuntimeSessionId()
+    private var runtimeSessionBeganElapsedMs = SystemClock.elapsedRealtime()
     private val diagnosticSequence = AtomicLong(0L)
     private val renderTraceSequence = AtomicLong(0L)
     private val failNativeGate = RuntimeFailNativeGate()
@@ -4234,6 +4235,7 @@ class GyModule : XposedModule() {
         }
         release { unbindRuntimeDiagnostics() }
         release { FeaturePrefsOwner.unbind() }
+        release { PerformanceActivityHost.retire() }
         release { VisualPrefsOwner.unbind() }
         release { SandboxHost.unbind() }
 
@@ -5019,11 +5021,41 @@ class GyModule : XposedModule() {
         }
     }
 
+    private fun onPerformanceActivityRequest(raw: String?) {
+        PerformanceActivityHost.onRequest(raw, runtimeSessionBeganElapsedMs) { summary ->
+            if (!retiredForHotReload) {
+                logDiagnostic(
+                    level = Log.INFO,
+                    event = "performance.activitySummary",
+                    component = "performance",
+                    state = "complete",
+                    "requestToken" to summary.token,
+                    "observedFromElapsedMs" to summary.observedFromElapsedMs,
+                    "observedUntilElapsedMs" to summary.observedUntilElapsedMs,
+                    "modelEvaluations" to summary.modelEvaluations,
+                    "modelChanges" to summary.modelChanges,
+                    "redrawRequests" to summary.redrawRequests,
+                    "completedDraws" to summary.completedDraws,
+                    "modelTimingSamples" to summary.modelTiming?.samples,
+                    "modelTimingTotalNs" to summary.modelTiming?.totalNs,
+                    "modelTimingMaxNs" to summary.modelTiming?.maxNs,
+                    "drawTimingSamples" to summary.drawTiming?.samples,
+                    "drawTimingTotalNs" to summary.drawTiming?.totalNs,
+                    "drawTimingMaxNs" to summary.drawTiming?.maxNs,
+                    "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
+                    "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
+                    "build" to BuildConfig.BUILD_ID,
+                )
+            }
+        }
+    }
+
     private fun bindVisualCfg() {
         runCatching {
             VisualPrefsOwner.bind(
                 source = getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME),
                 onAxisRequest = ::onFontAxisRequest,
+                onPerformanceRequest = ::onPerformanceActivityRequest,
                 onChanged = ::onVisualCfgChanged,
             )
         }.onSuccess { settings ->
@@ -5162,6 +5194,7 @@ class GyModule : XposedModule() {
 
     private fun rotateDiagnosticSession() {
         runtimeSessionId = newRuntimeSessionId()
+        runtimeSessionBeganElapsedMs = SystemClock.elapsedRealtime()
         diagnosticSequence.set(0L)
         renderTraceSequence.set(0L)
         lastBatteryNumberProbeSummary = null

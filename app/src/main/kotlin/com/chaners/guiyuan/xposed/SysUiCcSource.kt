@@ -110,6 +110,7 @@ internal object SysUiCcSource {
         val handled = dispatchRuntimeCallback(
             callback = {
                 val visible = chain.getArg(0) as? Boolean
+                if (visible != null) PerformanceActivityCounters.ccVisibilityReceived(visible)
                 homeEligible = CcNativeEventPolicy.allowsHome(visible)
                 // One native header witness for this visibility event.
                 val contract = if (visible == true) anchorContract else null

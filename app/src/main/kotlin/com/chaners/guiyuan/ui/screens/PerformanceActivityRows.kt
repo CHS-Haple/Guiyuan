@@ -1,0 +1,117 @@
+package com.chaners.guiyuan.ui.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.chaners.guiyuan.R
+import com.chaners.guiyuan.performance.ActivityPathTiming
+import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.system.ModuleActivityFailure
+import com.chaners.guiyuan.system.ModuleActivityOutcome
+import com.chaners.guiyuan.system.activityRate
+import com.chaners.guiyuan.system.activityRelationships
+
+@Composable
+internal fun CcVisibilityRow(activity: ModuleActivityOutcome) {
+    val evidence = (activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccVisibility
+    DetailSummaryRow(
+        titleRes = R.string.performance_cc_visibility,
+        summary = if (evidence == null) stringResource(R.string.performance_cc_visibility_unavailable)
+        else stringResource(R.string.performance_cc_visibility_value, evidence.visibleHiddenPairs, evidence.receipts),
+    )
+}
+
+@Composable
+internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild: Boolean = true, installedBuild: String? = null) {
+    when (outcome) {
+        is ModuleActivityOutcome.Unavailable -> DetailSummaryRow(
+            titleRes = R.string.performance_activity_unavailable,
+            summary = stringResource(
+                when (outcome.reason) {
+                    ModuleActivityFailure.SERVICE_UNAVAILABLE -> R.string.performance_activity_service_unavailable
+                    ModuleActivityFailure.LOG_CAPTURE_FAILED -> R.string.performance_activity_log_failed
+                    ModuleActivityFailure.LOG_OUTPUT_TRUNCATED -> R.string.performance_activity_log_truncated
+                    ModuleActivityFailure.RESULT_NOT_OBSERVED -> R.string.performance_activity_no_evidence
+                },
+            ),
+        )
+        is ModuleActivityOutcome.Measured -> {
+            val sample = outcome.value
+            val summary = sample.summary
+            if (showRuntimeBuild && sample.runtimeBuild != installedBuild) {
+                DetailSummaryRow(
+                    titleRes = R.string.performance_activity_runtime,
+                    summary = sample.runtimeBuild,
+                )
+            }
+            DetailValueRow(
+                titleRes = R.string.performance_activity_window,
+                value = stringResource(
+                    R.string.performance_milliseconds,
+                    sample.summary.observedUntilElapsedMs - sample.summary.observedFromElapsedMs,
+                ),
+            )
+            DetailSummaryRow(
+                titleRes = R.string.performance_activity_evaluations,
+                summary = activityCount(summary.modelEvaluations, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+            )
+            DetailSummaryRow(
+                titleRes = R.string.performance_activity_model_changes,
+                summary = activityCount(summary.modelChanges, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+            )
+            DetailSummaryRow(
+                titleRes = R.string.performance_activity_redraws,
+                summary = activityCount(summary.redrawRequests, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+            )
+            DetailSummaryRow(
+                titleRes = R.string.performance_activity_draws,
+                summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+            )
+            ActivityRelationshipRows(summary)
+            ActivityPathTimingRows(summary)
+        }
+    }
+}
+
+@Composable
+private fun activityCount(count: Long, start: Long, end: Long): String {
+    val rate = activityRate(count, start, end) ?: return count.toString()
+    return stringResource(R.string.performance_activity_count_rate, count, rate)
+}
+
+@Composable
+private fun ActivityRelationshipRows(summary: ActivitySummary) {
+    val ratios = activityRelationships(summary)
+    val unavailable = stringResource(R.string.performance_unavailable)
+    DetailValueRow(
+        titleRes = R.string.performance_activity_model_change_ratio,
+        value = ratios.modelChangePercent?.let(::formatPercent) ?: unavailable,
+    )
+    DetailValueRow(
+        titleRes = R.string.performance_activity_draw_request_ratio,
+        value = ratios.drawsPerRequest?.let { stringResource(R.string.performance_activity_draw_request_value, it) } ?: unavailable,
+    )
+    CheckNote(stringResource(R.string.performance_activity_ratio_note))
+}
+
+@Composable
+private fun ActivityPathTimingRows(summary: ActivitySummary) {
+    ActivityPathTimingRow(R.string.performance_model_timing, summary.modelTiming)
+    ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
+    CheckNote(stringResource(R.string.performance_timing_scope_note))
+}
+
+@Composable
+private fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
+    val value = when {
+        timing == null -> stringResource(R.string.performance_unavailable)
+        timing.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
+        else -> stringResource(
+            R.string.performance_timing_value,
+            timing.samples, timing.totalNs / 1_000_000.0, requireNotNull(timing.meanNs) / 1_000_000.0, timing.maxNs / 1_000_000.0,
+        )
+    }
+    DetailSummaryRow(
+        titleRes = titleRes,
+        summary = value,
+    )
+}

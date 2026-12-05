@@ -26,6 +26,7 @@ internal fun UiOverlayBottomSheet(
     headerBottomContent: @Composable () -> Unit = {},
     scrollOffset: (() -> Float)? = null,
     progressiveBlur: Boolean = false,
+    endAction: @Composable ((Boolean) -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val useProgressiveBlur = progressiveBlur && LocalTopBarProgressiveBlur.current
@@ -37,6 +38,7 @@ internal fun UiOverlayBottomSheet(
         containerColor = backgroundColor,
         insideMargin = DpSize(0.dp, 0.dp),
         startAction = startAction?.let { action -> { action(useProgressiveBlur) } },
+        endAction = endAction?.let { action -> { action(useProgressiveBlur) } },
         enableWindowDim = enableWindowDim,
         allowDismiss = allowDismiss,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
