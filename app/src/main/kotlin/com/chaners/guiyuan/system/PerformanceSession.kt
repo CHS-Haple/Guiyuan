@@ -239,7 +239,6 @@ internal class PerformanceSession(
             interruptSeries(series, issue)
             return null
         }
-        mutablePhaseTiming.value = null
         mutableState.value = PerformanceState.Running(plan, index)
         var after: PerformanceConditions? = null
         var matched: Boolean? = null
@@ -250,8 +249,8 @@ internal class PerformanceSession(
                 after = readConditions()
                 val configAfter = readConfig()
                 matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
-                mutablePhaseTiming.value = null
                 mutableState.value = PerformanceState.Collecting(plan, index)
+                mutablePhaseTiming.value = null
                 true
             }
         } ?: return null

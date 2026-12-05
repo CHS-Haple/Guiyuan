@@ -899,4 +899,10 @@
     <string name="performance_done">完成</string>
     <string name="performance_back">返回</string>
     <string name="performance_share">分享报告</string>
+    <string name="performance_explain_app_idle">停留在测试页面，自动保持亮屏，全程无需操作。</string>
+    <string name="performance_explain_home_idle">自动进入桌面，保持亮屏与静置，按指引返回归元。</string>
+    <string name="performance_explain_cc">按指引展开与收起控制中心，测量交互期间的资源占用及模块活动。</string>
+    <string name="performance_explain_quick">单轮采样，快速了解当前资源占用及模块活动。</string>
+    <string name="performance_explain_standard">在相同条件下进行三轮采样，统计中位数及波动范围。</string>
+    <string name="performance_preparing_sample">正在准备采样</string>
 </resources>

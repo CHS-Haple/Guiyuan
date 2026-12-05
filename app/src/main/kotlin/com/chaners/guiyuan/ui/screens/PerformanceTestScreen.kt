@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceInterruption
-import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceScenario
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -29,26 +28,16 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
     val busy by session.busy.collectAsState()
     val lastResult by session.lastResult.collectAsState()
     val plan = session.proposedPlan()
-    SettingsPage(title = stringResource(R.string.performance_test_title), onBack = onBack) {
+    val menus = rememberPerformanceConfigMenus()
+    SettingsPage(
+        title = stringResource(R.string.performance_test_title),
+        onBack = onBack,
+        overlay = {
+            PerformanceConfigPopups(menus, state.plan, !busy, session::select, session::selectMode)
+        },
+    ) {
         Section(titleRes = R.string.performance_configuration, key = "performance-config") {
-            UiDropdownPreference(
-                items = PerformanceScenario.entries.map { stringResource(it.titleRes()) },
-                selectedIndex = state.scenario.ordinal,
-                title = stringResource(R.string.performance_scenario),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_format_list_bulleted, enabled = !busy) },
-                enabled = !busy,
-                onSelectedIndexChange = { session.select(PerformanceScenario.entries[it]) },
-            )
-            if (state.scenario == PerformanceScenario.IDLE_APP) {
-                UiDropdownPreference(
-                    items = listOf(stringResource(R.string.performance_mode_quick), stringResource(R.string.performance_mode_standard)),
-                    selectedIndex = state.plan.mode.ordinal,
-                    title = stringResource(R.string.performance_mode),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tune, enabled = !busy) },
-                    enabled = !busy,
-                    onSelectedIndexChange = { session.selectMode(PerformanceMode.entries[it]) },
-                )
-            }
+            PerformanceConfigRows(state.plan, menus, enabled = !busy)
             PerformancePlanRow(plan)
         }
         Section(titleRes = R.string.performance_cpu_scope_title, key = "performance-scope") {

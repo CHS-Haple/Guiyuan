@@ -120,6 +120,7 @@ private fun PhaseProgress(state: PerformanceState, round: Int, session: Performa
                 val remaining = progress.remainingSeconds
                 Text(
                     text = when {
+                        progress.awaitingBoundary && state is PerformanceState.Preparing -> stringResource(R.string.performance_preparing_sample)
                         progress.awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
                         remaining >= 60 -> stringResource(R.string.performance_minutes_seconds, remaining / 60, remaining % 60)
                         else -> stringResource(R.string.performance_seconds, remaining)

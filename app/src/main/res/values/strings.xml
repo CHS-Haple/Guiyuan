@@ -900,4 +900,10 @@
     <string name="performance_done">Done</string>
     <string name="performance_back">Back</string>
     <string name="performance_share">Share report</string>
+    <string name="performance_explain_app_idle">Stay on the test page. The screen stays on automatically; no interaction is needed.</string>
+    <string name="performance_explain_home_idle">Return to Home, keep the screen on without interacting, then follow the return instructions.</string>
+    <string name="performance_explain_cc">Open and close Control Center as instructed to measure resource usage and module activity.</string>
+    <string name="performance_explain_quick">One sample round for a quick look at resource usage and module activity.</string>
+    <string name="performance_explain_standard">Three sample rounds under the same conditions to calculate the median and range.</string>
+    <string name="performance_preparing_sample">Preparing sample</string>
 </resources>
