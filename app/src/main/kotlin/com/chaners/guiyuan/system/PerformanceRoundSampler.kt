@@ -51,9 +51,11 @@ internal class PerformanceRoundSampler(
                 PerformanceRound(outcome, activity, trace = traceCapture?.await()?.publish())
             } else null
             } finally {
-                traceCapture?.cancel()
-                withContext(NonCancellable) {
-                    runCatching { traceCapture?.await() }.getOrNull()?.discard()
+                if (traceCapture != null) {
+                    traceCapture.cancel()
+                    withContext(NonCancellable) {
+                        runCatching { traceCapture.await() }.getOrNull()?.discard()
+                    }
                 }
             }
         } }
