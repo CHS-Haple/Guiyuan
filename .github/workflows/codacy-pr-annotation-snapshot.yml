@@ -64,6 +64,25 @@ jobs:
               annotations = api("check-runs/" + str(check_id) + "/annotations?per_page=100", True)
               if len(annotations) != count or current() != count:
                   raise ValueError("Annotation snapshot incomplete")
+              # Emit only fixed descriptions of recognized benign rules, never raw messages.
+              phrases = {
+                  "labeled-expression": r"label(?:ed|led) (?:expression|return)|return with (?:a )?label",
+                  "long-method": r"too long|long method|method length|function length",
+                  "long-parameter-list": r"too many (?:parameters|arguments)|parameter (?:list|count)|number of parameters",
+                  "too-many-functions": r"too many (?:functions|methods)|number of (?:functions|methods)",
+                  "file-length": r"too many lines|file (?:length|size)|lines of code|large class|class length",
+                  "complexity": r"cyclomatic|cognitive complexity|too complex|complex condition|complexity",
+                  "generic-catch": r"too generic|catch(?:ing)? (?:a )?(?:generic|throwable|exception)|generic exception",
+                  "string-duplication": r"string literal|duplicate(?:d)? string|same string",
+                  "multiple-statements": r"multiple statements|semicolon|separate lines",
+                  "line-length": r"line (?:is )?too long|line length|characters per line|maximum line",
+                  "unused": r"unused (?:import|parameter|property|function|variable)",
+                  "unreachable": r"unreachable code",
+                  "unsafe-null": r"unsafe (?:call|cast)|non-null assertion",
+                  "naming": r"naming convention|declaration name|file name",
+                  "whitespace": r"trailing whitespace|blank line|newline|indentation",
+                  "reference": r"referenced file|broken link|file does not exist",
+              }
               safe = []
               for item in annotations:
                   path = item.get("path", "")
@@ -74,7 +93,8 @@ jobs:
                   # No arbitrary annotation messages, snippets, or titles are emitted.
                   content = str(item.get("title") or "") + " " + str(item.get("message") or "")
                   matched = [r for r in rules if re.search(r"(?<![A-Za-z0-9_])" + re.escape(r) + r"(?![A-Za-z0-9_])", content, re.I)]
-                  safe.append({"path": path, "line": start, "level": level, "rules": matched})
+                  classifications = [name for name, pattern in phrases.items() if re.search(pattern, content, re.I)]
+                  safe.append({"path": path, "line": start, "level": level, "rules": matched, "classifications": classifications})
               print("CODACY_ANNOTATION_SNAPSHOT " + json.dumps({"sha": sha, "checkId": check_id, "total": count, "exported": len(safe), "withheld": count-len(safe), "annotations": safe}, separators=(",", ":")))
           except Exception:
               raise SystemExit("Annotation snapshot failed; no raw remote data emitted") from None
