@@ -68,7 +68,7 @@ class PerformanceHistoryComparisonTest {
         assertFalse(eligible(record(1.0, cpuStart = null)))
     }
 
-    private fun guidedRecord(activityStart: Long): PerformanceResultSnapshot {
+    private fun guidedRecord(activityStart: Long, hasFullRangeEvidence: Boolean = true): PerformanceResultSnapshot {
         val source = record(2.0)
         val plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)
         val round = (source.state as PerformanceState.Finished).rounds.single()
@@ -80,6 +80,8 @@ class PerformanceHistoryComparisonTest {
                 observedFromElapsedMs = activityStart,
                 observedUntilElapsedMs = 30_001L,
                 ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(10L, 5L),
+                ccExpansionEvidence = if (hasFullRangeEvidence)
+                    com.chaners.guiyuan.performance.CcExpansionEvidence(60L, 5L) else null,
             ))),
         ))))
     }
@@ -93,6 +95,15 @@ class PerformanceHistoryComparisonTest {
         assertNull(short.values.first().relativeChange())
         val adequate = comparePerformanceHistory(earlier, guidedRecord(1_501L))
         assertEquals(0.0, requireNotNull(adequate.values.first().relativeChange()), 0.0)
+    }
+
+    @Test
+    fun guideComparisonDoesNotUpgradeLegacyPairsIntoFullRangeProof() {
+        val fullyObserved = guidedRecord(1L)
+        val onlyVisibility = guidedRecord(1L, hasFullRangeEvidence = false)
+        val comparison = comparePerformanceHistory(fullyObserved, onlyVisibility)
+        assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)
+        assertNull(comparison.values.first().relativeChange())
     }
 
     @Test

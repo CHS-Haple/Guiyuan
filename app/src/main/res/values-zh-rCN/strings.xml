@@ -863,7 +863,7 @@
     <string name="performance_interaction_cycle_summary">完整展开控制中心，短暂停留后完整收起，再保持静置至下一次操作。请自行掌握节奏，操作完成情况尚未独立校验。</string>
     <string name="performance_redraw_sources">重绘请求来源</string>
     <string name="performance_redraw_sources_value">模型 %1$d · 颜色 %2$d · 配置 %3$d · 视口 %4$d · 其他 %5$d</string>
-    <string name="performance_redraw_direct">直接绘制请求</string>
+    <string name="performance_redraw_direct">动画与可见性</string>
     <string name="performance_redraw_direct_value">动画 %1$d · 恢复显示 %2$d · 已略过的重复显示 %3$d</string>
     <string name="performance_redraw_evidence_note">这些是请求计数，不等于实际显示帧数；略过的重复显示未再次请求绘制。</string>
     <string name="performance_cc_native_fraction">原生展开比例证据</string>

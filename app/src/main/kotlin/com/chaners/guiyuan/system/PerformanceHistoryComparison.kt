@@ -108,7 +108,9 @@ private fun guidedReceiptsMatch(state: PerformanceState.Finished): Boolean {
     if (state.scenario != PerformanceScenario.CONTROL_CENTER) return true
     val cycles = state.plan.protocol?.guidedCycles ?: return false
     return cycles > 0 && state.rounds.all {
-        (it.activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccVisibility?.visibleHiddenPairs == cycles.toLong()
+        val summary = (it.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+        summary?.ccVisibility?.visibleHiddenPairs == cycles.toLong() &&
+            summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs == cycles.toLong()
     }
 }
 

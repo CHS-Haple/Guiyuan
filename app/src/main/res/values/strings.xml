@@ -864,7 +864,7 @@
     <string name="performance_interaction_cycle_summary">Fully open Control Center, pause briefly, fully close it, then remain still until the next cycle. Follow the approximate rhythm yourself; completion is not independently verified.</string>
     <string name="performance_redraw_sources">Redraw request sources</string>
     <string name="performance_redraw_sources_value">Model %1$d · Tint %2$d · Config %3$d · Viewport %4$d · Other %5$d</string>
-    <string name="performance_redraw_direct">Direct invalidate requests</string>
+    <string name="performance_redraw_direct">Animation and visibility</string>
     <string name="performance_redraw_direct_value">Animation %1$d · Shown %2$d · Skipped repeated show %3$d</string>
     <string name="performance_redraw_evidence_note">Requests are not displayed frames; repeated visible updates were skipped without invalidation.</string>
     <string name="performance_cc_native_fraction">Native expansion evidence</string>

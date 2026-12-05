@@ -195,7 +195,7 @@ internal object SysUiCcSource {
                     CcNativeEventPolicy.nativeFraction(
                         (chain.getArg(0) as? Number)?.toFloat(),
                     )
-                fraction?.let(PerformanceActivityCounters::ccFractionReceived)
+                fraction?.let { PerformanceActivityCounters.ccFractionReceived(it) }
                 val contract = anchorContract
                 val header = contract?.headerFromCallback(chain.thisObject)
                 val transitionEndpoints =
