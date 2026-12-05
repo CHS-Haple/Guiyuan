@@ -71,8 +71,8 @@ internal object PerformanceActivityCounters {
         active?.recordVisibility(visible)
     }
 
-    fun ccFractionReceived(fraction: Float) {
-        active?.recordFraction(fraction)
+    fun ccFractionReceived(fraction: Float?) {
+        if (fraction != null) active?.recordFraction(fraction)
     }
 
     /** Called only by the host's main-thread, single-writer session owner. */
