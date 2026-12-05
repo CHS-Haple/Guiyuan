@@ -146,6 +146,11 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
     )
     if (accepted?.status == TraceCaptureStatus.SAVED) {
         val evidence = accepted.inspection
+        val shortFtraceSpan = evidence?.ftraceEventSpanMs
+            ?.takeIf { evidence.scanComplete && it < 15_000L }
+        if (shortFtraceSpan != null) {
+            CheckNote(stringResource(R.string.performance_trace_short_ftrace_span, shortFtraceSpan.toDouble() / 1_000.0))
+        }
         CheckNote(stringResource(when {
             evidence?.lossReported == true -> R.string.performance_trace_loss_detected
             evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L) ->

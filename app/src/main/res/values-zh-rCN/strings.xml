@@ -1032,6 +1032,7 @@
     <string name="performance_trace_save_failed">追踪文件保存失败</string>
     <string name="performance_trace_loss_detected">检测到数据丢失，已保存的追踪不完整</string>
     <string name="performance_trace_sources_missing">缺少调度或帧时间线数据，无法进行完整分析</string>
+    <string name="performance_trace_short_ftrace_span">调度事件时间跨度仅 %1$.1f 秒（追踪设定 20 秒），请核对数据覆盖范围</string>
     <string name="performance_trace_completeness_unverified">追踪已保存，实际覆盖范围及完整性仍需分析</string>
     <string name="performance_trace_result_note">原始追踪需用 Perfetto 分析；时间重合不代表归元导致卡顿</string>
     <string name="performance_explain_free">亮屏自由复现 60 秒，记录模块活动；操作场景不固定</string>

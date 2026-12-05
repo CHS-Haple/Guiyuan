@@ -57,6 +57,29 @@ class PerfettoTraceInspectorTest {
     }
 
     @Test
+    fun reportsObservedTimestampSpanWithoutMixingClocks() {
+        val trace = packet(message(1, message(2, number(1, 1_000_000_000L)))) +
+            packet(message(1, message(2, number(1, 4_500_000_000L)))) +
+            packet(number(8, 2_000_000_000L) + message(76, byteArrayOf())) +
+            packet(message(76, byteArrayOf()) + number(8, 4_000_000_000L))
+        val evidence = inspect(trace)
+        assertTrue(evidence.scanComplete)
+        assertEquals(3500L, evidence.ftraceEventSpanMs)
+        assertEquals(2000L, evidence.framePacketSpanMs)
+        val mixed = packet(message(1, number(5, 1) + message(2, number(1, 2_000_000_000L)))) +
+            packet(message(1, number(5, 2) + message(2, number(1, 8_000_000_000L))))
+        assertEquals(null, inspect(mixed).ftraceEventSpanMs)
+    }
+
+    @Test
+    fun compactSchedulingTimestampsUseAnAbsoluteFirstValueAndThenDeltas() {
+        val packed = varint(1_000_000_000L) + varint(3_500_000_000L)
+        val evidence = inspect(packet(message(1, message(4, message(1, packed)))))
+        assertTrue(evidence.scanComplete)
+        assertEquals(3500L, evidence.ftraceEventSpanMs)
+    }
+
+    @Test
     fun malformedOrCompressedTraceCannotClaimCompletedInspection() {
         assertFalse(inspect(byteArrayOf(10, 100, 8)).scanComplete)
         assertFalse(inspect(packet(message(50, byteArrayOf(0)))).scanComplete)

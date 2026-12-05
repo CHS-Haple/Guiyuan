@@ -18,8 +18,12 @@ internal data class PerfettoTraceInspection(
     val frameTimelinePackets: Long,
     val allSourcesStarted: Boolean,
     val tracingDisabled: Boolean,
+    val ftraceEventSpanMs: Long? = null,
+    val framePacketSpanMs: Long? = null,
 ) {
-    fun valid(): Boolean = ftraceBundles >= 0L && frameTimelinePackets >= 0L
+    fun valid(): Boolean = ftraceBundles >= 0L && frameTimelinePackets >= 0L &&
+        (ftraceEventSpanMs == null || ftraceEventSpanMs >= 0L) &&
+        (framePacketSpanMs == null || framePacketSpanMs >= 0L)
 }
 
 /**
@@ -48,6 +52,8 @@ internal object PerfettoTraceInspector {
         return PerfettoTraceInspection(
             complete, signals.loss, signals.stats, signals.ftrace, signals.frames,
             signals.started, signals.disabled,
+            if (complete) signals.ftraceSpan() else null,
+            if (complete) signals.frameSpan() else null,
         )
     }
 
@@ -60,17 +66,30 @@ internal object PerfettoTraceInspector {
         var disabled = false
         var skippedCompressed = false
         private val seenSequences = HashSet<Long>()
+        private val ftraceRange = TimestampRange()
+        private val frameRange = TimestampRange()
+        private var ftraceClock: Long? = null
+        private var frameClock: Long? = null
+        private var mixedFtraceClocks = false
+        private var mixedFrameClocks = false
+
+        fun ftraceSpan(): Long? = if (mixedFtraceClocks) null else ftraceRange.spanMs()
+        fun frameSpan(): Long? = if (mixedFrameClocks) null else frameRange.spanMs()
 
         fun packet(reader: Fields, end: Long) {
             var sequence: Long? = null
             var dropped = 0L
             var first = false
+            var packetTimestamp: Long? = null
+            var packetClock = 0L
+            var frameSeen = false
             reader.walk(end) { field, value, child ->
                 when (field) {
                     1 -> if (child != null) {
                         ftrace++
                         ftraceBundle(reader, child)
                     }
+                    8 -> packetTimestamp = value
                     10 -> sequence = value
                     35 -> if (child != null) {
                         stats = true
@@ -78,10 +97,19 @@ internal object PerfettoTraceInspector {
                     }
                     42 -> dropped = value ?: 0L
                     50, 133 -> if (child != null) skippedCompressed = true
+                    58 -> packetClock = value ?: 0L
                     69 -> if (child != null) serviceEvent(reader, child)
-                    76 -> if (child != null) frames++
+                    76 -> if (child != null) {
+                        frames++
+                        frameSeen = true
+                    }
                     87 -> first = value == 1L
                 }
+            }
+            if (frameSeen && packetTimestamp != null) {
+                if (frameClock != null && frameClock != packetClock) mixedFrameClocks = true
+                frameClock = packetClock
+                frameRange.observe(requireNotNull(packetTimestamp))
             }
             // Older services also set the bare loss bit on the first packet.
             // Only a specific cause or a subsequent packet proves a drop here.
@@ -91,9 +119,26 @@ internal object PerfettoTraceInspector {
         }
 
         private fun ftraceBundle(reader: Fields, end: Long) {
+            val local = TimestampRange()
+            var clock = 0L
             reader.walk(end) { field, value, child ->
-                if (field == 3 && value == 1L || field == 8 && child != null) loss = true
+                when {
+                    field == 2 && child != null -> reader.walk(child) { eventField, timestamp, _ ->
+                        if (eventField == 1 && timestamp != null) local.observe(timestamp)
+                    }
+                    field == 3 && value == 1L -> loss = true
+                    field == 4 && child != null -> reader.walk(child) { compactField, _, packed ->
+                        if ((compactField == 1 || compactField == 7) && packed != null) {
+                            reader.packedDeltaTimestamps(packed, local::observe)
+                        }
+                    }
+                    field == 5 && value != null -> clock = value
+                    field == 8 && child != null -> loss = true
+                }
             }
+            if (ftraceClock != null && ftraceClock != clock) mixedFtraceClocks = true
+            ftraceClock = clock
+            ftraceRange.include(local)
         }
 
         private fun traceStats(reader: Fields, end: Long) {
@@ -116,6 +161,28 @@ internal object PerfettoTraceInspector {
                     field == 8 && child != null -> loss = true
                 }
             }
+        }
+    }
+
+    private class TimestampRange {
+        private var lowest: Long? = null
+        private var highest: Long? = null
+
+        fun observe(timestamp: Long) {
+            if (timestamp < 0L) return
+            if (lowest == null || timestamp < requireNotNull(lowest)) lowest = timestamp
+            if (highest == null || timestamp > requireNotNull(highest)) highest = timestamp
+        }
+
+        fun include(other: TimestampRange) {
+            other.lowest?.let(::observe)
+            other.highest?.let(::observe)
+        }
+
+        fun spanMs(): Long? {
+            val first = lowest ?: return null
+            val last = highest ?: return null
+            return if (last > first) (last - first) / 1_000_000L else null
         }
     }
 
@@ -147,6 +214,18 @@ internal object PerfettoTraceInspector {
                 }
             }
             require(position == end)
+        }
+
+        fun packedDeltaTimestamps(end: Long, observe: (Long) -> Unit) {
+            var previous = 0L
+            var first = true
+            while (position < end) {
+                val next = varint(end)
+                require(next >= 0L && next <= Long.MAX_VALUE - previous)
+                previous = if (first) next else previous + next
+                first = false
+                observe(previous)
+            }
         }
 
         private fun varint(end: Long): Long {

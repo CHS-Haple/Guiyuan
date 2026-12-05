@@ -220,6 +220,8 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceServiceStatsObserved=${inspected?.serviceStatsSeen ?: "unavailable"}")
     appendLine("traceFtraceBundles=${inspected?.ftraceBundles ?: "unavailable"}")
     appendLine("traceFrameTimelinePackets=${inspected?.frameTimelinePackets ?: "unavailable"}")
+    appendLine("traceFtraceEventSpanMs=${inspected?.ftraceEventSpanMs ?: "unavailable"}")
+    appendLine("traceFramePacketSpanMs=${inspected?.framePacketSpanMs ?: "unavailable"}")
     appendLine("traceAllSourcesStartedMarker=${inspected?.allSourcesStarted ?: "unavailable"}")
     appendLine("traceDisabledMarker=${inspected?.tracingDisabled ?: "unavailable"}")
     appendLine("traceCommandBootStartNs=${verified?.commandStartedBootNs ?: "unavailable"}")
