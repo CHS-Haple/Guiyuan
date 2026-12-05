@@ -303,8 +303,11 @@ internal object PerfettoTraceCapture {
             }
             currentCoroutineContext().ensureActive()
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-            saved = resolver.update(uri, publish, null, null) > 0
-            return if (saved) digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) } else null
+            if (resolver.update(uri, publish, null, null) <= 0) return null
+            // Cancellation during the publish call must still remove the file.
+            currentCoroutineContext().ensureActive()
+            saved = true
+            return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
         } finally {
             if (!saved) runCatching { resolver.delete(uri, null, null) }
         }
