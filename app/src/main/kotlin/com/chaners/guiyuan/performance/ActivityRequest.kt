@@ -81,6 +81,7 @@ internal data class ActivitySummary(
     val statePathTiming: StatePathTimingEvidence? = null,
     val slowPaths: SlowPathEvidence? = null,
     val ownedWorkTiming: OwnedWorkTiming? = null,
+    val ownedActivity: OwnedActivityEvidence? = null,
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */

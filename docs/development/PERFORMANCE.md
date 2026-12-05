@@ -357,6 +357,19 @@ at the selected boundary during this observation, not proof of no idle
 activity. No new tasks, listeners, polling, or clock reads on the disabled
 path. These are not a complete Handler/Coroutine/listener ownership audit.
 
+## Selected listener and dispatch receipts
+
+Count successful registration and returned removal calls (and removal failures)
+for the existing diagnostic, feature and visual preference owners. Count
+host/Handler acceptance or rejection at the shared main dispatch site and
+font-axis dispatch. These are operation receipts only: removal is not a
+verified global live-listener census, acceptance is not execution, and a zero
+count does not prove the absence of outstanding tasks. Do not create a
+listener, queue wrapper, new task, or periodic poll for measurement. No
+operation changes; ordinary removal failures remain owned by the existing
+RetirementGate. The probe host additionally retires immediately if its sole
+expiry callback cannot be posted. No UI expansion for raw receipts.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

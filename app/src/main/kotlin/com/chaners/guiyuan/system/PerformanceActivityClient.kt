@@ -16,6 +16,7 @@ import com.chaners.guiyuan.performance.StateReceiptEvidence
 import com.chaners.guiyuan.performance.StatePathTimingEvidence
 import com.chaners.guiyuan.performance.SlowPathEvidence
 import com.chaners.guiyuan.performance.OwnedWorkTiming
+import com.chaners.guiyuan.performance.OwnedActivityEvidence
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
@@ -223,6 +224,7 @@ private fun parseMatchingActivity(
             statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts),
             slowPaths = SlowPathEvidence.decode(event.fields[SlowPathEvidence.FIELD], end - start, start),
             ownedWorkTiming = OwnedWorkTiming.decode(event.fields[OwnedWorkTiming.FIELD]),
+            ownedActivity = OwnedActivityEvidence.decode(event.fields[OwnedActivityEvidence.FIELD]),
         ),
         runtimeBuild = build,
         runtimeSessionId = session,

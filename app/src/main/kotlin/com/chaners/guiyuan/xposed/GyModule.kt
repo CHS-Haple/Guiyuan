@@ -4893,8 +4893,16 @@ class GyModule : XposedModule() {
     // Retain native host-first delivery, with Main Looper fallback on failure.
     private fun postSettingsChangeToMain(dispatch: Runnable): Boolean {
         val hostView = SysUiHostRegistry.current() as? android.view.View
-        return (hostView?.post(dispatch) == true) ||
-            Handler(Looper.getMainLooper()).post(dispatch)
+        if (hostView?.post(dispatch) == true) {
+            PerformanceActivityCounters.ownedActivity(com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HOST_ACCEPTED)
+            return true
+        }
+        val accepted = Handler(Looper.getMainLooper()).post(dispatch)
+        PerformanceActivityCounters.ownedActivity(
+            if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HANDLER_ACCEPTED
+            else com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_REJECTED,
+        )
+        return accepted
     }
 
     private fun onFeatureCfgChanged(
@@ -5109,6 +5117,7 @@ class GyModule : XposedModule() {
                     com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD to summary.statePathTiming?.encode(summary.stateReceipts),
                     com.chaners.guiyuan.performance.SlowPathEvidence.FIELD to summary.slowPaths?.encode(summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
                     com.chaners.guiyuan.performance.OwnedWorkTiming.FIELD to summary.ownedWorkTiming?.encode(),
+                    com.chaners.guiyuan.performance.OwnedActivityEvidence.FIELD to summary.ownedActivity?.encode(),
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "redrawSourceModel" to summary.redrawEvidence?.model,
@@ -5168,7 +5177,11 @@ class GyModule : XposedModule() {
     private fun onFontAxisRequest() {
         if (retiredForHotReload) return
         if (Looper.myLooper() !== Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { onFontAxisRequest() }
+            val accepted = Handler(Looper.getMainLooper()).post { onFontAxisRequest() }
+            PerformanceActivityCounters.ownedActivity(
+                if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_ACCEPTED
+                else com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_REJECTED,
+            )
             return
         }
         // A request refreshes delivery, not a verified unchanged font.

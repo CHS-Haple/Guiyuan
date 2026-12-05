@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
+import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.VisualCfg
@@ -21,7 +22,9 @@ internal object VisualPrefsOwner {
 
     private val state = AtomicReference(State(null, null, VisualCfg()))
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-    private val listenerRetirement = PrefListenerRetirement()
+    private val listenerRetirement = PrefListenerRetirement(
+        OwnedActivityEvent.VISUAL_LISTENER_REMOVED, OwnedActivityEvent.VISUAL_LISTENER_REMOVE_FAILED,
+    )
 
     fun current(): VisualCfg = state.get().cfg
 
@@ -84,6 +87,7 @@ internal object VisualPrefsOwner {
             }
 
         source.registerOnSharedPreferenceChangeListener(listener)
+        PerformanceActivityCounters.ownedActivity(OwnedActivityEvent.VISUAL_LISTENER_REGISTERED)
         state.set(State(source, token, initial))
         this.listener = listener
         return try {

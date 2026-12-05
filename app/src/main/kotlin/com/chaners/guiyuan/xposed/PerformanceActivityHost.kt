@@ -42,7 +42,11 @@ internal object PerformanceActivityHost {
         activeToken = request.token
         onComplete = completed
         PerformanceActivityCounters.begin(request, now, AndroidProbeClock)
-        handler.postDelayed(expiry, request.expiresElapsedMs - now)
+        if (!handler.postDelayed(expiry, request.expiresElapsedMs - now)) {
+            activeToken = null
+            onComplete = null
+            PerformanceActivityCounters.retire()
+        }
     }
 
     fun retire() {

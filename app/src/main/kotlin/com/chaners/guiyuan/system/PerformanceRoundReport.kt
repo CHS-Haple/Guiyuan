@@ -59,6 +59,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendStatePathTiming(summary)
             appendSlowPaths(summary)
             appendOwnedWorkTiming(summary.ownedWorkTiming)
+            appendOwnedActivity(summary.ownedActivity)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -177,5 +178,16 @@ private fun StringBuilder.appendOwnedWorkTiming(evidence: com.chaners.guiyuan.pe
     val valid = evidence?.takeIf { it.valid() }
     com.chaners.guiyuan.performance.OwnedWorkPath.entries.forEach { path ->
         appendPathTiming(path.reportPrefix, valid?.paths?.get(path.ordinal))
+    }
+}
+
+private fun StringBuilder.appendOwnedActivity(evidence: com.chaners.guiyuan.performance.OwnedActivityEvidence?) {
+    appendLine("[Selected listener and dispatch receipts]")
+    appendLine("ownedActivityScope=three-preference-owners-and-existing-main-dispatch-sites")
+    appendLine("ownedActivityNotLiveResourceCount=true")
+    appendLine("dispatchAcceptedNotExecuted=true")
+    val counts = evidence?.takeIf { it.valid() }?.counts
+    com.chaners.guiyuan.performance.OwnedActivityEvent.entries.forEach { event ->
+        appendLine("ownedActivity.${event.name}=${counts?.get(event.ordinal) ?: "unavailable"}")
     }
 }

@@ -10,6 +10,8 @@ import com.chaners.guiyuan.performance.SlowPath
 import com.chaners.guiyuan.performance.SlowPathEvidence
 import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.performance.OwnedWorkTiming
+import com.chaners.guiyuan.performance.OwnedActivityEvent
+import com.chaners.guiyuan.performance.OwnedActivityEvidence
 import java.util.concurrent.atomic.AtomicLongArray
 
 /**
@@ -31,6 +33,7 @@ internal object PerformanceActivityCounters {
         val drawTiming = PerformancePathTimingAccumulator()
         val stateReceipts = PerformanceStateReceiptObservation()
         val ownedWork = Array(OwnedWorkPath.entries.size) { PerformancePathTimingAccumulator() }
+        val ownedActivity = AtomicLongArray(OwnedActivityEvent.entries.size)
         val slowPaths = PerformanceSlowPaths(clock)
         val beganNanos = slowPaths.anchorNs
     }
@@ -109,6 +112,10 @@ internal object PerformanceActivityCounters {
         return result
     }
 
+    fun ownedActivity(event: OwnedActivityEvent) {
+        active?.ownedActivity?.incrementAndGet(event.ordinal)
+    }
+
     fun ccVisibilityReceived(visible: Boolean) {
         active?.recordVisibility(visible)
     }
@@ -158,6 +165,7 @@ internal object PerformanceActivityCounters {
             statePathTiming = previous.stateReceipts.timingSnapshot(receipts),
             slowPaths = previous.slowPaths.finish(nowMs - previous.beganMs),
             ownedWorkTiming = finishOwnedWork(previous),
+            ownedActivity = OwnedActivityEvidence(List(OwnedActivityEvent.entries.size) { previous.ownedActivity.get(it) }).takeIf { it.valid() },
         )
     }
 
