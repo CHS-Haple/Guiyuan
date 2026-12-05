@@ -10,6 +10,7 @@ import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.parseActivityPathTiming
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
+import com.chaners.guiyuan.performance.StateReceiptEvidence
 import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
@@ -206,6 +207,7 @@ private fun parseMatchingActivity(
             request.token, start, end, values[0], values[1], values[2], values[3], cc,
             modelTiming = parseActivityPathTiming(event.fields, "model", values[0]),
             drawTiming = parseActivityPathTiming(event.fields, "draw", values[3]),
+            stateReceipts = StateReceiptEvidence.decode(event.fields[StateReceiptEvidence.FIELD]),
         ),
         runtimeBuild = build,
         runtimeSessionId = session,

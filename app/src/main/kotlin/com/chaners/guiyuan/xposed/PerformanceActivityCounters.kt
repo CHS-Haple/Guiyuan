@@ -18,6 +18,7 @@ internal object PerformanceActivityCounters {
         fun finishVisibility() = cc.finish()
         val modelTiming = PerformancePathTimingAccumulator()
         val drawTiming = PerformancePathTimingAccumulator()
+        val stateReceipts = PerformanceStateReceiptObservation()
     }
 
     @Volatile
@@ -50,6 +51,14 @@ internal object PerformanceActivityCounters {
         return result
     }
 
+    /** Observe the existing call result without changing native/collector behavior. */
+    internal inline fun <T : Any> observeStateReceipt(source: StateReceiptSource, block: () -> T?): T? {
+        val session = active ?: return block()
+        val result = block()
+        if (active === session) session.stateReceipts.record(source, result != null)
+        return result
+    }
+
     fun ccVisibilityReceived(visible: Boolean) {
         active?.recordVisibility(visible)
     }
@@ -79,6 +88,7 @@ internal object PerformanceActivityCounters {
             ccVisibility = previous.finishVisibility(),
             modelTiming = modelTiming,
             drawTiming = drawTiming,
+            stateReceipts = previous.stateReceipts.finish(),
         )
     }
 

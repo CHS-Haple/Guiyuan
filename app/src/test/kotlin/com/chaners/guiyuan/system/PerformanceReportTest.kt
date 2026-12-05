@@ -84,6 +84,11 @@ class PerformanceReportTest {
                 redrawRequests = 9L,
                 completedDraws = 11L,
                 ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(12L, 5L),
+                stateReceipts = com.chaners.guiyuan.performance.StateReceiptEvidence(
+                    com.chaners.guiyuan.performance.StateReceiptCount(4L, 1L),
+                    com.chaners.guiyuan.performance.StateReceiptCount(2L, 2L),
+                    com.chaners.guiyuan.performance.StateReceiptCount(0L, 0L),
+                ),
             ),
             runtimeBuild = "LOADED-BUILD",
             runtimeSessionId = "LOADED-BUILD-4321-abc",
@@ -104,6 +109,8 @@ class PerformanceReportTest {
         assertTrue(report.contains("completedDraws=11"))
         assertTrue(report.contains("modelEvaluationsPerSecond=1.3333"))
         assertTrue(report.contains("completedDrawsPerSecond=0.3667"))
+        assertTrue(report.contains("stateReceiptsV1=4,1,2,2,0,0"))
+        assertTrue(report.contains("stateReceiptNonPublicationIsNotWastedWork=true"))
         assertTrue(report.contains("ccVisibilityReceipts=12"))
         assertTrue(report.contains("ccVisibleHiddenPairs=5"))
         assertTrue(report.contains("ccVisibilityPairsAreNotFullExpansionProof=true"))

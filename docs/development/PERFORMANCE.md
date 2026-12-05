@@ -117,6 +117,19 @@ absolute deadline independently stops counting after an App crash.
 
 The module summary declares its runtime Build, but this is not a source SHA or
 a substitute for identifying the installed signed APK at a device checkpoint.
+The optional V1 state receipt evidence counts completed calls into the existing
+battery, Wi-Fi semantic state and mobile signal store update paths from the
+selected live collector callbacks. A nonnull returned snapshot is counted as
+a publication; a null result is not proof of wasted work, in particular mobile
+presentation refresh still runs. Restore, other state writers, native calls
+before collector filtering, and incomplete calls are outside this scope.
+The disabled wrapper reads only the active lease before invoking the original
+operation. The active lease uses six primitive counters, one bounded
+synchronized update after a completed call, and a frozen summary at expiry.
+There are no additional native Hook registrations, clocks or per-event logs.
+Missing/invalid optional evidence remains unavailable. Active instrumentation
+overhead still requires calibration.
+
 The module counting interval is separate from the whole-SystemUI CPU interval;
 the report and per-round detail show descriptive operation rates using the
 actual observed module interval. Missing or invalid durations do not produce

@@ -106,6 +106,23 @@ class PerformanceActivityClientTest {
     }
 
     @Test
+    fun optionalStateReceiptsRejectMalformedEvidenceWithoutDiscardingActivity() {
+        val key = com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD
+        fun observed(raw: String?) = requireNotNull(parseModuleActivitySummary(
+            listOf(event(extra = raw?.let { mapOf(key to it) } ?: emptyMap())), request, 4321,
+        )).summary
+        assertNull(observed(null).stateReceipts)
+        assertNull(observed("1,2,0,0,0,0").stateReceipts)
+        assertNull(observed("1,0,-1,0,0,0").stateReceipts)
+        assertNull(observed("1,0,0,0,0").stateReceipts)
+        assertEquals(99L, observed("bad").modelEvaluations)
+        val evidence = requireNotNull(observed("4,1,2,2,0,0").stateReceipts)
+        assertEquals(4L, evidence.battery.completed)
+        assertEquals(1L, evidence.battery.published)
+        assertEquals("4,1,2,2,0,0", evidence.encode())
+    }
+
+    @Test
     fun optionalVisibilityEvidenceNeverInventsCompletedCycles() {
         fun observed(extra: Map<String, String>) =
             requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary

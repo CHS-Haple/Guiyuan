@@ -75,6 +75,7 @@ internal data class ActivitySummary(
     val ccVisibility: CcVisibilityEvidence? = null,
     val modelTiming: ActivityPathTiming? = null,
     val drawTiming: ActivityPathTiming? = null,
+    val stateReceipts: StateReceiptEvidence? = null,
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */
