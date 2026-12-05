@@ -24,9 +24,9 @@ jobs:
           import subprocess
           import time
           repo = "CHS-Haple/Guiyuan"
-          sha = "3cb3a0340ce0bddec5e0ed6d8034d561baf61674"
+          sha = "536ed35ca3c43f20da3e5c20c42a2e378e89b3a7"
           pr = 2139
-          check_id = 145584458276
+          check_id = 145586041066
           rules = (
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
@@ -90,6 +90,10 @@ jobs:
                   "naming": r"naming convention|declaration name|file name",
                   "whitespace": r"trailing whitespace|blank line|newline|indentation",
                   "reference": r"referenced file|broken link|file does not exist",
+                  "class-member-count": r"\b(?:class|object|interface)\b[^\n]{0,180}\b(?:functions|methods|members|properties)\b|\b(?:functions|methods|members|properties)\b[^\n]{0,100}\b(?:class|object|interface)\b",
+                  "class-complexity": r"\b(?:class|object)\b[^\n]{0,120}\b(?:complex|complexity|weighted methods)\b|\b(?:complexity|weighted methods)\b[^\n]{0,100}\b(?:class|object)\b",
+                  "length-threshold": r"\b(?:lines|statements|loc|nloc)\b[^\n]{0,120}\b(?:limit|threshold|maximum|allowed)\b|\b(?:limit|threshold|maximum|allowed)\b[^\n]{0,120}\b(?:lines|statements|loc|nloc)\b",
+                  "constructor-count": r"\b(?:constructor|parameters|arguments)\b[^\n]{0,120}\b(?:limit|threshold|maximum|allowed)\b|\b(?:limit|threshold|maximum|allowed)\b[^\n]{0,120}\b(?:constructor|parameters|arguments)\b",
               }
               safe = []
               for item in annotations:
