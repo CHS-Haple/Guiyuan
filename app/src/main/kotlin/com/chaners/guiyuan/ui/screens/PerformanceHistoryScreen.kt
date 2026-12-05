@@ -1,5 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -8,21 +10,49 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceResultSnapshot
+import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal enum class HistoryStatus { ALL, FINISHED, INTERRUPTED, CANCELLED }
+
+internal data class HistoryFilter(
+    val scenario: PerformanceScenario? = null,
+    val status: HistoryStatus = HistoryStatus.ALL,
+    val newestFirst: Boolean = true,
+) {
+    fun visible(records: List<PerformanceResultSnapshot>): List<PerformanceResultSnapshot> {
+        val filtered = records.filter {
+            (scenario == null || it.state.scenario == scenario) && when (status) {
+                HistoryStatus.ALL -> true
+                HistoryStatus.FINISHED -> it.state is PerformanceState.Finished
+                HistoryStatus.INTERRUPTED -> it.state is PerformanceState.Interrupted
+                HistoryStatus.CANCELLED -> it.state is PerformanceState.Cancelled
+            }
+        }
+        return if (newestFirst) filtered else filtered.asReversed()
+    }
+}
+
+internal data class HistoryDeletion(val ids: Set<String>, val all: Boolean = false)
 
 /** Reads the terminal publisher, never starts or repeats a measurement. */
 @Composable
@@ -30,16 +60,90 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
     val history by session.history.collectAsState()
     val busy by session.busy.collectAsState()
+    val historyBusy by session.historyBusy.collectAsState()
     val records = history.records
     LaunchedEffect(busy) { if (!busy) session.loadHistory() }
     var selected by remember { mutableStateOf<PerformanceResultSnapshot?>(null) }
     var detailsVisible by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(HistoryFilter()) }
+    var selecting by remember { mutableStateOf(false) }
+    var checked by remember { mutableStateOf(emptySet<String>()) }
+    var deletion by remember { mutableStateOf<HistoryDeletion?>(null) }
+    val visible = filter.visible(records)
+    val visibleIds = visible.mapTo(mutableSetOf()) { it.id }
+    val chosen = checked.intersect(visibleIds)
+    val manageable = history.loaded && !busy && !historyBusy
     val snackbar = remember { SnackbarHostState() }
-    val report = rememberPerformanceReportActions(selected?.state, selected?.reportContext, snackbar)
+    val dispatcher = rememberPerformanceReportDispatcher(snackbar)
+    val report = dispatcher.actions(selected?.state, selected?.reportContext)
+    val scope = rememberCoroutineScope()
+    val deleted = stringResource(R.string.performance_history_deleted)
+    val failed = stringResource(R.string.performance_history_delete_failed)
+
+    fun exitSelection() {
+        selecting = false
+        checked = emptySet()
+    }
+
+    fun toggleRecord(id: String) {
+        if (!manageable || id !in visibleIds) return
+        checked = if (id in chosen) chosen - id else chosen + id
+    }
+
+    fun confirmDelete() {
+        val request = deletion ?: return
+        if (!manageable) return
+        scope.launch {
+            val success = if (request.all) session.clearHistory() else session.deleteHistory(request.ids)
+            deletion = null
+            if (success) exitSelection()
+            snackbar.showSnackbar(if (success) deleted else failed)
+        }
+    }
+
     SettingsPage(
-        title = stringResource(R.string.performance_history_title),
-        onBack = onBack,
+        title = if (selecting) stringResource(R.string.performance_history_selected, chosen.size)
+            else stringResource(R.string.performance_history_title),
+        keepCompactTitle = selecting,
+        onBack = { if (selecting) exitSelection() else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
+        actions = {
+            if (selecting) {
+                HistorySelectAllAction(
+                    enabled = manageable && visibleIds.isNotEmpty(),
+                    onClick = { checked = if (chosen == visibleIds) emptySet() else visibleIds },
+                )
+            } else {
+                HistoryFilterAction(filter, records.map { it.state.scenario }.distinct()) { filter = it }
+                HistoryManageAction(filter, manageable && records.isNotEmpty(), visible.isNotEmpty(),
+                    onSort = { filter = filter.copy(newestFirst = !filter.newestFirst) },
+                    onSelect = { selecting = true; checked = emptySet() },
+                    onClear = { deletion = HistoryDeletion(emptySet(), all = true) },
+                )
+            }
+        },
+        bottomBar = {
+            if (selecting) HistorySelectionToolbar(
+                enabled = manageable && chosen.isNotEmpty(),
+                onDelete = { deletion = HistoryDeletion(chosen) },
+            )
+        },
+        background = { padding ->
+            if (visible.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(padding).padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(when {
+                            history.failed -> R.string.performance_history_failed
+                            !history.loaded -> R.string.performance_history_loading
+                            records.isEmpty() -> R.string.performance_history_empty
+                            else -> R.string.performance_history_no_matches
+                        }),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+        },
         overlay = {
             selected?.let { record ->
                 PerformanceDetailsSheet(
@@ -51,40 +155,39 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
                     report = report,
                 )
             }
+            HistoryDeleteDialog(deletion, historyBusy, { deletion = null }, ::confirmDelete)
         },
     ) {
-        if (records.isEmpty()) {
-            item {
-                Text(
-                    text = stringResource(when {
-                        history.failed -> R.string.performance_history_failed
-                        !history.loaded -> R.string.performance_history_loading
-                        else -> R.string.performance_history_empty
-                    }),
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        items(visible, key = { it.id }) { record ->
+            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                BasicComponent(
+                    title = record.state.plan.taskSummary(),
+                    summary = historySummary(record),
+                    startAction = if (selecting) {{
+                        Checkbox(
+                            state = if (record.id in chosen) ToggleableState.On else ToggleableState.Off,
+                            onClick = null,
+                            enabled = manageable,
+                        )
+                    }} else null,
+                    endActions = {
+                        if (!selecting) HistoryRecordMenu(
+                            dispatcher.actions(record.state, record.reportContext),
+                            manageable,
+                            onDelete = { deletion = HistoryDeletion(setOf(record.id)) },
+                        )
+                    },
+                    onClick = {
+                        if (selecting) toggleRecord(record.id)
+                        else { selected = record; detailsVisible = true }
+                    },
                 )
             }
-        } else {
-            items(records, key = { it.id }) { record ->
-                Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                    BasicComponent(
-                        title = record.state.plan.taskSummary(),
-                        summary = historySummary(record),
-                        onClick = {
-                            selected = record
-                            detailsVisible = true
-                        },
-                    )
-                }
-            }
         }
-        if (history.loaded && records.isNotEmpty()) {
+        if (history.failed && visible.isNotEmpty()) {
             item {
                 Text(
-                    text = if (history.failed) stringResource(R.string.performance_history_failed)
-                    else stringResource(R.string.performance_history_retention, com.chaners.guiyuan.system.PerformanceHistoryStore.MAX_RECORDS),
+                    text = stringResource(R.string.performance_history_failed),
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

@@ -28,6 +28,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
     val session = (LocalContext.current.applicationContext as GyApplication).performanceSession
     val state by session.state.collectAsState()
     val busy by session.busy.collectAsState()
+    val historyBusy by session.historyBusy.collectAsState()
     val plan = session.proposedPlan()
     val menus = rememberPerformanceConfigMenus()
     SettingsPage(
@@ -41,6 +42,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
             PerformanceStageFooter {
                 TaskStageButton(
                     text = stringResource(if (busy) R.string.performance_open_running else R.string.guide_continue),
+                    enabled = !historyBusy,
                     onClick = { onOpenTask(false) },
                 )
             }

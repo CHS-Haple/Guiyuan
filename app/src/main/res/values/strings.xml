@@ -935,4 +935,23 @@
     <string name="performance_result_single">Measured value</string>
     <string name="performance_result_min">Minimum</string>
     <string name="performance_result_max">Maximum</string>
+    <string name="performance_history_all">All</string>
+    <string name="performance_history_filter">Filter records</string>
+    <string name="performance_history_project">Test project</string>
+    <string name="performance_history_status_filter">Test status</string>
+    <string name="performance_history_finished">Finished</string>
+    <string name="performance_history_manage">Manage records</string>
+    <string name="performance_history_select">Select records</string>
+    <string name="performance_history_select_all">Select visible records</string>
+    <string name="performance_history_selected">%1$d selected</string>
+    <string name="performance_history_oldest">Oldest first</string>
+    <string name="performance_history_newest">Newest first</string>
+    <string name="performance_history_clear">Clear records</string>
+    <string name="performance_history_delete">Delete records</string>
+    <string name="performance_history_delete_action">Delete</string>
+    <string name="performance_history_clear_confirm">Clear all test records? Exported reports will not be affected.</string>
+    <string name="performance_history_delete_confirm">Delete %1$d selected records? Exported reports will not be affected.</string>
+    <string name="performance_history_deleted">Records deleted</string>
+    <string name="performance_history_delete_failed">Unable to delete records</string>
+    <string name="performance_history_no_matches">No matching records</string>
 </resources>

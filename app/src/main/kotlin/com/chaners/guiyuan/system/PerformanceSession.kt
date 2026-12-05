@@ -51,9 +51,27 @@ internal class PerformanceSession(
     val history = historyStore.state
     private var sessionStartedMs: Long? = null
 
-    /** Read history only when no timed session owns the measurement window. */
-    suspend fun loadHistory() {
-        if (!busy.value) historyStore.load()
+    private val mutableHistoryBusy = MutableStateFlow(false)
+    val historyBusy = mutableHistoryBusy.asStateFlow()
+
+    /** History IO and test admission share the main-thread owner. */
+    @MainThread
+    suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
+
+    @MainThread
+    suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation { historyStore.remove(ids) }
+
+    @MainThread
+    suspend fun clearHistory(): Boolean = historyOperation { historyStore.clear() }
+
+    private suspend fun historyOperation(operation: suspend () -> Boolean): Boolean {
+        if (busy.value || historyBusy.value) return false
+        mutableHistoryBusy.value = true
+        try {
+            return operation()
+        } finally {
+            mutableHistoryBusy.value = false
+        }
     }
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
@@ -96,7 +114,7 @@ internal class PerformanceSession(
 
     @MainThread
     fun start(expected: PerformancePlan = mutableState.value.plan) {
-        if (job != null || expected.scenario != mutableState.value.scenario) return
+        if (job != null || historyBusy.value || expected.scenario != mutableState.value.scenario) return
         val current = proposedPlan()
         val protocol = expected.protocol
         if (current != expected) {

@@ -28,12 +28,28 @@ internal data class PerformanceReportActions(
     val onShare: () -> Unit,
 )
 
+internal data class PerformanceReportDispatcher(
+    val enabled: Boolean,
+    val export: (PerformanceState, PerformanceReportContext?) -> Unit,
+    val share: (PerformanceState, PerformanceReportContext?) -> Unit,
+) {
+    fun actions(state: PerformanceState?, context: PerformanceReportContext?): PerformanceReportActions =
+        PerformanceReportActions(
+            enabled = enabled && state != null && PerformanceReport.canExport(state),
+            onExport = { if (state != null) export(state, context) },
+            onShare = { if (state != null) share(state, context) },
+        )
+}
+
 @Composable
 internal fun rememberPerformanceReportActions(
     state: PerformanceState?,
     reportContext: PerformanceReportContext?,
     snackbar: SnackbarHostState,
-): PerformanceReportActions {
+): PerformanceReportActions = rememberPerformanceReportDispatcher(snackbar).actions(state, reportContext)
+
+@Composable
+internal fun rememberPerformanceReportDispatcher(snackbar: SnackbarHostState): PerformanceReportDispatcher {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
@@ -57,11 +73,12 @@ internal fun rememberPerformanceReportActions(
             }
         }
     }
-    fun admit(): PerformanceState? = state?.takeIf { !busy && pending == null && PerformanceReport.canExport(it) }
-    return PerformanceReportActions(
-        enabled = admit() != null,
-        onExport = {
-            val captured = admit()
+    fun admit(state: PerformanceState): PerformanceState? =
+        state.takeIf { !busy && pending == null && PerformanceReport.canExport(it) }
+    return PerformanceReportDispatcher(
+        enabled = !busy && pending == null,
+        export = { state, reportContext ->
+            val captured = admit(state)
             if (captured != null) {
                 busy = true
                 scope.launch {
@@ -80,8 +97,8 @@ internal fun rememberPerformanceReportActions(
                 }
             }
         },
-        onShare = {
-            val captured = admit()
+        share = { state, reportContext ->
+            val captured = admit(state)
             if (captured != null) {
                 busy = true
                 scope.launch {
