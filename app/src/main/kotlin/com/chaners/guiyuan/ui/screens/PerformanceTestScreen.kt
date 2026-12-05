@@ -77,6 +77,9 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         onBack = onBack,
         snackbarHost = { SnackbarHost(state = snackbar) },
     ) {
+        Section(titleRes = R.string.performance_guide, key = "performance-guide") {
+            PerformanceGuide(state)
+        }
         Section(titleRes = R.string.performance_configuration, key = "performance-config") {
             PerformanceConfiguration(state, session)
         }
@@ -96,6 +99,44 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
             )
         }
+    }
+}
+
+@Composable
+private fun PerformanceGuide(state: PerformanceState) {
+    when (state) {
+        is PerformanceState.Idle, is PerformanceState.Cancelled -> {
+            BasicComponent(
+                title = stringResource(R.string.performance_guide_idle_title),
+                summary = stringResource(R.string.performance_guide_idle_summary),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_guide_interaction_title),
+                summary = stringResource(R.string.performance_guide_interaction_summary),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_guide_common_title),
+                summary = stringResource(R.string.performance_guide_common_summary),
+            )
+        }
+        is PerformanceState.Running -> {
+            BasicComponent(
+                title = stringResource(R.string.performance_guide_running_title),
+                summary = stringResource(R.string.performance_guide_running_summary),
+            )
+            BasicComponent(
+                title = stringResource(R.string.performance_guide_running_finish_title),
+                summary = stringResource(R.string.performance_guide_running_finish_summary, state.duration.seconds),
+            )
+        }
+        is PerformanceState.Cancelling -> BasicComponent(
+            title = stringResource(R.string.performance_cancelling),
+            summary = stringResource(R.string.performance_guide_cancelling_summary),
+        )
+        is PerformanceState.Finished -> BasicComponent(
+            title = stringResource(R.string.performance_guide_finished_title),
+            summary = stringResource(R.string.performance_guide_finished_summary),
+        )
     }
 }
 

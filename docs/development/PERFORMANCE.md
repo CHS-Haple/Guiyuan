@@ -115,6 +115,24 @@ alarm or new background observer is added to force an exact deadline.
 End-to-end Xposed transport behavior and real-device accuracy are still
 unverified; the combined integration source is not an accepted release.
 
+## User-facing test protocol
+
+The dedicated MIUIX-native **How to test / 测试指引** Section appears before
+the Start action. It tells the user to choose exactly one manual screen-on
+scenario: (1) **idle**, leaving the display awake without using the status bar,
+Control Center or other apps; (2) **interaction**, performing ordinary status
+bar and Control Center operations. The App observes but never performs actions.
+There is no automatic workload or hidden scenario switch.
+
+While running, the same Section changes to clear immediate instructions,
+including automatic completion, safe navigation away from the page, the
+selected sample duration and a brief additional read/log-processing interval.
+When finished, it directs the user to read or export results and to compare
+only matched durations/scenarios. If the session is cancelled, the guide
+explains resource cleanup and the next action. No timer loop, new preference,
+listener, Service or overhead is added: hints derive solely from the existing
+PerformanceState. Screen-off / SystemUI restart must fail closed as before.
+
 ## Device comparison protocol
 
 - Compare native-only (module disabled with fresh SystemUI process), an exact
