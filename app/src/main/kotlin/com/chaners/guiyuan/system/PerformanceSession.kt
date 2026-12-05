@@ -1,8 +1,8 @@
 package com.chaners.guiyuan.system
 
 import android.content.Context
-import com.chaners.guiyuan.settings.RuntimeSnapshot
 import androidx.annotation.MainThread
+import com.chaners.guiyuan.settings.RuntimeSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -177,58 +177,89 @@ internal class PerformanceSession(
                 mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
                 return
             }
-            var initialConfig: RuntimeSnapshot? = null
-            for (index in 1..plan.mode.rounds) {
-                mutableState.value = PerformanceState.Preparing(plan, index)
-                if (!checkReady(plan, rounds)) return
-                prepare(protocol)
-                if (!checkReady(plan, rounds, requireHostHidden = true)) return
-                val before = readConditions()
-                if (isThermallyBlocked(plan.mode, before)) {
-                    mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.THERMAL_LIMIT, rounds.toList())
-                    return
-                }
-                val configBefore = readConfig()
-                if (index == 1) initialConfig = configBefore
-                val issueBefore = checkRoundEnvironment(plan, rounds.firstOrNull(), before, initialConfig, configBefore)
-                if (issueBefore != null) {
-                    mutableState.value = PerformanceState.Interrupted(plan, issueBefore, rounds.toList())
-                    return
-                }
-                mutableState.value = PerformanceState.Running(plan, index)
-                var after: PerformanceConditions? = null
-                var matched: Boolean? = null
-                val sample = sampleSafely(protocol.duration) {
-                    if (mutableState.value !is PerformanceState.Running ||
-                        !checkReady(plan, rounds, requireHostHidden = true)) false
-                    else {
-                        after = readConditions()
-                        val configAfter = readConfig()
-                        matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
-                        mutableState.value = PerformanceState.Collecting(plan, index)
-                        true
-                    }
-                } ?: return
-                val observed = sample.copy(before = before, after = after, configMatched = matched)
-                val issue = roundValidationIssue(plan.mode, observed)
-                    ?: rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
-                rounds += observed.copy(issue = issue)
-                if (issue != null) {
-                    mutableState.value = PerformanceState.Interrupted(plan, issue, rounds.toList())
-                    return
-                }
-                val collecting = mutableState.value as? PerformanceState.Collecting ?: return
-                if (collecting.stopAfterRound) {
-                    mutableState.value = collecting.reason?.let { PerformanceState.Interrupted(plan, it, rounds.toList()) }
-                        ?: PerformanceState.Cancelled(plan, rounds.toList())
-                    return
-                }
-                if (sample.outcome is CpuOutcome.Unavailable) break
-            }
-            mutableState.value = PerformanceState.Finished(plan, rounds.toList())
+            runRounds(RoundSeries(plan, protocol, rounds))
         } finally {
             observation.close()
         }
+    }
+
+    private class RoundSeries(
+        val plan: PerformancePlan,
+        val protocol: PerformanceProtocol,
+        val rounds: MutableList<PerformanceRound>,
+    ) {
+        var initialConfig: RuntimeSnapshot? = null
+    }
+
+    private suspend fun runRounds(series: RoundSeries) {
+        for (index in 1..series.plan.mode.rounds) {
+            if (!prepareRound(series, index)) return
+            val observed = observeRound(series, index) ?: return
+            if (!recordRound(series, observed)) return
+            if (observed.outcome is CpuOutcome.Unavailable) break
+        }
+        mutableState.value = PerformanceState.Finished(series.plan, series.rounds.toList())
+    }
+
+    private suspend fun prepareRound(series: RoundSeries, index: Int): Boolean {
+        val plan = series.plan
+        mutableState.value = PerformanceState.Preparing(plan, index)
+        if (!checkReady(plan, series.rounds)) return false
+        prepare(series.protocol)
+        return checkReady(plan, series.rounds, requireHostHidden = true)
+    }
+
+    private suspend fun observeRound(series: RoundSeries, index: Int): PerformanceRound? {
+        val plan = series.plan
+        val before = readConditions()
+        if (isThermallyBlocked(plan.mode, before)) {
+            interruptSeries(series, PerformanceInterruption.THERMAL_LIMIT)
+            return null
+        }
+        val configBefore = readConfig()
+        if (index == 1) series.initialConfig = configBefore
+        val issue = checkRoundEnvironment(
+            plan, series.rounds.firstOrNull(), before, series.initialConfig, configBefore,
+        )
+        if (issue != null) {
+            interruptSeries(series, issue)
+            return null
+        }
+        mutableState.value = PerformanceState.Running(plan, index)
+        var after: PerformanceConditions? = null
+        var matched: Boolean? = null
+        val sample = sampleSafely(series.protocol.duration) {
+            if (mutableState.value !is PerformanceState.Running ||
+                !checkReady(plan, series.rounds, requireHostHidden = true)) false
+            else {
+                after = readConditions()
+                val configAfter = readConfig()
+                matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                mutableState.value = PerformanceState.Collecting(plan, index)
+                true
+            }
+        } ?: return null
+        return sample.copy(before = before, after = after, configMatched = matched)
+    }
+
+    private fun recordRound(series: RoundSeries, observed: PerformanceRound): Boolean {
+        val issue = roundValidationIssue(series.plan.mode, observed)
+            ?: series.rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
+        series.rounds += observed.copy(issue = issue)
+        if (issue != null) {
+            interruptSeries(series, issue)
+            return false
+        }
+        val collecting = mutableState.value as? PerformanceState.Collecting ?: return false
+        if (!collecting.stopAfterRound) return true
+        val reason = collecting.reason
+        if (reason != null) interruptSeries(series, reason)
+        else mutableState.value = PerformanceState.Cancelled(series.plan, series.rounds.toList())
+        return false
+    }
+
+    private fun interruptSeries(series: RoundSeries, reason: PerformanceInterruption) {
+        mutableState.value = PerformanceState.Interrupted(series.plan, reason, series.rounds.toList())
     }
 
     private fun checkRoundEnvironment(

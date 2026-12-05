@@ -1,7 +1,7 @@
 package com.chaners.guiyuan.system
 
-import com.chaners.guiyuan.settings.RuntimeSnapshot
 import com.chaners.guiyuan.settings.FeatureCfg
+import com.chaners.guiyuan.settings.RuntimeSnapshot
 import com.chaners.guiyuan.settings.VisualCfg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -99,6 +99,7 @@ class PerformanceSessionTest {
             owner.state.value,
         )
     }
+
     @Test
     fun noninteractiveDeviceDoesNotStartPreparationOrSampling() = runBlocking {
         var closed = false
@@ -133,6 +134,7 @@ class PerformanceSessionTest {
             owner.state.value,
         )
     }
+
     private val stableConditions = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
     private val stableConfig = RuntimeSnapshot(0, 0, "General", FeatureCfg(), 0L, VisualCfg())
 
@@ -199,6 +201,7 @@ class PerformanceSessionTest {
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, result.reason)
         assertTrue(result.rounds.isEmpty())
     }
+
     @Test
     fun chargingEventInterruptsBeforeEndpointsCanHideChange() = runBlocking {
         var signal: ((PerformanceInterruption) -> Unit)? = null
@@ -229,6 +232,7 @@ class PerformanceSessionTest {
         repeat(4) { yield() }
         assertEquals(PerformanceInterruption.THERMAL_LIMIT, (owner.state.value as PerformanceState.Interrupted).reason)
     }
+
     @Test
     fun failedHomeLaunchNeverStartsSampling() = runBlocking {
         val owner = PerformanceSession(
@@ -253,6 +257,7 @@ class PerformanceSessionTest {
         repeat(4) { yield() }
         assertTrue(owner.state.value is PerformanceState.Finished)
     }
+
     @Test
     fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
         val owner = PerformanceSession(
@@ -263,6 +268,7 @@ class PerformanceSessionTest {
         val unknown = PerformanceSession({ error("must not sample") }, this)
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
     }
+
     @Test
     fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
         val owner = PerformanceSession(
@@ -323,5 +329,37 @@ class PerformanceSessionTest {
         val cancelled = collecting.stopNext(null)
         assertTrue(cancelled.stopAfterRound)
         assertEquals(null, cancelled.reason)
+    }
+
+    @Test
+    fun changedEndpointsRetainRejectedRoundAndStopSeries() = runBlocking {
+        var samples = 0
+        val owner = PerformanceSession(
+            { samples++; measured(2.0) }, this, prepare = {},
+            conditions = { stableConditions.copy(plugged = if (samples == 0) 0 else 1) },
+            config = { stableConfig },
+        )
+        owner.start()
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Interrupted
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, result.reason)
+        assertEquals(1, samples)
+        assertEquals(1, result.rounds.size)
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, result.rounds.single().issue)
+    }
+
+    @Test
+    fun unavailableCpuStopsSeriesWithoutFabricatingRemainingRounds() = runBlocking {
+        var samples = 0
+        val owner = PerformanceSession(
+            { samples++; CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
+            prepare = {}, conditions = { stableConditions }, config = { stableConfig },
+        )
+        owner.start()
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Finished
+        assertEquals(1, samples)
+        assertEquals(1, result.rounds.size)
+        assertEquals(null, cpuRepeatability(result.plan, result.rounds))
     }
 }
