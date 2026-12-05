@@ -1021,6 +1021,13 @@
     <string name="performance_trace_result">系统追踪文件</string>
     <string name="performance_trace_saved">已保存：%1$s</string>
     <string name="performance_trace_not_saved">未保存：%1$s</string>
+    <string name="performance_trace_unavailable">未取得追踪记录</string>
+    <string name="performance_trace_start_failed">无法启动系统追踪</string>
+    <string name="performance_trace_process_failed">Perfetto 执行失败</string>
+    <string name="performance_trace_timed_out">系统追踪超时</string>
+    <string name="performance_trace_invalid">追踪文件无效</string>
+    <string name="performance_trace_too_large">追踪文件超过大小限制</string>
+    <string name="performance_trace_save_failed">追踪文件保存失败</string>
     <string name="performance_trace_result_note">原始追踪与文本报告分别保存，需使用 Perfetto 分析；不能仅凭时间相关性认定模块导致卡顿</string>
     <string name="performance_explain_free">在 60 秒有界观测期间复现亮屏场景的问题，操作场景不固定</string>
     <string name="performance_mode_free_fixed">自由复现采用一轮连续采集</string>

@@ -21,6 +21,20 @@ class PerfettoTraceCaptureTest {
     }
 
     @Test
+    fun onlyCompleteSavedReceiptCanBePresentedAsSaved() {
+        val receipt = PerfettoTraceReceipt(
+            TraceCaptureStatus.SAVED, 1_000_000_000L, 21_000_000_000L,
+            "Guiyuan-Trace-fixture.perfetto-trace", 123_000L,
+        )
+        assertTrue(receipt.valid())
+        assertFalse(receipt.copy(bytes = null).valid())
+        assertFalse(receipt.copy(savedName = "../Guiyuan-Trace-fixture.perfetto-trace").valid())
+        assertFalse(receipt.copy(commandEndedBootNs = 1L).valid())
+        assertFalse(receipt.copy(status = TraceCaptureStatus.PROCESS_FAILED).valid())
+        assertTrue(PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null).valid())
+    }
+
+    @Test
     fun simpleBinaryAdmissionRejectsTextAndTruncationWithoutClaimingFullProtoValidation() {
         val file = File.createTempFile("guiyuan-trace-test-", ".perfetto-trace")
         try {

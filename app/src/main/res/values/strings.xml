@@ -1022,6 +1022,13 @@
     <string name="performance_trace_result">System trace file</string>
     <string name="performance_trace_saved">Saved: %1$s</string>
     <string name="performance_trace_not_saved">Not saved: %1$s</string>
+    <string name="performance_trace_unavailable">No capture receipt</string>
+    <string name="performance_trace_start_failed">Unable to start tracer</string>
+    <string name="performance_trace_process_failed">Perfetto returned an error</string>
+    <string name="performance_trace_timed_out">Tracing timed out</string>
+    <string name="performance_trace_invalid">No usable binary trace</string>
+    <string name="performance_trace_too_large">Trace exceeded file limit</string>
+    <string name="performance_trace_save_failed">Unable to save trace</string>
     <string name="performance_trace_result_note">Raw trace and text report are separate. Inspect with Perfetto; temporal overlap alone does not prove cause.</string>
     <string name="performance_explain_free">Reproduce a screen-on issue during a bounded 60-second module observation; the workload is not standardized</string>
     <string name="performance_mode_free_fixed">Free reproduction uses one observation window</string>

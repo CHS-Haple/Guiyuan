@@ -209,14 +209,15 @@ private fun StringBuilder.appendDispatchTiming(evidence: com.chaners.guiyuan.per
 
 /** Trace command envelope is distinct from its actual producers' clock domains. */
 private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
+    val verified = receipt?.takeIf { it.valid() }
     appendLine("[System trace]")
-    appendLine("traceCaptureReceiptAvailable=${receipt != null}")
+    appendLine("traceCaptureReceiptAvailable=${verified != null}")
     appendLine("traceContainsSystemEventsMayBeSensitive=true")
     appendLine("traceCompletenessAndFrameSourcesNotVerified=true")
-    appendLine("traceCommandBootStartNs=${receipt?.commandStartedBootNs ?: "unavailable"}")
-    appendLine("traceCommandBootEndNs=${receipt?.commandEndedBootNs ?: "unavailable"}")
-    appendLine("traceStatus=${receipt?.status?.name ?: "not-requested-or-not-started"}")
-    appendLine("traceSavedName=${receipt?.savedName ?: "unavailable"}")
-    appendLine("traceSavedBytes=${receipt?.bytes ?: "unavailable"}")
+    appendLine("traceCommandBootStartNs=${verified?.commandStartedBootNs ?: "unavailable"}")
+    appendLine("traceCommandBootEndNs=${verified?.commandEndedBootNs ?: "unavailable"}")
+    appendLine("traceStatus=${verified?.status?.name ?: if (receipt != null) "invalid-receipt" else "not-requested-or-not-started"}")
+    appendLine("traceSavedName=${verified?.savedName ?: "unavailable"}")
+    appendLine("traceSavedBytes=${verified?.bytes ?: "unavailable"}")
     appendLine("traceLocation=Downloads/Guiyuan")
 }

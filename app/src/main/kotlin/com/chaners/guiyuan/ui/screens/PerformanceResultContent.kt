@@ -19,6 +19,7 @@ import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.performanceFindings
 import com.chaners.guiyuan.system.ModulePathFinding
+import com.chaners.guiyuan.system.TraceCaptureStatus
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -128,11 +129,20 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
 @Composable
 private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
     val accepted = receipt?.takeIf { it.valid() }
+    val failure = when (accepted?.status) {
+        TraceCaptureStatus.SAVED -> null
+        TraceCaptureStatus.START_FAILED -> R.string.performance_trace_start_failed
+        TraceCaptureStatus.PROCESS_FAILED -> R.string.performance_trace_process_failed
+        TraceCaptureStatus.TIMED_OUT -> R.string.performance_trace_timed_out
+        TraceCaptureStatus.INVALID_OUTPUT -> R.string.performance_trace_invalid
+        TraceCaptureStatus.TOO_LARGE -> R.string.performance_trace_too_large
+        TraceCaptureStatus.SAVE_FAILED -> R.string.performance_trace_save_failed
+        null -> R.string.performance_trace_unavailable
+    }
     DetailSummaryRow(
         R.string.performance_trace_result,
-        if (accepted?.status == com.chaners.guiyuan.system.TraceCaptureStatus.SAVED) {
-            stringResource(R.string.performance_trace_saved, accepted.savedName ?: "")
-        } else stringResource(R.string.performance_trace_not_saved, accepted?.status?.name ?: "unavailable"),
+        if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
+        else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
     )
     CheckNote(stringResource(R.string.performance_trace_result_note))
 }

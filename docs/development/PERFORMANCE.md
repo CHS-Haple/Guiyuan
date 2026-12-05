@@ -410,6 +410,8 @@ lose both artifacts. Cancellation or a rejected round discards in-flight
 trace work rather than continuing to save it. Raw trace files can contain sensitive system/app activity;
 they are neither uploaded nor embedded into the text history. The trace file
 has its own user-controlled device lifecycle and may be removed externally.
+The result UI maps each distinct capture failure into concise localised text,
+while raw failure IDs and precise clocks remain available in the report.
 Root, SELinux, Perfetto producer availability, native trace coverage, CLI
 stdin/stdout behavior and capture overhead must be verified on the target
 device before release. Never claim that module-owned work caused observed
