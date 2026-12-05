@@ -437,6 +437,13 @@ and delete the staged file after the export attempt. Stale private staging
 files left by prior process death are purged at the next explicit capture.
 The trace file has its own user-controlled device lifecycle and may be
 removed externally.
+The bounded after-capture inspector separately records positive buffer/packet
+loss, observed ftrace and FrameTimeline packet counts, and the first-to-last
+observed ftrace-event and frame-packet timestamp spans (only within a consistent
+clock domain). A 20 s command duration is not evidence of a 20 s event window.
+A short scheduling-event span is surfaced in the result UI; the inspector cannot
+certify uninterrupted coverage or determine which module caused a frame delay.
+
 Successful MediaStore exports also calculate SHA-256 during the same bounded
 copy and record it with the name and size. Compare the trace file against this
 hash when sharing diagnostic evidence; a hash does not validate FrameTimeline
