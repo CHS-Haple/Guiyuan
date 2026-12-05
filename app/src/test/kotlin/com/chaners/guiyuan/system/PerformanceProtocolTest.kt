@@ -7,7 +7,7 @@ import org.junit.Test
 class PerformanceProtocolTest {
     @Test
     fun retiredHomeScenarioCannotBePlanned() {
-        assertEquals(listOf(PerformanceScenario.IDLE_APP, PerformanceScenario.CONTROL_CENTER), PerformanceScenario.selectable)
+        assertEquals(listOf(PerformanceScenario.IDLE_APP, PerformanceScenario.CONTROL_CENTER, PerformanceScenario.FREE_REPRODUCTION), PerformanceScenario.selectable)
         assertNull(planPerformance(PerformanceScenario.IDLE_HOME, 120_000L).protocol)
     }
 

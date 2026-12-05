@@ -1014,7 +1014,7 @@
     <string name="performance_mode_free_fixed">Free reproduction uses one observation window</string>
     <string name="performance_free_guide">Wait for capture to start, then reproduce the issue with the screen on</string>
     <string name="performance_free_active_title">Reproduce the issue</string>
-    <string name="performance_free_active">You may leave this page and reproduce the issue. Keep the screen on and return after the capture window.</string>
+    <string name="performance_free_active">Switch apps or open Control Center to reproduce the issue. Keep the screen on and return after 60 seconds.</string>
     <string name="performance_free_return">Return to Guiyuan to collect the report. If Android stops Guiyuan, the bounded module request still expires; the report may be unavailable.</string>
     <string name="performance_module_access">Module connection</string>
     <string name="performance_module_access_purpose">Send a bounded observation request via the LSPosed service and SystemUI scope</string>

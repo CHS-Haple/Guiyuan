@@ -1013,7 +1013,7 @@
     <string name="performance_mode_free_fixed">自由复现采用一轮连续采集</string>
     <string name="performance_free_guide">等待采集开始，在亮屏状态下复现问题</string>
     <string name="performance_free_active_title">复现问题</string>
-    <string name="performance_free_active">可离开此页面复现问题，保持亮屏，采集结束后返回归元</string>
+    <string name="performance_free_active">可切换应用或操作控制中心复现问题，保持亮屏，60 秒后返回归元</string>
     <string name="performance_free_return">返回归元整理报告。如果系统终止归元，模块采集请求仍会到期，报告可能无法取得</string>
     <string name="performance_module_access">模块通信</string>
     <string name="performance_module_access_purpose">通过 LSPosed 服务及 SystemUI 作用域发送有时限的采集请求</string>

@@ -40,13 +40,18 @@ internal class PerformanceRoundSampler(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun activityPid(context: Context, outcome: CpuOutcome, independent: Boolean): Int? {
         if (!independent) return (outcome as? CpuOutcome.Measured)?.value?.pid
         if (outcome is CpuOutcome.Unavailable && outcome.reason == CpuFailure.PROCESS_RESTARTED) return null
-        val live = SystemUiCpuSampler.currentIdentity(context) ?: return null
-        val measured = (outcome as? CpuOutcome.Measured)?.value
-        if (measured != null && (live.pid != measured.pid || live.startTicks != measured.startTicks)) return null
-        return live.pid
+        val live = try {
+            SystemUiCpuSampler.currentIdentity(context)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        return exploratoryActivityPid(outcome, live)
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -72,4 +77,13 @@ internal class PerformanceRoundSampler(
         } catch (_: Exception) {
             CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
         }
+}
+
+/** Fresh process identity can admit token-scoped evidence, not reconstruct CPU counters. */
+internal fun exploratoryActivityPid(outcome: CpuOutcome, live: CpuSnapshot?): Int? {
+    if (live == null || live.pid <= 0 || live.startTicks <= 0L) return null
+    if (outcome is CpuOutcome.Unavailable && outcome.reason == CpuFailure.PROCESS_RESTARTED) return null
+    val measured = (outcome as? CpuOutcome.Measured)?.value
+    if (measured != null && (live.pid != measured.pid || live.startTicks != measured.startTicks)) return null
+    return live.pid
 }

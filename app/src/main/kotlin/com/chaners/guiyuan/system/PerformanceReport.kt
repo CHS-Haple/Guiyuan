@@ -122,6 +122,7 @@ internal object PerformanceReport {
         }}")
         if (state is PerformanceState.Interrupted) appendLine("interruption=${state.reason.name}")
         appendLine("target=whole-SystemUI-process")
+        appendLine("modulePathTarget=selected-Guiyuan-owned-boundaries")
         appendLine("guiyuanExclusiveAttribution=false")
         appendLine("batteryEnergyMeasured=false")
     }

@@ -70,6 +70,7 @@ private fun comparisonStatus(
     if (before.plan.protocol == null || before.plan != after.plan ||
         old?.protocolVersion == null || old.protocolVersion != new?.protocolVersion
     ) return ComparisonStatus.PROTOCOL_DIFFERS
+    if (before.scenario == PerformanceScenario.FREE_REPRODUCTION) return ComparisonStatus.WORKLOAD_UNVERIFIED
     val oldDevice = deviceEvidence(old.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
     val newDevice = deviceEvidence(new.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
     if (oldDevice != newDevice) return ComparisonStatus.DEVICE_DIFFERS
@@ -81,8 +82,7 @@ private fun comparisonStatus(
     if (!oldConditions.matches(newConditions)) return ComparisonStatus.ENVIRONMENT_DIFFERS
     val environment = comparisonDisplayAndTemperature(before.rounds + after.rounds)
     if (environment != ComparisonStatus.RECORDED_CONDITIONS_MATCH) return environment
-    if (before.scenario == PerformanceScenario.FREE_REPRODUCTION ||
-        !guidedReceiptsMatch(before) || !guidedReceiptsMatch(after)) return ComparisonStatus.WORKLOAD_UNVERIFIED
+    if (!guidedReceiptsMatch(before) || !guidedReceiptsMatch(after)) return ComparisonStatus.WORKLOAD_UNVERIFIED
     return ComparisonStatus.RECORDED_CONDITIONS_MATCH
 }
 

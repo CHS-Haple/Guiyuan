@@ -20,13 +20,10 @@ internal fun performanceFindings(state: PerformanceState): PerformanceFindings? 
     val observations = rounds.map { (it.activity as? ModuleActivityOutcome.Measured)?.value ?: return null }
     if (observations.map { it.runtimeSessionId }.distinct().size != 1) return null
     val summaries = observations.map { it.summary }
-    if (state.scenario == PerformanceScenario.FREE_REPRODUCTION) {
-        val expected = (state.plan.protocol?.duration?.seconds ?: return null) * 1_000L
-        val minimum = expected - expected / 20L
-        if (summaries.any { it.observedFromElapsedMs < 0L ||
-                it.observedUntilElapsedMs <= it.observedFromElapsedMs ||
-                it.observedUntilElapsedMs - it.observedFromElapsedMs < minimum }) return null
-    } else if (!activityWindowsComparable(finished)) return null
+    val admitted = if (state.scenario == PerformanceScenario.FREE_REPRODUCTION) {
+        exploratoryWindowsComplete(finished.plan, summaries)
+    } else activityWindowsComparable(finished)
+    if (!admitted) return null
     return PerformanceFindings(
         observedRounds = summaries.size,
         model = pathFinding(summaries, ActivitySummary::modelTiming, ActivitySummary::modelEvaluations),
@@ -55,4 +52,14 @@ private fun sumNonnegative(values: List<Long?>): Long? {
         total += value
     }
     return total
+}
+
+private fun exploratoryWindowsComplete(plan: PerformancePlan, summaries: List<ActivitySummary>): Boolean {
+    val expected = (plan.protocol?.duration?.seconds ?: return false) * 1_000L
+    val minimum = expected - expected / 20L
+    return summaries.all {
+        it.observedFromElapsedMs >= 0L &&
+            it.observedUntilElapsedMs > it.observedFromElapsedMs &&
+            it.observedUntilElapsedMs - it.observedFromElapsedMs >= minimum
+    }
 }
