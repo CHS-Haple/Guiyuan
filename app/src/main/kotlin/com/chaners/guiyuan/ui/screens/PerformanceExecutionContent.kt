@@ -143,7 +143,7 @@ private fun PerformanceInstruction(
         R.string.performance_hold_still -> R.drawable.ic_material_symbol_smartphone
         R.string.performance_instruction_cycle -> R.drawable.ic_material_symbol_swipe
         R.string.performance_free_active_title -> R.drawable.ic_material_symbol_bug_report
-        R.string.performance_trace_reproduce -> R.drawable.ic_material_symbol_speed
+        R.string.performance_trace_reproduce -> R.drawable.ic_material_symbol_troubleshoot_outlined
         else -> R.drawable.ic_material_symbol_timer
     }
     BasicComponent(

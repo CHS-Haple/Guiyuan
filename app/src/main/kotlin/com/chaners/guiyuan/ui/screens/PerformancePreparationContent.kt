@@ -160,14 +160,12 @@ private fun PreparationInstructions(plan: PerformancePlan) {
                 InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_collecting_final))
             } else BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
             PerformanceScenario.FREE_REPRODUCTION -> {
-                InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
-                InstructionStep(2, stringResource(R.string.performance_free_active_title), stringResource(R.string.performance_free_active))
-                InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_free_return))
+                InstructionStep(1, stringResource(R.string.performance_free_active_title), stringResource(R.string.performance_free_guide))
+                InstructionStep(2, stringResource(R.string.performance_review_results), stringResource(R.string.performance_free_return))
             }
             PerformanceScenario.JANK_TRACE -> {
-                InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
-                InstructionStep(2, stringResource(R.string.performance_trace_reproduce), stringResource(R.string.performance_trace_guide))
-                InstructionStep(3, stringResource(R.string.performance_collecting), stringResource(R.string.performance_trace_return))
+                InstructionStep(1, stringResource(R.string.performance_trace_reproduce), stringResource(R.string.performance_trace_guide))
+                InstructionStep(2, stringResource(R.string.performance_review_results), stringResource(R.string.performance_trace_return))
             }
             PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }

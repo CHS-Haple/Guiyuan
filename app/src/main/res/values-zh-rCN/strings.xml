@@ -1012,6 +1012,7 @@
     <string name="performance_compare_scope">标准测试采用各轮中位数。仅当每轮 CPU 与模块采样窗口重合达到计划时长的 95% 时，才显示模块变化量。条件一致仅指已记录信息，不代表全程一致或归元独占性能、能耗变化。</string>
     <string name="performance_mode_cc_fixed">控制中心按指引采集一轮</string>
     <string name="performance_free_reproduction">自由复现</string>
+    <string name="performance_review_results">查看测试结果</string>
     <string name="performance_trace_reproduce">现在复现卡顿</string>
     <string name="performance_trace_title">卡顿追踪</string>
     <string name="performance_explain_trace">亮屏复现卡顿 30 秒，尝试采集 20 秒系统帧与线程追踪</string>
