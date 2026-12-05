@@ -142,7 +142,7 @@
     <string name="performance_findings_unavailable_note">A complete matching observation is required. Recorded rounds remain in details.</string>
     <string name="performance_avoided_visibility">Avoided visibility invalidations</string>
     <string name="performance_findings_count">%1$d calls</string>
-    <string name="performance_findings_timing">%1$d completed samples · Longest %2$.3f ms</string>
+    <string name="performance_findings_timing">%1$d completed samples · Total %2$.3f ms\nLongest %3$.3f ms</string>
     <string name="performance_findings_scope">%1$d observed rounds. Path elapsed time and avoided requests, not frame time or CPU savings.</string>
     <string name="performance_empty">No test result</string>
     <string name="performance_empty_summary">Start a test to view resource usage and module activity</string>

@@ -4,7 +4,7 @@ import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivitySummary
 
 /** Descriptive evidence from complete, same-generation module observations. */
-internal data class ModulePathFinding(val samples: Long, val longestNs: Long)
+internal data class ModulePathFinding(val samples: Long, val totalNs: Long, val longestNs: Long)
 
 internal data class PerformanceFindings(
     val observedRounds: Int,
@@ -19,13 +19,7 @@ internal fun performanceFindings(state: PerformanceState): PerformanceFindings? 
     if (rounds.size != state.plan.mode.rounds || rounds.any { it.issue != null }) return null
     val observations = rounds.map { (it.activity as? ModuleActivityOutcome.Measured)?.value ?: return null }
     if (observations.map { it.runtimeSessionId }.distinct().size != 1) return null
-    val plannedMs = (state.plan.protocol?.duration?.seconds ?: return null) * 1_000L
-    val minimumMs = plannedMs - plannedMs / 20L
-    if (rounds.any { round ->
-            val cpu = (round.outcome as? CpuOutcome.Measured)?.value
-            val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
-            measuredWindowOverlap(cpu, activity)?.let { it >= minimumMs } != true
-        }) return null
+    if (!activityWindowsComparable(finished)) return null
     val summaries = observations.map { it.summary }
     return PerformanceFindings(
         observedRounds = summaries.size,
@@ -44,7 +38,8 @@ private fun pathFinding(
         timing(summary)?.takeIf { it.valid() && it.samples <= operations(summary) } ?: return null
     }
     val count = sumNonnegative(paths.map { it.samples }) ?: return null
-    return ModulePathFinding(count, paths.maxOf { it.maxNs })
+    val total = sumNonnegative(paths.map { it.totalNs }) ?: return null
+    return ModulePathFinding(count, total, paths.maxOf { it.maxNs })
 }
 
 private fun sumNonnegative(values: List<Long?>): Long? {

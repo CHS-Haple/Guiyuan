@@ -194,8 +194,14 @@ private fun StringBuilder.appendModuleFindings(state: PerformanceState) {
     val findings = performanceFindings(state)
     appendLine("findingsScope=completed-same-generation-overlapping-windows")
     appendLine("findingsObservedRounds=${findings?.observedRounds ?: "unavailable"}")
-    appendLine("modelLongestObservedNs=${findings?.model?.takeIf { it.samples > 0L }?.longestNs ?: "unavailable"}")
-    appendLine("drawLongestObservedNs=${findings?.draw?.takeIf { it.samples > 0L }?.longestNs ?: "unavailable"}")
+    appendFindingPath("model", findings?.model)
+    appendFindingPath("draw", findings?.draw)
     appendLine("avoidedVisibilityInvalidations=${findings?.avoidedVisibilityInvalidations ?: "unavailable"}")
     appendLine("findingsAreNotFrameTimeOrSavedCpu=true")
+}
+
+private fun StringBuilder.appendFindingPath(prefix: String, path: ModulePathFinding?) {
+    appendLine("${prefix}ObservedSamples=${path?.samples ?: "unavailable"}")
+    appendLine("${prefix}TotalObservedNs=${path?.totalNs ?: "unavailable"}")
+    appendLine("${prefix}LongestObservedNs=${path?.takeIf { it.samples > 0L }?.longestNs ?: "unavailable"}")
 }

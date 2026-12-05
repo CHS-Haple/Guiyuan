@@ -141,7 +141,7 @@
     <string name="performance_findings_unavailable_note">需要完整且匹配的观测，已记录轮次仍可在详情中查看。</string>
     <string name="performance_avoided_visibility">已避免的可见性重绘请求</string>
     <string name="performance_findings_count">%1$d 次</string>
-    <string name="performance_findings_timing">%1$d 个完整样本 · 最长 %2$.3f ms</string>
+    <string name="performance_findings_timing">%1$d 个完整样本 · 累计 %2$.3f ms\n最长 %3$.3f ms</string>
     <string name="performance_findings_scope">共 %1$d 轮观测，路径耗时和已避免的请求不代表帧耗时或 CPU 节省量。</string>
     <string name="performance_empty">暂无测试结果</string>
     <string name="performance_empty_summary">开始测试后查看资源占用及模块活动</string>

@@ -135,7 +135,7 @@ private fun guidedReceiptsMatch(state: PerformanceState.Finished): Boolean {
 }
 
 /** Require nominal overlap of at least 95% of each planned sample, not proof of workload identity. */
-private fun activityWindowsComparable(state: PerformanceState.Finished): Boolean {
+internal fun activityWindowsComparable(state: PerformanceState.Finished): Boolean {
     val plannedMs = (state.plan.protocol?.duration?.seconds ?: return false) * 1_000L
     val minimumMs = plannedMs - plannedMs / 20L
     return completeSeries(state) && state.rounds.all { round ->

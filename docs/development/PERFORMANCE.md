@@ -250,7 +250,8 @@ remain outstanding.
 
 The purpose is module performance engineering rather than general SystemUI
 monitoring. The existing result card leads with selected module path evidence:
-completed timing sample counts, the longest observed model/draw call, and
+completed timing sample counts, per-path accumulated elapsed time and the
+longest observed model/draw call, and
 visibility invalidation requests actually skipped by the existing
 already-visible guard. Aggregate only complete, same-generation series with
 at least 95% nominal CPU/module window overlap in each round; unknown optional

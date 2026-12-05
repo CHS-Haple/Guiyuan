@@ -51,7 +51,10 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
 private fun findingTiming(finding: ModulePathFinding?): String = when {
     finding == null -> stringResource(R.string.performance_unavailable)
     finding.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
-    else -> stringResource(R.string.performance_findings_timing, finding.samples, finding.longestNs / 1_000_000.0)
+    else -> stringResource(
+        R.string.performance_findings_timing, finding.samples,
+        finding.totalNs / 1_000_000.0, finding.longestNs / 1_000_000.0,
+    )
 }
 
 /** Display only supported CPU aggregate evidence; incomplete series never imply repeatability. */

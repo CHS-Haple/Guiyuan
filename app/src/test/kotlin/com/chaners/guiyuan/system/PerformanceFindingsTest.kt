@@ -25,8 +25,8 @@ class PerformanceFindingsTest {
     @Test
     fun summaryOnlyUsesMeasuredPathsAndRealSkippedRequests() {
         val evidence = requireNotNull(performanceFindings(PerformanceState.Finished(plan, listOf(round()))))
-        assertEquals(ModulePathFinding(5, 4_000_000), evidence.model)
-        assertEquals(ModulePathFinding(3, 3_000_000), evidence.draw)
+        assertEquals(ModulePathFinding(5, 8_000_000, 4_000_000), evidence.model)
+        assertEquals(ModulePathFinding(3, 6_000_000, 3_000_000), evidence.draw)
         assertEquals(7L, evidence.avoidedVisibilityInvalidations)
     }
 
@@ -46,4 +46,18 @@ class PerformanceFindingsTest {
         )))
         assertNull(performanceFindings(PerformanceState.Finished(plan, listOf(short))))
     }
+
+    @Test
+    fun completeSeriesUsesTotalsAndPeakNotSumOfPeaks() {
+        val round = round()
+        val standard = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, PerformanceMode.STANDARD)
+        val evidence = requireNotNull(performanceFindings(PerformanceState.Finished(standard, List(3) { round })))
+        assertEquals(ModulePathFinding(15, 24_000_000, 4_000_000), evidence.model)
+        assertEquals(21L, evidence.avoidedVisibilityInvalidations)
+        assertNull(performanceFindings(PerformanceState.Finished(standard, listOf(round))))
+        val observed = (round.activity as ModuleActivityOutcome.Measured).value
+        val changed = round.copy(activity = ModuleActivityOutcome.Measured(observed.copy(runtimeSessionId = "different")))
+        assertNull(performanceFindings(PerformanceState.Finished(standard, listOf(round, round, changed))))
+    }
+
 }

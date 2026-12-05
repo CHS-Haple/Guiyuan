@@ -51,4 +51,13 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_activity_draws),
         )
     }
+
+    @Test
+    fun moduleFindingRowsUseExistingSemanticIcons() {
+        assertEquals(R.drawable.ic_material_symbol_warning,
+            performanceDetailIcon(R.string.performance_findings_unavailable))
+        assertEquals(performanceDetailIcon(R.string.performance_activity_redraws),
+            performanceDetailIcon(R.string.performance_avoided_visibility))
+    }
+
 }
