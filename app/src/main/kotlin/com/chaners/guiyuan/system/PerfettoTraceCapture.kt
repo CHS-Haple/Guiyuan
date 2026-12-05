@@ -9,6 +9,7 @@ import com.chaners.guiyuan.BuildConfig
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -74,8 +75,17 @@ internal object PerfettoTraceCapture {
     suspend fun capture(context: Context): PerfettoTraceReceipt = withContext(Dispatchers.IO) {
         var started: Long? = null
         var ended: Long? = null
-        val raw = File.createTempFile("guiyuan-perfetto-", ".partial", context.cacheDir)
-        val errors = File.createTempFile("guiyuan-perfetto-", ".stderr", context.cacheDir)
+        val raw = try {
+            File.createTempFile("guiyuan-perfetto-", ".partial", context.cacheDir)
+        } catch (_: IOException) {
+            return@withContext PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null)
+        }
+        val errors = try {
+            File.createTempFile("guiyuan-perfetto-", ".stderr", context.cacheDir)
+        } catch (_: IOException) {
+            raw.delete()
+            return@withContext PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, null, null)
+        }
         var process: Process? = null
         try {
             started = SystemClock.elapsedRealtimeNanos()

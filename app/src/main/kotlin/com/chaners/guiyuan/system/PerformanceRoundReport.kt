@@ -210,7 +210,7 @@ private fun StringBuilder.appendDispatchTiming(evidence: com.chaners.guiyuan.per
 /** Trace command envelope is distinct from its actual producers' clock domains. */
 private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("[System trace]")
-    appendLine("traceCaptureRequested=${receipt != null}")
+    appendLine("traceCaptureReceiptAvailable=${receipt != null}")
     appendLine("traceContainsSystemEventsMayBeSensitive=true")
     appendLine("traceCompletenessAndFrameSourcesNotVerified=true")
     appendLine("traceCommandBootStartNs=${receipt?.commandStartedBootNs ?: "unavailable"}")

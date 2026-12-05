@@ -156,6 +156,7 @@ internal object PerformanceReport {
                 appendLine("requestedPerfettoTrace=true")
                 appendLine("requestedPerfettoDurationMs=${PerfettoTraceCapture.DURATION_MS}")
                 appendLine("traceRawFileExportIsSeparateFromTextReport=true")
+                appendLine("traceSamplingMayAffectSystemPerformance=true")
             }
         }
         appendLine("scenarioVerified=false")

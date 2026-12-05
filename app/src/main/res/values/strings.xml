@@ -125,7 +125,7 @@
     <string name="performance_guide_cancelling_summary">Releasing test resources. You can test again when this finishes.</string>
     <string name="performance_guide_finished_title">Next step</string>
     <string name="performance_guide_finished_summary">Compare results from matching protocols and conditions. One test cannot establish energy savings.</string>
-    <string name="performance_test_title">Performance testing</string>
+    <string name="performance_test_title">Performance diagnostics</string>
     <string name="performance_test_summary">Measure SystemUI resources and module activity on demand</string>
     <string name="performance_configuration">Test configuration</string>
     <string name="performance_duration">Test duration</string>

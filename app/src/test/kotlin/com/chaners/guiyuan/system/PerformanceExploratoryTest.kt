@@ -86,6 +86,36 @@ class PerformanceExploratoryTest {
     }
 
     @Test
+    fun traceWorkloadNeverClaimsExploratoryComparisonAndIncludesRawTraceReceipt() {
+        val tracePlan = planPerformance(PerformanceScenario.JANK_TRACE, 120_000L)
+        val summary = ActivitySummary("token", 1_000L, 31_000L, 2L, 1L, 1L, 2L)
+        val receipt = PerfettoTraceReceipt(
+            TraceCaptureStatus.SAVED, 1_000_000_000L, 21_000_000_000L,
+            "Guiyuan-Trace-test.perfetto-trace", 230_000L,
+        )
+        val round = PerformanceRound(
+            failedCpu, ModuleActivityOutcome.Measured(ModuleActivitySample(summary, "build", "build-20-generation")),
+            trace = receipt, before = stablePerformanceConditions, after = stablePerformanceConditions,
+            configMatched = true,
+        )
+        val state = PerformanceState.Finished(tracePlan, listOf(round))
+        val report = PerformanceReport.build(state, generatedAt = "2026-12-06T00:00:00Z")
+        assertTrue(report.contains("requestedPerfettoTrace=true"))
+        assertTrue(report.contains("requestedPerfettoDurationMs=20000"))
+        assertTrue(report.contains("automationMode=user-trace-reproduction"))
+        assertTrue(report.contains("traceStatus=SAVED"))
+        assertTrue(report.contains("traceSavedBytes=230000"))
+        assertTrue(report.contains("traceSavedName=Guiyuan-Trace-test.perfetto-trace"))
+        assertTrue(report.contains("traceCompletenessAndFrameSourcesNotVerified=true"))
+        val record = PerformanceResultSnapshot(state, PerformanceReportContext(
+            startedAt = "2026-12-06T00:00:00Z", protocolVersion = PerformanceProtocol.VERSION,
+        ))
+        val comparison = comparePerformanceHistory(record, record)
+        assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)
+        assertTrue(comparison.values.all { it.relativeChange() == null })
+    }
+
+    @Test
     fun externalWorkloadStillHonorsExplicitCancellationAndClosesObservation() = runBlocking {
         var closed = false
         val session = PerformanceSession(

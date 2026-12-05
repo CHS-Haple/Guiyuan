@@ -124,7 +124,7 @@
     <string name="performance_guide_cancelling_summary">正在释放测试资源，结束后可再次测试。</string>
     <string name="performance_guide_finished_title">接下来</string>
     <string name="performance_guide_finished_summary">仅比较相同协议和环境下的结果。单次测试不能证明能耗变化。</string>
-    <string name="performance_test_title">性能测试</string>
+    <string name="performance_test_title">性能诊断</string>
     <string name="performance_test_summary">按需测量 SystemUI 资源占用及模块活动</string>
     <string name="performance_configuration">测试配置</string>
     <string name="performance_duration">测试时长</string>

@@ -402,7 +402,7 @@ discard-mode Perfetto ring buffer, with 28-second process wait and a 32 MiB
 file admission cap. Output is treated as opaque binary protobuf and retained
 only if the command succeeds and the file passes minimal framing/size checks.
 This minimal check does not prove all sources were active or validate protobuf.
-Only a successfully completed command explicitly saves its raw file to
+Only a successfully completed command (not necessarily all data sources) saves its raw file to
 Downloads/Guiyuan through MediaStore with pending-write rollback; text reports
 include the command BOOTTIME envelope, outcome, filename and size. A failed
 or missing trace is never presented as a zero-jank result. Process death may
