@@ -77,10 +77,19 @@ internal class PerformanceSessionResults(
     override suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
 
     @MainThread
-    override suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation { historyStore.remove(ids) }
+    override suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation {
+        historyStore.remove(ids).also { success ->
+            if (success && mutableLastResult.value?.id?.let(ids::contains) == true) mutableLastResult.value = null
+        }
+    }
 
     @MainThread
-    override suspend fun clearHistory(): Boolean = historyOperation { historyStore.clear() }
+    override suspend fun clearHistory(): Boolean = historyOperation {
+        val latestStored = mutableLastResult.value?.let { latest -> history.value.records.any { it.id == latest.id } } == true
+        historyStore.clear().also { success ->
+            if (success && latestStored) mutableLastResult.value = null
+        }
+    }
 
     private suspend fun historyOperation(operation: suspend () -> Boolean): Boolean {
         if (sessionBusy() || historyBusy.value) return false

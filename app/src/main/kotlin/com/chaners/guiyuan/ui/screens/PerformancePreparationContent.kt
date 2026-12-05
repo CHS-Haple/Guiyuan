@@ -130,18 +130,11 @@ private fun PreparationInstructions(plan: PerformancePlan) {
     Card(modifier = Modifier.fillMaxWidth()) {
         val protocol = plan.protocol
         when (plan.scenario) {
-            PerformanceScenario.IDLE_APP -> {
-                BasicComponent(
-                    title = stringResource(R.string.performance_instruction_idle),
-                    summary = stringResource(R.string.performance_app_idle_active),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_bedtime) },
-                )
-                BasicComponent(
-                    title = stringResource(R.string.performance_instruction_bright),
-                    summary = stringResource(R.string.performance_screen_auto),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_light_mode) },
-                )
-            }
+            PerformanceScenario.IDLE_APP -> BasicComponent(
+                title = stringResource(R.string.performance_instruction_idle),
+                summary = stringResource(R.string.performance_app_idle_active),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_bedtime) },
+            )
             PerformanceScenario.CONTROL_CENTER -> if (protocol != null) {
                 InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
                 InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_cc_active, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))

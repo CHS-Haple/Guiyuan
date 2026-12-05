@@ -11,6 +11,7 @@ import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.activityRate
+import com.chaners.guiyuan.system.activityRelationships
 import com.chaners.guiyuan.system.measuredWindowOverlap
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -127,6 +128,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                 title = stringResource(R.string.performance_activity_draws), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_format_paint) },
                 summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
+            ActivityRelationshipRows(summary)
         }
     }
 }
@@ -190,4 +192,21 @@ private fun DetailValueRow(title: String, value: String, iconRes: Int) {
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
         },
     )
+}
+
+@Composable
+private fun ActivityRelationshipRows(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val ratios = activityRelationships(summary)
+    val unavailable = stringResource(R.string.performance_unavailable)
+    DetailValueRow(
+        title = stringResource(R.string.performance_activity_model_change_ratio),
+        iconRes = R.drawable.ic_material_symbol_swap_horiz,
+        value = ratios.modelChangePercent?.let(::formatPercent) ?: unavailable,
+    )
+    DetailValueRow(
+        title = stringResource(R.string.performance_activity_draw_request_ratio),
+        iconRes = R.drawable.ic_material_symbol_format_paint,
+        value = ratios.drawsPerRequest?.let { stringResource(R.string.performance_activity_draw_request_value, it) } ?: unavailable,
+    )
+    CheckNote(stringResource(R.string.performance_activity_ratio_note))
 }
