@@ -136,14 +136,7 @@ A separate bounded read of the existing SystemUI endpoint checks access before
 the timed workload; a failed check disables confirmation. It is not a sample.
 App-idle uses 10 s preparation and 60 s sampling, with a view-owned native
 keep-screen-on flag restored on disposal. No system setting is changed.
-Home uses 5/15, 5/30 or 10/60 s preparation/sample pairs for configured screen
-timeouts of at least 30, 60 or 120 s respectively. Guided Control Center
-uses 10/30 s and requires at least 60 s configured timeout. Unknown or
-insufficient timeout blocks external-scene sampling; the app suggests
-app-idle but never silently substitutes it. Thresholds are conservative
-engineering proposals, not observed remaining awake time. A changed
-configuration requires fresh confirmation. Protocol ID/version and timeout
-are exported; different protocols are not interchangeable.
+Control Center uses the distinct CC-APP-30 protocol: 10 s preparation and 30 s sampling, with a conservative minimum configured screen timeout of 60 s. Both active scenarios keep the test page on screen with a view-owned native keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain readable only for historical evidence. No Home navigation is requested; a changed configuration still requires fresh confirmation.
 
 A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
@@ -163,23 +156,7 @@ Standard tests stop under severe thermal status at round entry. The receiver is
 removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
-Home/CC remain single-round, guided and unverified. CC guidance and report
-share a single protocol definition: five planned six-second cycles, with
-full expansion, brief hold, full collapse and rest. Planned actions are not
-measured action counts; actual completion remains unavailable. Existing
-post-native Control Center visibility callbacks contribute optional paired
-visible/hidden receipts within the bounded activity window. Duplicate and
-unmatched callbacks do not add pairs; no receipt is unavailable, not zero.
-These pairs do not establish full expansion, correct cadence, launcher
-identity or complete observation coverage. No new hook is registered. Explicit
-confirmation
-requests Android Home navigation before the preparation interval; request
-acceptance is not proof of arrival. Launch failure prevents sampling. The
-companion Activity must be stopped by the end of preparation and remain hidden
-through the round; reopening it interrupts the external workload. This is a
-negative scene check, not verification of the launcher or Control Center. The
-preparation page checks observable conditions and SystemUI access, and the
-result detail Sheet separates per-round resources, activity and environment.
+Control Center remains a single-round guided test. The user waits for sampling, then opens and closes the shade over the test page in five planned six-second cycles. Native visibility receipts are optional descriptive pairs, not proof of full expansion, cadence or completion. Leaving the Activity (ON_STOP) or task route interrupts active observation; shade-related focus loss and pause are permitted for the guided scenario. App-idle retains its stricter focus/pause rule. Actual shade lifecycle behavior still requires device verification. The results page is reached when the session completes, without a launcher transition.
 App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
@@ -230,8 +207,8 @@ the report for any failure; a screenshot alone is not sampling evidence.
 | Test | Expected evidence |
 | --- | --- |
 | App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; bounded one-second progress updates, no continuous animation |
-| Configured timeout 30 / 60 / 120 s | Home offers the corresponding 15 / 30 / 60 s protocol; smaller or unknown timeout blocks unavailable protocols without changing system settings |
-| CC guided, timeout at least 60 s | Five planned cycles; optional paired native visibility receipts, never asserted as verified complete cycles |
+| Retired Home protocols | Not selectable; historical protocol identifiers and reports remain readable |
+| CC-APP-30 guided, timeout at least 60 s | No launcher transition; five planned cycles over the test page, optional paired native visibility receipts; leaving the host interrupts |
 | Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
 | Return during final result collection | Completed observation retained; no new measurement or unexpected screen wake |
 | Cancel and immediate retry | One session at a time; request cleanup or bounded expiry; no stale activity accepted |

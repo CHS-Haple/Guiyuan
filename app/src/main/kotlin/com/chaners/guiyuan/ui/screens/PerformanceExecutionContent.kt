@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -55,28 +56,8 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
         SmallTitle(stringResource(R.string.performance_progress), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             PhaseProgress(state, round, session)
-        }
-        SmallTitle(
-            stringResource(R.string.performance_current_operation),
-            modifier = Modifier.fillMaxWidth(),
-            insideMargin = PaddingValues(16.dp, 8.dp),
-        )
-        Card(modifier = Modifier.fillMaxWidth()) {
-            val collecting = state is PerformanceState.Collecting
-            BasicComponent(
-                title = stringResource(when {
-                    collecting -> R.string.performance_collecting
-                    state is PerformanceState.Preparing || state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
-                    else -> R.string.performance_follow_guide
-                }),
-                summary = stringResource(when {
-                    collecting && round == state.plan.mode.rounds -> R.string.performance_collecting_final
-                    collecting -> R.string.performance_collecting_next
-                    state is PerformanceState.Preparing -> R.string.performance_preparation_wait
-                    state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_app_idle_active
-                    else -> R.string.performance_instruction_external_active
-                }),
-            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            PerformanceInstruction(state, round)
         }
     } else CheckNote(stringResource(if (state is PerformanceState.Cancelling) R.string.performance_guide_cancelling_summary else R.string.performance_collecting_final))
 }
@@ -123,6 +104,28 @@ private fun PhaseProgress(state: PerformanceState, round: Int, session: Performa
         }
     }
     PhaseProgressCard(state, round, performanceProgress(state, round, timing, now))
+}
+
+@Composable
+private fun PerformanceInstruction(state: PerformanceState, round: Int) {
+    val collecting = state is PerformanceState.Collecting
+    val protocol = state.plan.protocol
+    BasicComponent(
+        title = stringResource(when {
+            collecting -> R.string.performance_collecting
+            state is PerformanceState.Preparing -> R.string.performance_instruction_wait
+            state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
+            else -> R.string.performance_instruction_cycle
+        }),
+        summary = when {
+            collecting && round == state.plan.mode.rounds -> stringResource(R.string.performance_collecting_final)
+            collecting -> stringResource(R.string.performance_collecting_next)
+            state is PerformanceState.Preparing -> stringResource(R.string.performance_preparation_wait)
+            state.scenario == PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_active)
+            protocol?.guidedCycleSeconds != null -> stringResource(R.string.performance_cc_active, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles)
+            else -> stringResource(R.string.performance_protocol_unavailable)
+        },
+    )
 }
 
 @Composable

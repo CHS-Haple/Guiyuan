@@ -127,7 +127,7 @@ private fun HistoryToolbar(view: HistoryPageView, interaction: HistoryPageIntera
             onClick = { interaction.checked = if (view.chosen == view.visibleIds) emptySet() else view.visibleIds },
         )
     } else {
-        HistoryFilterAction(interaction.filter, (PerformanceScenario.selectable + view.records.map { it.state.scenario }).distinct()) { interaction.filter = it }
+        HistoryFilterAction(interaction.filter, PerformanceScenario.selectable) { interaction.filter = it }
         HistoryManageAction(interaction.filter, view.manageable && view.records.isNotEmpty(), view.visible.isNotEmpty()) { command ->
             interaction.manage(command, view, onSelectingChange)
         }

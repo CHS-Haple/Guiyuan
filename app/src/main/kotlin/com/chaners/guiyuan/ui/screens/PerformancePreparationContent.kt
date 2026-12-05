@@ -142,12 +142,11 @@ private fun PreparationInstructions(plan: PerformancePlan) {
                     startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_light_mode) },
                 )
             }
-            else -> if (protocol != null) {
-                InstructionStep(1, stringResource(R.string.performance_instruction_home), stringResource(R.string.performance_instruction_home_summary, protocol.preparationSeconds))
-                InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_instruction_cycle_summary))
-                InstructionStep(3, stringResource(R.string.performance_instruction_repeat), stringResource(R.string.performance_instruction_repeat_summary, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))
-                InstructionStep(4, stringResource(R.string.performance_return_title), stringResource(R.string.performance_return_summary, protocol.preparationSeconds + protocol.duration.seconds + 7))
+            PerformanceScenario.CONTROL_CENTER -> if (protocol != null) {
+                InstructionStep(1, stringResource(R.string.performance_instruction_wait), stringResource(R.string.performance_preparation_wait))
+                InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_cc_active, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))
             } else BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
+            PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }
     }
     CheckNote(stringResource(R.string.performance_guide_common_summary))
