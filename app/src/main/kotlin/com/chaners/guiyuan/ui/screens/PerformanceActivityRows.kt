@@ -105,13 +105,22 @@ private fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
     val value = when {
         timing == null -> stringResource(R.string.performance_unavailable)
         timing.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
-        else -> stringResource(
-            R.string.performance_timing_value,
-            timing.samples, timing.totalNs / 1_000_000.0, requireNotNull(timing.meanNs) / 1_000_000.0, timing.maxNs / 1_000_000.0,
-        )
+        else -> timingSummary(timing)
     }
     DetailSummaryRow(
         titleRes = titleRes,
         summary = value,
     )
+}
+
+@Composable
+private fun timingSummary(timing: ActivityPathTiming): String {
+    val aggregate = stringResource(
+        R.string.performance_timing_value,
+        timing.samples, timing.totalNs / 1_000_000.0, requireNotNull(timing.meanNs) / 1_000_000.0, timing.maxNs / 1_000_000.0,
+    )
+    val bands = timing.verifiedBands()
+    val distribution = if (bands == null) stringResource(R.string.performance_timing_bands_unavailable)
+        else stringResource(R.string.performance_timing_bands_value, bands[0], bands[1], bands[2], bands[3])
+    return "$aggregate\n$distribution"
 }

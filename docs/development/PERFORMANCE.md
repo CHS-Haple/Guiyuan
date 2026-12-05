@@ -89,7 +89,15 @@ volatile session without reading a clock or allocating event records. During
 one bounded session it accumulates four AtomicLongArray counters, optional
 Control Center visibility receipt/pair evidence, and model/draw timing
 aggregates (completed sample count, total and maximum elapsed nanoseconds).
-Timing uses System.nanoTime and bounded synchronized accumulators, not per-event
+Each path additionally keeps four fixed, exclusive elapsed-time counts:
+[0,1), [1,4), [4,8) and [8,infinity) milliseconds. The four counters
+are allocated only with the active lease and updated under the existing
+timing lock, one bucket increment per completed sample. They are not
+frame-time budgets, jank counts or exact percentiles. Optional V1 distribution
+fields travel in the existing final summary; malformed or missing distributions
+do not discard valid base timing aggregates. The report and existing detail
+rows expose the counts without retaining individual samples. Timing uses
+System.nanoTime and bounded synchronized accumulators, not per-event
 samples. This is elapsed path time, not thread CPU or frame latency; the active
 probe's own overhead and concurrent expiry boundary remain uncalibrated.
 A single delayed main callback ends the session and emits a structured

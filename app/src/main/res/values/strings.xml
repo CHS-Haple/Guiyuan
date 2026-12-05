@@ -961,6 +961,8 @@
     <string name="performance_timing_scope_note">Elapsed time of completed operations, not exclusive CPU time or frame time.</string>
     <string name="performance_timing_no_samples">No completed timing samples</string>
     <string name="performance_timing_value">%1$d samples · Total %2$.3f ms\nMean %3$.3f ms · Max %4$.3f ms</string>
+    <string name="performance_timing_bands_value">Under 1 ms: %1$d · 1–&lt;4 ms: %2$d\n4–&lt;8 ms: %3$d · 8 ms and above: %4$d</string>
+    <string name="performance_timing_bands_unavailable">Timing distribution unavailable</string>
     <string name="performance_compare">Compare records</string>
     <string name="performance_compare_earlier">Earlier record</string>
     <string name="performance_compare_later">Later record</string>

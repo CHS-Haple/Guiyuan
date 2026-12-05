@@ -48,6 +48,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("drawsPerRedrawRequest=${relationships.drawsPerRequest?.toReportDecimal() ?: "unavailable"}")
             appendLine("activityRelationshipsNotWasteMeasurements=true")
             appendLine("pathTimingMeasurement=elapsed-not-cpu-or-frame-latency")
+            appendLine("pathTimingBandsV1LowerBoundsNs=0,1000000,4000000,8000000")
             appendPathTiming("model", summary.modelTiming)
             appendPathTiming("draw", summary.drawTiming)
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
@@ -90,4 +91,5 @@ private fun StringBuilder.appendPathTiming(prefix: String, timing: com.chaners.g
     appendLine("${prefix}TimingTotalNs=${timing?.totalNs ?: "unavailable"}")
     appendLine("${prefix}TimingMeanNs=${timing?.meanNs?.toReportDecimal() ?: "unavailable"}")
     appendLine("${prefix}TimingMaxNs=${timing?.maxNs ?: "unavailable"}")
+    appendLine("${prefix}TimingBandsV1=${timing?.verifiedBands()?.joinToString(",") ?: "unavailable"}")
 }
