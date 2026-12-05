@@ -907,6 +907,8 @@
     <string name="performance_remaining_time">预计剩余时间</string>
     <string name="performance_waiting_boundary">等待采样结束</string>
     <string name="performance_screen_status">屏幕状态</string>
+    <string name="performance_trace_finished">测试已结束</string>
+    <string name="performance_capture_results">采集结果</string>
     <string name="performance_finished">测试已完成</string>
     <string name="performance_done">完成</string>
     <string name="performance_back">返回</string>

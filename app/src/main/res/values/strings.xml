@@ -908,6 +908,8 @@
     <string name="performance_remaining_time">Estimated time left</string>
     <string name="performance_waiting_boundary">Awaiting sample end</string>
     <string name="performance_screen_status">Screen state</string>
+    <string name="performance_trace_finished">Test ended</string>
+    <string name="performance_capture_results">Collection results</string>
     <string name="performance_finished">Test completed</string>
     <string name="performance_done">Done</string>
     <string name="performance_back">Back</string>

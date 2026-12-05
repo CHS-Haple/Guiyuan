@@ -349,9 +349,11 @@ internal object PerfettoTraceCapture {
         finished: Boolean, process: Process, raw: File, errors: File,
     ): TraceCaptureStatus? = when {
         !finished -> TraceCaptureStatus.TIMED_OUT
+        invalidTraceStatus(readStderr(errors).first) == TraceCaptureStatus.START_REJECTED ->
+            TraceCaptureStatus.START_REJECTED
         process.exitValue() != 0 -> TraceCaptureStatus.PROCESS_FAILED
         raw.length() > MAX_BYTES -> TraceCaptureStatus.TOO_LARGE
-        !validOutput(raw) -> invalidTraceStatus(readStderr(errors).first)
+        !validOutput(raw) -> TraceCaptureStatus.INVALID_OUTPUT
         else -> null
     }
 

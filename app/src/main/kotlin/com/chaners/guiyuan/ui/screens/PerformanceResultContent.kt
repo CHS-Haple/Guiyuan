@@ -20,6 +20,7 @@ import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.performanceFindings
 import com.chaners.guiyuan.system.ModulePathFinding
 import com.chaners.guiyuan.system.TraceCaptureStatus
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -140,10 +141,16 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
         TraceCaptureStatus.SAVE_FAILED -> R.string.performance_trace_save_failed
         null -> R.string.performance_trace_unavailable
     }
-    DetailSummaryRow(
-        R.string.performance_trace_result,
-        if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
-        else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
+    BasicComponent(
+        title = stringResource(R.string.performance_trace_result),
+        summary = if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
+            else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
+        startAction = {
+            SemanticLeadingIcon(
+                if (failure == null) R.drawable.ic_material_symbol_file_open
+                else R.drawable.ic_material_symbol_warning,
+            )
+        },
     )
     if (accepted?.status == TraceCaptureStatus.START_REJECTED) {
         CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
