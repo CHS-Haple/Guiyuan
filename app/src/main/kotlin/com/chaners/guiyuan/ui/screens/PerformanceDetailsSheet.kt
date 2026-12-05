@@ -52,6 +52,7 @@ internal fun PerformanceDetailsSheet(
 ) {
     val rounds = state.recordedRounds()
     val sharedModuleBuild = commonRuntimeBuild(rounds)
+    val installedBuild = reportContext?.appIdentity?.build
     val titles = listOf(stringResource(R.string.performance_details_overview)) + rounds.mapIndexed { index, _ ->
         if (state.plan.mode == PerformanceMode.QUICK) stringResource(R.string.performance_details_data)
         else stringResource(R.string.performance_round_number, index + 1)
@@ -85,7 +86,11 @@ internal fun PerformanceDetailsSheet(
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
             DetailPage(scrolls[page], padding) {
                 if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild)
-                else DetailRound(rounds[page - 1], state.scenario, sharedModuleBuild == null)
+                else DetailRound(
+                    rounds[page - 1], state.scenario,
+                    showModuleBuild = sharedModuleBuild == null,
+                    installedBuild = installedBuild,
+                )
             }
         }
     }
@@ -163,7 +168,7 @@ private fun DetailIdentityRows(context: PerformanceReportContext?, sharedModuleB
         title = stringResource(R.string.performance_details_app_build),
         summary = identity?.let { fullAppVersion(it.version, it.build) } ?: unavailable,
     )
-    if (sharedModuleBuild != null) {
+    if (sharedModuleBuild != null && sharedModuleBuild != identity?.build) {
         BasicComponent(title = stringResource(R.string.performance_activity_runtime), summary = sharedModuleBuild)
     }
     val env = context?.device
@@ -195,7 +200,7 @@ internal fun performanceTimestamp(raw: String?): String {
 }
 
 @Composable
-private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean) {
+private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean, installedBuild: String?) {
     round.issue?.let { issue ->
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             BasicComponent(title = stringResource(R.string.performance_round_status), summary = stringResource(issue.summaryRes()))
@@ -203,7 +208,7 @@ private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, 
     }
     DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_activity_title)) {
-        ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild)
+        ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild, installedBuild = installedBuild)
         if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
     }
     DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }
