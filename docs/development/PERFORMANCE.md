@@ -420,6 +420,9 @@ and delete the staged file after the export attempt. Stale private staging
 files left by prior process death are purged at the next explicit capture.
 The trace file has its own user-controlled device lifecycle and may be
 removed externally.
+The report retains the root command exit status and at most 512 bytes of
+sanitized stderr (plus a truncation indicator) for troubleshooting failed
+traces. These diagnostics are stored locally and never automatically uploaded.
 The result UI maps each distinct capture failure into concise localised text,
 while raw failure IDs and precise clocks remain available in the report.
 Root, SELinux, Perfetto producer availability, native trace coverage, CLI

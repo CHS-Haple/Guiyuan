@@ -31,8 +31,14 @@ internal data class PerfettoTraceReceipt(
     val commandEndedBootNs: Long?,
     val savedName: String? = null,
     val bytes: Long? = null,
+    val exitCode: Int? = null,
+    val stderrExcerpt: String? = null,
+    val stderrTruncated: Boolean = false,
 ) {
     fun valid(): Boolean {
+        if (exitCode != null && exitCode < 0) return false
+        if (stderrExcerpt != null && (stderrExcerpt.length > 512 ||
+                stderrExcerpt.any { Character.isISOControl(it) })) return false
         if (commandStartedBootNs != null && commandStartedBootNs <= 0L) return false
         if (commandEndedBootNs != null && (commandStartedBootNs == null ||
                 commandEndedBootNs < commandStartedBootNs)) return false
@@ -56,28 +62,31 @@ internal class StagedPerfettoTrace(
     private val failure: TraceCaptureStatus?,
     private val startedBootNs: Long?,
     private val endedBootNs: Long?,
+    private val exitCode: Int? = null,
+    private val stderrExcerpt: String? = null,
+    private val stderrTruncated: Boolean = false,
 ) {
+    private fun receipt(status: TraceCaptureStatus, name: String? = null, bytes: Long? = null) =
+        PerfettoTraceReceipt(status, startedBootNs, endedBootNs, name, bytes,
+            exitCode, stderrExcerpt, stderrTruncated)
+
     suspend fun publish(): PerfettoTraceReceipt {
-        if (source == null) return PerfettoTraceReceipt(
-            failure ?: TraceCaptureStatus.INVALID_OUTPUT, startedBootNs, endedBootNs,
-        )
+        if (source == null) return receipt(failure ?: TraceCaptureStatus.INVALID_OUTPUT)
         return withContext(Dispatchers.IO) {
             try {
                 currentCoroutineContext().ensureActive()
                 if (!PerfettoTraceCapture.validOutput(source)) {
-                    return@withContext PerfettoTraceReceipt(
-                        TraceCaptureStatus.INVALID_OUTPUT, startedBootNs, endedBootNs,
-                    )
+                    return@withContext receipt(TraceCaptureStatus.INVALID_OUTPUT)
                 }
                 val name = PerfettoTraceCapture.fileName()
                 val bytes = source.length()
                 if (PerfettoTraceCapture.save(context, source, name)) {
-                    PerfettoTraceReceipt(TraceCaptureStatus.SAVED, startedBootNs, endedBootNs, name, bytes)
-                } else PerfettoTraceReceipt(TraceCaptureStatus.SAVE_FAILED, startedBootNs, endedBootNs)
+                    receipt(TraceCaptureStatus.SAVED, name, bytes)
+                } else receipt(TraceCaptureStatus.SAVE_FAILED)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                PerfettoTraceReceipt(TraceCaptureStatus.SAVE_FAILED, startedBootNs, endedBootNs)
+                receipt(TraceCaptureStatus.SAVE_FAILED)
             } finally {
                 source.delete()
             }
@@ -99,6 +108,7 @@ internal object PerfettoTraceCapture {
     private const val FILE_PREFIX = "Guiyuan-Trace-"
     private const val STAGED_PREFIX = "guiyuan-perfetto-"
     private const val MIME = "application/octet-stream"
+    private const val ERROR_BYTES = 512
     private const val COMMAND = "/system/bin/perfetto --txt -c - -o -"
 
     internal val config = """
@@ -171,6 +181,18 @@ internal object PerfettoTraceCapture {
         }
     }
 
+    /** Preserve bounded own-command stderr so root/SELinux/CLI failures can be diagnosed. */
+    private fun readStderr(errors: File): Pair<String?, Boolean> = try {
+        val chunk = ByteArray(ERROR_BYTES)
+        val count = errors.inputStream().use { it.read(chunk) }
+        val text = if (count <= 0) null else String(chunk, 0, count, Charsets.UTF_8)
+            .map { if (Character.isISOControl(it)) ' ' else it }.joinToString("")
+            .trim().takeIf { it.isNotEmpty() }
+        text to (errors.length() > ERROR_BYTES)
+    } catch (_: IOException) {
+        null to false
+    }
+
     private fun purgeStale(context: Context) {
         context.cacheDir.listFiles()?.forEach { old ->
             if (old.name.startsWith(STAGED_PREFIX) &&
@@ -197,8 +219,13 @@ internal object PerfettoTraceCapture {
         }
         var process: Process? = null
         var retained = false
-        fun failed(status: TraceCaptureStatus) =
-            StagedPerfettoTrace(context, null, status, started, ended ?: SystemClock.elapsedRealtimeNanos())
+        fun staged(status: TraceCaptureStatus?, file: File?): StagedPerfettoTrace {
+            val exit = if (process?.isAlive == false) runCatching { process?.exitValue() }.getOrNull() else null
+            val (message, truncated) = readStderr(errors)
+            return StagedPerfettoTrace(context, file, status, started,
+                ended ?: SystemClock.elapsedRealtimeNanos(), exit, message, truncated)
+        }
+        fun failed(status: TraceCaptureStatus) = staged(status, null)
         try {
             started = SystemClock.elapsedRealtimeNanos()
             val active = try {
@@ -221,7 +248,7 @@ internal object PerfettoTraceCapture {
             if (!validOutput(raw)) return@withContext failed(TraceCaptureStatus.INVALID_OUTPUT)
             currentCoroutineContext().ensureActive()
             retained = true
-            StagedPerfettoTrace(context, raw, null, started, ended)
+            staged(null, raw)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: InterruptedException) {
