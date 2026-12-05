@@ -238,7 +238,7 @@ private fun LazyListScope.diagnosticsLogHeader(view: DiagnosticsLogPresentation)
                         Text(
                             text = status,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                            style = if (active) MiuixTheme.textStyles.footnote1 else MiuixTheme.textStyles.body2,
+                            style = MiuixTheme.textStyles.footnote1,
                             color = if (active) {
                                 MiuixTheme.colorScheme.onSurfaceVariantSummary
                             } else {
@@ -251,7 +251,7 @@ private fun LazyListScope.diagnosticsLogHeader(view: DiagnosticsLogPresentation)
                     Text(
                         text = view.captureStatus.integrityNotice,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-                        style = MiuixTheme.textStyles.body2,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     )
                 }
