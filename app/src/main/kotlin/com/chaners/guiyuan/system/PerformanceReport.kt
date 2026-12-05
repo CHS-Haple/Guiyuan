@@ -2,15 +2,12 @@ package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.BuildConfig
 import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Serializes a completed sample; does not re-run measurements or infer runtime Build identity. */
 internal object PerformanceReport {
-    private val fileStamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
-
     fun fileName(now: OffsetDateTime = OffsetDateTime.now()): String =
-        "Guiyuan-Performance-${BuildConfig.BUILD_ID}-${now.format(fileStamp)}.txt"
+        ReportFiles.fileName(ReportKind.PERFORMANCE, now)
 
     fun canExport(state: PerformanceState): Boolean {
         if (state.plan.protocol == null) return false

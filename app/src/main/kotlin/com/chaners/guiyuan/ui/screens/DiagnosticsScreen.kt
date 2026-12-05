@@ -24,6 +24,7 @@ import com.chaners.guiyuan.system.DiagLogReader
 import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.system.DiagReport
 import com.chaners.guiyuan.system.DiagFiles
+import com.chaners.guiyuan.system.ReportKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -255,7 +256,7 @@ internal fun DiagnosticsScreen(
                 },
                 onShare = {
                     withReport { report ->
-                        if (shareDiagnosticReport(context, report, shareTitle)) null else shareFailMsg
+                        if (shareReport(context, report, shareTitle, ReportKind.DIAGNOSTIC)) null else shareFailMsg
                     }
                 },
                 shareTitle = shareTitle,

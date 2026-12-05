@@ -3,18 +3,21 @@ package com.chaners.guiyuan.ui.screens
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import com.chaners.guiyuan.system.DiagFiles
+import com.chaners.guiyuan.system.ReportFiles
+import com.chaners.guiyuan.system.ReportKind
+import com.chaners.guiyuan.system.rethrowUserOperationFatal
 import com.chaners.guiyuan.system.DiagShareDiagnostics
 
-/** The companion UI owns the chooser; DiagFiles owns MediaStore publication and cleanup. */
-internal suspend fun shareDiagnosticReport(
+/** The companion UI owns the chooser; ReportFiles owns MediaStore publication and cleanup. */
+internal suspend fun shareReport(
     context: Context,
     report: String,
     shareTitle: String,
+    kind: ReportKind,
 ): Boolean {
-    val prepared = DiagFiles.prepare(context = context, report = report) ?: return false
+    val prepared = ReportFiles.prepare(context = context, report = report, kind = kind) ?: return false
     val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = DiagFiles.MIME_TYPE
+        type = ReportFiles.MIME_TYPE
         putExtra(Intent.EXTRA_STREAM, prepared.uri)
         clipData = ClipData.newUri(
             context.contentResolver,
@@ -23,19 +26,20 @@ internal suspend fun shareDiagnosticReport(
         )
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    DiagShareDiagnostics.logIntent(sendIntent, prepared.uri)
+    if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logIntent(sendIntent, prepared.uri)
     val chooserIntent = Intent.createChooser(sendIntent, shareTitle).apply {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     return runCatching { context.startActivity(chooserIntent) }
         .fold(
             onSuccess = {
-                DiagShareDiagnostics.logChooser()
+                if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser()
                 true
             },
             onFailure = { error ->
-                DiagShareDiagnostics.logChooser(error)
-                DiagFiles.discard(context, prepared)
+                if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser(error)
+                ReportFiles.discard(context, prepared)
+                rethrowUserOperationFatal(error)
                 false
             },
         )
