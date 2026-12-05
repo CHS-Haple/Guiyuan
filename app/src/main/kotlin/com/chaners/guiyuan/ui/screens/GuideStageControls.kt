@@ -36,6 +36,11 @@ internal fun GuideStageHeading(step: Int) {
         2 -> R.drawable.ic_material_symbol_balance
         else -> R.drawable.ic_material_symbol_settings
     }
+    TaskStageHeading(title, illustration)
+}
+
+@Composable
+internal fun TaskStageHeading(title: String, illustration: Int, summary: String? = null) {
     Spacer(Modifier.height(10.dp))
     Box(
         modifier = Modifier.fillMaxWidth().height(82.dp),
@@ -61,6 +66,15 @@ internal fun GuideStageHeading(step: Int) {
             color = MiuixTheme.colorScheme.onBackground,
         )
     }
+    if (summary != null) {
+        Text(
+            text = summary,
+            modifier = Modifier.fillMaxWidth(),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            textAlign = TextAlign.Center,
+        )
+    }
     Spacer(Modifier.height(30.dp))
 }
 
@@ -71,19 +85,28 @@ internal fun GuideStageContinueButton(
     showSecondary: Boolean,
     onContinue: () -> Unit,
 ) {
+    TaskStageButton(
+        text = stringResource(if (step == 2) R.string.guide_agree_continue else R.string.guide_continue),
+        enabled = canContinue,
+        primary = !showSecondary,
+        onClick = onContinue,
+    )
+}
+
+@Composable
+internal fun TaskStageButton(
+    text: String,
+    enabled: Boolean = true,
+    primary: Boolean = true,
+    onClick: () -> Unit,
+) {
     TextButton(
-        text = stringResource(
-            if (step == 2) R.string.guide_agree_continue else R.string.guide_continue,
-        ),
+        text = text,
         modifier = Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp),
         cornerRadius = 16.dp,
         textStyle = MiuixTheme.textStyles.button,
-        colors = if (showSecondary) {
-            ButtonDefaults.textButtonColors()
-        } else {
-            ButtonDefaults.textButtonColorsPrimary()
-        },
-        enabled = canContinue,
-        onClick = onContinue,
+        colors = if (primary) ButtonDefaults.textButtonColorsPrimary() else ButtonDefaults.textButtonColors(),
+        enabled = enabled,
+        onClick = onClick,
     )
 }

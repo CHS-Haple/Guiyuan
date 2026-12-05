@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -12,10 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceScenario
-import com.chaners.guiyuan.system.PerformanceState
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -81,8 +82,8 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
             }
         }
         item(key = "next") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp)) {
-                PerformancePrimaryButton(
+            Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                TaskStageButton(
                     text = stringResource(if (busy) R.string.performance_open_running else R.string.guide_continue),
                     onClick = { onOpenTask(false) },
                 )

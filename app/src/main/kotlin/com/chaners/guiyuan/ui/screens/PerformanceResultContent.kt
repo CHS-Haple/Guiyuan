@@ -19,8 +19,6 @@ import com.chaners.guiyuan.system.CpuOutcome
 import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
-import com.chaners.guiyuan.system.PerformancePlan
-import com.chaners.guiyuan.system.PerformanceReport
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
@@ -30,96 +28,47 @@ import com.chaners.guiyuan.system.measuredWindowOverlap
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@Composable
-internal fun PerformanceResult(
-    state: PerformanceState,
-    onExport: () -> Unit,
-    exportEnabled: Boolean,
-    onDetails: (List<PerformanceRound>) -> Unit,
-) {
-    when (state) {
-        is PerformanceState.Idle -> BasicComponent(
-            title = stringResource(R.string.performance_empty),
-            summary = stringResource(R.string.performance_empty_summary),
-        )
-        is PerformanceState.Preparing -> BasicComponent(
-            title = stringResource(R.string.performance_prepare_running),
-            summary = state.plan.guideText(),
-        )
-        is PerformanceState.Running -> BasicComponent(
-            title = stringResource(R.string.performance_cpu_sampling),
-            summary = stringResource(R.string.performance_guide_running_finish_summary, requireNotNull(state.plan.protocol).duration.seconds),
-        )
-        is PerformanceState.Collecting -> BasicComponent(
-            title = stringResource(R.string.performance_collecting),
-            summary = stringResource(R.string.performance_collecting_final),
-        )
-        is PerformanceState.Cancelling -> BasicComponent(title = stringResource(R.string.performance_cancelling))
-        is PerformanceState.Cancelled -> {
-            BasicComponent(title = stringResource(R.string.performance_cancelled))
-            ResultSummary(state.plan, state.rounds, onDetails)
-        }
-        is PerformanceState.Interrupted -> {
-            BasicComponent(title = stringResource(R.string.performance_interrupted), summary = stringResource(state.reason.summaryRes()))
-            ResultSummary(state.plan, state.rounds, onDetails)
-        }
-        is PerformanceState.Finished -> {
-            BasicComponent(title = stringResource(state.scenario.titleRes()), summary = stringResource(R.string.performance_scenario_unverified))
-            cpuRepeatability(state.plan, state.rounds)?.let { stats ->
-                BasicComponent(
-                    title = stringResource(R.string.performance_repeatability),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
-                    summary = stringResource(R.string.performance_repeatability_value, formatPercent(stats.median), formatPercent(stats.min), formatPercent(stats.max)),
-                )
-            }
-            ResultSummary(state.plan, state.rounds, onDetails)
-        }
-    }
-    if (PerformanceReport.canExport(state)) {
-        TextButton(
-            text = stringResource(R.string.performance_export),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            colors = ButtonDefaults.textButtonColors(),
-            enabled = exportEnabled,
-            onClick = onExport,
-        )
-    }
+internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (this) {
+    is PerformanceState.Finished -> rounds
+    is PerformanceState.Cancelled -> rounds
+    is PerformanceState.Interrupted -> rounds
+    else -> emptyList()
 }
 
 @Composable
-private fun ResultSummary(
-    plan: PerformancePlan,
-    rounds: List<PerformanceRound>,
-    onDetails: (List<PerformanceRound>) -> Unit,
-) {
-    if (rounds.isEmpty()) return
+internal fun PerformanceResultSummary(state: PerformanceState) {
+    val rounds = state.recordedRounds()
     BasicComponent(
         title = stringResource(R.string.performance_recorded_rounds),
+        summary = stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds),
         startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
-        summary = stringResource(R.string.performance_round_count, rounds.size, plan.mode.rounds),
     )
+    val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
-    if (single != null && plan.mode == PerformanceMode.QUICK) {
+    if (stats != null) {
+        BasicComponent(
+            title = stringResource(R.string.performance_cpu_equivalent),
+            summary = stringResource(R.string.performance_repeatability_value, formatPercent(stats.median), formatPercent(stats.min), formatPercent(stats.max)),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
+        )
+    } else if (state.plan.mode == PerformanceMode.QUICK && single != null) {
         BasicComponent(
             title = stringResource(R.string.performance_cpu_equivalent),
             summary = single.value.coreEquivalentPercent?.let(::formatPercent) ?: stringResource(R.string.performance_unavailable),
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
         )
+    } else if (rounds.isNotEmpty()) {
+        BasicComponent(
+            title = stringResource(R.string.performance_cpu_equivalent),
+            summary = stringResource(R.string.performance_unavailable),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
+        )
     }
-    ArrowPreference(
-        title = stringResource(R.string.performance_details),
-        summary = stringResource(R.string.performance_details_summary),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_format_list_bulleted) },
-        onClick = { onDetails(rounds) },
-    )
 }
 
 @Composable

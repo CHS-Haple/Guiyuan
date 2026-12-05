@@ -80,6 +80,12 @@ internal class PerformanceSession(
     val busy = mutableBusy.asStateFlow()
     private val mutableLastResult = MutableStateFlow<PerformanceState?>(null)
     val lastResult = mutableLastResult.asStateFlow()
+    private val mutablePhaseDeadline = MutableStateFlow<Long?>(null)
+    val phaseDeadline = mutablePhaseDeadline.asStateFlow()
+
+    private fun setPhaseDeadline(seconds: Int) {
+        mutablePhaseDeadline.value = System.nanoTime() / 1_000_000L + seconds * 1_000L
+    }
 
     @MainThread
     fun select(scenario: PerformanceScenario) {
@@ -210,6 +216,7 @@ internal class PerformanceSession(
         val plan = series.plan
         mutableState.value = PerformanceState.Preparing(plan, index)
         if (!checkReady(plan, series.rounds)) return false
+        setPhaseDeadline(series.protocol.preparationSeconds)
         prepare(series.protocol)
         return checkReady(plan, series.rounds, requireHostHidden = true)
     }
@@ -230,6 +237,7 @@ internal class PerformanceSession(
             interruptSeries(series, issue)
             return null
         }
+        setPhaseDeadline(series.protocol.duration.seconds)
         mutableState.value = PerformanceState.Running(plan, index)
         var after: PerformanceConditions? = null
         var matched: Boolean? = null
@@ -240,6 +248,7 @@ internal class PerformanceSession(
                 after = readConditions()
                 val configAfter = readConfig()
                 matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                mutablePhaseDeadline.value = null
                 mutableState.value = PerformanceState.Collecting(plan, index)
                 true
             }
@@ -364,6 +373,7 @@ internal class PerformanceSession(
                     ?: PerformanceState.Cancelled(plan, rounds.toList())
             else -> Unit
         }
+        mutablePhaseDeadline.value = null
         mutableLastResult.value = mutableState.value
         mutableBusy.value = false
     }
