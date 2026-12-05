@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.system
 
+import com.chaners.guiyuan.performance.statePathFixture
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,6 +85,18 @@ class PerformanceReportTest {
                 redrawRequests = 9L,
                 completedDraws = 11L,
                 ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(12L, 5L),
+                modelTiming = com.chaners.guiyuan.performance.ActivityPathTiming(4L, 13_500_000L, 8_000_000L, listOf(1L, 1L, 1L, 1L)),
+                stateReceipts = com.chaners.guiyuan.performance.StateReceiptEvidence(
+                    com.chaners.guiyuan.performance.StateReceiptCount(4L, 1L),
+                    com.chaners.guiyuan.performance.StateReceiptCount(2L, 2L),
+                    com.chaners.guiyuan.performance.StateReceiptCount(0L, 0L),
+                ),
+                statePathTiming = com.chaners.guiyuan.performance.StatePathTimingEvidence(
+                    listOf(1L, 3L, 2L, 0L, 0L, 0L).map(::statePathFixture),
+                ),
+                slowPaths = com.chaners.guiyuan.performance.SlowPathEvidence(1, 1_500_000_000L, listOf(
+                    com.chaners.guiyuan.performance.SlowPathEvent(com.chaners.guiyuan.performance.SlowPath.MODEL, 500L, 8_000_000L, 42),
+                )),
             ),
             runtimeBuild = "LOADED-BUILD",
             runtimeSessionId = "LOADED-BUILD-4321-abc",
@@ -104,6 +117,17 @@ class PerformanceReportTest {
         assertTrue(report.contains("completedDraws=11"))
         assertTrue(report.contains("modelEvaluationsPerSecond=1.3333"))
         assertTrue(report.contains("completedDrawsPerSecond=0.3667"))
+        assertTrue(report.contains("modelTimingBandsV1=1,1,1,1"))
+        assertTrue(report.contains("drawTimingBandsV1=unavailable"))
+        assertTrue(report.contains("pathTimingBandsV1LowerBoundsNs=0,1000000,4000000,8000000"))
+        assertTrue(report.contains("stateReceiptsV1=4,1,2,2,0,0"))
+        assertTrue(report.contains("stateReceiptNonPublicationIsNotWastedWork=true"))
+        assertTrue(report.contains("batteryNotPublishedTimingTotalNs=3000"))
+        assertTrue(report.contains("batteryNotPublishedPeakStartOffsetNs=500"))
+        assertTrue(report.contains("batteryNotPublishedPeakJavaThreadId=7"))
+        assertTrue(report.contains("statePathPeakThreadId=java-thread-id-not-linux-tid"))
+        assertTrue(report.contains("slowPath=MODEL,500,8000000,42,1500000500"))
+        assertTrue(report.contains("slowPathNotRetainedCount=0"))
         assertTrue(report.contains("ccVisibilityReceipts=12"))
         assertTrue(report.contains("ccVisibleHiddenPairs=5"))
         assertTrue(report.contains("ccVisibilityPairsAreNotFullExpansionProof=true"))

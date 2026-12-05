@@ -6,11 +6,17 @@ import kotlinx.serialization.Serializable
 internal enum class PerformanceScenario {
     IDLE_APP,
     IDLE_HOME,
-    CONTROL_CENTER;
+    CONTROL_CENTER,
+    FREE_REPRODUCTION,
+    JANK_TRACE;
+
+    /** The exploratory workload may continue while the app is in the background. */
+    val requiresVisibleHost: Boolean get() = this == IDLE_APP || this == CONTROL_CENTER
+    val exploratory: Boolean get() = this == FREE_REPRODUCTION || this == JANK_TRACE
 
     companion object {
         // IDLE_HOME and its protocol identifiers remain readable in historical reports only.
-        val selectable = listOf(IDLE_APP, CONTROL_CENTER)
+        val selectable = listOf(IDLE_APP, CONTROL_CENTER, FREE_REPRODUCTION, JANK_TRACE)
     }
 }
 
@@ -29,6 +35,8 @@ internal enum class PerformanceProtocol(
     HOME_IDLE_60("HOME-IDLE-60", PerformanceDuration.EXTENDED, 10, 120_000L),
     CC_30("CC-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
     CC_APP_30("CC-APP-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
+    FREE_SCREEN_ON_60("FREE-SCREEN-ON-60", PerformanceDuration.EXTENDED, 10, 0L),
+    JANK_TRACE_30("JANK-TRACE-30", PerformanceDuration.STANDARD, 10, 0L),
     ;
 
     val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration.seconds / guidedCycles else null
@@ -58,6 +66,8 @@ internal fun planPerformance(
     val protocol = when (scenario) {
         PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60
         PerformanceScenario.IDLE_HOME -> null
+        PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_SCREEN_ON_60
+        PerformanceScenario.JANK_TRACE -> PerformanceProtocol.JANK_TRACE_30
         PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
         }

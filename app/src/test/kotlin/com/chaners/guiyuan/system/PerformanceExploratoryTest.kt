@@ -1,0 +1,138 @@
+package com.chaners.guiyuan.system
+
+import com.chaners.guiyuan.performance.ActivityPathTiming
+import com.chaners.guiyuan.performance.ActivitySummary
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PerformanceExploratoryTest {
+    private val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L, PerformanceMode.STANDARD)
+    private val failedCpu = CpuOutcome.Unavailable(CpuFailure.TIMING_UNCERTAIN)
+
+    private fun capturedRound(start: Long = 1_000L, end: Long = 61_000L): PerformanceRound {
+        val summary = ActivitySummary(
+            "token", start, end, 2L, 1L, 1L, 2L,
+            modelTiming = ActivityPathTiming(2L, 6_000_000L, 4_000_000L),
+        )
+        return PerformanceRound(
+            failedCpu,
+            ModuleActivityOutcome.Measured(ModuleActivitySample(summary, "build", "build-20-generation")),
+            before = stablePerformanceConditions,
+            after = stablePerformanceConditions,
+            configMatched = true,
+        )
+    }
+
+    @Test
+    fun freeReproductionKeepsSingleBoundedWindowWithoutForcedVisibleHost() {
+        assertEquals(PerformanceMode.QUICK, free.mode)
+        assertEquals(PerformanceProtocol.FREE_SCREEN_ON_60, free.protocol)
+        assertEquals(60, free.protocol?.duration?.seconds)
+        assertEquals(10, free.protocol?.preparationSeconds)
+        assertNull(free.protocol?.guidedCycleSeconds)
+        assertFalse(free.scenario.requiresVisibleHost)
+        assertTrue(PerformanceScenario.IDLE_APP.requiresVisibleHost)
+        assertTrue(PerformanceScenario.CONTROL_CENTER.requiresVisibleHost)
+    }
+
+    @Test
+    fun usableModuleEvidenceDoesNotDependOnSuccessfulCpuWindowForExploration() {
+        val round = capturedRound()
+        val findings = requireNotNull(performanceFindings(PerformanceState.Finished(free, listOf(round))))
+        assertEquals(ModulePathFinding(2, 6_000_000, 4_000_000), findings.model)
+        assertNull(performanceFindings(PerformanceState.Finished(free, listOf(capturedRound(end = 57_999L)))))
+        assertTrue(performanceFindings(PerformanceState.Finished(free, listOf(capturedRound(end = 58_000L)))) != null)
+        val fixed = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, PerformanceMode.QUICK)
+        assertNull(performanceFindings(PerformanceState.Finished(fixed, listOf(round))))
+    }
+
+    @Test
+    fun freshIdentityDoesNotOverrideExplicitRestartOrMismatchedProcess() {
+        val cpu = measuredPerformanceFixture(2.0)
+        val sample = cpu.value
+        val identity = CpuSnapshot(sample.pid, sample.startTicks, 1L, 2L, null, null)
+        assertEquals(sample.pid, exploratoryActivityPid(failedCpu, identity))
+        assertEquals(sample.pid, exploratoryActivityPid(cpu, identity))
+        assertNull(exploratoryActivityPid(failedCpu, null))
+        assertNull(exploratoryActivityPid(CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED), identity))
+        assertNull(exploratoryActivityPid(cpu, identity.copy(startTicks = identity.startTicks + 1)))
+        assertNull(exploratoryActivityPid(cpu, identity.copy(pid = identity.pid + 1)))
+    }
+
+    @Test
+    fun reportAndHistoryRetainRawEvidenceWithoutPretendingFreeWorkloadIsComparable() {
+        val state = PerformanceState.Finished(free, listOf(capturedRound()))
+        val report = PerformanceReport.build(state, generatedAt = "2026-12-06T00:00:00Z")
+        assertTrue(report.contains("automationMode=user-reproduction"))
+        assertTrue(report.contains("externalScreenOnAllowed=true"))
+        assertTrue(report.contains("homeNavigationPolicy=false"))
+        assertTrue(report.contains("exploratoryWorkloadComparable=false"))
+        assertTrue(report.contains("backgroundProcessSurvivalGuaranteed=false"))
+        assertTrue(report.contains("modelTotalObservedNs=6000000"))
+        assertTrue(report.contains("reason=TIMING_UNCERTAIN"))
+        val record = PerformanceResultSnapshot(state, PerformanceReportContext(
+            startedAt = "2026-12-06T00:00:00Z", protocolVersion = PerformanceProtocol.VERSION,
+        ))
+        val comparison = comparePerformanceHistory(record, record)
+        assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)
+        assertTrue(comparison.values.any { it.earlier != null })
+        assertTrue(comparison.values.all { it.relativeChange() == null })
+    }
+
+    @Test
+    fun traceWorkloadNeverClaimsExploratoryComparisonAndIncludesRawTraceReceipt() {
+        val tracePlan = planPerformance(PerformanceScenario.JANK_TRACE, 120_000L)
+        val summary = ActivitySummary("token", 1_000L, 31_000L, 2L, 1L, 1L, 2L)
+        val receipt = PerfettoTraceReceipt(
+            TraceCaptureStatus.SAVED, 1_000_000_000L, 21_000_000_000L,
+            "Guiyuan-Trace-test.perfetto-trace", 230_000L,
+        )
+        val round = PerformanceRound(
+            failedCpu, ModuleActivityOutcome.Measured(ModuleActivitySample(summary, "build", "build-20-generation")),
+            trace = receipt, before = stablePerformanceConditions, after = stablePerformanceConditions,
+            configMatched = true,
+        )
+        val state = PerformanceState.Finished(tracePlan, listOf(round))
+        val report = PerformanceReport.build(state, generatedAt = "2026-12-06T00:00:00Z")
+        assertTrue(report.contains("requestedPerfettoTrace=true"))
+        assertTrue(report.contains("requestedPerfettoDurationMs=20000"))
+        assertTrue(report.contains("automationMode=user-trace-reproduction"))
+        assertTrue(report.contains("traceStatus=SAVED"))
+        assertTrue(report.contains("traceSavedBytes=230000"))
+        assertTrue(report.contains("traceSavedName=Guiyuan-Trace-test.perfetto-trace"))
+        assertTrue(report.contains("traceCompletenessAndFrameSourcesNotVerified=true"))
+        val record = PerformanceResultSnapshot(state, PerformanceReportContext(
+            startedAt = "2026-12-06T00:00:00Z", protocolVersion = PerformanceProtocol.VERSION,
+        ))
+        val comparison = comparePerformanceHistory(record, record)
+        assertEquals(ComparisonStatus.WORKLOAD_UNVERIFIED, comparison.status)
+        assertTrue(comparison.values.all { it.relativeChange() == null })
+    }
+
+    @Test
+    fun externalWorkloadStillHonorsExplicitCancellationAndClosesObservation() = runBlocking {
+        var closed = false
+        val session = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); awaitCancellation() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                observation = { AutoCloseable { closed = true } }
+            },
+        )
+        session.select(PerformanceScenario.FREE_REPRODUCTION)
+        session.start()
+        yield()
+        assertTrue(session.state.value is PerformanceState.Running)
+        session.cancel()
+        repeat(4) { yield() }
+        assertEquals(PerformanceState.Cancelled(free), session.state.value)
+        assertTrue(closed)
+    }
+}

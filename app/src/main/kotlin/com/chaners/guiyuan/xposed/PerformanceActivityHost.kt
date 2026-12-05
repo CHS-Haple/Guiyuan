@@ -41,8 +41,12 @@ internal object PerformanceActivityHost {
 
         activeToken = request.token
         onComplete = completed
-        PerformanceActivityCounters.begin(request, now)
-        handler.postDelayed(expiry, request.expiresElapsedMs - now)
+        PerformanceActivityCounters.begin(request, now, AndroidProbeClock)
+        if (!handler.postDelayed(expiry, request.expiresElapsedMs - now)) {
+            activeToken = null
+            onComplete = null
+            PerformanceActivityCounters.retire()
+        }
     }
 
     fun retire() {
@@ -69,4 +73,11 @@ internal object PerformanceActivityHost {
             }
         }
     }
+}
+
+/** Primitive return values avoid boxing every timestamp on the active path. */
+private object AndroidProbeClock : PerformanceProbeClock {
+    override val bootTime = true
+    override fun nowNs() = SystemClock.elapsedRealtimeNanos()
+    override fun linuxTid() = android.os.Process.myTid()
 }

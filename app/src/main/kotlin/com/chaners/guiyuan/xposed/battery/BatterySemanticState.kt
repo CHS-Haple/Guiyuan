@@ -1,14 +1,15 @@
 package com.chaners.guiyuan.xposed.battery
 
+import com.chaners.guiyuan.settings.BatteryColorSlot
 import com.chaners.guiyuan.settings.validLowBatteryThreshold
 
-internal enum class BatterySemanticState {
-    NORMAL,
-    CHARGING,
-    POWER_SAVE,
-    SUPER_POWER_SAVE,
-    PERFORMANCE,
-    LOW,
+internal enum class BatterySemanticState(val colorSlot: BatteryColorSlot) {
+    NORMAL(BatteryColorSlot.NORMAL),
+    CHARGING(BatteryColorSlot.CHARGING),
+    POWER_SAVE(BatteryColorSlot.POWER_SAVE),
+    SUPER_POWER_SAVE(BatteryColorSlot.SUPER_POWER_SAVE),
+    PERFORMANCE(BatteryColorSlot.PERFORMANCE),
+    LOW(BatteryColorSlot.LOW),
     ;
 
     companion object {

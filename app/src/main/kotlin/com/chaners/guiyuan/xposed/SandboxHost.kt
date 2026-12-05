@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import com.chaners.guiyuan.sandbox.SANDBOX_DATA_KEY
+import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.sandbox.SANDBOX_LEASE_MS
 import com.chaners.guiyuan.sandbox.SandboxLease
 import com.chaners.guiyuan.sandbox.rethrowSandboxFatal
@@ -23,7 +24,9 @@ internal object SandboxHost {
     private val handler = Handler(Looper.getMainLooper())
     private var source: SharedPreferences? = null
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-    private val listenerRetirement = PrefListenerRetirement()
+    private val listenerRetirement = PrefListenerRetirement(
+        OwnedActivityEvent.SANDBOX_LISTENER_REMOVED, OwnedActivityEvent.SANDBOX_LISTENER_REMOVE_FAILED,
+    )
     private var onChanged: ((PreviewSandboxUiState?) -> Unit)? = null
     @Volatile private var current: SandboxLease? = null
     private var resources: PreviewSysUiResources? = null
@@ -53,6 +56,7 @@ internal object SandboxHost {
             }
         listener = observer
         prefs.registerOnSharedPreferenceChangeListener(observer)
+        PerformanceActivityCounters.ownedActivity(OwnedActivityEvent.SANDBOX_LISTENER_REGISTERED)
         refresh()
     }
 

@@ -17,6 +17,9 @@ import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
+import com.chaners.guiyuan.system.performanceFindings
+import com.chaners.guiyuan.system.ModulePathFinding
+import com.chaners.guiyuan.system.TraceCaptureStatus
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -27,9 +30,38 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
     else -> emptyList()
 }
 
-/** Display only supported aggregate evidence; incomplete series never imply repeatability. */
+/** Module-owned evidence first; the existing resource summary is retained in details. */
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
+    val evidence = performanceFindings(state)
+    if (state.scenario == com.chaners.guiyuan.system.PerformanceScenario.JANK_TRACE) TraceResultRow(state.recordedRounds().firstOrNull()?.trace)
+    if (evidence == null) {
+        DetailSummaryRow(R.string.performance_findings_unavailable, stringResource(R.string.performance_findings_unavailable_note))
+        return
+    }
+    DetailSummaryRow(R.string.performance_model_timing, findingTiming(evidence.model))
+    DetailSummaryRow(R.string.performance_draw_timing, findingTiming(evidence.draw))
+    DetailSummaryRow(
+        R.string.performance_avoided_visibility,
+        evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
+            ?: stringResource(R.string.performance_unavailable),
+    )
+    CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
+}
+
+@Composable
+private fun findingTiming(finding: ModulePathFinding?): String = when {
+    finding == null -> stringResource(R.string.performance_unavailable)
+    finding.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
+    else -> stringResource(
+        R.string.performance_findings_timing, finding.samples,
+        finding.totalNs / 1_000_000.0, finding.longestNs / 1_000_000.0,
+    )
+}
+
+/** Display only supported CPU aggregate evidence; incomplete series never imply repeatability. */
+@Composable
+internal fun PerformanceResourceSummary(state: PerformanceState) {
     val rounds = state.recordedRounds()
     val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
@@ -92,4 +124,25 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
         Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         Text(value, style = MiuixTheme.textStyles.headline1)
     }
+}
+
+@Composable
+private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
+    val accepted = receipt?.takeIf { it.valid() }
+    val failure = when (accepted?.status) {
+        TraceCaptureStatus.SAVED -> null
+        TraceCaptureStatus.START_FAILED -> R.string.performance_trace_start_failed
+        TraceCaptureStatus.PROCESS_FAILED -> R.string.performance_trace_process_failed
+        TraceCaptureStatus.TIMED_OUT -> R.string.performance_trace_timed_out
+        TraceCaptureStatus.INVALID_OUTPUT -> R.string.performance_trace_invalid
+        TraceCaptureStatus.TOO_LARGE -> R.string.performance_trace_too_large
+        TraceCaptureStatus.SAVE_FAILED -> R.string.performance_trace_save_failed
+        null -> R.string.performance_trace_unavailable
+    }
+    DetailSummaryRow(
+        R.string.performance_trace_result,
+        if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
+        else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
+    )
+    CheckNote(stringResource(R.string.performance_trace_result_note))
 }

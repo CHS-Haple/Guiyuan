@@ -33,6 +33,9 @@ internal object SystemUiCpuSampler {
     /** A permission prompt or failed read must occur before the timed workload. */
     suspend fun canRead(context: Context): Boolean = read(context, timeoutSeconds = 15L) != null
 
+    /** Separate endpoint identity witness when an exploratory CPU window is unusable. */
+    suspend fun currentIdentity(context: Context): CpuSnapshot? = read(context)?.counters
+
     private fun positiveSysconf(name: Int): Long? =
         runCatching { Os.sysconf(name) }.getOrNull()?.takeIf { it > 0L }
 
