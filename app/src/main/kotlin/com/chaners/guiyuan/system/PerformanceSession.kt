@@ -51,7 +51,6 @@ internal class PerformanceSession(
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
 
-
     @MainThread
     fun select(scenario: PerformanceScenario) {
         if (job != null || scenario == mutableState.value.scenario) return
@@ -89,13 +88,13 @@ internal class PerformanceSession(
         results.begin()
         mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
-        val rounds = mutableListOf<PerformanceRound>()
+        val series = RoundSeries(expected, protocol, mutableListOf())
         val next = scope.launch(start = CoroutineStart.LAZY) {
-            RoundSeries(expected, protocol, rounds).run()
+            series.run()
         }
         job = next
         // Also runs when a lazy coroutine is cancelled before its body starts.
-        next.invokeOnCompletion { scope.launch { finish(next, expected, rounds) } }
+        next.invokeOnCompletion { scope.launch { series.finish(next) } }
         next.start()
     }
 
@@ -242,26 +241,26 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
             return false
         }
-    }
 
-    @MainThread
-    private suspend fun finish(completed: Job, plan: PerformancePlan, rounds: List<PerformanceRound>) {
-        if (job !== completed) return
-        when (val current = mutableState.value) {
-            is PerformanceState.Preparing, is PerformanceState.Running, is PerformanceState.Collecting ->
-                mutableState.value = PerformanceState.Cancelled(plan, rounds.toList())
-            is PerformanceState.Cancelling ->
-                mutableState.value = current.reason?.let { PerformanceState.Interrupted(plan, it, rounds.toList()) }
-                    ?: PerformanceState.Cancelled(plan, rounds.toList())
-            else -> Unit
-        }
-        mutablePhaseTiming.value = null
-        try {
-            results.publish(mutableState.value)
-        } finally {
-            results.clearCapture()
-            job = null
-            mutableBusy.value = false
+        @MainThread
+        suspend fun finish(completed: Job) {
+            if (job !== completed) return
+            when (val current = mutableState.value) {
+                is PerformanceState.Preparing, is PerformanceState.Running, is PerformanceState.Collecting ->
+                    mutableState.value = PerformanceState.Cancelled(plan, rounds.toList())
+                is PerformanceState.Cancelling ->
+                    mutableState.value = current.reason?.let { PerformanceState.Interrupted(plan, it, rounds.toList()) }
+                        ?: PerformanceState.Cancelled(plan, rounds.toList())
+                else -> Unit
+            }
+            mutablePhaseTiming.value = null
+            try {
+                results.publish(mutableState.value)
+            } finally {
+                results.clearCapture()
+                job = null
+                mutableBusy.value = false
+            }
         }
     }
 }
