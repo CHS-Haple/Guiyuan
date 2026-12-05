@@ -48,17 +48,8 @@ internal object BatteryColorPolicy {
         )
 
     /** CC animation needs only its current slot, not six materialized color sources. */
-    fun isTinted(state: BatterySemanticState, settings: VisualCfg): Boolean {
-        val slot = when (state) {
-            BatterySemanticState.NORMAL -> BatteryColorSlot.NORMAL
-            BatterySemanticState.CHARGING -> BatteryColorSlot.CHARGING
-            BatterySemanticState.POWER_SAVE -> BatteryColorSlot.POWER_SAVE
-            BatterySemanticState.SUPER_POWER_SAVE -> BatteryColorSlot.SUPER_POWER_SAVE
-            BatterySemanticState.PERFORMANCE -> BatteryColorSlot.PERFORMANCE
-            BatterySemanticState.LOW -> BatteryColorSlot.LOW
-        }
-        return sourceFor(slot, settings) is BatteryColorSource.Custom
-    }
+    fun isTinted(state: BatterySemanticState, settings: VisualCfg): Boolean =
+        sourceFor(state.colorSlot, settings) is BatteryColorSource.Custom
 
     private fun sourceFor(slot: BatteryColorSlot, settings: VisualCfg): BatteryColorSource =
         when (settings.batteryColorModes.modeFor(slot)) {
