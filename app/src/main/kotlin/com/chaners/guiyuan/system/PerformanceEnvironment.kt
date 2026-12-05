@@ -4,9 +4,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.os.PowerManager
 import android.os.BatteryManager
 import android.provider.Settings
+import kotlin.math.roundToInt
 
 /** Read-only configuration and a finite, main-thread screen-state observation. */
 internal object PerformanceEnvironment {
@@ -29,8 +32,20 @@ internal object PerformanceEnvironment {
             orientation = context.resources.configuration.orientation,
             brightness = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, -1).takeIf { it >= 0 },
             brightnessMode = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, -1).takeIf { it >= 0 },
+            displayModeRefreshMilliHz = displayModeRefreshMilliHz(context),
         )
     }
+
+    private fun displayModeRefreshMilliHz(context: Context): Int? = try {
+        context.getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)?.mode?.refreshRate?.let(::refreshMilliHz)
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    // Nominal display mode, not instantaneous refresh cadence or presented frames.
+    internal fun refreshMilliHz(hz: Float): Int? =
+        (hz.toDouble() * 1000.0).takeIf { it in 1.0..Int.MAX_VALUE.toDouble() }?.roundToInt()
 
     /** Protected broadcasts only. No receiver is registered outside the bounded session. */
     fun observeInterruptions(context: Context, onInterrupt: (PerformanceInterruption) -> Unit): AutoCloseable {

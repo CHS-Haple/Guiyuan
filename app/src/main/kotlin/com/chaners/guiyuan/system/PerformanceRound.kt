@@ -12,6 +12,7 @@ internal data class PerformanceConditions(
     val orientation: Int?,
     val brightness: Int?,
     val brightnessMode: Int?,
+    val displayModeRefreshMilliHz: Int? = null,
 ) {
     val complete: Boolean get() =
         plugged != null && thermalStatus != null && powerSave != null &&
