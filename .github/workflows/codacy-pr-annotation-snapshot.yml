@@ -24,9 +24,9 @@ jobs:
           import subprocess
           import time
           repo = "CHS-Haple/Guiyuan"
-          sha = "37255c515320a264656b302589f5514a856bc546"
+          sha = "49fc40d71ddf5be75be13f84428948e574050b2b"
           pr = 2139
-          check_id = 145630572184
+          check_id = 145649593288
           rules = (
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
