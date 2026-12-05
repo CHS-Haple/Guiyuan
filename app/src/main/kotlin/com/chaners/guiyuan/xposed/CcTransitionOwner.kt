@@ -1303,14 +1303,14 @@ internal object CcTransitionOwner {
                         finalStatusIcons.layoutDirection == View.LAYOUT_DIRECTION_RTL,
                 )
 
+            val batteryTinted =
+                BatteryColorPolicy.isTinted(
+                    state = model.batterySemanticState,
+                    settings = currentSnapshot.visual,
+                )
             val transitionColors =
                 cachedNativePeerTint
                     ?.let { tint ->
-                        val batteryTinted =
-                            BatteryColorPolicy.isTinted(
-                                state = model.batterySemanticState,
-                                settings = currentSnapshot.visual,
-                            )
                         fun resolveTint(
                             source: Int,
                             tinted: Boolean,

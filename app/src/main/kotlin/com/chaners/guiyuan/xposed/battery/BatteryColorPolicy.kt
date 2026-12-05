@@ -47,9 +47,17 @@ internal object BatteryColorPolicy {
             low = sourceFor(BatteryColorSlot.LOW, settings),
         )
 
-    /** CC animation needs only its current slot, not six materialized color sources. */
-    fun isTinted(state: BatterySemanticState, settings: VisualCfg): Boolean =
-        sourceFor(state.colorSlot, settings) is BatteryColorSource.Custom
+    /** The active CC slot is a Boolean query: don't materialize a color-source object. */
+    fun isTinted(state: BatterySemanticState, settings: VisualCfg): Boolean {
+        val slot = state.colorSlot
+        return when (settings.batteryColorModes.modeFor(slot)) {
+            BatteryColorMode.FOLLOW_SYSTEM -> false
+            BatteryColorMode.PRESET -> presetColor(slot, settings.batteryColorPreset) != null
+            BatteryColorMode.CUSTOM ->
+                settings.batteryColorOverrides.colorFor(slot) != null ||
+                    presetColor(slot, settings.batteryColorPreset) != null
+        }
+    }
 
     private fun sourceFor(slot: BatteryColorSlot, settings: VisualCfg): BatteryColorSource =
         when (settings.batteryColorModes.modeFor(slot)) {
@@ -61,15 +69,16 @@ internal object BatteryColorPolicy {
                     ?: presetSource(slot, settings.batteryColorPreset)
         }
 
-    private fun presetSource(slot: BatteryColorSlot, preset: BatteryColorPreset): BatteryColorSource {
-        val color = when (preset) {
+    private fun presetSource(slot: BatteryColorSlot, preset: BatteryColorPreset): BatteryColorSource =
+        presetColor(slot, preset)?.let(BatteryColorSource::Custom)
+            ?: BatteryColorSource.FollowStatusIcon
+
+    private fun presetColor(slot: BatteryColorSlot, preset: BatteryColorPreset): Int? =
+        when (preset) {
             BatteryColorPreset.RECOMMENDED -> RecommendedBatteryPalette.colorFor(slot)
             BatteryColorPreset.HYPEROS -> HyperOsBatteryPalette.colorFor(slot)
             BatteryColorPreset.IOS_STYLE -> IosStyleBatteryPalette.colorFor(slot)
         }
-        return color?.let(BatteryColorSource::Custom)
-            ?: BatteryColorSource.FollowStatusIcon
-    }
 
     fun resolve(
         state: BatterySemanticState,
