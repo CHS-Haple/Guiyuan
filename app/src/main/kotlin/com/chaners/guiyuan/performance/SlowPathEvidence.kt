@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 internal enum class SlowPath {
     MODEL, DRAW, BATTERY_PUBLISHED, BATTERY_NOT_PUBLISHED,
     WIFI_PUBLISHED, WIFI_NOT_PUBLISHED, MOBILE_PUBLISHED, MOBILE_NOT_PUBLISHED,
+    // Append only; existing V1 path IDs never change.
+    VISUAL_CONFIG, FEATURE_CONFIG, FONT_REFRESH, NATIVE_INVENTORY,
 }
 
 @Serializable

@@ -344,6 +344,19 @@ reloads and remain in runtime logs, not inferred from the new-generation report.
 This is not app/SystemUI TTID, first-frame timing or a controlled startup test.
 The additional low-frequency instrumentation must still be measured on device.
 
+## Selected owned-work timing
+
+The existing active lease also measures four concrete module-owned paths:
+visual/feature configuration reads, main-thread font-axis refresh requests
+and native inventory tree inspection. Counts, elapsed totals, maximums and
+the same validated timing bands are exported per path. Slow calls participate
+in the existing bounded slow-event selection with append-only path IDs.
+The inventory timing excludes its downstream reporting callback. A returned
+call does not imply redundant work; zero samples means no completed call
+at the selected boundary during this observation, not proof of no idle
+activity. No new tasks, listeners, polling, or clock reads on the disabled
+path. These are not a complete Handler/Coroutine/listener ownership audit.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

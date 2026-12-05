@@ -185,7 +185,7 @@ class PerformanceActivityClientTest {
         val valid = observed("1,10300000000,0,500000,8000000,42")
         assertEquals(42, valid.slowPaths?.events?.single()?.linuxTid)
         assertEquals(8_000_000L, valid.slowPaths?.events?.single()?.durationNs)
-        listOf("1,10300000000,8,500000,8000000,42",
+        listOf("1,10300000000,99,500000,8000000,42",
             "1,10300000000,0,500000,3999999,42",
             "1,10300000000,0,999999999999,8000000,42",
             "1,10300000000,0,500000,8000000,0",

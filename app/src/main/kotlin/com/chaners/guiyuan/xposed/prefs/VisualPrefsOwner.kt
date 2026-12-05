@@ -7,6 +7,8 @@ import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.isVisualPreferenceKey
 import com.chaners.guiyuan.settings.readVisualCfg
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
+import com.chaners.guiyuan.xposed.PerformanceActivityCounters
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
@@ -151,5 +153,5 @@ internal object VisualPrefsOwner {
     }
 
     private fun resolve(source: SharedPreferences): VisualCfg =
-        source.readVisualCfg()
+        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.VISUAL_CONFIG) { source.readVisualCfg() }
 }

@@ -7,6 +7,8 @@ import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.isFeatureKey
 import com.chaners.guiyuan.settings.readFeatureCfg
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
+import com.chaners.guiyuan.xposed.PerformanceActivityCounters
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import java.util.concurrent.atomic.AtomicReference
 
 internal object FeaturePrefsOwner {
@@ -32,14 +34,14 @@ internal object FeaturePrefsOwner {
         unbindLocked()
 
         val token = Any()
-        val initial = source.readFeatureCfg()
+        val initial = readConfig(source)
 
         val listener =
             SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
                 if (isFeatureKey(key)) {
                     val before = state.get()
                     if (before.source === changed && before.token === token) {
-                        val next = changed.readFeatureCfg()
+                        val next = readConfig(changed)
                         var latest = state.get()
                         while (latest.source === changed && latest.token === token && latest.cfg != next) {
                             val pending = latest.copy(cfg = next)
@@ -124,6 +126,9 @@ internal object FeaturePrefsOwner {
         // Retire the generation before entering the framework's listener monitor.
         listenerRetirement.unregister(old.source, oldListener)
     }
+
+    private fun readConfig(source: SharedPreferences): FeatureCfg =
+        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { source.readFeatureCfg() }
 
     internal fun transportLatencyNs(
         changedAtNs: Long,

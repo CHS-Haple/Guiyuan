@@ -58,6 +58,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendStateReceipts(summary.stateReceipts)
             appendStatePathTiming(summary)
             appendSlowPaths(summary)
+            appendOwnedWorkTiming(summary.ownedWorkTiming)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -166,5 +167,15 @@ private fun StringBuilder.appendLifecycleStages(stages: List<PerformanceLifecycl
     appendLine("lifecycleStageFields=stage,startedBootNs,durationNs,linuxTid")
     stages?.forEach { stage ->
         appendLine("lifecycleStage=${stage.stage},${stage.startedBootNs},${stage.durationNs},${stage.linuxTid}")
+    }
+}
+
+private fun StringBuilder.appendOwnedWorkTiming(evidence: com.chaners.guiyuan.performance.OwnedWorkTiming?) {
+    appendLine("[Selected owned work]")
+    appendLine("ownedWorkScope=completed-config-reads-font-refresh-and-native-inventory-scan")
+    appendLine("ownedWorkIsNotAllBackgroundActivity=true")
+    val valid = evidence?.takeIf { it.valid() }
+    com.chaners.guiyuan.performance.OwnedWorkPath.entries.forEach { path ->
+        appendPathTiming(path.reportPrefix, valid?.paths?.get(path.ordinal))
     }
 }

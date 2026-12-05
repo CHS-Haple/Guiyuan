@@ -8,6 +8,8 @@ import com.chaners.guiyuan.performance.CcExpansionEvidence
 import com.chaners.guiyuan.performance.RedrawOriginEvidence
 import com.chaners.guiyuan.performance.SlowPath
 import com.chaners.guiyuan.performance.SlowPathEvidence
+import com.chaners.guiyuan.performance.OwnedWorkPath
+import com.chaners.guiyuan.performance.OwnedWorkTiming
 import java.util.concurrent.atomic.AtomicLongArray
 
 /**
@@ -28,6 +30,7 @@ internal object PerformanceActivityCounters {
         val modelTiming = PerformancePathTimingAccumulator()
         val drawTiming = PerformancePathTimingAccumulator()
         val stateReceipts = PerformanceStateReceiptObservation()
+        val ownedWork = Array(OwnedWorkPath.entries.size) { PerformancePathTimingAccumulator() }
         val slowPaths = PerformanceSlowPaths(clock)
         val beganNanos = slowPaths.anchorNs
     }
@@ -91,6 +94,21 @@ internal object PerformanceActivityCounters {
         return result
     }
 
+    /** Existing owned work only; no new callback, task or listener. */
+    internal inline fun <T> measureOwnedWork(path: OwnedWorkPath, block: () -> T): T {
+        val session = active ?: return block()
+        val started = session.clock.nowNs()
+        val result = block()
+        val elapsed = session.clock.nowNs() - started
+        if (active === session) {
+            session.ownedWork[path.ordinal].record(elapsed)
+            if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
+                session.slowPaths.record(path.slowPath, started, elapsed)
+            }
+        }
+        return result
+    }
+
     fun ccVisibilityReceived(visible: Boolean) {
         active?.recordVisibility(visible)
     }
@@ -139,7 +157,13 @@ internal object PerformanceActivityCounters {
             stateReceipts = receipts,
             statePathTiming = previous.stateReceipts.timingSnapshot(receipts),
             slowPaths = previous.slowPaths.finish(nowMs - previous.beganMs),
+            ownedWorkTiming = finishOwnedWork(previous),
         )
+    }
+
+    private fun finishOwnedWork(previous: Active): OwnedWorkTiming? {
+        val paths = previous.ownedWork.map { it.finish() ?: return null }
+        return OwnedWorkTiming(paths).takeIf { it.valid() }
     }
 
     fun retire() {

@@ -5108,6 +5108,7 @@ class GyModule : XposedModule() {
                     com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD to summary.stateReceipts?.encode(),
                     com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD to summary.statePathTiming?.encode(summary.stateReceipts),
                     com.chaners.guiyuan.performance.SlowPathEvidence.FIELD to summary.slowPaths?.encode(summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
+                    com.chaners.guiyuan.performance.OwnedWorkTiming.FIELD to summary.ownedWorkTiming?.encode(),
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "redrawSourceModel" to summary.redrawEvidence?.model,
@@ -5172,7 +5173,9 @@ class GyModule : XposedModule() {
         }
         // A request refreshes delivery, not a verified unchanged font.
         fontAxisReported = false
-        refreshMobilePresentation(forceRefresh = true)
+        PerformanceActivityCounters.measureOwnedWork(com.chaners.guiyuan.performance.OwnedWorkPath.FONT_REFRESH) {
+            refreshMobilePresentation(forceRefresh = true)
+        }
     }
 
     private fun onVisualCfgChanged(
