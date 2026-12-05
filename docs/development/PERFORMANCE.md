@@ -26,7 +26,7 @@ charging-resource receipts now return before copying state.
 ## On-demand SystemUI resource measurement
 
 The companion app owns a single bounded test session. The selectable protocol
-v3 workloads are app-idle (60 s, one or three rounds) and Control Center over
+v4 workloads are app-idle (60 s, one or three rounds) and Control Center over
 the app (30 s, one round). Retired Home protocols remain readable in historical
 reports but are not selectable. The test page temporarily keeps its view awake;
 leaving the host interrupts observation. Cancellation keeps admission closed
@@ -179,7 +179,7 @@ A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
 interactive
 checks before preparation, before sampling and at the observation boundary.
-Protocol v3 closes the observation after the CPU endpoint and, when present,
+Protocol v4 closes the observation after the CPU endpoint and, when present,
 the entire admissible module completion grace. It records environment endpoints
 before diagnostic log reads and exposes a separate result-collection state.
 Interference or cancellation during final result collection does not discard
@@ -195,8 +195,13 @@ finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
 Control Center remains a single-round guided test. The user waits for
 sampling, then opens and closes the shade over the test page in five planned
-six-second cycles. Native visibility receipts are optional descriptive pairs,
-not proof of full expansion, cadence or completion. Leaving the Activity
+six-second cycles. Native visibility pairs are optional descriptive evidence.
+The additional full-range witness requires visibility start, native expansion
+fraction at least 0.98, a subsequent fraction at most 0.02, then hidden.
+Neither count proves the instructed cadence, actual presented frames or intent.
+Cross-record CC comparisons require five pairs and five full-range witnesses
+per round, plus the existing nominal window overlap. Historical reports
+without the full-range field remain readable but do not establish this workload. Leaving the Activity
 (ON_STOP) or task route interrupts active observation; shade-related focus
 loss and pause are permitted for the guided scenario. App-idle retains its
 stricter focus/pause rule. Actual shade lifecycle behavior still requires
@@ -240,6 +245,27 @@ polling or new permissions. Adaptive changes between endpoints are not
 observed. Standard round acceptance and descriptive per-series aggregation
 retain the existing criteria. Real-device timing and display-mode validation
 remain outstanding.
+
+## Probe overhead calibration (not yet measured)
+
+Separate two questions. Disabled-path overhead needs an otherwise identical
+source build with instrumentation sites removed versus the instrumented
+build with no active lease. Verify both signed artifacts and their runtime
+identity; changing unrelated optimizations invalidates attribution. Active
+overhead needs a same-build crossover in the same process, alternating
+probe-off and probe-on windows of the same idle workload (e.g. ABBA then BAAB).
+Use matched display mode, brightness, charging, temperature and settings.
+Keep the existing CPU endpoints independent of the activity observer.
+Do not treat service failure, missing log output, a zero counter, or failure
+to deliver a request as proof that the observer was disabled. A future
+in-app control needs explicit same-generation passive-window evidence and
+cannot combine passive rounds with ordinary module activity summaries.
+Exclude preparation, lease delivery and report IO from the CPU window;
+record uncertainty and compare raw paired differences and repeat variability
+rather than publish an uncalibrated pass/fail threshold. Whole-SystemUI
+CPU remains a process-wide observation, not isolated module CPU.
+Disabled-path branch counts and allocated counter sizes are structural
+evidence only, not measured elapsed cost or battery energy.
 
 ## Device comparison protocol
 
