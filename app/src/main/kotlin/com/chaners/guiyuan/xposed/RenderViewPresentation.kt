@@ -109,7 +109,10 @@ internal fun RenderView.updateRenderVisibility(visible: Boolean) {
     if (visible) {
         if (visibility != View.VISIBLE) {
             visibility = View.VISIBLE
+            recordVisibilityRedraw(revealed = true)
             invalidate()
+        } else {
+            recordVisibilityRedraw(revealed = false)
         }
     } else {
         visibility = View.GONE
