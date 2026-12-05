@@ -21,6 +21,7 @@ import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceRound
+import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.activityRate
 import com.chaners.guiyuan.system.cpuRepeatability
@@ -130,6 +131,7 @@ private fun ResultSummary(
 internal fun PerformanceDetailsSheet(
     show: Boolean,
     rounds: List<PerformanceRound>,
+    scenario: PerformanceScenario,
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit,
 ) {
@@ -164,10 +166,23 @@ internal fun PerformanceDetailsSheet(
                 SmallTitle(stringResource(R.string.performance_activity_title))
                 Card(modifier = Modifier.fillMaxWidth()) { ModuleActivityRows(round.activity) }
                 SmallTitle(stringResource(R.string.performance_environment_title))
-                Card(modifier = Modifier.fillMaxWidth()) { RoundEnvironmentRows(round) }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    RoundEnvironmentRows(round)
+                    if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
+                }
             }
         }
     }
+}
+
+@Composable
+private fun CcVisibilityRow(activity: ModuleActivityOutcome) {
+    val evidence = (activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccVisibility
+    BasicComponent(
+        title = stringResource(R.string.performance_cc_visibility),
+        summary = if (evidence == null) stringResource(R.string.performance_cc_visibility_unavailable)
+        else stringResource(R.string.performance_cc_visibility_value, evidence.visibleHiddenPairs, evidence.receipts),
+    )
 }
 
 @Composable

@@ -58,4 +58,32 @@ class PerformanceActivityCountersTest {
         PerformanceActivityCounters.retire()
         assertNull(PerformanceActivityCounters.finish(token, 31000L))
     }
+
+    @Test
+    fun visibilityPairsIgnoreDuplicateAndUnmatchedCallbacks() {
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        listOf(false, false, true, true, false, false, true).forEach(PerformanceActivityCounters::ccVisibilityReceived)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals(7L, result.ccVisibility?.receipts)
+        assertEquals(1L, result.ccVisibility?.visibleHiddenPairs)
+    }
+
+    @Test
+    fun noVisibilityCallbackIsUnavailableNotZeroPairs() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        assertNull(requireNotNull(PerformanceActivityCounters.finish(token, 31000L)).ccVisibility)
+    }
+
+    @Test
+    fun visibilityEvidenceDoesNotLeakAcrossSessions() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.retire()
+        PerformanceActivityCounters.begin(ActivityRequest(token, 32000L, 62000L), 32100L)
+        PerformanceActivityCounters.ccVisibilityReceived(false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 62000L))
+        assertEquals(1L, result.ccVisibility?.receipts)
+        assertEquals(0L, result.ccVisibility?.visibleHiddenPairs)
+    }
 }

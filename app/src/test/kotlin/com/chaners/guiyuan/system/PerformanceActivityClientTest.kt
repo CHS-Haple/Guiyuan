@@ -23,6 +23,7 @@ class PerformanceActivityClientTest {
         session: String = "20261204-2041-4321-abc",
         start: String = "10300",
         end: String = "42000",
+        extra: Map<String, String> = emptyMap(),
     ): String = DiagProtocol.format(
         event = "performance.activitySummary",
         component = "performance",
@@ -37,7 +38,7 @@ class PerformanceActivityClientTest {
             "modelChanges" to "6",
             "redrawRequests" to "12",
             "completedDraws" to "9",
-        ),
+        ) + extra,
     )
 
     @Test
@@ -162,5 +163,18 @@ class PerformanceActivityClientTest {
         )
         assertEquals(7, result)
         assertEquals(listOf("publish", "sample", "clear"), events)
+    }
+
+    @Test
+    fun optionalVisibilityEvidenceNeverInventsCompletedCycles() {
+        fun observed(extra: Map<String, String>) =
+            requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary
+        assertNull(observed(emptyMap()).ccVisibility)
+        assertNull(observed(mapOf("ccVisibilityReceipts" to "4")).ccVisibility)
+        assertNull(observed(mapOf("ccVisibilityReceipts" to "3", "ccVisibleHiddenPairs" to "2")).ccVisibility)
+        assertNull(observed(mapOf("ccVisibilityReceipts" to "0", "ccVisibleHiddenPairs" to "0")).ccVisibility)
+        val valid = observed(mapOf("ccVisibilityReceipts" to "12", "ccVisibleHiddenPairs" to "5"))
+        assertEquals(5L, valid.ccVisibility?.visibleHiddenPairs)
+        assertEquals(99L, valid.modelEvaluations)
     }
 }

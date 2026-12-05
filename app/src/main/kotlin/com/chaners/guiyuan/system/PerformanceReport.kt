@@ -121,6 +121,9 @@ internal object PerformanceReport {
                 appendLine("modelChanges=${summary.modelChanges}")
                 appendLine("redrawRequests=${summary.redrawRequests}")
                 appendLine("completedDraws=${summary.completedDraws}")
+                appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
+                appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
+                appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
                 val counts = mapOf(
                     "modelEvaluationsPerSecond" to summary.modelEvaluations,
                     "modelChangesPerSecond" to summary.modelChanges,

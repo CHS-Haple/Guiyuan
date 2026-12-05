@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import com.chaners.guiyuan.performance.ActivityMetric
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.CcVisibilityEvidence
 import java.util.concurrent.atomic.AtomicLongArray
 
 /**
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLongArray
 internal object PerformanceActivityCounters {
     private class Active(val request: ActivityRequest, val beganMs: Long) {
         val values = AtomicLongArray(ActivityMetric.entries.size)
+        val cc = CcVisibilityObservation()
     }
 
     @Volatile
@@ -31,6 +33,10 @@ internal object PerformanceActivityCounters {
 
     fun completedDraw() {
         active?.values?.incrementAndGet(ActivityMetric.COMPLETED_DRAWS.ordinal)
+    }
+
+    fun ccVisibilityReceived(visible: Boolean) {
+        active?.cc?.record(visible)
     }
 
     /** Called only by the host's main-thread, single-writer session owner. */
@@ -53,10 +59,37 @@ internal object PerformanceActivityCounters {
             modelChanges = values.get(ActivityMetric.MODEL_CHANGED.ordinal),
             redrawRequests = values.get(ActivityMetric.REDRAW_REQUESTS.ordinal),
             completedDraws = values.get(ActivityMetric.COMPLETED_DRAWS.ordinal),
+            ccVisibility = previous.cc.finish(),
         )
     }
 
     fun retire() {
         active = null
+    }
+}
+
+/** Only active tests observe existing callbacks. Duplicates and unmatched edges cannot add pairs. */
+private class CcVisibilityObservation {
+    private var receipts = 0L
+    private var pairs = 0L
+    private var sawVisible = false
+    private var closed = false
+
+    @Synchronized
+    fun record(visible: Boolean) {
+        if (closed) return
+        receipts++
+        if (visible) {
+            sawVisible = true
+        } else if (sawVisible) {
+            pairs++
+            sawVisible = false
+        }
+    }
+
+    @Synchronized
+    fun finish(): CcVisibilityEvidence? {
+        closed = true
+        return if (receipts == 0L) null else CcVisibilityEvidence(receipts, pairs)
     }
 }

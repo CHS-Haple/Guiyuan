@@ -863,4 +863,7 @@
     <string name="performance_endpoints_changed">Observed endpoints differ</string>
     <string name="performance_interaction_cycle">Interaction sequence</string>
     <string name="performance_interaction_cycle_summary">Fully open Control Center, pause briefly, fully close it, then remain still until the next cycle. Follow the approximate rhythm yourself; completion is not independently verified.</string>
+    <string name="performance_cc_visibility">Control Center visibility evidence</string>
+    <string name="performance_cc_visibility_unavailable">No matched native visibility evidence. Completed cycles are not verified.</string>
+    <string name="performance_cc_visibility_value">%1$d visible–hidden pairs from %2$d callbacks. Full expansion and cycle completion are not verified.</string>
 </resources>

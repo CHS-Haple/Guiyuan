@@ -64,4 +64,8 @@ internal data class ActivitySummary(
     val modelChanges: Long,
     val redrawRequests: Long,
     val completedDraws: Long,
+    val ccVisibility: CcVisibilityEvidence? = null,
 )
+
+/** Paired native visibility callbacks, not proof of full expansion or scene completion. */
+internal data class CcVisibilityEvidence(val receipts: Long, val visibleHiddenPairs: Long)

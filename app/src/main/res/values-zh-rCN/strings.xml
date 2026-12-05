@@ -862,4 +862,7 @@
     <string name="performance_endpoints_changed">观测端点存在变化</string>
     <string name="performance_interaction_cycle">交互步骤</string>
     <string name="performance_interaction_cycle_summary">完整展开控制中心，短暂停留后完整收起，再保持静置至下一次操作。请自行掌握节奏，操作完成情况尚未独立校验。</string>
+    <string name="performance_cc_visibility">控制中心可见性证据</string>
+    <string name="performance_cc_visibility_unavailable">未取得匹配的原生可见性证据，实际操作次数未验证。</string>
+    <string name="performance_cc_visibility_value">观测到 %2$d 次回调，其中 %1$d 对可见至不可见。未验证完整展开及操作完成次数。</string>
 </resources>

@@ -5036,6 +5036,8 @@ class GyModule : XposedModule() {
                     "modelChanges" to summary.modelChanges,
                     "redrawRequests" to summary.redrawRequests,
                     "completedDraws" to summary.completedDraws,
+                    "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
+                    "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "build" to BuildConfig.BUILD_ID,
                 )
             }

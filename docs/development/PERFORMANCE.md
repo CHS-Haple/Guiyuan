@@ -157,7 +157,12 @@ is not continuous physical-display, foreground-window or touch validation.
 Home/CC remain single-round, guided and unverified. CC guidance and report
 share a single protocol definition: five planned six-second cycles, with
 full expansion, brief hold, full collapse and rest. Planned actions are not
-measured action counts; actual completion remains unavailable. Explicit confirmation
+measured action counts; actual completion remains unavailable. Existing
+post-native Control Center visibility callbacks contribute optional paired
+visible/hidden receipts within the bounded activity window. Duplicate and
+unmatched callbacks do not add pairs; no receipt is unavailable, not zero.
+These pairs do not establish full expansion, correct cadence, launcher
+identity or complete observation coverage. No new hook is registered. Explicit confirmation
 requests Android Home navigation before the preparation interval; request
 acceptance is not proof of arrival. Launch failure prevents sampling. The
 companion Activity must be stopped by the end of preparation and remain hidden

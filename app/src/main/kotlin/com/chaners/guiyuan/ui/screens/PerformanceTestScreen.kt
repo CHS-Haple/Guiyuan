@@ -160,6 +160,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
             PerformanceDetailsSheet(
                 show = detailsVisible,
                 rounds = detailRounds.orEmpty(),
+                scenario = state.scenario,
                 onDismiss = { detailsVisible = false },
                 onDismissFinished = { if (!detailsVisible) detailRounds = null },
             )
