@@ -1,0 +1,81 @@
+name: Codacy PR annotation snapshot
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/codacy-pr-annotation-snapshot.yml'
+permissions:
+  checks: read
+  contents: read
+  pull-requests: read
+jobs:
+  snapshot:
+    if: github.repository == 'CHS-Haple/Guiyuan' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read exact public check annotation locations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import subprocess
+          repo = "CHS-Haple/Guiyuan"
+          sha = "ee2a6fe4eab9bf91efee450c1ac2c58eef587196"
+          pr = 2139
+          check_id = 145494163799
+          rules = (
+              "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
+              "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
+              "ComplexMethod", "CognitiveComplexMethod", "NestedBlockDepth",
+              "ComplexCondition", "ReturnCount", "MagicNumber", "UnusedPrivateMember",
+              "UnusedPrivateProperty", "UnusedPrivateFunction", "UnusedParameter",
+              "UnusedImports", "MatchingDeclarationName", "MaxLineLength",
+              "NewLineAtEndOfFile", "TrailingWhitespace", "ForbiddenComment",
+              "SwallowedException", "TooGenericExceptionCaught", "EmptyCatchBlock",
+              "UnsafeCallOnNullableType", "UnsafeCast", "UnreachableCode",
+              "Lizard_parameter-count-medium", "Lizard_file-nloc-medium",
+              "Agentlinter_consistency_referenced-files-exist"
+          )
+          def api(endpoint, paginate=False):
+              args = ["gh", "api"]
+              if paginate:
+                  args += ["--paginate", "--slurp"]
+              args += ["repos/" + repo + "/" + endpoint]
+              result = subprocess.run(args, capture_output=True, text=True)
+              if result.returncode != 0:
+                  raise ValueError("GitHub API request failed")
+              data = json.loads(result.stdout)
+              return [item for page in data for item in page] if paginate else data
+          def current():
+              data = api("pulls/" + str(pr))
+              if data["state"] != "open" or data["head"]["sha"] != sha or data["head"]["repo"]["full_name"] != repo:
+                  raise ValueError("PR source changed")
+              check = api("check-runs/" + str(check_id))
+              if check["head_sha"] != sha or check["status"] != "completed" or check["name"] != "Codacy Static Code Analysis" or check["app"]["slug"] != "codacy-production":
+                  raise ValueError("Unexpected check identity")
+              return check["output"]["annotations_count"]
+          try:
+              count = current()
+              files = api("pulls/" + str(pr) + "/files?per_page=100", True)
+              allowed = {f["filename"] for f in files}
+              annotations = api("check-runs/" + str(check_id) + "/annotations?per_page=100", True)
+              if len(annotations) != count or current() != count:
+                  raise ValueError("Annotation snapshot incomplete")
+              safe = []
+              for item in annotations:
+                  path = item.get("path", "")
+                  start = item.get("start_line")
+                  level = item.get("annotation_level")
+                  if path not in allowed or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or not isinstance(start, int) or start < 1 or level not in ("notice", "warning", "failure"):
+                      continue
+                  # No arbitrary annotation messages, snippets, or titles are emitted.
+                  content = str(item.get("title") or "") + " " + str(item.get("message") or "")
+                  matched = [r for r in rules if re.search(r"(?<![A-Za-z0-9_])" + re.escape(r) + r"(?![A-Za-z0-9_])", content, re.I)]
+                  safe.append({"path": path, "line": start, "level": level, "rules": matched})
+              print("CODACY_ANNOTATION_SNAPSHOT " + json.dumps({"sha": sha, "checkId": check_id, "total": count, "exported": len(safe), "withheld": count-len(safe), "annotations": safe}, separators=(",", ":")))
+          except Exception:
+              raise SystemExit("Annotation snapshot failed; no raw remote data emitted") from None
+          PY
