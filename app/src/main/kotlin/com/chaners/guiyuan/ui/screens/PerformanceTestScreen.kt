@@ -33,7 +33,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
             PerformanceConfigPopups(menus, state.plan, !busy, session::select, session::selectMode)
         },
         bottomBar = {
-            TaskStageFooter {
+            PerformanceStageFooter {
                 TaskStageButton(
                     text = stringResource(if (busy) R.string.performance_open_running else R.string.guide_continue),
                     onClick = { onOpenTask(false) },

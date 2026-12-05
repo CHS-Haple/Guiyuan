@@ -337,24 +337,25 @@ internal fun OnboardingFlow(
                         onOpenDocument = agreement::show,
                     )
                 }
-                GuideStageContinueButton(
-                    step = step,
-                    canContinue = step != 2 || agreement.policyAccepted,
-                    showSecondary = step == 1 && !sysUiInScope,
-                    onContinue = {
-                        // A retained covered page cannot move the current top page.
-                        if (active && pages.lastOrNull() == page) {
-                            if (step == 1 && !sysUiInScope) {
-                                permissionWarning = PermissionWarningPhase.Visible
-                            } else if (agreementReviewOnly && step == 2) {
-                                onComplete()
-                            } else {
-                                advanceFrom(page)
+                TaskStageFooter {
+                    GuideStageContinueButton(
+                        step = step,
+                        canContinue = step != 2 || agreement.policyAccepted,
+                        showSecondary = step == 1 && !sysUiInScope,
+                        onContinue = {
+                            // A retained covered page cannot move the current top page.
+                            if (active && pages.lastOrNull() == page) {
+                                if (step == 1 && !sysUiInScope) {
+                                    permissionWarning = PermissionWarningPhase.Visible
+                                } else if (agreementReviewOnly && step == 2) {
+                                    onComplete()
+                                } else {
+                                    advanceFrom(page)
+                                }
                             }
-                        }
-                    },
-                )
-                Spacer(Modifier.height(44.dp))
+                        },
+                    )
+                }
             }
             // Navigation keeps covered entries alive. Only the top stage hosts popups.
             if (pages.lastOrNull() == page) {

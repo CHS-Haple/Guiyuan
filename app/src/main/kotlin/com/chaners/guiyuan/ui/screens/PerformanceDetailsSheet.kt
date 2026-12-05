@@ -169,6 +169,7 @@ private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario) 
 
 @Composable
 private fun DetailGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    SmallTitle(title, modifier = Modifier.fillMaxWidth())
+    // The page already supplies the sheet's 12dp outer gutter; align to the card's content.
+    SmallTitle(title, modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
     GlassCard(modifier = Modifier.fillMaxWidth(), content = content)
 }

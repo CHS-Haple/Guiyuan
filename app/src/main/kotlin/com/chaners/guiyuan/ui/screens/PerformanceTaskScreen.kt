@@ -139,7 +139,7 @@ private fun PerformanceTaskPage(
         onBack = { if (busy) session.cancel() else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
         bottomBar = {
-            TaskStageFooter {
+            PerformanceStageFooter {
                 when {
                     busy -> PerformanceExecutionFooter(state, session::cancel)
                     terminal != null -> PerformanceTerminalFooter(terminal, onRetry, onBack)

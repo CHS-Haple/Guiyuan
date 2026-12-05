@@ -3,6 +3,8 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,11 +22,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
@@ -33,6 +38,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal object GuideActionDefaults {
+    val MaxWidth = 336.dp
+    val MinHeight = 50.dp
+    val BottomSpacing = 44.dp
+    val ActionGap = 12.dp
+}
 
 @Composable
 internal fun GuideStageHeading(step: Int) {
@@ -108,12 +120,12 @@ internal fun TaskStageButton(
     text: String,
     enabled: Boolean = true,
     primary: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     TextButton(
         text = text,
-        modifier = Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp),
-        cornerRadius = 16.dp,
+        modifier = modifier.widthIn(max = GuideActionDefaults.MaxWidth).fillMaxWidth().heightIn(min = GuideActionDefaults.MinHeight),
         textStyle = MiuixTheme.textStyles.button,
         colors = if (primary) ButtonDefaults.textButtonColorsPrimary() else ButtonDefaults.textButtonColors(),
         enabled = enabled,
@@ -121,16 +133,64 @@ internal fun TaskStageButton(
     )
 }
 
-/** Fixed Scaffold action area; matches the existing OOBE button and bottom spacing. */
+/** Shared action geometry; the caller owns its window-inset boundary. */
 @Composable
-internal fun TaskStageFooter(content: @Composable ColumnScope.() -> Unit) {
+internal fun TaskStageFooter(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(MiuixTheme.colorScheme.surface)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 44.dp),
+        modifier = modifier.fillMaxWidth()
+            .padding(top = GuideActionDefaults.ActionGap, bottom = GuideActionDefaults.BottomSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap),
         content = content,
     )
+}
+
+/** Scaffold bottom bars, unlike the OOBE content column, own their bottom window insets. */
+@Composable
+internal fun PerformanceStageFooter(content: @Composable ColumnScope.() -> Unit) {
+    TaskStageFooter(
+        modifier = Modifier.background(MiuixTheme.colorScheme.surface)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(horizontal = 12.dp),
+        content = content,
+    )
+}
+
+/** Equal-width actions if both native button labels fit; otherwise retain full-size vertical actions. */
+@Composable
+internal fun TaskStageActionPair(
+    secondaryText: String,
+    primaryText: String,
+    onSecondary: () -> Unit,
+    onPrimary: () -> Unit,
+) {
+    val style = MiuixTheme.textStyles.button
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val margin = ButtonDefaults.InsideMargin
+    val horizontalPadding = margin.calculateLeftPadding(direction) + margin.calculateRightPadding(direction)
+    val requiredWidth = with(density) {
+        maxOf(
+            measurer.measure(secondaryText, style = style, maxLines = 1, softWrap = false).size.width,
+            measurer.measure(primaryText, style = style, maxLines = 1, softWrap = false).size.width,
+        ).toDp() + horizontalPadding
+    }
+    BoxWithConstraints(Modifier.widthIn(max = GuideActionDefaults.MaxWidth).fillMaxWidth()) {
+        val halfWidth = (maxWidth - GuideActionDefaults.ActionGap) / 2
+        if (halfWidth >= maxOf(requiredWidth, ButtonDefaults.MinWidth)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap)) {
+                TaskStageButton(secondaryText, primary = false, modifier = Modifier.weight(1f), onClick = onSecondary)
+                TaskStageButton(primaryText, modifier = Modifier.weight(1f), onClick = onPrimary)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap)) {
+                TaskStageButton(primaryText, onClick = onPrimary)
+                TaskStageButton(secondaryText, primary = false, onClick = onSecondary)
+            }
+        }
+    }
 }

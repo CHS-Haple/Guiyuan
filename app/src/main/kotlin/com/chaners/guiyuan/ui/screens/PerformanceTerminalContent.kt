@@ -66,12 +66,14 @@ internal fun PerformanceTerminalContent(
 
 @Composable
 internal fun PerformanceTerminalFooter(state: PerformanceState, onRetry: () -> Unit, onBack: () -> Unit) {
-    if (state !is PerformanceState.Finished) {
-        TaskStageButton(stringResource(R.string.performance_repeat), onClick = onRetry)
+    if (state is PerformanceState.Finished) {
+        TaskStageButton(stringResource(R.string.performance_done), onClick = onBack)
+    } else {
+        TaskStageActionPair(
+            secondaryText = stringResource(R.string.performance_back),
+            primaryText = stringResource(R.string.performance_repeat),
+            onSecondary = onBack,
+            onPrimary = onRetry,
+        )
     }
-    TaskStageButton(
-        text = stringResource(if (state is PerformanceState.Finished) R.string.performance_done else R.string.performance_back),
-        primary = state is PerformanceState.Finished,
-        onClick = onBack,
-    )
 }
