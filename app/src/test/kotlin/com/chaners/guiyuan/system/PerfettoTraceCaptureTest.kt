@@ -64,7 +64,7 @@ class PerfettoTraceCaptureTest {
         assertTrue(PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, 1L, 2L,
             exitCode = 13, stderrExcerpt = "Permission denied").valid())
         assertFalse(PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, 1L, 2L,
-            stderrExcerpt = "bad\\noutput").valid())
+            stderrExcerpt = "bad" + 10.toChar() + "output").valid())
         assertFalse(PerfettoTraceReceipt(TraceCaptureStatus.PROCESS_FAILED, 1L, 2L,
             stderrExcerpt = "x".repeat(513)).valid())
     }
