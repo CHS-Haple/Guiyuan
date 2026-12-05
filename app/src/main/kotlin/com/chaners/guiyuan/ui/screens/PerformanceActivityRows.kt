@@ -18,6 +18,16 @@ internal fun CcVisibilityRow(activity: ModuleActivityOutcome) {
         summary = if (evidence == null) stringResource(R.string.performance_cc_visibility_unavailable)
         else stringResource(R.string.performance_cc_visibility_value, evidence.visibleHiddenPairs, evidence.receipts),
     )
+    val fractions = (activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccExpansionEvidence
+    DetailSummaryRow(
+        titleRes = R.string.performance_cc_native_fraction,
+        summary = if (fractions == null) stringResource(R.string.performance_cc_native_fraction_unavailable)
+        else stringResource(
+            R.string.performance_cc_native_fraction_value,
+            fractions.fullRangeVisibleHiddenPairs, fractions.fractionReceipts,
+        ),
+    )
+    if (fractions != null) CheckNote(stringResource(R.string.performance_cc_native_fraction_note))
 }
 
 @Composable
@@ -67,9 +77,30 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                 summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             ActivityRelationshipRows(summary)
+            RedrawEvidenceRows(summary)
             ActivityPathTimingRows(summary)
         }
     }
+}
+
+@Composable
+private fun RedrawEvidenceRows(summary: ActivitySummary) {
+    val evidence = summary.redrawEvidence ?: return
+    DetailSummaryRow(
+        titleRes = R.string.performance_redraw_sources,
+        summary = stringResource(
+            R.string.performance_redraw_sources_value,
+            evidence.model, evidence.tint, evidence.visual, evidence.viewport, evidence.other,
+        ),
+    )
+    DetailSummaryRow(
+        titleRes = R.string.performance_redraw_direct,
+        summary = stringResource(
+            R.string.performance_redraw_direct_value,
+            evidence.nativeTransition, evidence.visibilityRevealed, evidence.redundantVisible,
+        ),
+    )
+    CheckNote(stringResource(R.string.performance_redraw_evidence_note))
 }
 
 @Composable

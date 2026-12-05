@@ -862,6 +862,15 @@
     <string name="performance_endpoints_changed">Before and after differ</string>
     <string name="performance_interaction_cycle">Interaction sequence</string>
     <string name="performance_interaction_cycle_summary">Fully open Control Center, pause briefly, fully close it, then remain still until the next cycle. Follow the approximate rhythm yourself; completion is not independently verified.</string>
+    <string name="performance_redraw_sources">Redraw request sources</string>
+    <string name="performance_redraw_sources_value">Model %1$d · Tint %2$d · Config %3$d · Viewport %4$d · Other %5$d</string>
+    <string name="performance_redraw_direct">Animation and visibility</string>
+    <string name="performance_redraw_direct_value">Animation %1$d · Shown %2$d · Skipped repeated show %3$d</string>
+    <string name="performance_redraw_evidence_note">Requests are not displayed frames; repeated visible updates were skipped without invalidation.</string>
+    <string name="performance_cc_native_fraction">Native expansion evidence</string>
+    <string name="performance_cc_native_fraction_unavailable">No native expansion fraction recorded</string>
+    <string name="performance_cc_native_fraction_value">%1$d near-full → near-zero → hidden sequences; %2$d fraction callbacks</string>
+    <string name="performance_cc_native_fraction_note">Does not verify the six-second schedule or fully stable presentation.</string>
     <string name="performance_cc_visibility">Control Center visibility</string>
     <string name="performance_cc_visibility_unavailable">No visibility records; cycle count unverified</string>
     <string name="performance_cc_visibility_value">%2$d visibility callbacks, %1$d visible–hidden pairs; not verified full cycles</string>

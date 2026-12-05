@@ -4,18 +4,25 @@ import com.chaners.guiyuan.performance.ActivityMetric
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
+import com.chaners.guiyuan.performance.CcExpansionEvidence
+import com.chaners.guiyuan.performance.RedrawOriginEvidence
 import java.util.concurrent.atomic.AtomicLongArray
 
 /**
  * Data-only probe for existing Guiyuan model/render operations, never native hooks.
  * Hot-path disabled cost is one nullable volatile read and no allocation.
  */
+internal enum class RedrawOrigin { MODEL, TINT, VISUAL, VIEWPORT, OTHER }
+
 internal object PerformanceActivityCounters {
     internal class Active(val request: ActivityRequest, val beganMs: Long) {
         val values = AtomicLongArray(ActivityMetric.entries.size)
+        val redrawOrigins = AtomicLongArray(RedrawOrigin.entries.size + 3)
         private val cc = CcVisibilityObservation()
         fun recordVisibility(visible: Boolean) = cc.record(visible)
+        fun recordFraction(value: Float) = cc.recordFraction(value)
         fun finishVisibility() = cc.finish()
+        fun finishExpansion() = cc.expansionEvidence()
         val modelTiming = PerformancePathTimingAccumulator()
         val drawTiming = PerformancePathTimingAccumulator()
     }
@@ -29,8 +36,18 @@ internal object PerformanceActivityCounters {
         active?.values?.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
     }
 
-    fun redrawRequested() {
-        active?.values?.incrementAndGet(ActivityMetric.REDRAW_REQUESTS.ordinal)
+    fun redrawRequested(origin: RedrawOrigin = RedrawOrigin.OTHER) {
+        val session = active ?: return
+        session.values.incrementAndGet(ActivityMetric.REDRAW_REQUESTS.ordinal)
+        session.redrawOrigins.incrementAndGet(origin.ordinal)
+    }
+
+    fun directTransitionInvalidation() {
+        active?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size)
+    }
+
+    fun visibilityRedraw(revealed: Boolean) {
+        active?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
     }
 
     internal inline fun <T> measureDraw(block: () -> T): T = measurePath(ActivityMetric.COMPLETED_DRAWS, block)
@@ -52,6 +69,10 @@ internal object PerformanceActivityCounters {
 
     fun ccVisibilityReceived(visible: Boolean) {
         active?.recordVisibility(visible)
+    }
+
+    fun ccFractionReceived(fraction: Float?) {
+        if (fraction != null) active?.recordFraction(fraction)
     }
 
     /** Called only by the host's main-thread, single-writer session owner. */
@@ -79,6 +100,17 @@ internal object PerformanceActivityCounters {
             ccVisibility = previous.finishVisibility(),
             modelTiming = modelTiming,
             drawTiming = drawTiming,
+            redrawEvidence = RedrawOriginEvidence(
+                model = previous.redrawOrigins.get(RedrawOrigin.MODEL.ordinal),
+                tint = previous.redrawOrigins.get(RedrawOrigin.TINT.ordinal),
+                visual = previous.redrawOrigins.get(RedrawOrigin.VISUAL.ordinal),
+                viewport = previous.redrawOrigins.get(RedrawOrigin.VIEWPORT.ordinal),
+                other = previous.redrawOrigins.get(RedrawOrigin.OTHER.ordinal),
+                nativeTransition = previous.redrawOrigins.get(RedrawOrigin.entries.size),
+                visibilityRevealed = previous.redrawOrigins.get(RedrawOrigin.entries.size + 1),
+                redundantVisible = previous.redrawOrigins.get(RedrawOrigin.entries.size + 2),
+            ),
+            ccExpansionEvidence = previous.finishExpansion(),
         )
     }
 
@@ -87,28 +119,61 @@ internal object PerformanceActivityCounters {
     }
 }
 
-/** Only active tests observe existing callbacks. Duplicates and unmatched edges cannot add pairs. */
+/** Active only under an explicit request; one short lock protects native event ordering. */
 private class CcVisibilityObservation {
     private var receipts = 0L
     private var pairs = 0L
+    private var fractionReceipts = 0L
+    private var fullRangePairs = 0L
     private var sawVisible = false
+    private var sawNearlyFull = false
+    private var returnedNearZero = false
     private var closed = false
 
     @Synchronized
     fun record(visible: Boolean) {
         if (closed) return
         receipts++
-        if (visible) {
-            sawVisible = true
-        } else if (sawVisible) {
-            pairs++
-            sawVisible = false
-        }
+        if (visible) recordVisible() else recordHidden()
     }
+
+    /** Only the outer synchronized record() entry point calls these helpers. */
+    private fun recordVisible() {
+        if (sawVisible) return
+        sawVisible = true
+        sawNearlyFull = false
+        returnedNearZero = false
+    }
+
+    private fun recordHidden() {
+        if (!sawVisible) return
+        pairs++
+        if (sawNearlyFull && returnedNearZero) fullRangePairs++
+        sawVisible = false
+        sawNearlyFull = false
+        returnedNearZero = false
+    }
+
+    @Synchronized
+    fun recordFraction(value: Float) {
+        if (closed || !validNativeFraction(value)) return
+        fractionReceipts++
+        if (!sawVisible) return
+        if (value >= 0.98f) sawNearlyFull = true
+        if (sawNearlyFull && value <= 0.02f) returnedNearZero = true
+    }
+
+    private fun validNativeFraction(value: Float): Boolean =
+        value.isFinite() && value >= 0f && value <= 1f
 
     @Synchronized
     fun finish(): CcVisibilityEvidence? {
         closed = true
         return if (receipts == 0L) null else CcVisibilityEvidence(receipts, pairs)
     }
+
+    @Synchronized
+    fun expansionEvidence(): CcExpansionEvidence? =
+        if (fractionReceipts == 0L) null else
+            CcExpansionEvidence(fractionReceipts, fullRangePairs)
 }
