@@ -1019,9 +1019,10 @@
     <string name="performance_explain_trace">Reproduce jank for 30 seconds while attempting a 20-second system frame and thread trace</string>
     <string name="performance_trace_guide">Reproduce jank when sampling begins. Keep the screen on</string>
     <string name="performance_trace_active">Keep the screen on and reproduce jank\nCheck the final report for trace status</string>
-    <string name="performance_trace_return">Return to Guiyuan to view the report\nSaved traces are in the Downloads/Guiyuan folder</string>
+    <string name="performance_trace_return">Return to Guiyuan to view the report\nSuccessful traces are saved to the Download/Guiyuan directory</string>
     <string name="performance_trace_privacy">Traces may include other apps and threads\nDeleting test history does not remove saved trace files</string>
     <string name="performance_trace_result">System trace file</string>
+    <string name="performance_trace_directory">Directory: Download/Guiyuan</string>
     <string name="performance_trace_saved">Saved: %1$s</string>
     <string name="performance_trace_not_saved">Not saved: %1$s</string>
     <string name="performance_trace_unavailable">No capture receipt</string>

@@ -1018,9 +1018,10 @@
     <string name="performance_explain_trace">亮屏复现卡顿 30 秒，尝试采集 20 秒系统帧与线程追踪</string>
     <string name="performance_trace_guide">开始采集后复现卡顿，期间保持亮屏</string>
     <string name="performance_trace_active">保持亮屏并复现卡顿\n追踪状态以最终报告为准</string>
-    <string name="performance_trace_return">结束后返回归元查看报告\n成功保存的追踪文件位于“下载/Guiyuan”目录</string>
+    <string name="performance_trace_return">结束后返回归元查看报告\n追踪成功后保存至 Download/Guiyuan 目录</string>
     <string name="performance_trace_privacy">追踪可能包含其他应用和线程活动\n删除测试记录不会删除已保存的追踪文件</string>
     <string name="performance_trace_result">系统追踪文件</string>
+    <string name="performance_trace_directory">保存目录：Download/Guiyuan</string>
     <string name="performance_trace_saved">已保存：%1$s</string>
     <string name="performance_trace_not_saved">未保存：%1$s</string>
     <string name="performance_trace_unavailable">未取得追踪记录</string>

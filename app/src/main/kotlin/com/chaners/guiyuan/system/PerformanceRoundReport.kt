@@ -233,6 +233,7 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceCommandExitCode=${verified?.exitCode ?: "unavailable"}")
     appendLine("traceCommandErrorExcerpt=${verified?.stderrExcerpt ?: "unavailable"}")
     appendLine("traceCommandErrorTruncated=${verified?.stderrTruncated ?: "unavailable"}")
-    appendLine("traceOutputDirectory=Downloads/Guiyuan")
-    appendLine("traceLocation=${if (verified?.status == TraceCaptureStatus.SAVED) "Downloads/Guiyuan" else "not-saved"}")
+    val outputDirectory = PerfettoTraceCapture.outputDirectory
+    appendLine("traceOutputDirectory=$outputDirectory")
+    appendLine("traceLocation=${if (verified?.status == TraceCaptureStatus.SAVED) outputDirectory else "not-saved"}")
 }

@@ -149,6 +149,7 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
         CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
     }
     if (accepted?.status == TraceCaptureStatus.SAVED) {
+        CheckNote(stringResource(R.string.performance_trace_directory))
         val evidence = accepted.inspection
         val shortFtraceSpan = evidence?.ftraceEventSpanMs
             ?.takeIf { evidence?.scanComplete == true && it < 15_000L }

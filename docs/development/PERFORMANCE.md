@@ -418,7 +418,7 @@ proof of complete event coverage. Compressed or malformed packet inspection
 is explicitly incomplete. No complete trace claim is made by file publication.
 Only a successfully completed command (not necessarily all data sources)
 saves its raw file to
-Downloads/Guiyuan through MediaStore with pending-write rollback; text reports
+Download/Guiyuan through MediaStore with pending-write rollback; text reports
 include the command BOOTTIME envelope, outcome, filename and size. A failed
 or missing trace is never presented as a zero-jank result. Process death may
 lose both artifacts. Cancellation or a rejected round discards in-flight

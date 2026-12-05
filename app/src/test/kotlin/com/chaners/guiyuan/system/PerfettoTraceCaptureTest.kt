@@ -10,7 +10,10 @@ class PerfettoTraceCaptureTest {
     @Test
     fun traceConfigIsFixedAndFiniteAndRequestsGenuineSystemSources() {
         val config = PerfettoTraceCapture.config
+        assertEquals("Download/Guiyuan", PerfettoTraceCapture.outputDirectory)
         assertTrue(config.contains("duration_ms: 20000"))
+        assertFalse(config.contains("//"))
+        assertFalse(config.contains("write_into_file"))
         assertTrue(config.contains("size_kb: 32768 fill_policy: DISCARD"))
         assertFalse(config.contains("write_into_file: true"))
         assertFalse(config.contains("file_write_period_ms"))

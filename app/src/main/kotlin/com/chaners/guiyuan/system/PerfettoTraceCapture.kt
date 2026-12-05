@@ -132,11 +132,14 @@ internal object PerfettoTraceCapture {
     private const val ERROR_BYTES = 512
     private const val COMMAND = "/system/bin/perfetto --txt -c - -o -"
 
+    /** Actual external-primary relative path; directory names must not be translated. */
+    internal val outputDirectory: String get() = "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan"
+
+    // B2052 rejected tracing startup after the FD-based transport change.
+    // Retain the previously working CLI readback; verify coverage in new device evidence.
+    // Keep commentary OUT of pbtxt so native text-config parsing is unaffected.
     internal val config = """
         duration_ms: $DURATION_MS
-        // The target SystemUI device rejects this capture's FD-based
-        // write_into_file transport. Keep CLI buffer readback with a bounded
-        // larger ring buffer; validate its 20-second event coverage on device.
         buffers { size_kb: 32768 fill_policy: DISCARD }
         data_sources {
           config {
@@ -366,7 +369,7 @@ internal object PerfettoTraceCapture {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, MIME)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan/")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "$outputDirectory/")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         currentCoroutineContext().ensureActive()
