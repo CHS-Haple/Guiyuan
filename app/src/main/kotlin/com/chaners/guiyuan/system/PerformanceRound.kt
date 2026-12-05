@@ -1,0 +1,70 @@
+package com.chaners.guiyuan.system
+
+/** Endpoint observations, not proof of continuous physical display or thermal state. */
+internal data class PerformanceConditions(
+    val plugged: Int?,
+    val temperatureTenths: Int?,
+    val thermalStatus: Int?,
+    val powerSave: Boolean?,
+    val orientation: Int?,
+    val brightness: Int?,
+    val brightnessMode: Int?,
+) {
+    val complete: Boolean get() =
+        plugged != null && thermalStatus != null && powerSave != null &&
+            orientation != null && brightness != null && brightnessMode != null
+
+    fun changedFrom(other: PerformanceConditions): Boolean =
+        differs(plugged, other.plugged) ||
+            differs(thermalStatus, other.thermalStatus) ||
+            differs(powerSave, other.powerSave) ||
+            differs(orientation, other.orientation) ||
+            differs(brightness, other.brightness) ||
+            differs(brightnessMode, other.brightnessMode)
+
+    fun matches(other: PerformanceConditions): Boolean =
+        complete && other.complete && !changedFrom(other)
+
+    private fun <T> differs(a: T?, b: T?): Boolean = a != null && b != null && a != b
+}
+
+internal data class PerformanceRound(
+    val outcome: CpuOutcome,
+    val activity: ModuleActivityOutcome = ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE),
+    val before: PerformanceConditions? = null,
+    val after: PerformanceConditions? = null,
+    val configMatched: Boolean? = null,
+    val issue: PerformanceInterruption? = null,
+)
+
+internal data class PerformanceRepeatability(val median: Double, val min: Double, val max: Double)
+
+internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRound>): PerformanceRepeatability? {
+    if (plan.mode.rounds != 3 || rounds.size != 3) return null
+    val baseline = rounds.first().before ?: return null
+    val first = (rounds.first().outcome as? CpuOutcome.Measured)?.value ?: return null
+    val observedGenerations = rounds.mapNotNull { (it.activity as? ModuleActivityOutcome.Measured)?.value?.runtimeSessionId }
+    if (observedGenerations.distinct().size > 1) return null
+    val values = rounds.map { round ->
+        if (round.issue != null || round.configMatched != true ||
+            round.before?.let(baseline::matches) != true ||
+            round.after?.let(baseline::matches) != true) return null
+        val sample = (round.outcome as? CpuOutcome.Measured)?.value ?: return null
+        if (sample.pid != first.pid || sample.startTicks != first.startTicks) return null
+        sample.coreEquivalentPercent?.takeIf { it.isFinite() && it >= 0.0 } ?: return null
+    }.sorted()
+    return PerformanceRepeatability(values[1], values.first(), values.last())
+}
+
+internal fun roundIdentityIssue(previous: PerformanceRound?, current: PerformanceRound): PerformanceInterruption? {
+    val oldCpu = (previous?.outcome as? CpuOutcome.Measured)?.value
+    val newCpu = (current.outcome as? CpuOutcome.Measured)?.value
+    if (oldCpu != null && newCpu != null && (oldCpu.pid != newCpu.pid || oldCpu.startTicks != newCpu.startTicks)) {
+        return PerformanceInterruption.PROCESS_CHANGED
+    }
+    val old = (previous?.activity as? ModuleActivityOutcome.Measured)?.value
+    val new = (current.activity as? ModuleActivityOutcome.Measured)?.value
+    return if (old != null && new != null && old.runtimeSessionId != new.runtimeSessionId) {
+        PerformanceInterruption.RUNTIME_CHANGED
+    } else null
+}

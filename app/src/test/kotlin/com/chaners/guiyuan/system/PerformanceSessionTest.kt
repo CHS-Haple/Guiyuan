@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.system
 
+import com.chaners.guiyuan.settings.RuntimeSnapshot
+import com.chaners.guiyuan.settings.FeatureCfg
+import com.chaners.guiyuan.settings.VisualCfg
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -27,7 +30,7 @@ class PerformanceSessionTest {
         gate.complete(outcome)
         yield()
         yield()
-        assertEquals(PerformanceState.Finished(plan(PerformanceScenario.CONTROL_CENTER), outcome), owner.state.value)
+        assertEquals(PerformanceState.Finished(plan(PerformanceScenario.CONTROL_CENTER), listOf(PerformanceRound(outcome))), owner.state.value)
     }
 
     @Test
@@ -70,6 +73,7 @@ class PerformanceSessionTest {
                 AutoCloseable { closed++ }
             },
         )
+        owner.selectMode(PerformanceMode.QUICK)
         owner.start()
         yield()
         requireNotNull(onOff).invoke()
@@ -77,7 +81,7 @@ class PerformanceSessionTest {
         repeat(4) { yield() }
         assertEquals(1, closed)
         assertEquals(
-            PerformanceState.Interrupted(plan(PerformanceScenario.IDLE_APP), PerformanceInterruption.SCREEN_NONINTERACTIVE),
+            PerformanceState.Interrupted(planPerformance(PerformanceScenario.IDLE_APP, 120_000L, PerformanceMode.QUICK), PerformanceInterruption.SCREEN_NONINTERACTIVE),
             owner.state.value,
         )
     }
@@ -128,5 +132,71 @@ class PerformanceSessionTest {
             PerformanceState.Interrupted(plan(PerformanceScenario.IDLE_HOME), PerformanceInterruption.PLAN_CHANGED),
             owner.state.value,
         )
+    }
+    private val stableConditions = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
+    private val stableConfig = RuntimeSnapshot(0, 0, "General", FeatureCfg(), 0L, VisualCfg())
+
+    private fun measured(percent: Double) = CpuOutcome.Measured(
+        CpuMeasurement(20, 10L, 60_000L, 30L, 0.1, 1L, percent, 1L, 1L, 1, 1),
+    )
+
+    @Test
+    fun standardModeRunsExactlyThreeFixedRounds() = runBlocking {
+        val windows = mutableListOf<PerformanceDuration>()
+        val owner = PerformanceSession(
+            { duration -> windows += duration; measured(windows.size.toDouble()) },
+            this, prepare = {}, conditions = { stableConditions }, config = { stableConfig },
+        )
+        owner.start()
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Finished
+        assertEquals(List(3) { PerformanceDuration.EXTENDED }, windows)
+        assertEquals(3, result.rounds.size)
+        assertEquals(PerformanceRepeatability(2.0, 1.0, 3.0), cpuRepeatability(result.plan, result.rounds))
+    }
+
+    @Test
+    fun changingConditionsBetweenRoundsPreservesFirstSample() = runBlocking {
+        var preparations = 0
+        var samples = 0
+        val owner = PerformanceSession(
+            { samples++; measured(1.0) }, this,
+            prepare = { preparations++ },
+            conditions = { stableConditions.copy(plugged = if (preparations > 1) 1 else 0) },
+            config = { stableConfig },
+        )
+        owner.start()
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Interrupted
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, result.reason)
+        assertEquals(1, samples)
+        assertEquals(1, result.rounds.size)
+    }
+
+    @Test
+    fun interruptedSecondRoundPreservesCompletedFirstRound() = runBlocking {
+        var samples = 0
+        val second = CompletableDeferred<Unit>()
+        val owner = PerformanceSession(
+            { samples++; if (samples == 2) { second.complete(Unit); awaitCancellation() }; measured(1.0) },
+            this, prepare = {}, conditions = { stableConditions }, config = { stableConfig },
+        )
+        owner.start()
+        second.await()
+        owner.interrupt(PerformanceInterruption.SCREEN_NONINTERACTIVE)
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Interrupted
+        assertEquals(1, result.rounds.size)
+        assertEquals(PerformanceInterruption.SCREEN_NONINTERACTIVE, result.reason)
+    }
+
+    @Test
+    fun missingEnvironmentBlocksStandardBeforeSampling() = runBlocking {
+        val owner = PerformanceSession({ error("must not sample") }, this, prepare = {})
+        owner.start()
+        repeat(4) { yield() }
+        val result = owner.state.value as PerformanceState.Interrupted
+        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, result.reason)
+        assertTrue(result.rounds.isEmpty())
     }
 }

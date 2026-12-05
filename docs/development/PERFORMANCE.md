@@ -139,7 +139,13 @@ noninteractive state interrupts and discards the sample. App-idle also
 interrupts on page disposal or Activity pause. The receiver is removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
-Home/CC are still guided and unverified. Multi-round execution, stronger
+Home/CC remain single-round, guided and unverified. App-idle supports one or
+three fixed rounds with a fresh preparation period before each one. Endpoint
+settings, app runtime configuration equality, process and observed module
+generation are checked; completed rounds survive cancellation/interruption.
+CPU median/range is available only for a complete matched three-round series.
+Endpoint evidence is not continuous observation, and strict comparisons remain
+unverified. Stronger
 environment evidence and real-device timing calibration remain outstanding.
 
 ## Device comparison protocol

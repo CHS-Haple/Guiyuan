@@ -802,7 +802,7 @@
     <string name="performance_prepare_title">Prepare test</string>
     <string name="performance_prepare_duration">%1$d s preparation · %2$d s sampling</string>
     <string name="performance_prepare_running">Preparing…</string>
-    <string name="performance_scenario_unverified">Guided test · scenario not independently verified</string>
+    <string name="performance_scenario_unverified">Scene not independently verified</string>
     <string name="performance_app_idle">Screen-on idle</string>
     <string name="performance_app_idle_guide">Stay on the test page. Guiyuan temporarily keeps the display on without changing system settings.</string>
     <string name="performance_app_idle_active">Leave this page untouched until the test finishes. Leaving the page interrupts the test.</string>
@@ -816,4 +816,18 @@
     <string name="performance_preflight_ready">Readable</string>
     <string name="performance_preflight_failed">Unable to read SystemUI. Check Root access, then reopen this sheet.</string>
     <string name="performance_preflight_checking">Checking…</string>
+    <string name="performance_mode">Test mode</string>
+    <string name="performance_mode_quick">Quick test</string>
+    <string name="performance_mode_standard">Standard test</string>
+    <string name="performance_round_duration">%1$d s preparation per round · %2$d s × %3$d rounds</string>
+    <string name="performance_round_active">Round %1$d of %2$d. Leave the page untouched until the test finishes.</string>
+    <string name="performance_round_number">Round %1$d</string>
+    <string name="performance_repeatability">CPU repeatability</string>
+    <string name="performance_repeatability_value">Median %1$s · range %2$s–%3$s</string>
+    <string name="performance_environment_changed">Observed conditions or app configuration changed; samples are not combined.</string>
+    <string name="performance_runtime_changed">The module runtime generation changed.</string>
+    <string name="performance_environment_unavailable">Required endpoint information was unavailable. Standard results are not combined.</string>
+    <string name="performance_recorded_rounds">Recorded rounds</string>
+    <string name="performance_round_count">%1$d of %2$d</string>
+    <string name="performance_round_measured">Measurement recorded; see validation details.</string>
 </resources>

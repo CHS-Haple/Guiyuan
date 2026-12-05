@@ -10,7 +10,7 @@ class PerformanceReportTest {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
                 plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
-                outcome = CpuOutcome.Measured(
+                rounds = listOf(PerformanceRound(CpuOutcome.Measured(
                     CpuMeasurement(
                         pid = 2345,
                         startTicks = 4000L,
@@ -24,7 +24,7 @@ class PerformanceReportTest {
                         threadsBefore = 58,
                         threadsAfter = 59,
                     ),
-                ),
+                ))),
             ),
             generatedAt = "2026-12-05T03:00:00+08:00",
             appBuild = "TEST-BUILD",
@@ -53,7 +53,7 @@ class PerformanceReportTest {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
                 plan = planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
-                outcome = CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED),
+                rounds = listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED))),
             ),
             generatedAt = "2026-12-05T03:00:00+08:00",
             appBuild = "TEST-BUILD",
@@ -83,13 +83,12 @@ class PerformanceReportTest {
         val report = PerformanceReport.build(
             PerformanceState.Finished(
                 planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
-                CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
-                ModuleActivityOutcome.Measured(sample),
+                listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE), ModuleActivityOutcome.Measured(sample))),
             ),
             generatedAt = "2026-12-05T03:00:00+08:00",
             appBuild = "INSTALLED-BUILD",
         )
-        assertTrue(report.contains("schemaVersion=3"))
+        assertTrue(report.contains("schemaVersion=4"))
         assertTrue(report.contains("systemUiRuntimeBuild=LOADED-BUILD"))
         assertTrue(report.contains("installedAppBuild=INSTALLED-BUILD"))
         assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))

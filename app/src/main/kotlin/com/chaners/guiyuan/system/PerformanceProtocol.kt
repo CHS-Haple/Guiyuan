@@ -25,13 +25,20 @@ internal enum class PerformanceProtocol(
     }
 }
 
+internal enum class PerformanceMode(val rounds: Int) { QUICK(1), STANDARD(3) }
+
 internal data class PerformancePlan(
     val scenario: PerformanceScenario,
     val protocol: PerformanceProtocol?,
     val screenOffTimeoutMs: Long?,
+    val mode: PerformanceMode,
 )
 
-internal fun planPerformance(scenario: PerformanceScenario, timeoutMs: Long?): PerformancePlan {
+internal fun planPerformance(
+    scenario: PerformanceScenario,
+    timeoutMs: Long?,
+    mode: PerformanceMode = if (scenario == PerformanceScenario.IDLE_APP) PerformanceMode.STANDARD else PerformanceMode.QUICK,
+): PerformancePlan {
     val timeout = timeoutMs?.takeIf { it > 0L }
     val protocol = when (scenario) {
         PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60
@@ -44,7 +51,7 @@ internal fun planPerformance(scenario: PerformanceScenario, timeoutMs: Long?): P
             timeout != null && timeout >= it.minimumTimeoutMs
         }
     }
-    return PerformancePlan(scenario, protocol, timeout)
+    return PerformancePlan(scenario, protocol, timeout, if (scenario == PerformanceScenario.IDLE_APP) mode else PerformanceMode.QUICK)
 }
 
 internal enum class PerformanceInterruption {
@@ -53,4 +60,8 @@ internal enum class PerformanceInterruption {
     MONITOR_UNAVAILABLE,
     PLAN_CHANGED,
     PROTOCOL_UNAVAILABLE,
+    ENVIRONMENT_CHANGED,
+    ENVIRONMENT_UNAVAILABLE,
+    PROCESS_CHANGED,
+    RUNTIME_CHANGED,
 }

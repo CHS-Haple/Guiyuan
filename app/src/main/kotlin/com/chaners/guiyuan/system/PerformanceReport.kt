@@ -13,18 +13,29 @@ internal object PerformanceReport {
         "Guiyuan-Performance-${BuildConfig.BUILD_ID}-${now.format(fileStamp)}.txt"
 
     fun build(
-        state: PerformanceState.Finished,
+        state: PerformanceState,
         generatedAt: String = OffsetDateTime.now().toString(),
         appBuild: String = BuildConfig.BUILD_ID,
     ): String = buildString {
         appendLine("Guiyuan Performance Report")
-        appendLine("schemaVersion=3")
+        appendLine("schemaVersion=4")
         appendLine("generatedAt=$generatedAt")
         appendLine("[Scope]")
         appendLine("installedAppBuild=$appBuild")
-        val module = (state.activity as? ModuleActivityOutcome.Measured)?.value
-        appendLine("systemUiRuntimeBuild=${module?.runtimeBuild ?: "unverified"}")
-        appendLine("systemUiModuleGeneration=${module?.runtimeSessionId ?: "unverified"}")
+        val rounds = when (state) {
+            is PerformanceState.Finished -> state.rounds
+            is PerformanceState.Interrupted -> state.rounds
+            is PerformanceState.Cancelled -> state.rounds
+            else -> error("Only terminal reports are supported")
+        }
+        appendLine("plannedRounds=${state.plan.mode.rounds}")
+        appendLine("recordedRounds=${rounds.size}")
+        appendLine("terminalState=${when (state) {
+            is PerformanceState.Finished -> "finished"
+            is PerformanceState.Interrupted -> "interrupted"
+            else -> "cancelled"
+        }}")
+        if (state is PerformanceState.Interrupted) appendLine("interruption=${state.reason.name}")
         appendLine("target=whole-SystemUI-process")
         appendLine("guiyuanExclusiveAttribution=false")
         appendLine("batteryEnergyMeasured=false")
@@ -39,19 +50,42 @@ internal object PerformanceReport {
         appendLine("automationMode=${if (state.scenario == PerformanceScenario.IDLE_APP) "app-static" else "guided"}")
         appendLine("scenarioVerified=false")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
-        when (val outcome = state.outcome) {
+        rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
+        val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
+        appendLine("[Repeatability]")
+        appendLine("strictComparisonVerified=false")
+        appendLine("environmentObservation=endpoints-only")
+        appendLine("batteryTemperatureRecordedNotControlled=true")
+        appendLine("appConfigEvidence=endpoints-only-not-runtime-confirmation")
+        appendLine("cpuMedianPercent=${stats?.median?.toReportDecimal() ?: "unavailable"}")
+        appendLine("cpuMinPercent=${stats?.min?.toReportDecimal() ?: "unavailable"}")
+        appendLine("cpuMaxPercent=${stats?.max?.toReportDecimal() ?: "unavailable"}")
+        appendLine("[Limitations]")
+        appendLine("cpuTimesAreProcessCountersNotEnergy")
+        appendLine("rssIsAnEndpointSnapshotNotALeakMeasurement")
+        appendLine("moduleActivityCountsNotCpuEnergyOrFrameTime")
+        appendLine("noScreenOffWakeupOrAodEnergyClaims")
+    }
+
+    private fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
+        appendLine("[Round $index]")
+        appendLine("roundIssue=${round.issue?.name ?: "none-detected"}")
+        appendLine("roundCpuCountersAvailable=${round.outcome is CpuOutcome.Measured}")
+        appendLine("roundEndpointConditionsMatched=${round.before?.let { before -> round.after?.let(before::matches) } ?: "unknown"}")
+        appendLine("appConfigEndpointsMatched=${round.configMatched ?: "unknown"}")
+        appendLine("environmentBefore=${round.before ?: "unknown"}")
+        appendLine("environmentAfter=${round.after ?: "unknown"}")
+        val module = (round.activity as? ModuleActivityOutcome.Measured)?.value
+        appendLine("systemUiRuntimeBuild=${module?.runtimeBuild ?: "unverified"}")
+        appendLine("systemUiModuleGeneration=${module?.runtimeSessionId ?: "unverified"}")
+        when (val outcome = round.outcome) {
             is CpuOutcome.Unavailable -> {
                 appendLine("status=unavailable")
                 appendLine("reason=${outcome.reason.name}")
             }
             is CpuOutcome.Measured -> appendSample(outcome.value)
         }
-        appendActivity(state.activity)
-        appendLine("[Limitations]")
-        appendLine("cpuTimesAreProcessCountersNotEnergy")
-        appendLine("rssIsAnEndpointSnapshotNotALeakMeasurement")
-        appendLine("moduleActivityCountsNotCpuEnergyOrFrameTime")
-        appendLine("noScreenOffWakeupOrAodEnergyClaims")
+        appendActivity(round.activity)
     }
 
     private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {

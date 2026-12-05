@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import android.content.Context
+import com.chaners.guiyuan.settings.RuntimeSnapshot
 import androidx.annotation.MainThread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,15 +18,14 @@ internal sealed interface PerformanceState {
     val scenario: PerformanceScenario get() = plan.scenario
 
     data class Idle(override val plan: PerformancePlan) : PerformanceState
-    data class Preparing(override val plan: PerformancePlan) : PerformanceState
-    data class Running(override val plan: PerformancePlan) : PerformanceState
+    data class Preparing(override val plan: PerformancePlan, val round: Int = 1) : PerformanceState
+    data class Running(override val plan: PerformancePlan, val round: Int = 1) : PerformanceState
     data class Cancelling(override val plan: PerformancePlan, val reason: PerformanceInterruption? = null) : PerformanceState
-    data class Cancelled(override val plan: PerformancePlan) : PerformanceState
-    data class Interrupted(override val plan: PerformancePlan, val reason: PerformanceInterruption) : PerformanceState
+    data class Cancelled(override val plan: PerformancePlan, val rounds: List<PerformanceRound> = emptyList()) : PerformanceState
+    data class Interrupted(override val plan: PerformancePlan, val reason: PerformanceInterruption, val rounds: List<PerformanceRound> = emptyList()) : PerformanceState
     data class Finished(
         override val plan: PerformancePlan,
-        val outcome: CpuOutcome,
-        val activity: ModuleActivityOutcome = ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE),
+        val rounds: List<PerformanceRound>,
     ) : PerformanceState
 }
 
@@ -39,8 +39,10 @@ internal class PerformanceSession(
     private val readTimeout: () -> Long? = { 120_000L },
     private val interactive: () -> Boolean = { true },
     private val observeScreenOff: (() -> Unit) -> AutoCloseable = { AutoCloseable {} },
+    private val conditions: () -> PerformanceConditions? = { null },
+    private val config: () -> RuntimeSnapshot? = { null },
 ) {
-    constructor(context: Context, activityClient: PerformanceActivityClient) : this(
+    constructor(context: Context, activityClient: PerformanceActivityClient, config: () -> RuntimeSnapshot) : this(
         measure = { SystemUiCpuSampler.measure(context.applicationContext, it) },
         scope = CoroutineScope(Dispatchers.Main.immediate),
         activityClient = activityClient,
@@ -48,6 +50,8 @@ internal class PerformanceSession(
         readTimeout = { PerformanceEnvironment.screenOffTimeoutMs(context.applicationContext) },
         interactive = { PerformanceEnvironment.isInteractive(context.applicationContext) },
         observeScreenOff = { callback -> PerformanceEnvironment.observeScreenOff(context.applicationContext, callback) },
+        conditions = { PerformanceEnvironment.snapshot(context.applicationContext) },
+        config = config,
     )
 
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, readTimeout())))
@@ -60,9 +64,16 @@ internal class PerformanceSession(
         mutableState.value = PerformanceState.Idle(planPerformance(scenario, readTimeout()))
     }
 
+    @MainThread
+    fun selectMode(mode: PerformanceMode) {
+        val current = mutableState.value
+        if (job != null || current.scenario != PerformanceScenario.IDLE_APP || current.plan.mode == mode) return
+        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, readTimeout(), mode))
+    }
+
     /** Refresh only on an explicit preparation action; never rewrite a completed result. */
     @MainThread
-    fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, readTimeout())
+    fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, readTimeout(), mutableState.value.plan.mode)
 
     @MainThread
     fun start(expected: PerformancePlan = mutableState.value.plan) {
@@ -78,12 +89,13 @@ internal class PerformanceSession(
             return
         }
         mutableState.value = PerformanceState.Preparing(expected)
+        val rounds = mutableListOf<PerformanceRound>()
         val next = scope.launch(start = CoroutineStart.LAZY) {
-            runObserved(expected, protocol)
+            runObserved(expected, protocol, rounds)
         }
         job = next
         // Also runs when a lazy coroutine is cancelled before its body starts.
-        next.invokeOnCompletion { scope.launch { finish(next, expected) } }
+        next.invokeOnCompletion { scope.launch { finish(next, expected, rounds) } }
         next.start()
     }
 
@@ -101,7 +113,7 @@ internal class PerformanceSession(
         active.cancel()
     }
 
-    private suspend fun runObserved(plan: PerformancePlan, protocol: PerformanceProtocol) {
+    private suspend fun runObserved(plan: PerformancePlan, protocol: PerformanceProtocol, rounds: MutableList<PerformanceRound>) {
         val observation = try {
             observeScreenOff { interrupt(PerformanceInterruption.SCREEN_NONINTERACTIVE) }
         } catch (_: RuntimeException) {
@@ -109,31 +121,74 @@ internal class PerformanceSession(
             return
         }
         try {
-            if (!checkInteractive(plan)) return
-            prepare(protocol)
-            if (!checkInteractive(plan)) return
-            if (proposedPlan() != plan) {
-                mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.PLAN_CHANGED)
-                return
+            var initialConfig: RuntimeSnapshot? = null
+            for (index in 1..plan.mode.rounds) {
+                mutableState.value = PerformanceState.Preparing(plan, index)
+                if (!checkReady(plan, rounds)) return
+                prepare(protocol)
+                if (!checkReady(plan, rounds)) return
+                val before = readConditions()
+                val configBefore = readConfig()
+                if (index == 1) initialConfig = configBefore
+                val issueBefore = checkRoundEnvironment(plan, rounds.firstOrNull(), before, initialConfig, configBefore)
+                if (issueBefore != null) {
+                    mutableState.value = PerformanceState.Interrupted(plan, issueBefore, rounds.toList())
+                    return
+                }
+                mutableState.value = PerformanceState.Running(plan, index)
+                val sample = sampleSafely(protocol.duration)
+                if (mutableState.value !is PerformanceState.Running || !checkReady(plan, rounds)) return
+                val after = readConditions()
+                val configAfter = readConfig()
+                val matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                val issue = when {
+                    matched == false -> PerformanceInterruption.ENVIRONMENT_CHANGED
+                    before != null && after != null && before.changedFrom(after) -> PerformanceInterruption.ENVIRONMENT_CHANGED
+                    plan.mode == PerformanceMode.STANDARD && (matched != true || before?.complete != true || after?.complete != true) ->
+                        PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
+                    else -> rounds.firstNotNullOfOrNull { roundIdentityIssue(it, sample) }
+                }
+                rounds += sample.copy(before = before, after = after, configMatched = matched, issue = issue)
+                if (issue != null) {
+                    mutableState.value = PerformanceState.Interrupted(plan, issue, rounds.toList())
+                    return
+                }
+                if (sample.outcome is CpuOutcome.Unavailable) break
             }
-            mutableState.value = PerformanceState.Running(plan)
-            val finished = sampleSafely(plan, protocol.duration)
-            if (mutableState.value is PerformanceState.Running && checkInteractive(plan)) {
-                mutableState.value = if (proposedPlan() == plan) finished
-                else PerformanceState.Interrupted(plan, PerformanceInterruption.PLAN_CHANGED)
-            }
+            mutableState.value = PerformanceState.Finished(plan, rounds.toList())
         } finally {
             observation.close()
         }
     }
 
-    private fun checkInteractive(plan: PerformancePlan): Boolean {
-        if (interactive()) return true
-        mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.SCREEN_NONINTERACTIVE)
+    private fun checkRoundEnvironment(
+        plan: PerformancePlan,
+        first: PerformanceRound?,
+        before: PerformanceConditions?,
+        initialConfig: RuntimeSnapshot?,
+        configBefore: RuntimeSnapshot?,
+    ): PerformanceInterruption? = when {
+        plan.mode == PerformanceMode.STANDARD && (before?.complete != true || configBefore == null) ->
+            PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
+        first != null && (before == null || first.before?.matches(before) != true || initialConfig != configBefore) ->
+            PerformanceInterruption.ENVIRONMENT_CHANGED
+        else -> null
+    }
+
+    private fun readConditions(): PerformanceConditions? = try { conditions() } catch (_: RuntimeException) { null }
+    private fun readConfig(): RuntimeSnapshot? = try { config() } catch (_: RuntimeException) { null }
+
+    private fun checkReady(plan: PerformancePlan, rounds: List<PerformanceRound>): Boolean {
+        val reason = when {
+            !interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
+            proposedPlan() != plan -> PerformanceInterruption.PLAN_CHANGED
+            else -> return true
+        }
+        mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
         return false
     }
 
-    private suspend fun sampleSafely(plan: PerformancePlan, duration: PerformanceDuration): PerformanceState.Finished {
+    private suspend fun sampleSafely(duration: PerformanceDuration): PerformanceRound {
         val client = activityClient
         val context = applicationContext
         val request = startActivitySafely(client, duration)
@@ -146,7 +201,7 @@ internal class PerformanceSession(
                     ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
                 else -> readActivitySafely(client, context, request, outcome.value.pid)
             }
-            return PerformanceState.Finished(plan, outcome, activity)
+            return PerformanceRound(outcome, activity)
         } finally {
             if (request != null) client?.clear(request)
         }
@@ -189,15 +244,15 @@ internal class PerformanceSession(
         }
 
     @MainThread
-    private fun finish(completed: Job, plan: PerformancePlan) {
+    private fun finish(completed: Job, plan: PerformancePlan, rounds: List<PerformanceRound>) {
         if (job !== completed) return
         job = null
         when (val current = mutableState.value) {
             is PerformanceState.Preparing, is PerformanceState.Running ->
-                mutableState.value = PerformanceState.Cancelled(plan)
+                mutableState.value = PerformanceState.Cancelled(plan, rounds.toList())
             is PerformanceState.Cancelling ->
-                mutableState.value = current.reason?.let { PerformanceState.Interrupted(plan, it) }
-                    ?: PerformanceState.Cancelled(plan)
+                mutableState.value = current.reason?.let { PerformanceState.Interrupted(plan, it, rounds.toList()) }
+                    ?: PerformanceState.Cancelled(plan, rounds.toList())
             else -> Unit
         }
     }

@@ -801,7 +801,7 @@
     <string name="performance_prepare_title">准备测试</string>
     <string name="performance_prepare_duration">准备 %1$d 秒 · 采样 %2$d 秒</string>
     <string name="performance_prepare_running">正在准备…</string>
-    <string name="performance_scenario_unverified">引导式测试 · 场景未经独立校验</string>
+    <string name="performance_scenario_unverified">场景未经独立校验</string>
     <string name="performance_app_idle">亮屏静置</string>
     <string name="performance_app_idle_guide">停留在测试页面。归元将临时保持页面亮屏，不修改系统息屏设置。</string>
     <string name="performance_app_idle_active">请保持页面静置，直至测试完成。离开页面将中断测试。</string>
@@ -815,4 +815,18 @@
     <string name="performance_preflight_ready">可读取</string>
     <string name="performance_preflight_failed">无法读取 SystemUI，请检查 Root 权限后重新打开测试准备页面。</string>
     <string name="performance_preflight_checking">正在检查…</string>
+    <string name="performance_mode">测试模式</string>
+    <string name="performance_mode_quick">快速测试</string>
+    <string name="performance_mode_standard">标准测试</string>
+    <string name="performance_round_duration">每轮准备 %1$d 秒 · 采样 %2$d 秒 × %3$d 轮</string>
+    <string name="performance_round_active">第 %1$d / %2$d 轮，请保持页面静置，直至测试完成。</string>
+    <string name="performance_round_number">第 %1$d 轮</string>
+    <string name="performance_repeatability">CPU 重复性</string>
+    <string name="performance_repeatability_value">中位数 %1$s · 范围 %2$s–%3$s</string>
+    <string name="performance_environment_changed">观测环境或归元配置发生变化，不合并采样结果。</string>
+    <string name="performance_runtime_changed">模块运行代际发生变化。</string>
+    <string name="performance_environment_unavailable">必要环境信息不可用，无法合并标准测试结果。</string>
+    <string name="performance_recorded_rounds">已记录轮次</string>
+    <string name="performance_round_count">%1$d / %2$d</string>
+    <string name="performance_round_measured">已采集，环境及场景仍需校验。</string>
 </resources>

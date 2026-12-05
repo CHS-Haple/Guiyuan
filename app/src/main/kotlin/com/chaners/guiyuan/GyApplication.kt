@@ -65,7 +65,9 @@ class GyApplication :
     private val fontAxisRequestId = SystemClock.elapsedRealtimeNanos().coerceAtLeast(1L)
 
     internal val performanceSession by lazy {
-        PerformanceSession(this, PerformanceActivityClient { xposedService })
+        PerformanceSession(this, PerformanceActivityClient { xposedService }) {
+            readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs)
+        }
     }
 
     private val sandbox = SandboxClient { xposedService }
