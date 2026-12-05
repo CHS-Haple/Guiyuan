@@ -3,17 +3,27 @@ package com.chaners.guiyuan.system
 import com.chaners.guiyuan.performance.ActivitySummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PerformanceHistoryComparisonTest {
-    private fun record(percent: Double, config: String? = "v1:fixture", mode: PerformanceMode = PerformanceMode.QUICK): PerformanceResultSnapshot {
+    private fun record(
+        percent: Double,
+        config: String? = "v1:fixture",
+        mode: PerformanceMode = PerformanceMode.QUICK,
+        activityStart: Long = 1L,
+        cpuStart: Long? = 1L,
+    ): PerformanceResultSnapshot {
         val plan = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, mode)
         val rounds = List(mode.rounds) {
             PerformanceRound(
-                outcome = measuredPerformanceFixture(percent),
+                outcome = CpuOutcome.Measured(measuredPerformanceFixture(percent).value.copy(
+                    startElapsedMs = cpuStart, endElapsedMs = cpuStart?.plus(60_000L),
+                )),
                 before = stablePerformanceConditions, after = stablePerformanceConditions, configMatched = true,
                 activity = ModuleActivityOutcome.Measured(ModuleActivitySample(
-                    ActivitySummary("test", 1L, 60_001L, 120L, 30L, 24L, 12L),
+                    ActivitySummary("test", activityStart, 60_001L, 120L, 30L, 24L, 12L),
                     "build", "build-20-fixture",
                 )),
             )
@@ -35,6 +45,27 @@ class PerformanceHistoryComparisonTest {
         assertEquals(ComparisonStatus.RECORDED_CONDITIONS_MATCH, comparison.status)
         assertEquals(-50.0, requireNotNull(comparison.values.first().relativeChange()), 0.0)
         assertEquals(2.0, requireNotNull(comparison.values.first { it.metric == ComparisonMetric.MODEL_EVALUATIONS }.earlier), 0.0)
+    }
+
+    @Test
+    fun incompleteActivityWindowRetainsRawRatesButWithholdsRelativeChange() {
+        val earlier = record(2.0)
+        val short = comparePerformanceHistory(earlier, record(1.0, activityStart = 30_001L))
+        val model = short.values.first { it.metric == ComparisonMetric.MODEL_EVALUATIONS }
+        assertEquals(4.0, requireNotNull(model.later), 0.0)
+        assertFalse(model.relativeChangeEligible)
+        assertNull(model.relativeChange())
+        assertEquals(-50.0, requireNotNull(short.values.first().relativeChange()), 0.0)
+    }
+
+    @Test
+    fun nominalWindowGateIncludesThresholdAndRejectsUnknownOrShorterOverlap() {
+        val earlier = record(2.0)
+        fun eligible(later: PerformanceResultSnapshot) = comparePerformanceHistory(earlier, later)
+            .values.first { it.metric == ComparisonMetric.MODEL_EVALUATIONS }.relativeChangeEligible
+        assertTrue(eligible(record(1.0, activityStart = 3_001L)))
+        assertFalse(eligible(record(1.0, activityStart = 3_002L)))
+        assertFalse(eligible(record(1.0, cpuStart = null)))
     }
 
     @Test

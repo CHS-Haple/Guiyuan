@@ -17,8 +17,14 @@ internal enum class ComparisonMetric {
     CPU, MODEL_EVALUATIONS, MODEL_CHANGES, REDRAW_REQUESTS, COMPLETED_DRAWS, MODEL_MEAN_MS, DRAW_MEAN_MS,
 }
 
-internal data class ComparisonValue(val metric: ComparisonMetric, val earlier: Double?, val later: Double?) {
+internal data class ComparisonValue(
+    val metric: ComparisonMetric,
+    val earlier: Double?,
+    val later: Double?,
+    val relativeChangeEligible: Boolean = true,
+) {
     fun relativeChange(): Double? {
+        if (!relativeChangeEligible) return null
         val base = earlier ?: return null
         val value = later ?: return null
         if (base <= 0.0) return null
@@ -40,8 +46,14 @@ internal fun comparePerformanceHistory(
     val before = earlier.state as? PerformanceState.Finished
     val after = later.state as? PerformanceState.Finished
     val status = comparisonStatus(earlier, later, before, after)
+    val activityComparable = before?.let(::activityWindowsComparable) == true &&
+        after?.let(::activityWindowsComparable) == true
     return PerformanceHistoryComparison(earlier, later, status, ComparisonMetric.entries.map { metric ->
-        ComparisonValue(metric, before?.let { comparisonMetric(it, metric) }, after?.let { comparisonMetric(it, metric) })
+        ComparisonValue(
+            metric, before?.let { comparisonMetric(it, metric) }, after?.let { comparisonMetric(it, metric) },
+            relativeChangeEligible = status == ComparisonStatus.RECORDED_CONDITIONS_MATCH &&
+                (metric == ComparisonMetric.CPU || activityComparable),
+        )
     })
 }
 
@@ -96,6 +108,17 @@ private fun guidedReceiptsMatch(state: PerformanceState.Finished): Boolean {
     val cycles = state.plan.protocol?.guidedCycles ?: return false
     return cycles > 0 && state.rounds.all {
         (it.activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccVisibility?.visibleHiddenPairs == cycles.toLong()
+    }
+}
+
+/** Require nominal overlap of at least 95% of each planned sample, not proof of workload identity. */
+private fun activityWindowsComparable(state: PerformanceState.Finished): Boolean {
+    val plannedMs = (state.plan.protocol?.duration?.seconds ?: return false) * 1_000L
+    val minimumMs = plannedMs - plannedMs / 20L
+    return completeSeries(state) && state.rounds.all { round ->
+        val cpu = (round.outcome as? CpuOutcome.Measured)?.value
+        val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+        measuredWindowOverlap(cpu, activity)?.let { it >= minimumMs } == true
     }
 }
 

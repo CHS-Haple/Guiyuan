@@ -976,5 +976,5 @@
     <string name="performance_compare_environment_unknown">Unverified conditions; data only</string>
     <string name="performance_compare_environment_differs">Different conditions; data only</string>
     <string name="performance_compare_workload_unknown">Interaction count unverified; data only</string>
-    <string name="performance_compare_scope">Standard tests use per-round medians. Matching recorded conditions do not verify the entire environment or workload. Changes do not measure Guiyuan-exclusive performance or energy.</string>
+    <string name="performance_compare_scope">Standard tests use per-round medians. Module changes require nominal CPU and module window overlap of at least 95% of planned sampling time in every round. Matching recorded conditions do not verify the entire environment or workload. Changes do not measure Guiyuan-exclusive performance or energy.</string>
 </resources>

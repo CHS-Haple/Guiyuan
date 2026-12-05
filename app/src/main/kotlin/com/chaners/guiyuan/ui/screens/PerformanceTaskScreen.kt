@@ -167,7 +167,7 @@ private fun PerformanceTaskPage(
                 )
             }
             TerminalReportDeleteDialog(
-                historyAccess, deletion, result?.id, report.enabled, snackbar, onBack,
+                historyAccess, deletion, result?.id?.takeIf { report.enabled }, snackbar, onBack,
             )
         },
         scrollContent = {

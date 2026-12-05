@@ -20,8 +20,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavRole
 internal fun TerminalReportDeleteDialog(
     historyAccess: PerformanceHistoryAccess,
     deletion: HistoryOverlay<HistoryDeletion>,
-    resultId: String?,
-    reportEnabled: Boolean,
+    deletableResultId: String?,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
 ) {
@@ -35,8 +34,8 @@ internal fun TerminalReportDeleteDialog(
         historyBusy,
         onConfirm = {
             val request = deletion.value
-            if (deletion.visible && !historyAccess.historyBusy.value && reportEnabled &&
-                resultId != null && request != null && request.ids == setOf(resultId)
+            if (deletion.visible && !historyAccess.historyBusy.value &&
+                deletableResultId != null && request != null && request.ids == setOf(deletableResultId)
             ) {
                 scope.launch {
                     deleted = historyAccess.deleteHistory(request.ids)
