@@ -96,14 +96,14 @@ internal fun HistoryFilterAction(
     }
 }
 
+internal enum class HistoryManagementCommand { TOGGLE_SORT, SELECT, CLEAR }
+
 @Composable
 internal fun HistoryManageAction(
     filter: HistoryFilter,
     canClear: Boolean,
     canSelect: Boolean,
-    onSort: () -> Unit,
-    onSelect: () -> Unit,
-    onClear: () -> Unit,
+    onCommand: (HistoryManagementCommand) -> Unit,
 ) {
     val label = stringResource(R.string.performance_history_manage)
     SettingsToolbarMenu(
@@ -112,14 +112,14 @@ internal fun HistoryManageAction(
             DropdownEntry(items = listOf(
                 DropdownItem(
                     text = stringResource(if (filter.newestFirst) R.string.performance_history_oldest else R.string.performance_history_newest),
-                    onClick = onSort,
+                    onClick = { onCommand(HistoryManagementCommand.TOGGLE_SORT) },
                 ),
-                DropdownItem(text = stringResource(R.string.performance_history_select), enabled = canSelect && canClear, onClick = onSelect),
+                DropdownItem(text = stringResource(R.string.performance_history_select), enabled = canSelect && canClear, onClick = { onCommand(HistoryManagementCommand.SELECT) }),
             )),
             DropdownEntry(items = listOf(DropdownItem(
                 text = stringResource(R.string.performance_history_clear),
                 enabled = canClear,
-                onClick = onClear,
+                onClick = { onCommand(HistoryManagementCommand.CLEAR) },
             ))),
         ),
     ) {

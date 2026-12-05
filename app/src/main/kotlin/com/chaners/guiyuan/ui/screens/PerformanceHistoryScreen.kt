@@ -122,11 +122,13 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
                 )
             } else {
                 HistoryFilterAction(filter, records.map { it.state.scenario }.distinct()) { filter = it }
-                HistoryManageAction(filter, manageable && records.isNotEmpty(), visible.isNotEmpty(),
-                    onSort = { filter = filter.copy(newestFirst = !filter.newestFirst) },
-                    onSelect = { checked = emptySet(); onSelectingChange(true) },
-                    onClear = { requestDelete(HistoryDeletion(emptySet(), all = true)) },
-                )
+                HistoryManageAction(filter, manageable && records.isNotEmpty(), visible.isNotEmpty()) { command ->
+                    when (command) {
+                        HistoryManagementCommand.TOGGLE_SORT -> filter = filter.copy(newestFirst = !filter.newestFirst)
+                        HistoryManagementCommand.SELECT -> { checked = emptySet(); onSelectingChange(true) }
+                        HistoryManagementCommand.CLEAR -> requestDelete(HistoryDeletion(emptySet(), all = true))
+                    }
+                }
             }
         },
         bottomBar = {

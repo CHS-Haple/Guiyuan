@@ -54,8 +54,6 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycle = lifecycleOwner.lifecycle
     val help = rememberPerformanceCheckHelp()
-    val snackbar = remember { SnackbarHostState() }
-    val report = rememberPerformanceReportActions(terminal, reportContext, snackbar)
     val nav = LocalNavTransitionScope.current
     var details by remember { mutableStateOf(false) }
 
@@ -90,8 +88,6 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         session = session,
         display = PerformanceTaskDisplay(state, busy, terminal, plan, attempt, reportContext),
         help = help,
-        report = report,
-        snackbar = snackbar,
         actions = PerformanceTaskActions(
             details, { details = it }, ::retry, { attempt++ }, ::startPreparedTest, onBack,
         ),
@@ -121,12 +117,12 @@ private fun PerformanceTaskPage(
     session: com.chaners.guiyuan.system.PerformanceSession,
     display: PerformanceTaskDisplay,
     help: GuidePermissionHelp,
-    report: PerformanceReportActions,
-    snackbar: SnackbarHostState,
     actions: PerformanceTaskActions,
 ) {
     val nav = LocalNavTransitionScope.current
     val (state, busy, terminal, plan, attempt) = display
+    val snackbar = remember { SnackbarHostState() }
+    val report = rememberPerformanceReportActions(terminal, display.reportContext, snackbar)
     val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
     val check = if (!busy && terminal == null) {
         rememberPerformancePreparationCheck(plan, attempt, session) {
