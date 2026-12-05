@@ -26,13 +26,12 @@ internal class PerformanceSession(
         context: Context,
         activityClient: PerformanceActivityClient,
         config: () -> RuntimeSnapshot,
-        externalHostVisible: () -> Boolean,
     ) : this(
         measure = { duration, onWindowStarted ->
             SystemUiCpuSampler.measure(context.applicationContext, duration, onWindowStarted)
         },
         scope = CoroutineScope(Dispatchers.Main.immediate),
-        environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config, externalHostVisible),
+        environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config),
         runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
         historyStore = PerformanceHistoryStore(File(context.filesDir, "performance-history.json")),
     )
@@ -103,14 +102,6 @@ internal class PerformanceSession(
         if (job == null && proposedPlan() == plan) mutableState.value = PerformanceState.Interrupted(plan, reason)
     }
 
-    /** Returning to Guiyuan invalidates an external workload, not app-idle. */
-    @MainThread
-    fun onExternalHostVisible() {
-        if (mutableState.value.scenario != PerformanceScenario.IDLE_APP) {
-            interrupt(PerformanceInterruption.HOST_RETURNED)
-        }
-    }
-
     @MainThread
     fun cancel() = stop(null)
 
@@ -148,10 +139,6 @@ internal class PerformanceSession(
                 if (!checkReady()) return
                 results.captureDevice(runtime?.context)
                 if (!checkReady()) return
-                if (plan.scenario != PerformanceScenario.IDLE_APP && !environment.requestHome()) {
-                    mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
-                    return
-                }
                 runRounds()
             } finally {
                 observation.close()
@@ -177,7 +164,7 @@ internal class PerformanceSession(
             if (!checkReady()) return false
             beginTimedPhase(index, PerformanceTimedPhase.PREPARATION, protocol.preparationSeconds)
             prepare(protocol)
-            return checkReady(requireHostHidden = true)
+            return checkReady()
         }
 
         private suspend fun observeRound(index: Int): PerformanceRound? {
@@ -203,7 +190,7 @@ internal class PerformanceSession(
                 onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, protocol.duration.seconds) },
             ) {
                 if (mutableState.value !is PerformanceState.Running ||
-                    !checkReady(requireHostHidden = true)) false
+                    !checkReady()) false
                 else {
                     after = checks.readConditions()
                     val configAfter = checks.readConfig()
@@ -236,8 +223,8 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
         }
 
-        private fun checkReady(requireHostHidden: Boolean = false): Boolean {
-            val reason = checks.readinessIssue(plan, requireHostHidden, ::proposedPlan) ?: return true
+        private fun checkReady(): Boolean {
+            val reason = checks.readinessIssue(plan, ::proposedPlan) ?: return true
             mutableState.value = PerformanceState.Interrupted(plan, reason, rounds.toList())
             return false
         }

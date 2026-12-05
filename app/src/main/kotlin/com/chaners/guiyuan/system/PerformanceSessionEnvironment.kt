@@ -10,14 +10,11 @@ internal interface PerformanceSessionEnvironment {
     fun observeInterruptions(onInterrupt: (PerformanceInterruption) -> Unit): AutoCloseable
     fun conditions(): PerformanceConditions?
     fun config(): RuntimeSnapshot?
-    fun requestHome(): Boolean
-    fun externalHostVisible(): Boolean
 }
 
 internal class AndroidPerformanceSessionEnvironment(
     private val context: Context,
     private val readConfig: () -> RuntimeSnapshot,
-    private val isHostVisible: () -> Boolean,
 ) : PerformanceSessionEnvironment {
     override fun readTimeout() = PerformanceEnvironment.screenOffTimeoutMs(context)
     override fun interactive() = PerformanceEnvironment.isInteractive(context)
@@ -25,8 +22,6 @@ internal class AndroidPerformanceSessionEnvironment(
         PerformanceEnvironment.observeInterruptions(context, onInterrupt)
     override fun conditions() = PerformanceEnvironment.snapshot(context)
     override fun config() = readConfig()
-    override fun requestHome() = PerformanceEnvironment.requestHome(context)
-    override fun externalHostVisible() = isHostVisible()
 }
 
 /** Runtime activity access is only available with its application context. */

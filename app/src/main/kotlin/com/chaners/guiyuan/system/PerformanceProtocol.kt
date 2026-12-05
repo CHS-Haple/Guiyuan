@@ -28,6 +28,7 @@ internal enum class PerformanceProtocol(
     HOME_IDLE_30("HOME-IDLE-30", PerformanceDuration.STANDARD, 5, 60_000L),
     HOME_IDLE_60("HOME-IDLE-60", PerformanceDuration.EXTENDED, 10, 120_000L),
     CC_30("CC-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
+    CC_APP_30("CC-APP-30", PerformanceDuration.STANDARD, 10, 60_000L, guidedCycles = 5),
     ;
 
     val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration.seconds / guidedCycles else null
@@ -57,7 +58,7 @@ internal fun planPerformance(
     val protocol = when (scenario) {
         PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60
         PerformanceScenario.IDLE_HOME -> null
-        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_30.takeIf {
+        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
         }
     }

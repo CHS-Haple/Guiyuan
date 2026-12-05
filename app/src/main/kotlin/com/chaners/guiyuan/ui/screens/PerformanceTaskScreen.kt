@@ -48,8 +48,8 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     val terminal = if (viewingLast && !busy) last?.state else if (started && !busy && state !is PerformanceState.Idle) state else null
     val reportContext = last?.takeIf { it.state === terminal }?.reportContext
     val running = busy && state.isObservationActive()
-    if (running && state.scenario == PerformanceScenario.IDLE_APP) {
-        AppIdleScreenLease(session, state is PerformanceState.Running)
+    if (running) {
+        PerformanceScreenLease(session, state is PerformanceState.Running, state.scenario == PerformanceScenario.IDLE_APP)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycle = lifecycleOwner.lifecycle

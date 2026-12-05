@@ -103,22 +103,6 @@ class PerformancePreflightTest {
     }
 
     @Test
-    fun failedHomeLaunchNeverStartsSampling() = runBlocking {
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
-            this,
-            prepare = { error("must not prepare") },
-            environment = TestPerformanceEnvironment().apply {
-                this.launchHome = { false }
-            },
-        )
-        owner.select(PerformanceScenario.CONTROL_CENTER)
-        owner.start()
-        repeat(4) { yield() }
-        assertEquals(PerformanceInterruption.HOME_LAUNCH_FAILED, (owner.state.value as PerformanceState.Interrupted).reason)
-    }
-
-    @Test
     fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
@@ -137,20 +121,4 @@ class PerformancePreflightTest {
         assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
     }
 
-    @Test
-    fun homeRequestWithoutHostDepartureNeverSamples() = runBlocking {
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
-            this,
-            prepare = {},
-            environment = TestPerformanceEnvironment().apply {
-                this.launchHome = { true }
-                this.hostVisible = { true }
-            },
-        )
-        owner.select(PerformanceScenario.CONTROL_CENTER)
-        owner.start()
-        repeat(4) { yield() }
-        assertEquals(PerformanceInterruption.HOST_STILL_VISIBLE, (owner.state.value as PerformanceState.Interrupted).reason)
-    }
 }

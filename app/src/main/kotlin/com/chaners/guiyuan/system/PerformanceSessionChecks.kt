@@ -19,13 +19,10 @@ internal class PerformanceSessionChecks(private val environment: PerformanceSess
 
     fun readinessIssue(
         plan: PerformancePlan,
-        requireHostHidden: Boolean,
         proposedPlan: () -> PerformancePlan,
     ): PerformanceInterruption? = when {
         !environment.interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
         proposedPlan() != plan -> PerformanceInterruption.PLAN_CHANGED
-        requireHostHidden && plan.scenario != PerformanceScenario.IDLE_APP && environment.externalHostVisible() ->
-            PerformanceInterruption.HOST_STILL_VISIBLE
         else -> null
     }
 

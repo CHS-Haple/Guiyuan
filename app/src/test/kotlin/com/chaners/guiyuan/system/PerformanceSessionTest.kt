@@ -128,58 +128,35 @@ class PerformanceSessionTest {
     }
 
     @Test
-    fun appIdleDoesNotRequestHome() = runBlocking {
+    fun guidedInteractionFinishesWithoutHomeNavigation() = runBlocking {
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) },
             this,
             prepare = {},
-            environment = TestPerformanceEnvironment().apply {
-                this.launchHome = { error("must not navigate") }
-            },
+            environment = TestPerformanceEnvironment(),
         )
-        owner.selectMode(PerformanceMode.QUICK)
+        owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         repeat(4) { yield() }
         assertTrue(owner.state.value is PerformanceState.Finished)
+        assertEquals(PerformanceProtocol.CC_APP_30, owner.state.value.plan.protocol)
     }
 
     @Test
-    fun returningToAppInterruptsExternalWorkload() = runBlocking {
+    fun leavingGuidedTestInterruptsActiveObservation() = runBlocking {
         val entered = CompletableDeferred<Unit>()
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); entered.complete(Unit); awaitCancellation() },
             this,
             prepare = {},
-            environment = TestPerformanceEnvironment().apply {
-                this.hostVisible = { false }
-            },
+            environment = TestPerformanceEnvironment(),
         )
         owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         entered.await()
-        owner.onExternalHostVisible()
+        owner.interrupt(PerformanceInterruption.SCENE_LEFT)
         repeat(4) { yield() }
-        assertEquals(PerformanceInterruption.HOST_RETURNED, (owner.state.value as PerformanceState.Interrupted).reason)
+        assertEquals(PerformanceInterruption.SCENE_LEFT, (owner.state.value as PerformanceState.Interrupted).reason)
     }
 
-    @Test
-    fun appIdleDoesNotTreatHostVisibilityAsExternalInterruption() = runBlocking {
-        val gate = CompletableDeferred<CpuOutcome>()
-        val owner = PerformanceSession(
-            { _, onWindowStarted -> onWindowStarted(); gate.await() },
-            this,
-            prepare = {},
-            environment = TestPerformanceEnvironment().apply {
-                this.hostVisible = { true }
-            },
-        )
-        owner.selectMode(PerformanceMode.QUICK)
-        owner.start()
-        yield()
-        owner.onExternalHostVisible()
-        assertTrue(owner.state.value is PerformanceState.Running)
-        gate.complete(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))
-        repeat(4) { yield() }
-        assertTrue(owner.state.value is PerformanceState.Finished)
-    }
 }

@@ -125,19 +125,20 @@ internal object PerformanceReport {
 
     private fun StringBuilder.appendProtocol(plan: PerformancePlan, protocolVersion: Int) {
         val protocol = requireNotNull(plan.protocol)
+        val legacyExternal = plan.scenario == PerformanceScenario.IDLE_HOME || protocol == PerformanceProtocol.CC_30
         appendLine("requestedDurationSeconds=${protocol.duration.seconds}")
         appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
         appendLine("protocolVersion=$protocolVersion")
         appendLine("screenOffTimeoutMs=${plan.screenOffTimeoutMs ?: "unknown"}")
-        appendLine("keepScreenOnPolicy=${if (plan.scenario == PerformanceScenario.IDLE_APP) "view" else "system"}")
+        appendLine("keepScreenOnPolicy=${if (legacyExternal) "system" else "view"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
         appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
         appendLine("appIdleWindowFocusPolicy=${plan.scenario == PerformanceScenario.IDLE_APP}")
-        appendLine("automationMode=${if (plan.scenario == PerformanceScenario.IDLE_APP) "app-static" else "home-request-guided"}")
+        appendLine("automationMode=${when { legacyExternal -> "home-request-guided"; plan.scenario == PerformanceScenario.IDLE_APP -> "app-static"; else -> "app-guided" }}")
         appendLine("scenarioVerified=false")
-        appendLine("homeNavigationPolicy=${plan.scenario != PerformanceScenario.IDLE_APP}")
-        appendLine("externalHostHiddenRequired=${plan.scenario != PerformanceScenario.IDLE_APP}")
+        appendLine("homeNavigationPolicy=$legacyExternal")
+        appendLine("externalHostHiddenRequired=$legacyExternal")
         appendLine("externalHostVisibilityIsNotSceneVerification=true")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
         if (protocol.guidedCycles > 0) {
