@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import android.content.Context
+import java.time.OffsetDateTime
 import androidx.annotation.MainThread
 import com.chaners.guiyuan.settings.RuntimeSnapshot
 import kotlinx.coroutines.CancellationException
@@ -80,7 +81,8 @@ internal class PerformanceSession(
     private var job: Job? = null
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
-    private val mutableLastResult = MutableStateFlow<PerformanceState?>(null)
+    private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
+    private var reportContext: PerformanceReportContext? = null
     val lastResult = mutableLastResult.asStateFlow()
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
@@ -134,6 +136,7 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(current, PerformanceInterruption.PROTOCOL_UNAVAILABLE)
             return
         }
+        reportContext = PerformanceReportContext(startedAt = OffsetDateTime.now().toString())
         mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
         val rounds = mutableListOf<PerformanceRound>()
@@ -186,6 +189,8 @@ internal class PerformanceSession(
         }
         try {
             if (!checkReady(plan, rounds)) return
+            captureReportDevice()
+            if (!checkReady(plan, rounds)) return
             if (plan.scenario != PerformanceScenario.IDLE_APP && !requestHome()) {
                 mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
                 return
@@ -194,6 +199,13 @@ internal class PerformanceSession(
         } finally {
             observation.close()
         }
+    }
+
+    private suspend fun captureReportDevice() {
+        val context = applicationContext ?: return
+        val device = runCatching { RuntimeEnv.resolve(context) }
+            .onFailure(::rethrowUserOperationFatal).getOrNull()
+        reportContext = reportContext?.copy(device = device)
     }
 
     private class RoundSeries(
@@ -378,7 +390,11 @@ internal class PerformanceSession(
             else -> Unit
         }
         mutablePhaseTiming.value = null
-        mutableLastResult.value = mutableState.value
+        mutableLastResult.value = PerformanceResultSnapshot(
+            mutableState.value,
+            reportContext?.copy(endedAt = OffsetDateTime.now().toString()),
+        )
+        reportContext = null
         mutableBusy.value = false
     }
 }

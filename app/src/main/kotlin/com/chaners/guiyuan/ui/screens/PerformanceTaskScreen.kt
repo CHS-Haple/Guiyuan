@@ -48,7 +48,8 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     var started by rememberSaveable { mutableStateOf(busy) }
     var attempt by remember { mutableIntStateOf(0) }
     val plan = remember(attempt) { session.proposedPlan() }
-    val terminal = if (viewingLast && !busy) last else if (started && !busy && state !is PerformanceState.Idle) state else null
+    val terminal = if (viewingLast && !busy) last?.state else if (started && !busy && state !is PerformanceState.Idle) state else null
+    val reportContext = last?.takeIf { it.state == terminal }?.reportContext
     val running = busy && state.isObservationActive()
     if (running && state.scenario == PerformanceScenario.IDLE_APP) {
         AppIdleScreenLease(session, state is PerformanceState.Running)
@@ -56,7 +57,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val help = rememberPerformanceCheckHelp()
     val snackbar = remember { SnackbarHostState() }
-    val report = rememberPerformanceReportActions(terminal, snackbar)
+    val report = rememberPerformanceReportActions(terminal, reportContext, snackbar)
     val nav = LocalNavTransitionScope.current
     var details by remember { mutableStateOf(false) }
 

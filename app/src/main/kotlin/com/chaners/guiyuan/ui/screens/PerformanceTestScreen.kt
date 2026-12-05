@@ -64,7 +64,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
             Section(titleRes = R.string.performance_results, key = "last-result") {
                 ArrowPreference(
                     title = stringResource(R.string.performance_last_result),
-                    summary = stringResource(requireNotNull(lastResult).scenario.titleRes()),
+                    summary = stringResource(requireNotNull(lastResult).state.scenario.titleRes()),
                     startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
                     onClick = { if (!busy) onOpenTask(true) },
                 )

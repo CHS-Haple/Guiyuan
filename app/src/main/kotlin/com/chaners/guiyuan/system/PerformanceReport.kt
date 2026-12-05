@@ -4,6 +4,14 @@ import com.chaners.guiyuan.BuildConfig
 import java.time.OffsetDateTime
 import java.util.Locale
 
+internal data class PerformanceReportContext(
+    val startedAt: String,
+    val device: RuntimeEnv? = null,
+    val endedAt: String? = null,
+)
+
+internal data class PerformanceResultSnapshot(val state: PerformanceState, val reportContext: PerformanceReportContext?)
+
 /** Serializes a completed sample; does not re-run measurements or infer runtime Build identity. */
 internal object PerformanceReport {
     fun fileName(now: OffsetDateTime = OffsetDateTime.now()): String =
@@ -23,12 +31,20 @@ internal object PerformanceReport {
         state: PerformanceState,
         generatedAt: String = OffsetDateTime.now().toString(),
         appBuild: String = BuildConfig.BUILD_ID,
+        reportContext: PerformanceReportContext? = null,
     ): String = buildString {
         appendLine("Guiyuan Performance Report")
-        appendLine("schemaVersion=4")
-        appendLine("generatedAt=$generatedAt")
-        appendLine("[Scope]")
+        appendLine()
+        appendLine("[App]")
+        appendLine("version=${BuildConfig.VERSION_NAME}")
         appendLine("installedAppBuild=$appBuild")
+        appendLine("package=${BuildConfig.APPLICATION_ID}")
+        appendLine("channel=${BuildConfig.BUILD_CHANNEL}")
+        appendLine()
+        appendDevice(reportContext)
+        appendLine("[Scope]")
+        appendLine("testStartedAt=${reportContext?.startedAt ?: "unavailable"}")
+        appendLine("testEndedAt=${reportContext?.endedAt ?: "unavailable"}")
         val rounds = when (state) {
             is PerformanceState.Finished -> state.rounds
             is PerformanceState.Interrupted -> state.rounds
@@ -40,6 +56,28 @@ internal object PerformanceReport {
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         appendRepeatability(state, rounds)
         appendLimitations()
+        appendLine()
+        appendLine("[Report]")
+        appendLine("schemaVersion=5")
+        appendLine("generatedAt=$generatedAt")
+    }
+
+    private fun StringBuilder.appendDevice(context: PerformanceReportContext?) {
+        appendLine("[Device]")
+        val device = context?.device
+        appendLine("deviceSnapshotSource=${if (device != null) "test-start" else "unavailable"}")
+        if (device != null) {
+            appendLine("manufacturer=${device.manufacturer}")
+            appendLine("name=${device.device}")
+            appendLine("model=${device.model}")
+            appendLine("device=${device.codename}")
+            appendLine("android=${device.androidVersion}")
+            appendLine("sdk=${device.sdk}")
+            appendLine("os=${device.osVersion}")
+            appendLine("systemUiVersion=${device.sysUiVersion}")
+            appendLine("systemUiVersionCode=${device.sysUiVersionCode ?: "unknown"}")
+        }
+        appendLine()
     }
 
     private fun StringBuilder.appendSessionScope(state: PerformanceState, recordedRounds: Int) {

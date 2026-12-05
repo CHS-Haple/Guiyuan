@@ -95,7 +95,7 @@ class PerformanceReportTest {
             generatedAt = generatedAt,
             appBuild = "INSTALLED-BUILD",
         )
-        assertTrue(report.contains("schemaVersion=4"))
+        assertTrue(report.contains("schemaVersion=5"))
         assertTrue(report.contains("systemUiRuntimeBuild=LOADED-BUILD"))
         assertTrue(report.contains("installedAppBuild=INSTALLED-BUILD"))
         assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))
@@ -148,4 +148,25 @@ class PerformanceReportTest {
         assertTrue(PerformanceReport.canExport(PerformanceState.Finished(plan, listOf(round))))
         assertTrue(!PerformanceReport.canExport(PerformanceState.Finished(unavailablePlan, listOf(round))))
     }
+
+    @Test
+    fun reportPreservesTestStartDeviceAndTimestamps() {
+        val context = PerformanceReportContext(
+            startedAt = "test-start",
+            device = RuntimeEnv("manufacturer", "market", "model", "codename", "17", 37, "OS4", "SystemUI-build", 17L),
+            endedAt = "test-end",
+        )
+        val state = PerformanceState.Finished(
+            planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
+            listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))),
+        )
+        val report = PerformanceReport.build(state, generatedAt, testBuild, context)
+        assertTrue(report.contains("deviceSnapshotSource=test-start"))
+        assertTrue(report.contains("systemUiVersion=SystemUI-build"))
+        assertTrue(report.contains("testStartedAt=test-start"))
+        assertTrue(report.contains("testEndedAt=test-end"))
+        assertTrue(report.contains("generatedAt=$generatedAt"))
+        assertTrue(PerformanceReport.build(state, generatedAt, testBuild).contains("deviceSnapshotSource=unavailable"))
+    }
+
 }

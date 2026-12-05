@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceReport
+import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.ReportFiles
 import com.chaners.guiyuan.system.ReportKind
@@ -29,7 +30,11 @@ internal data class PerformanceReportActions(
 )
 
 @Composable
-internal fun rememberPerformanceReportActions(state: PerformanceState?, snackbar: SnackbarHostState): PerformanceReportActions {
+internal fun rememberPerformanceReportActions(
+    state: PerformanceState?,
+    reportContext: PerformanceReportContext?,
+    snackbar: SnackbarHostState,
+): PerformanceReportActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
@@ -62,7 +67,7 @@ internal fun rememberPerformanceReportActions(state: PerformanceState?, snackbar
                 busy = true
                 scope.launch {
                     try {
-                        pending = withContext(Dispatchers.Default) { PerformanceReport.build(captured) }
+                        pending = withContext(Dispatchers.Default) { PerformanceReport.build(captured, reportContext = reportContext) }
                         launcher.launch(PerformanceReport.fileName())
                     } catch (_: ActivityNotFoundException) {
                         pending = null
@@ -79,7 +84,7 @@ internal fun rememberPerformanceReportActions(state: PerformanceState?, snackbar
                 busy = true
                 scope.launch {
                     val shared = try {
-                        val content = withContext(Dispatchers.Default) { PerformanceReport.build(captured) }
+                        val content = withContext(Dispatchers.Default) { PerformanceReport.build(captured, reportContext = reportContext) }
                         shareReport(context, content, shareTitle, ReportKind.PERFORMANCE)
                     } finally {
                         busy = false
