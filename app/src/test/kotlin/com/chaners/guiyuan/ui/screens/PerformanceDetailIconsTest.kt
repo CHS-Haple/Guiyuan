@@ -34,6 +34,8 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_display_mode_refresh))
         assertEquals(R.drawable.ic_material_symbol_extension,
             performanceDetailIcon(R.string.performance_state_receipts))
+        assertEquals(performanceDetailIcon(R.string.performance_state_receipts),
+            performanceDetailIcon(R.string.performance_state_path_timing))
     }
 
     @Test

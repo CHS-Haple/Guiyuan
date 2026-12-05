@@ -19,19 +19,27 @@ internal object ActivityTimingBands {
         return fields.map { it.toLongOrNull() ?: return null }
     }
 
-    /** Reject impossible counts, maxima and lower-bound totals without overflowing. */
+    /** Reserve the exact maximum; bound both feasible totals without overflowing. */
     fun valid(counts: List<Long>, timing: ActivityPathTiming): Boolean {
-        if (counts.size != SIZE) return false
-        var remaining = timing.samples
-        var budget = timing.totalNs
+        if (counts.size != SIZE || !timing.valid()) return false
+        if (timing.samples == 0L) return counts.all { it == 0L }
+        val peakBand = index(timing.maxNs)
+        if (counts[peakBand] <= 0L) return false
+        var remaining = timing.samples - 1L
+        var minimumBudget = timing.totalNs - timing.maxNs
+        var maximumBudget = minimumBudget
         for (i in counts.indices) {
-            val count = counts[i]
+            if (counts[i] < 0L || (i > peakBand && counts[i] > 0L)) return false
+            val count = counts[i] - if (i == peakBand) 1L else 0L
             val floor = lowerNs[i]
-            if (count !in 0L..remaining || (floor > 0L && count > budget / floor)) return false
+            if (count !in 0L..remaining || (floor > 0L && count > minimumBudget / floor)) return false
             remaining -= count
-            budget -= count * floor
+            minimumBudget -= count * floor
+            val ceiling = if (i == SIZE - 1) timing.maxNs else minOf(timing.maxNs, lowerNs[i + 1] - 1L)
+            if (ceiling > 0L) {
+                maximumBudget = if (count > maximumBudget / ceiling) 0L else maximumBudget - count * ceiling
+            }
         }
-        return remaining == 0L && (timing.samples == 0L ||
-            counts.indexOfLast { it > 0L } == index(timing.maxNs))
+        return remaining == 0L && maximumBudget == 0L
     }
 }

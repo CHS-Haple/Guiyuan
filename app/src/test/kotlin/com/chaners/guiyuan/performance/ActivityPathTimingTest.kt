@@ -47,4 +47,15 @@ class ActivityPathTimingTest {
         assertTrue(timing.valid())
         assertNull(timing.meanNs)
     }
+
+    @Test
+    fun exactMaximumAndUpperBoundRejectImpossibleDistributions() {
+        val impossibleMinimum = ActivityPathTiming(2, 10_500_000, 10_000_000, listOf(0L, 1L, 0L, 1L))
+        val impossibleMaximum = ActivityPathTiming(3, 17_000_000, 9_000_000, listOf(2L, 0L, 0L, 1L))
+        assertNull(impossibleMinimum.verifiedBands())
+        assertNull(impossibleMaximum.verifiedBands())
+        val exact = ActivityPathTiming(3, 10_999_998, 9_000_000, listOf(2L, 0L, 0L, 1L))
+        assertEquals(listOf(2L, 0L, 0L, 1L), exact.verifiedBands())
+    }
+
 }

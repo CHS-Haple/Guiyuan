@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.performance.ActivityRequest
+import com.chaners.guiyuan.performance.statePathFixture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -153,6 +154,27 @@ class PerformanceActivityClientTest {
         assertEquals(4L, evidence.battery.completed)
         assertEquals(1L, evidence.battery.published)
         assertEquals("4,1,2,2,0,0", evidence.encode())
+    }
+
+    @Test
+    fun statePathEvidenceRequiresReceiptCountsWithoutLosingOtherData() {
+        val receipts = com.chaners.guiyuan.performance.StateReceiptEvidence(
+            com.chaners.guiyuan.performance.StateReceiptCount(4, 1),
+            com.chaners.guiyuan.performance.StateReceiptCount(2, 2),
+            com.chaners.guiyuan.performance.StateReceiptCount(0, 0),
+        )
+        val evidence = com.chaners.guiyuan.performance.StatePathTimingEvidence(
+            listOf(1L, 3L, 2L, 0L, 0L, 0L).map(::statePathFixture),
+        )
+        val key = com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD
+        val fields = mapOf("stateReceiptsV1" to requireNotNull(receipts.encode()), key to requireNotNull(evidence.encode(receipts)))
+        fun observed(extra: Map<String, String>) =
+            requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary
+        assertEquals(evidence, observed(fields).statePathTiming)
+        assertNull(observed(fields - "stateReceiptsV1").statePathTiming)
+        assertNull(observed(fields + (key to "bad")).statePathTiming)
+        assertEquals(receipts, observed(fields + (key to "bad")).stateReceipts)
+        assertEquals(99L, observed(fields + (key to "bad")).modelEvaluations)
     }
 
     @Test

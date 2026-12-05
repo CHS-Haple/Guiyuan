@@ -236,7 +236,12 @@ private fun parseRedrawOrigins(fields: Map<String, String>, total: Long): Redraw
         "redrawVisibilityRevealed", "redrawVisibilityRedundant",
     )
     val values = names.map { fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
-    if (values.take(5).sum() != total) return null
+    var remaining = total
+    for (value in values.take(5)) {
+        if (value > remaining) return null
+        remaining -= value
+    }
+    if (remaining != 0L) return null
     return RedrawOriginEvidence(
         model = values[0], tint = values[1], visual = values[2], viewport = values[3],
         other = values[4], nativeTransition = values[5],

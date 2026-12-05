@@ -27,6 +27,7 @@ class ActivityEvidenceSerializationTest {
         assertNull(decoded.redrawEvidence)
         assertNull(decoded.ccExpansionEvidence)
         assertNull(decoded.stateReceipts)
+        assertNull(decoded.statePathTiming)
         assertNull(decoded.modelTiming)
     }
 
@@ -45,7 +46,16 @@ class ActivityEvidenceSerializationTest {
             ccExpansionEvidence = CcExpansionEvidence(80, 4),
             modelTiming = ActivityPathTiming(4L, 13_500_000L, 8_000_000L, listOf(1L, 1L, 1L, 1L)),
             stateReceipts = StateReceiptEvidence(StateReceiptCount(4, 1), StateReceiptCount(2, 2), StateReceiptCount(0, 0)),
+            statePathTiming = StatePathTimingEvidence(listOf(
+                statePathFixture(1), statePathFixture(3), statePathFixture(2),
+                statePathFixture(0), statePathFixture(0), statePathFixture(0),
+            )),
         )
         assertEquals(current, Json.decodeFromString<ActivitySummary>(Json.encodeToString(current)))
     }
 }
+
+internal fun statePathFixture(count: Long): StatePathTiming = StatePathTiming(
+    ActivityPathTiming(count, count * 1_000L, if (count > 0L) 1_000L else 0L, listOf(count, 0L, 0L, 0L)),
+    if (count > 0L) 500L else null, if (count > 0L) 7L else null,
+)

@@ -52,8 +52,8 @@ private class StatePathAccumulator {
     private var samples = 0L
     private var totalNs = 0L
     private var maxNs = 0L
-    private var peakOffsetNs: Long? = null
-    private var peakThreadId: Long? = null
+    private var peakOffsetNs = -1L
+    private var peakThreadId = 0L
     private val bands = LongArray(ActivityTimingBands.SIZE)
     private var invalid = false
 
@@ -74,6 +74,7 @@ private class StatePathAccumulator {
     }
 
     fun snapshot(): StatePathTiming? = if (invalid) null else StatePathTiming(
-        ActivityPathTiming(samples, totalNs, maxNs, bands.toList()), peakOffsetNs, peakThreadId,
+        ActivityPathTiming(samples, totalNs, maxNs, bands.toList()),
+        peakOffsetNs.takeUnless { it == -1L }, peakThreadId.takeUnless { it == 0L },
     )
 }
