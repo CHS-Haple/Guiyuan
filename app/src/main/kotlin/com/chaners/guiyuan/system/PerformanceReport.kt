@@ -49,8 +49,9 @@ internal object PerformanceReport {
         appendLine("screenStateObservation=interactive-and-screen-off-event")
         appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
         appendLine("appIdleWindowFocusPolicy=${state.scenario == PerformanceScenario.IDLE_APP}")
-        appendLine("automationMode=${if (state.scenario == PerformanceScenario.IDLE_APP) "app-static" else "guided"}")
+        appendLine("automationMode=${if (state.scenario == PerformanceScenario.IDLE_APP) "app-static" else "home-request-guided"}")
         appendLine("scenarioVerified=false")
+        appendLine("homeNavigationPolicy=${state.scenario != PerformanceScenario.IDLE_APP}")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null

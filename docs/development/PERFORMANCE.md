@@ -143,7 +143,11 @@ runtime-setting changes without initializing a session outside the test page.
 Standard tests stop under severe thermal status at round entry. The receiver is removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
-Home/CC remain single-round, guided and unverified. App-idle supports one or
+Home/CC remain single-round, guided and unverified. Explicit confirmation
+requests Android Home navigation before the preparation interval; request
+acceptance is not proof of arrival. Launch failure prevents sampling. The
+preparation Sheet checks observable conditions and SystemUI access, and the
+result detail Sheet separates per-round resources, activity and environment. App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
 generation are checked; completed rounds survive cancellation/interruption.

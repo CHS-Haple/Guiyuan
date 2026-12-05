@@ -114,9 +114,9 @@
     <string name="debug_summary">Runtime diagnostics, performance testing and setup guide</string>
     <string name="performance_guide">How to test</string>
     <string name="performance_guide_idle_title">Home screen idle</string>
-    <string name="performance_guide_idle_summary">Return to the Home screen during preparation. Keep the display on and avoid touching the device until the test finishes.</string>
+    <string name="performance_guide_idle_summary">Guiyuan requests the Home screen after confirmation. Keep the device untouched until sampling finishes. If Home does not appear, return to it during preparation.</string>
     <string name="performance_guide_interaction_title">Control Center interaction</string>
-    <string name="performance_guide_interaction_summary">Return to the Home screen during preparation. After 10 seconds, fully open and close Control Center once every 6 seconds, five times in total.</string>
+    <string name="performance_guide_interaction_summary">Guiyuan requests the Home screen after confirmation. Starting after the 10-second preparation, fully open and close Control Center once every 6 seconds, five times in total.</string>
     <string name="performance_guide_common_title">Before you start</string>
     <string name="performance_guide_common_summary">Keep the device in the selected scene. Do not restart SystemUI or change charging state. Actions and environment are not fully verified.</string>
     <string name="performance_guide_running_title">What to do now</string>
@@ -836,4 +836,19 @@
     <string name="performance_config_changed">Guiyuan settings changed. This round was interrupted.</string>
     <string name="performance_focus_lost">The test window lost focus. This round was interrupted.</string>
     <string name="performance_thermal_limit">The device is under severe thermal throttling. Standard testing was stopped.</string>
+    <string name="performance_home_launch_failed">Unable to open the Home screen. Sampling did not start.</string>
+    <string name="performance_preflight_conditions">Test conditions</string>
+    <string name="performance_preflight_conditions_ready">Initial checks passed; conditions will be checked again during the test.</string>
+    <string name="performance_preflight_not_checked">Not checked</string>
+    <string name="performance_details">Test details</string>
+    <string name="performance_details_summary">Individual rounds, module activity and environment</string>
+    <string name="performance_round_status">Round status</string>
+    <string name="performance_environment_title">Test environment</string>
+    <string name="performance_app_config">Guiyuan configuration</string>
+    <string name="performance_endpoints_match">Observed endpoints match</string>
+    <string name="performance_environment_unverified">Endpoint match not established</string>
+    <string name="performance_battery_temperature">Battery temperature</string>
+    <string name="performance_temperature_value">%1$.1f °C</string>
+    <string name="performance_window_overlap">Nominal CPU and module window overlap</string>
+    <string name="performance_scope_help">Measurement scope</string>
 </resources>

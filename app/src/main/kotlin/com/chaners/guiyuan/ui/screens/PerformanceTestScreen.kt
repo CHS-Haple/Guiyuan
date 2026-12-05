@@ -5,6 +5,8 @@ import android.view.ViewTreeObserver
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,25 +31,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.system.CpuFailure
-import com.chaners.guiyuan.system.CpuMeasurement
-import com.chaners.guiyuan.system.CpuOutcome
 import com.chaners.guiyuan.system.DiagFiles
-import com.chaners.guiyuan.system.ModuleActivityOutcome
-import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
-import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.SystemUiCpuSampler
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import com.chaners.guiyuan.system.PerformanceReport
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
-import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -68,6 +68,11 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
     var preparation by remember { mutableStateOf(PreparationOverlay.CLOSED) }
     var proposedPlan by remember { mutableStateOf<PerformancePlan?>(null) }
     var preparationRequest by remember { mutableStateOf(0) }
+    var detailRounds by remember { mutableStateOf<List<PerformanceRound>?>(null) }
+    var detailsVisible by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val scopeAnchor = rememberGlassPopupAnchor()
+    var showScope by remember { mutableStateOf(false) }
     val appIdle = state.scenario == PerformanceScenario.IDLE_APP &&
         (state is PerformanceState.Preparing || state is PerformanceState.Running)
     if (appIdle) AppIdleScreenLease(session, state is PerformanceState.Running)
@@ -107,10 +112,29 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         keepCompactTitle = appIdle,
         snackbarHost = { SnackbarHost(state = snackbar) },
         overlay = {
+            GlassTransformPopup(
+                show = showScope,
+                onDismissRequest = { showScope = false },
+                anchor = scopeAnchor,
+                backdrop = LocalGlassBackdrop.current,
+                anchorContent = { AnchoredHelpIcon(description = null) },
+                horizontalAlignment = Alignment.Start,
+                contentPadding = PaddingValues(
+                    horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
+                    vertical = GlassPopupDefaults.ItemPaddingVertical,
+                ),
+            ) {
+                Text(
+                    text = stringResource(R.string.performance_cpu_scope_summary),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
             PerformancePreparationSheet(
                 show = preparation == PreparationOverlay.OPEN,
                 plan = proposedPlan ?: state.plan,
                 requestId = preparationRequest,
+                session = session,
                 onDismiss = {
                     if (preparation == PreparationOverlay.OPEN) preparation = PreparationOverlay.DISMISSING
                 },
@@ -122,8 +146,17 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
                     preparation = PreparationOverlay.CLOSED
                     val plan = proposedPlan
                     proposedPlan = null
-                    if (confirmed && plan != null) session.start(plan)
+                    if (confirmed && plan != null) {
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) session.start(plan)
+                        else session.rejectStart(plan, PerformanceInterruption.SCENE_LEFT)
+                    }
                 },
+            )
+            PerformanceDetailsSheet(
+                show = detailsVisible,
+                rounds = detailRounds.orEmpty(),
+                onDismiss = { detailsVisible = false },
+                onDismissFinished = { if (!detailsVisible) detailRounds = null },
             )
         },
     ) {
@@ -136,7 +169,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
         Section(titleRes = R.string.performance_configuration, key = "performance-config") {
             PerformanceConfiguration(
                 state, session,
-                preparingOverlay = preparation != PreparationOverlay.CLOSED,
+                preparingOverlay = preparation != PreparationOverlay.CLOSED || detailRounds != null || showScope,
                 onPrepare = {
                     proposedPlan = session.proposedPlan()
                     preparationRequest++
@@ -145,13 +178,24 @@ internal fun PerformanceTestScreen(onBack: () -> Unit) {
             )
         }
         Section(titleRes = R.string.performance_results, key = "performance-results") {
-            PerformanceResult(state, onExport = ::exportReport, exportEnabled = pendingReport == null)
+            PerformanceResult(
+                state, onExport = ::exportReport,
+                exportEnabled = pendingReport == null && detailRounds == null,
+                onDetails = { rounds ->
+                    if (detailRounds == null && preparation == PreparationOverlay.CLOSED && !showScope) {
+                        detailRounds = rounds
+                        detailsVisible = true
+                    }
+                },
+            )
         }
         Section(key = "performance-scope") {
             BasicComponent(
                 title = stringResource(R.string.performance_cpu_scope_title),
-                summary = stringResource(R.string.performance_cpu_scope_summary),
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
+                endActions = {
+                    AnchoredHelpButton(scopeAnchor, stringResource(R.string.performance_scope_help), showScope) { showScope = true }
+                },
             )
         }
     }
@@ -218,7 +262,7 @@ private fun PerformancePlanRow(plan: PerformancePlan) {
     )
 }
 
-private fun PerformanceInterruption.summaryRes(): Int = when (this) {
+internal fun PerformanceInterruption.summaryRes(): Int = when (this) {
     PerformanceInterruption.SCREEN_NONINTERACTIVE -> R.string.performance_screen_interrupted
     PerformanceInterruption.SCENE_LEFT -> R.string.performance_scene_interrupted
     PerformanceInterruption.MONITOR_UNAVAILABLE -> R.string.performance_monitor_unavailable
@@ -234,17 +278,18 @@ private fun PerformanceInterruption.summaryRes(): Int = when (this) {
     PerformanceInterruption.CONFIGURATION_CHANGED -> R.string.performance_config_changed
     PerformanceInterruption.WINDOW_FOCUS_LOST -> R.string.performance_focus_lost
     PerformanceInterruption.THERMAL_LIMIT -> R.string.performance_thermal_limit
+    PerformanceInterruption.HOME_LAUNCH_FAILED -> R.string.performance_home_launch_failed
 }
 
 private enum class PreparationOverlay { CLOSED, OPEN, DISMISSING, CONFIRMED }
 
-private fun PerformanceScenario.titleRes(): Int = when (this) {
+internal fun PerformanceScenario.titleRes(): Int = when (this) {
     PerformanceScenario.IDLE_APP -> R.string.performance_app_idle
     PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_title
     PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_title
 }
 
-private fun PerformanceScenario.guideRes(): Int = when (this) {
+internal fun PerformanceScenario.guideRes(): Int = when (this) {
     PerformanceScenario.IDLE_APP -> R.string.performance_app_idle_guide
     PerformanceScenario.IDLE_HOME -> R.string.performance_guide_idle_summary
     PerformanceScenario.CONTROL_CENTER -> R.string.performance_guide_interaction_summary
@@ -255,6 +300,7 @@ private fun PerformancePreparationSheet(
     show: Boolean,
     plan: PerformancePlan,
     requestId: Int,
+    session: PerformanceSession,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     onDismissFinished: () -> Unit,
@@ -262,8 +308,14 @@ private fun PerformancePreparationSheet(
     val scroll = rememberScrollState()
     val context = LocalContext.current.applicationContext
     var access by remember(requestId) { mutableStateOf<Boolean?>(null) }
+    var conditionIssue by remember(requestId) { mutableStateOf<PerformanceInterruption?>(null) }
     LaunchedEffect(show, requestId) {
-        if (show && plan.protocol != null) access = SystemUiCpuSampler.canRead(context)
+        if (!show || plan.protocol == null) return@LaunchedEffect
+        conditionIssue = session.preflightIssue(plan)
+        if (conditionIssue == null) {
+            access = SystemUiCpuSampler.canRead(context)
+            conditionIssue = session.preflightIssue(plan)
+        }
     }
     UiOverlayBottomSheet(
         show = show,
@@ -288,12 +340,18 @@ private fun PerformancePreparationSheet(
                 PerformancePlanRow(plan)
                 if (plan.protocol != null) {
                     BasicComponent(
+                        title = stringResource(R.string.performance_preflight_conditions),
+                        summary = conditionIssue?.let { stringResource(it.summaryRes()) }
+                            ?: stringResource(if (access == null) R.string.performance_preflight_checking else R.string.performance_preflight_conditions_ready),
+                        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
+                    )
+                    BasicComponent(
                         title = stringResource(R.string.performance_preflight_access),
                         summary = stringResource(
                             when (access) {
                                 true -> R.string.performance_preflight_ready
                                 false -> R.string.performance_preflight_failed
-                                null -> R.string.performance_preflight_checking
+                                null -> if (conditionIssue == null) R.string.performance_preflight_checking else R.string.performance_preflight_not_checked
                             },
                         ),
                         startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_admin_panel_settings) },
@@ -307,7 +365,7 @@ private fun PerformancePreparationSheet(
             TextButton(
                 text = stringResource(R.string.performance_start),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                enabled = show && plan.protocol != null && access == true,
+                enabled = show && plan.protocol != null && access == true && conditionIssue == null,
                 colors = ButtonDefaults.textButtonColorsPrimary(),
                 onClick = onConfirm,
             )
@@ -364,182 +422,3 @@ private fun PerformanceConfiguration(
     )
 }
 
-@Composable
-private fun PerformanceResult(state: PerformanceState, onExport: () -> Unit, exportEnabled: Boolean) {
-    when (state) {
-        is PerformanceState.Idle -> BasicComponent(
-            title = stringResource(R.string.performance_empty),
-            summary = stringResource(R.string.performance_empty_summary),
-        )
-        is PerformanceState.Preparing -> BasicComponent(
-            title = stringResource(R.string.performance_prepare_running),
-            summary = stringResource(state.scenario.guideRes()),
-        )
-        is PerformanceState.Running -> BasicComponent(
-            title = stringResource(R.string.performance_cpu_sampling),
-            summary = stringResource(R.string.performance_guide_running_finish_summary, requireNotNull(state.plan.protocol).duration.seconds),
-        )
-        is PerformanceState.Cancelling -> BasicComponent(title = stringResource(R.string.performance_cancelling))
-        is PerformanceState.Cancelled -> {
-            BasicComponent(title = stringResource(R.string.performance_cancelled))
-            RoundResults(state.rounds)
-        }
-        is PerformanceState.Interrupted -> {
-            BasicComponent(title = stringResource(R.string.performance_interrupted), summary = stringResource(state.reason.summaryRes()))
-            RoundResults(state.rounds)
-        }
-        is PerformanceState.Finished -> {
-            BasicComponent(title = stringResource(state.scenario.titleRes()), summary = stringResource(R.string.performance_scenario_unverified))
-            cpuRepeatability(state.plan, state.rounds)?.let { stats ->
-                BasicComponent(
-                    title = stringResource(R.string.performance_repeatability),
-                    summary = stringResource(R.string.performance_repeatability_value, formatPercent(stats.median), formatPercent(stats.min), formatPercent(stats.max)),
-                )
-            }
-            BasicComponent(
-                title = stringResource(R.string.performance_recorded_rounds),
-                summary = stringResource(R.string.performance_round_count, state.rounds.size, state.plan.mode.rounds),
-            )
-            RoundResults(state.rounds)
-        }
-    }
-    val hasReport = when (state) {
-        is PerformanceState.Finished -> true
-        is PerformanceState.Cancelled -> state.rounds.isNotEmpty()
-        is PerformanceState.Interrupted -> state.rounds.isNotEmpty()
-        else -> false
-    }
-    if (hasReport) {
-        TextButton(
-            text = stringResource(R.string.performance_export),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            colors = ButtonDefaults.textButtonColors(),
-            enabled = exportEnabled,
-            onClick = onExport,
-        )
-    }
-}
-
-@Composable
-private fun RoundResults(rounds: List<PerformanceRound>) {
-    rounds.forEachIndexed { index, round ->
-        BasicComponent(
-            title = stringResource(R.string.performance_round_number, index + 1),
-            summary = round.issue?.let { stringResource(it.summaryRes()) }
-                ?: stringResource(
-                    if (round.outcome is CpuOutcome.Measured) R.string.performance_round_measured
-                    else R.string.performance_cpu_failed,
-                ),
-        )
-        PerformanceFinishedOutcome(round.outcome)
-        BasicComponent(title = stringResource(R.string.performance_activity_title))
-        ModuleActivityRows(round.activity)
-    }
-}
-
-@Composable
-private fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
-    when (outcome) {
-        is CpuOutcome.Measured -> CpuResultRows(outcome.value)
-        is CpuOutcome.Unavailable -> BasicComponent(
-            title = stringResource(R.string.performance_cpu_failed),
-            summary = stringResource(
-                when (outcome.reason) {
-                    CpuFailure.READ_UNAVAILABLE -> R.string.performance_cpu_read_failed
-                    CpuFailure.PROCESS_RESTARTED -> R.string.performance_cpu_restarted
-                    CpuFailure.INVALID_COUNTERS -> R.string.performance_cpu_invalid
-                    CpuFailure.TIMING_UNCERTAIN -> R.string.performance_timing_uncertain
-                },
-            ),
-        )
-    }
-}
-
-@Composable
-private fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
-    when (outcome) {
-        is ModuleActivityOutcome.Unavailable -> BasicComponent(
-            title = stringResource(R.string.performance_activity_unavailable),
-            summary = stringResource(
-                when (outcome.reason) {
-                    ModuleActivityFailure.SERVICE_UNAVAILABLE -> R.string.performance_activity_service_unavailable
-                    ModuleActivityFailure.LOG_CAPTURE_FAILED -> R.string.performance_activity_log_failed
-                    ModuleActivityFailure.LOG_OUTPUT_TRUNCATED -> R.string.performance_activity_log_truncated
-                    ModuleActivityFailure.RESULT_NOT_OBSERVED -> R.string.performance_activity_no_evidence
-                },
-            ),
-        )
-        is ModuleActivityOutcome.Measured -> {
-            val sample = outcome.value
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_runtime),
-                summary = sample.runtimeBuild,
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_window),
-                summary = stringResource(
-                    R.string.performance_milliseconds,
-                    sample.summary.observedUntilElapsedMs - sample.summary.observedFromElapsedMs,
-                ),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_evaluations),
-                summary = sample.summary.modelEvaluations.toString(),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_model_changes),
-                summary = sample.summary.modelChanges.toString(),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_redraws),
-                summary = sample.summary.redrawRequests.toString(),
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_draws),
-                summary = sample.summary.completedDraws.toString(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun CpuResultRows(value: CpuMeasurement) {
-    val unavailable = stringResource(R.string.performance_unavailable)
-    BasicComponent(
-        title = stringResource(R.string.performance_cpu_time),
-        summary = value.processCpuMs?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
-    )
-    BasicComponent(
-        title = stringResource(R.string.performance_cpu_equivalent),
-        summary = value.coreEquivalentPercent?.let(::formatPercent) ?: unavailable,
-    )
-    BasicComponent(
-        title = stringResource(R.string.performance_cpu_share),
-        summary = formatPercent(value.cpuSharePercent),
-    )
-    BasicComponent(
-        title = stringResource(R.string.performance_rss),
-        summary = memoryPair(value.rssBeforeBytes, value.rssAfterBytes, unavailable),
-    )
-    BasicComponent(
-        title = stringResource(R.string.performance_threads),
-        summary = pair(value.threadsBefore?.toString() ?: unavailable, value.threadsAfter?.toString() ?: unavailable),
-    )
-    BasicComponent(
-        title = stringResource(R.string.performance_actual_window),
-        summary = stringResource(R.string.performance_window_value, value.elapsedMs, value.readUncertaintyMs),
-    )
-}
-
-private fun formatPercent(value: Double): String = String.format(Locale.getDefault(), "%.2f%%", value)
-
-@Composable
-private fun memoryPair(before: Long?, after: Long?, unavailable: String): String =
-    pair(
-        before?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable,
-        after?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable,
-    )
-
-@Composable
-private fun pair(before: String, after: String): String =
-    stringResource(R.string.performance_before_after, before, after)

@@ -41,6 +41,7 @@ internal class PerformanceSession(
     private val observeInterruptions: ((PerformanceInterruption) -> Unit) -> AutoCloseable = { AutoCloseable {} },
     private val conditions: () -> PerformanceConditions? = { null },
     private val config: () -> RuntimeSnapshot? = { null },
+    private val requestHome: () -> Boolean = { true },
 ) {
     constructor(context: Context, activityClient: PerformanceActivityClient, config: () -> RuntimeSnapshot) : this(
         measure = { SystemUiCpuSampler.measure(context.applicationContext, it) },
@@ -52,6 +53,7 @@ internal class PerformanceSession(
         observeInterruptions = { callback -> PerformanceEnvironment.observeInterruptions(context.applicationContext, callback) },
         conditions = { PerformanceEnvironment.snapshot(context.applicationContext) },
         config = config,
+        requestHome = { PerformanceEnvironment.requestHome(context.applicationContext) },
     )
 
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, readTimeout())))
@@ -74,6 +76,21 @@ internal class PerformanceSession(
     /** Refresh only on an explicit preparation action; never rewrite a completed result. */
     @MainThread
     fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, readTimeout(), mutableState.value.plan.mode)
+
+    /** Cheap, read-only checks shared by the preparation Sheet and execution boundaries. */
+    @MainThread
+    fun preflightIssue(plan: PerformancePlan): PerformanceInterruption? {
+        if (plan != proposedPlan()) return PerformanceInterruption.PLAN_CHANGED
+        if (plan.protocol == null) return PerformanceInterruption.PROTOCOL_UNAVAILABLE
+        if (!interactive()) return PerformanceInterruption.SCREEN_NONINTERACTIVE
+        if (plan.mode != PerformanceMode.STANDARD) return null
+        val observed = readConditions()
+        return when {
+            (observed?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE -> PerformanceInterruption.THERMAL_LIMIT
+            observed?.complete != true || readConfig() == null -> PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
+            else -> null
+        }
+    }
 
     @MainThread
     fun start(expected: PerformancePlan = mutableState.value.plan) {
@@ -100,6 +117,11 @@ internal class PerformanceSession(
     }
 
     @MainThread
+    fun rejectStart(plan: PerformancePlan, reason: PerformanceInterruption) {
+        if (job == null && proposedPlan() == plan) mutableState.value = PerformanceState.Interrupted(plan, reason)
+    }
+
+    @MainThread
     fun cancel() = stop(null)
 
     @MainThread
@@ -121,6 +143,11 @@ internal class PerformanceSession(
             return
         }
         try {
+            if (!checkReady(plan, rounds)) return
+            if (plan.scenario != PerformanceScenario.IDLE_APP && !requestHome()) {
+                mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
+                return
+            }
             var initialConfig: RuntimeSnapshot? = null
             for (index in 1..plan.mode.rounds) {
                 mutableState.value = PerformanceState.Preparing(plan, index)

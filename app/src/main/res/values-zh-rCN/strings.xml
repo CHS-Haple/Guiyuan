@@ -113,9 +113,9 @@
     <string name="debug_summary">运行诊断、性能测试与初始引导</string>
     <string name="performance_guide">测试指引</string>
     <string name="performance_guide_idle_title">桌面静置</string>
-    <string name="performance_guide_idle_summary">准备阶段返回系统桌面，保持屏幕点亮，不触摸设备，直至测试结束。</string>
+    <string name="performance_guide_idle_summary">确认后归元将请求进入系统桌面。请保持设备静置，直至采样结束。若未进入桌面，请在准备阶段手动返回。</string>
     <string name="performance_guide_interaction_title">控制中心交互</string>
-    <string name="performance_guide_interaction_summary">准备阶段返回桌面。10 秒后每隔 6 秒完整展开并收起控制中心一次，共 5 次。</string>
+    <string name="performance_guide_interaction_summary">确认后归元将请求进入系统桌面。准备 10 秒后，每隔 6 秒完整展开并收起控制中心一次，共 5 次。</string>
     <string name="performance_guide_common_title">开始前须知</string>
     <string name="performance_guide_common_summary">保持所选测试场景，不重启 SystemUI，不改变充电状态。操作和环境尚未完整校验。</string>
     <string name="performance_guide_running_title">现在应该做什么</string>
@@ -835,4 +835,19 @@
     <string name="performance_config_changed">归元设置发生变化，本轮测试已中断。</string>
     <string name="performance_focus_lost">测试窗口失去焦点，本轮测试已中断。</string>
     <string name="performance_thermal_limit">设备处于严重温控限制状态，已停止标准测试。</string>
+    <string name="performance_home_launch_failed">无法打开系统桌面，未开始采样。</string>
+    <string name="performance_preflight_conditions">测试条件</string>
+    <string name="performance_preflight_conditions_ready">初步检查通过，测试期间将再次检查。</string>
+    <string name="performance_preflight_not_checked">未检查</string>
+    <string name="performance_details">测试详情</string>
+    <string name="performance_details_summary">各轮数据、模块活动及测试环境</string>
+    <string name="performance_round_status">轮次状态</string>
+    <string name="performance_environment_title">测试环境</string>
+    <string name="performance_app_config">归元配置</string>
+    <string name="performance_endpoints_match">观测端点一致</string>
+    <string name="performance_environment_unverified">端点一致性未确认</string>
+    <string name="performance_battery_temperature">电池温度</string>
+    <string name="performance_temperature_value">%1$.1f °C</string>
+    <string name="performance_window_overlap">CPU 与模块活动名义重合时长</string>
+    <string name="performance_scope_help">测量范围说明</string>
 </resources>

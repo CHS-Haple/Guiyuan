@@ -70,4 +70,5 @@ internal enum class PerformanceInterruption {
     CONFIGURATION_CHANGED,
     WINDOW_FOCUS_LOST,
     THERMAL_LIMIT,
+    HOME_LAUNCH_FAILED,
 }

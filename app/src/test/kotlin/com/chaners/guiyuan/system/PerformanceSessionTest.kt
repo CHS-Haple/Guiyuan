@@ -229,4 +229,38 @@ class PerformanceSessionTest {
         repeat(4) { yield() }
         assertEquals(PerformanceInterruption.THERMAL_LIMIT, (owner.state.value as PerformanceState.Interrupted).reason)
     }
+    @Test
+    fun failedHomeLaunchNeverStartsSampling() = runBlocking {
+        val owner = PerformanceSession(
+            { error("must not sample") }, this,
+            prepare = { error("must not prepare") },
+            requestHome = { false },
+        )
+        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.start()
+        repeat(4) { yield() }
+        assertEquals(PerformanceInterruption.HOME_LAUNCH_FAILED, (owner.state.value as PerformanceState.Interrupted).reason)
+    }
+
+    @Test
+    fun appIdleDoesNotRequestHome() = runBlocking {
+        val owner = PerformanceSession(
+            { CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) }, this,
+            prepare = {}, requestHome = { error("must not navigate") },
+        )
+        owner.selectMode(PerformanceMode.QUICK)
+        owner.start()
+        repeat(4) { yield() }
+        assertTrue(owner.state.value is PerformanceState.Finished)
+    }
+    @Test
+    fun preparationChecksRejectSevereThermalAndMissingEvidence() = runBlocking {
+        val owner = PerformanceSession(
+            { error("must not sample") }, this,
+            conditions = { stableConditions.copy(thermalStatus = 3) }, config = { stableConfig },
+        )
+        assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.preflightIssue(owner.proposedPlan()))
+        val unknown = PerformanceSession({ error("must not sample") }, this)
+        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
+    }
 }

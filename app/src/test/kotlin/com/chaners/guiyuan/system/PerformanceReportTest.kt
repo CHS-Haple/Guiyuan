@@ -33,7 +33,7 @@ class PerformanceReportTest {
         assertTrue(report.contains("systemUiRuntimeBuild=unverified"))
         assertTrue(report.contains("systemUiModuleGeneration=unverified"))
         assertTrue(report.contains("scenario=CONTROL_CENTER"))
-        assertTrue(report.contains("automationMode=guided"))
+        assertTrue(report.contains("automationMode=home-request-guided"))
         assertTrue(report.contains("scenarioVerified=false"))
         assertTrue(report.contains("preparationSeconds=10"))
         assertTrue(report.contains("protocolId=CC-30"))

@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import android.content.BroadcastReceiver
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -16,6 +17,16 @@ internal object PerformanceEnvironment {
 
     fun isInteractive(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)?.isInteractive == true
+
+    /** User-confirmed navigation only. A successful launch request is not scene verification. */
+    fun requestHome(context: Context): Boolean = try {
+        context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
 
     fun snapshot(context: Context): PerformanceConditions {
         val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
