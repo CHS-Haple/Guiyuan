@@ -58,7 +58,15 @@ internal fun PerformanceComparisonSheet(
 @Composable
 private fun ComparisonIdentityCard(comparison: PerformanceHistoryComparison) {
     GlassCard(modifier = Modifier.fillMaxWidth()) {
-        BasicComponent(title = stringResource(comparison.status.titleRes()))
+        BasicComponent(
+            title = stringResource(comparison.status.titleRes()),
+            startAction = {
+                SemanticLeadingIcon(
+                    if (comparison.status == ComparisonStatus.RECORDED_CONDITIONS_MATCH) R.drawable.ic_material_symbol_fact_check
+                    else R.drawable.ic_material_symbol_info,
+                )
+            },
+        )
         ComparisonRecordRow(R.string.performance_compare_earlier, comparison.earlier)
         ComparisonRecordRow(R.string.performance_compare_later, comparison.later)
     }
@@ -69,8 +77,8 @@ private fun ComparisonRecordRow(titleRes: Int, record: PerformanceResultSnapshot
     val context = record.reportContext
     val version = context?.appIdentity?.let { fullAppVersion(it.version, it.build) }
         ?: stringResource(R.string.performance_unavailable)
-    BasicComponent(
-        title = stringResource(titleRes),
+    DetailSummaryRow(
+        titleRes = titleRes,
         summary = stringResource(
             R.string.performance_compare_identity, record.state.plan.taskSummary(),
             version, performanceTimestamp(context?.startedAt),
@@ -84,8 +92,8 @@ private fun ComparisonMetricRow(value: ComparisonValue, canCompare: Boolean) {
     val later = comparisonValue(value.metric, value.later)
     val pair = stringResource(R.string.performance_before_after, earlier, later)
     val relative = if (canCompare) value.relativeChange() else null
-    BasicComponent(
-        title = stringResource(value.metric.titleRes()),
+    DetailSummaryRow(
+        titleRes = value.metric.titleRes(),
         summary = if (relative == null) pair else stringResource(R.string.performance_compare_change, pair, relative),
     )
 }

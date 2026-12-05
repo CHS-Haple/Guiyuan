@@ -251,3 +251,21 @@ the report for any failure; a screenshot alone is not sampling evidence.
 These are acceptance requirements, not results. Whole-SystemUI CPU and
 module work counts do not establish energy savings; use the independent
 device comparison protocol above for that claim.
+
+
+### Report interaction acceptance
+
+- Use the same report menu action model on terminal results, history rows and
+  detail sheets. Export and share remain available for a valid frozen report;
+  deletion belongs to a retained record and requires confirmation.
+- Check opening and closing from the real button anchor, including a scrolled
+  sheet, dark mode, and native fallback. A selection is delivered only after
+  dismissal. Exiting or disposing a menu must not replay an action.
+- History uses the leading filter slot shared with diagnostics. Multi-select
+  uses the upstream floating-toolbar row: 40 dp minimum buttons, 8 dp inner
+  padding and spacing, and normal native press feedback. Compare requires
+  exactly two records, delete requires at least one. Back exits selection
+  before any predictive route animation, and clears the checked record IDs.
+- Diagnostics menu scroll-to-top/bottom and clear-history jumps synchronize
+  the existing MIUIX top-bar scroll state at the actual list endpoint. Test a
+  second manual scroll after each jump, as well as a list shorter than a screen.

@@ -41,6 +41,7 @@ import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.RefreshState
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
@@ -65,6 +66,7 @@ internal fun SettingsPage(
     keepCompactTitle: Boolean = false,
     userScrollEnabled: Boolean = true,
     listState: LazyListState? = null,
+    scrollBehavior: ScrollBehavior = MiuixScrollBehavior(),
     pullToRefresh: SettingsPullToRefresh? = null,
     background: @Composable BoxScope.(PaddingValues) -> Unit = {},
     foreground: @Composable BoxScope.(PaddingValues) -> Unit = {},
@@ -74,7 +76,6 @@ internal fun SettingsPage(
     bottomBar: @Composable () -> Unit = {},
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
     val resolvedListState = if (scrollContent == null) listState ?: rememberLazyListState() else null
     val scrollState = if (scrollContent != null) columnState ?: rememberScrollState() else null
     val topBarBackdrop = rememberTopBarBackdrop()

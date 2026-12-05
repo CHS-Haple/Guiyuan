@@ -373,6 +373,11 @@ private fun NavEntryBuilder.registerInformationRoutes(
         )
     }
     entry<AppRoute.PerformanceTask>(swipeDismiss = if (taskBusy) NavSwipeDirection.None else swipeBack) { route ->
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = taskBusy,
+            onBackCompleted = navigation::back,
+        )
         PerformanceTaskScreen(showResult = route.showResult, onBack = navigation::back)
     }
     entry<AppRoute.Diagnostics>(swipeDismiss = swipeBack) {

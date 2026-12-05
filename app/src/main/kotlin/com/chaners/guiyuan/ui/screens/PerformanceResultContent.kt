@@ -46,7 +46,7 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SemanticLeadingIcon(R.drawable.ic_material_symbol_speed)
+                    SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent))
                     Text(
                         stringResource(R.string.performance_cpu_equivalent),
                         style = MiuixTheme.textStyles.body2,

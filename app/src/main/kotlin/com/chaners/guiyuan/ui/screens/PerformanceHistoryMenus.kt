@@ -7,16 +7,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -29,7 +27,6 @@ import com.chaners.guiyuan.ui.components.dialogActionGap
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
@@ -37,15 +34,11 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -130,57 +123,6 @@ internal fun HistoryManageAction(
 }
 
 @Composable
-internal fun HistoryRecordMenu(
-    report: PerformanceReportActions,
-    canDelete: Boolean,
-    toolbar: Boolean = false,
-    onDelete: () -> Unit,
-) {
-    val label = stringResource(R.string.performance_history_manage)
-    var expanded by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    Box {
-        TooltipBox(text = label) {
-            val open = { if (!expanded && pending == null) expanded = true }
-            val icon: @Composable () -> Unit = {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                    contentDescription = label,
-                    modifier = if (toolbar) Modifier.size(28.dp) else Modifier,
-                )
-            }
-            if (toolbar && isRuntimeShaderSupported()) GlassIconButton(onClick = open, content = icon)
-            else IconButton(onClick = open, content = icon)
-        }
-        OverlayDropdownPopup(
-            entries = listOf(
-                DropdownEntry(items = listOf(
-                    DropdownItem(text = stringResource(R.string.performance_export), enabled = report.enabled,
-                        icon = { modifier -> Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Download), contentDescription = null, modifier = modifier) },
-                        onClick = { pending = report.onExport }),
-                    DropdownItem(text = stringResource(R.string.performance_share), enabled = report.enabled,
-                        icon = { modifier -> Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Share), contentDescription = null, modifier = modifier) },
-                        onClick = { pending = report.onShare }),
-                )),
-                DropdownEntry(items = listOf(DropdownItem(
-                    text = stringResource(R.string.performance_history_delete),
-                    enabled = canDelete,
-                    icon = { modifier -> Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), contentDescription = null, modifier = modifier) },
-                    onClick = { pending = onDelete },
-                ))),
-            ),
-            show = expanded,
-            onDismiss = { expanded = false },
-            onDismissFinished = { val action = pending; pending = null; action?.invoke() },
-            maxHeight = null,
-            dropdownColors = DropdownDefaults.dropdownColors(),
-            renderInRootScaffold = true,
-            collapseOnSelection = true,
-        )
-    }
-}
-
-@Composable
 internal fun HistorySelectAllAction(enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.performance_history_select_all)
     TooltipBox(text = label) {
@@ -199,15 +141,29 @@ internal fun HistorySelectionToolbar(enabled: Boolean, canCompare: Boolean, onDe
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         contentAlignment = Alignment.Center,
     ) {
-        GlassFloatingToolbar(backdrop = LocalGlassBackdrop.current) {
-            TooltipBox(text = compareLabel) {
-                IconButton(onClick = onCompare, enabled = canCompare) {
-                    Icon(painter = painterResource(R.drawable.ic_material_symbol_swap_horiz), contentDescription = compareLabel)
+        GlassFloatingToolbar(backdrop = LocalGlassBackdrop.current, cornerRadius = 20.dp) {
+            Row(
+                modifier = Modifier.padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TooltipBox(text = compareLabel) {
+                    IconButton(onClick = onCompare, enabled = canCompare) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_material_symbol_swap_horiz),
+                            contentDescription = compareLabel,
+                            modifier = Modifier.alpha(if (canCompare) 1f else 0.38f),
+                        )
+                    }
                 }
-            }
-            TooltipBox(text = label) {
-                IconButton(onClick = onDelete, enabled = enabled) {
-                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete), contentDescription = label)
+                TooltipBox(text = label) {
+                    IconButton(onClick = onDelete, enabled = enabled) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+                            contentDescription = label,
+                            modifier = Modifier.alpha(if (enabled) 1f else 0.38f),
+                        )
+                    }
                 }
             }
         }

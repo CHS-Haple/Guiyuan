@@ -17,6 +17,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.PerformanceHistoryState
@@ -71,12 +74,22 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     val dispatcher = rememberPerformanceReportDispatcher(snackbar)
     val confirmDelete = rememberHistoryDeleteAction(historyAccess, view, interaction, snackbar, onSelectingChange)
 
+    // Consume selection-mode Back before NavDisplay starts a page-pop animation.
+    // The entry-scoped dispatcher is disabled when this page is covered.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = selecting,
+        onBackCompleted = { interaction.exitSelection(onSelectingChange) },
+    )
     SettingsPage(
         title = if (selecting) stringResource(R.string.performance_history_selected, view.chosen.size)
             else stringResource(R.string.performance_history_title),
         keepCompactTitle = selecting,
         onBack = { if (selecting) interaction.exitSelection(onSelectingChange) else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
+        navigationActions = {
+            if (!selecting) HistoryFilterAction(interaction.filter, PerformanceScenario.selectable) { interaction.filter = it }
+        },
         actions = { HistoryToolbar(view, interaction, onSelectingChange) },
         bottomBar = {
             if (selecting) HistorySelectionToolbar(
@@ -135,7 +148,6 @@ private fun HistoryToolbar(view: HistoryPageView, interaction: HistoryPageIntera
             onClick = { interaction.checked = if (view.chosen == view.visibleIds) emptySet() else view.visibleIds },
         )
     } else {
-        HistoryFilterAction(interaction.filter, PerformanceScenario.selectable) { interaction.filter = it }
         HistoryManageAction(interaction.filter, view.manageable && view.records.isNotEmpty(), view.visible.isNotEmpty()) { command ->
             interaction.manage(command, view, onSelectingChange)
         }
@@ -177,10 +189,12 @@ private fun LazyListScope.historyRows(view: HistoryPageView, interaction: Histor
                 else interaction.details.open(record)
             },
         ) {
-            if (!view.selecting) HistoryRecordMenu(
-                dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) },
-                view.manageable,
-                onDelete = { interaction.requestDelete(HistoryDeletion(setOf(record.id)), view.manageable) },
+            if (!view.selecting) PerformanceReportMenu(
+                report = dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && view.manageable) },
+                placement = ReportMenuPlacement.RECORD,
+                deletion = ReportMenuDeletion(view.manageable) {
+                    interaction.requestDelete(HistoryDeletion(setOf(record.id)), view.manageable)
+                },
             )
         }
     }

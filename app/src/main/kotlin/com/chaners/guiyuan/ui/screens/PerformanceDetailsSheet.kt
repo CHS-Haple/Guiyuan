@@ -39,6 +39,9 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -65,6 +68,7 @@ internal fun PerformanceDetailsSheet(
     val pager = rememberPagerState { titles.size }
     val scrolls = titles.indices.map { index -> key(index) { rememberScrollState() } }
     val scope = rememberCoroutineScope()
+    val sheetBackdrop = if (isRuntimeShaderSupported()) rememberLayerBackdrop() else null
     LaunchedEffect(show, state) {
         if (show) {
             pager.scrollToPage(0)
@@ -73,7 +77,8 @@ internal fun PerformanceDetailsSheet(
     }
     UiOverlayBottomSheet(
         show = show,
-        modifier = Modifier.fillMaxHeight(0.85f),
+        modifier = Modifier.fillMaxHeight(0.85f)
+            .then(if (sheetBackdrop != null) Modifier.layerBackdrop(sheetBackdrop) else Modifier),
         title = stringResource(R.string.performance_details),
         backgroundColor = MiuixTheme.colorScheme.surface,
         progressiveBlur = true,
@@ -81,7 +86,12 @@ internal fun PerformanceDetailsSheet(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         startAction = { progressive -> PerformanceDetailClose(progressive, onDismiss) },
-        endAction = { progressive -> PerformanceDetailMore(progressive, report) },
+        endAction = { progressive ->
+            PerformanceDetailMore(
+                progressive, report, sheetBackdrop,
+                scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0,
+            )
+        },
         headerBottomContent = {
             if (titles.size > 1) {
                 DetailTabs(titles, pager.targetPage.coerceIn(titles.indices), scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0) { index ->
@@ -132,7 +142,7 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
             title = state.plan.taskSummary(),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
+            startAction = { SemanticLeadingIcon(performanceTerminalIcon(state)) },
             summary = when (state) {
                 is PerformanceState.Interrupted -> stringResource(state.reason.summaryRes())
                 is PerformanceState.Cancelled -> stringResource(R.string.performance_cancelled)
@@ -142,19 +152,25 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
         PerformanceResultSummary(state)
     }
     DetailGroup(stringResource(R.string.performance_details_information)) {
-        BasicComponent(title = stringResource(R.string.performance_details_started), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) }, summary = performanceTimestamp(reportContext?.startedAt))
-        BasicComponent(title = stringResource(R.string.performance_details_ended), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) }, summary = performanceTimestamp(reportContext?.endedAt))
+        DetailSummaryRow(
+            titleRes = R.string.performance_details_started,
+            summary = performanceTimestamp(reportContext?.startedAt),
+        )
+        DetailSummaryRow(
+            titleRes = R.string.performance_details_ended,
+            summary = performanceTimestamp(reportContext?.endedAt),
+        )
         reportContext?.elapsedMs?.let { elapsed ->
             val seconds = elapsed / 1_000L
-            BasicComponent(
-                title = stringResource(R.string.performance_details_elapsed), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
+            DetailSummaryRow(
+                titleRes = R.string.performance_details_elapsed,
                 summary = if (seconds >= 60) stringResource(R.string.performance_minutes_seconds, (seconds / 60).toInt(), (seconds % 60).toInt())
                     else stringResource(R.string.performance_seconds, seconds.toInt()),
             )
         }
         state.plan.protocol?.let { protocol ->
-            BasicComponent(
-                title = stringResource(R.string.performance_duration), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_format_list_bulleted) },
+            DetailSummaryRow(
+                titleRes = R.string.performance_duration,
                 summary = stringResource(R.string.performance_round_duration, protocol.preparationSeconds, protocol.duration.seconds, state.plan.mode.rounds),
             )
         }
@@ -174,21 +190,39 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
 private fun DetailIdentityRows(context: PerformanceReportContext?, sharedModuleBuild: String?) {
     val unavailable = stringResource(R.string.performance_unavailable)
     val identity = context?.appIdentity
-    BasicComponent(
-        title = stringResource(R.string.performance_details_app_build), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
+    DetailSummaryRow(
+        titleRes = R.string.performance_details_app_build,
         summary = identity?.let { fullAppVersion(it.version, it.build) } ?: unavailable,
     )
     if (sharedModuleBuild != null && sharedModuleBuild != identity?.build) {
-        BasicComponent(title = stringResource(R.string.performance_activity_runtime), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_extension) }, summary = sharedModuleBuild)
+        DetailSummaryRow(
+            titleRes = R.string.performance_activity_runtime,
+            summary = sharedModuleBuild,
+        )
     }
     val env = context?.device
     if (env == null) {
-        BasicComponent(summary = stringResource(R.string.performance_details_device_unavailable))
+        BasicComponent(
+            summary = stringResource(R.string.performance_details_device_unavailable),
+            startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.device_name_label)) },
+        )
     } else {
-        BasicComponent(title = stringResource(R.string.device_name_label), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_smartphone) }, summary = deviceIdentityLabel(env, unavailable))
-        BasicComponent(title = stringResource(R.string.android_version_label), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_android) }, summary = androidIdentityLabel(env, unavailable))
-        BasicComponent(title = stringResource(R.string.os_version_label), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_layers) }, summary = env.osVersion.ifBlank { unavailable })
-        BasicComponent(title = stringResource(R.string.performance_details_systemui_version), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_display_settings) }, summary = env.sysUiVersion.ifBlank { unavailable })
+        DetailSummaryRow(
+            titleRes = R.string.device_name_label,
+            summary = deviceIdentityLabel(env, unavailable),
+        )
+        DetailSummaryRow(
+            titleRes = R.string.android_version_label,
+            summary = androidIdentityLabel(env, unavailable),
+        )
+        DetailSummaryRow(
+            titleRes = R.string.os_version_label,
+            summary = env.osVersion.ifBlank { unavailable },
+        )
+        DetailSummaryRow(
+            titleRes = R.string.performance_details_systemui_version,
+            summary = env.sysUiVersion.ifBlank { unavailable },
+        )
     }
 }
 
@@ -213,7 +247,10 @@ internal fun performanceTimestamp(raw: String?): String {
 private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean, installedBuild: String?) {
     round.issue?.let { issue ->
         GlassCard(modifier = Modifier.fillMaxWidth()) {
-            BasicComponent(title = stringResource(R.string.performance_round_status), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) }, summary = stringResource(issue.summaryRes()))
+            DetailSummaryRow(
+                titleRes = R.string.performance_round_status,
+                summary = stringResource(issue.summaryRes()),
+            )
         }
     }
     DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }

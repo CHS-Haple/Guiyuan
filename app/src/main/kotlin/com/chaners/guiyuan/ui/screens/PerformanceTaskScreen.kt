@@ -141,9 +141,13 @@ private fun PerformanceTaskPage(
         snackbarHost = { SnackbarHost(state = snackbar) },
         actions = if (result != null && PerformanceReport.canExport(result.state)) {
             {
-                HistoryRecordMenu(report, report.enabled, toolbar = true) {
-                    if (report.enabled) deletion.open(HistoryDeletion(setOf(result.id)))
-                }
+                PerformanceReportMenu(
+                    report = report,
+                    placement = ReportMenuPlacement.PAGE,
+                    deletion = ReportMenuDeletion(report.enabled) {
+                        if (report.enabled) deletion.open(HistoryDeletion(setOf(result.id)))
+                    },
+                )
             }
         } else null,
         bottomBar = {

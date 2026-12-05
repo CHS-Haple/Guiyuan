@@ -56,7 +56,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
             BasicComponent(
                 title = stringResource(R.string.performance_cpu_title),
                 summary = stringResource(R.string.performance_scope_resources),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
+                startAction = { SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent)) },
             )
             BasicComponent(
                 title = stringResource(R.string.performance_activity_title),

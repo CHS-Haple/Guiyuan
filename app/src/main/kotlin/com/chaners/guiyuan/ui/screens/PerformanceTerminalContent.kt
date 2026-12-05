@@ -24,8 +24,7 @@ internal fun PerformanceTerminalContent(
         is PerformanceState.Cancelled -> R.string.performance_cancelled
         else -> R.string.performance_finished
     }
-    val icon = if (state is PerformanceState.Finished) R.drawable.ic_material_symbol_fact_check
-        else R.drawable.ic_material_symbol_info
+    val icon = performanceTerminalIcon(state)
     TaskStageHeading(stringResource(title), icon, state.plan.taskSummary())
     if (state is PerformanceState.Interrupted) CheckNote(stringResource(state.reason.summaryRes()))
     SmallTitle(stringResource(R.string.performance_results), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))

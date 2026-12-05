@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
@@ -25,25 +26,28 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
         false -> R.string.performance_environment_changed
         null -> R.string.performance_unavailable
     }
-    BasicComponent(title = stringResource(R.string.performance_app_config), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_settings) }, summary = stringResource(config))
+    DetailSummaryRow(
+        titleRes = R.string.performance_app_config,
+        summary = stringResource(config),
+    )
     val endpointStatus = when (round.endpointConditionsMatched) {
         false -> R.string.performance_endpoints_changed
         true -> R.string.performance_endpoints_match
         null -> R.string.performance_environment_unverified
     }
-    BasicComponent(
-        title = stringResource(R.string.performance_environment_title), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
+    DetailSummaryRow(
+        titleRes = R.string.performance_environment_title,
         summary = stringResource(endpointStatus),
     )
-    BasicComponent(
-        title = stringResource(R.string.performance_battery_temperature), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
+    DetailSummaryRow(
+        titleRes = R.string.performance_battery_temperature,
         summary = pair(
             before?.temperatureTenths?.let { stringResource(R.string.performance_temperature_value, it / 10.0) } ?: unavailable,
             after?.temperatureTenths?.let { stringResource(R.string.performance_temperature_value, it / 10.0) } ?: unavailable,
         ),
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_window_overlap), iconRes = R.drawable.ic_material_symbol_timer,
+        titleRes = R.string.performance_window_overlap,
         value = measuredWindowOverlap(
             (round.outcome as? CpuOutcome.Measured)?.value,
             (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary,
@@ -55,8 +59,8 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
 internal fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
     when (outcome) {
         is CpuOutcome.Measured -> CpuResultRows(outcome.value)
-        is CpuOutcome.Unavailable -> BasicComponent(
-            title = stringResource(R.string.performance_cpu_failed), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
+        is CpuOutcome.Unavailable -> DetailSummaryRow(
+            titleRes = R.string.performance_cpu_failed,
             summary = stringResource(
                 when (outcome.reason) {
                     CpuFailure.READ_UNAVAILABLE -> R.string.performance_cpu_read_failed
@@ -73,27 +77,27 @@ internal fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
 private fun CpuResultRows(value: CpuMeasurement) {
     val unavailable = stringResource(R.string.performance_unavailable)
     DetailValueRow(
-        title = stringResource(R.string.performance_cpu_time), iconRes = R.drawable.ic_material_symbol_timer,
+        titleRes = R.string.performance_cpu_time,
         value = value.processCpuMs?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_cpu_equivalent), iconRes = R.drawable.ic_material_symbol_speed,
+        titleRes = R.string.performance_cpu_equivalent,
         value = value.coreEquivalentPercent?.let(::formatPercent) ?: unavailable,
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_cpu_share), iconRes = R.drawable.ic_material_symbol_donut_large,
+        titleRes = R.string.performance_cpu_share,
         value = formatPercent(value.cpuSharePercent),
     )
-    BasicComponent(
-        title = stringResource(R.string.performance_rss), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_deployed_code) },
+    DetailSummaryRow(
+        titleRes = R.string.performance_rss,
         summary = memoryPair(value.rssBeforeBytes, value.rssAfterBytes, unavailable),
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_threads), iconRes = R.drawable.ic_material_symbol_account_tree,
+        titleRes = R.string.performance_threads,
         value = pair(value.threadsBefore?.toString() ?: unavailable, value.threadsAfter?.toString() ?: unavailable),
     )
-    BasicComponent(
-        title = stringResource(R.string.performance_actual_window), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
+    DetailSummaryRow(
+        titleRes = R.string.performance_actual_window,
         summary = stringResource(R.string.performance_window_value, value.elapsedMs, value.readUncertaintyMs),
     )
 }
@@ -113,10 +117,10 @@ private fun pair(before: String, after: String): String =
 
 /** Short values use the native end slot; longer evidence remains a wrapping summary. */
 @Composable
-internal fun DetailValueRow(title: String, value: String, iconRes: Int) {
+internal fun DetailValueRow(@StringRes titleRes: Int, value: String) {
     BasicComponent(
-        title = title,
-        startAction = { SemanticLeadingIcon(iconRes) },
+        title = stringResource(titleRes),
+        startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) },
         endActions = {
             Text(value, style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
