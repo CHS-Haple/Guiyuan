@@ -1,0 +1,85 @@
+package com.chaners.guiyuan.system
+
+import android.content.Context
+import androidx.annotation.MainThread
+import java.time.OffsetDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+
+/** Result evidence and history IO share the session's main-thread admission boundary. */
+internal class PerformanceSessionResults(
+    private val historyStore: PerformanceHistoryStore,
+    private val sessionBusy: () -> Boolean,
+) {
+    private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
+    val lastResult = mutableLastResult.asStateFlow()
+    val history = historyStore.state
+    private val mutableHistoryBusy = MutableStateFlow(false)
+    val historyBusy = mutableHistoryBusy.asStateFlow()
+
+    private var reportContext: PerformanceReportContext? = null
+    private var sessionStartedMs: Long? = null
+
+    @MainThread
+    fun begin() {
+        sessionStartedMs = performanceMonotonicMs()
+        reportContext = PerformanceReportContext(
+            startedAt = OffsetDateTime.now().toString(),
+            appIdentity = PerformanceAppIdentity.current(),
+            protocolVersion = PerformanceProtocol.VERSION,
+        )
+    }
+
+    suspend fun captureDevice(context: Context?) {
+        if (context == null) return
+        val device = runCatching { RuntimeEnv.resolve(context) }
+            .onFailure(::rethrowUserOperationFatal).getOrNull()
+        reportContext = reportContext?.copy(device = device)
+    }
+
+    @MainThread
+    suspend fun publish(terminal: PerformanceState) {
+        val context = reportContext?.copy(
+            endedAt = OffsetDateTime.now().toString(),
+            elapsedMs = sessionStartedMs?.let { (performanceMonotonicMs() - it).coerceAtLeast(0L) },
+        )
+        val exportable = PerformanceReport.canExport(terminal)
+        val frozenContext = if (exportable && context != null) {
+            context.copy(capturedReport = withContext(Dispatchers.Default) {
+                PerformanceReport.build(terminal, reportContext = context)
+            })
+        } else context
+        val result = PerformanceResultSnapshot(terminal, frozenContext)
+        mutableLastResult.value = result
+        if (exportable) historyStore.append(result)
+    }
+
+    @MainThread
+    fun clearCapture() {
+        reportContext = null
+        sessionStartedMs = null
+    }
+
+    @MainThread
+    suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
+
+    @MainThread
+    suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation { historyStore.remove(ids) }
+
+    @MainThread
+    suspend fun clearHistory(): Boolean = historyOperation { historyStore.clear() }
+
+    private suspend fun historyOperation(operation: suspend () -> Boolean): Boolean {
+        if (sessionBusy() || historyBusy.value) return false
+        mutableHistoryBusy.value = true
+        try {
+            // Commit the bounded disk transaction and publish its state together, even if the page leaves.
+            return withContext(NonCancellable) { operation() }
+        } finally {
+            mutableHistoryBusy.value = false
+        }
+    }
+}

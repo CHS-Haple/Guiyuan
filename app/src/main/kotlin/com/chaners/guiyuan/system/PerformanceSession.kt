@@ -2,19 +2,16 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import java.io.File
-import java.time.OffsetDateTime
 import androidx.annotation.MainThread
 import com.chaners.guiyuan.settings.RuntimeSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
@@ -23,7 +20,7 @@ internal class PerformanceSession(
     private val environment: PerformanceSessionEnvironment,
     private val runtime: PerformanceRuntimeAccess? = null,
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
-    private val historyStore: PerformanceHistoryStore = PerformanceHistoryStore(),
+    historyStore: PerformanceHistoryStore = PerformanceHistoryStore(),
 ) {
     constructor(
         context: Context,
@@ -47,35 +44,20 @@ internal class PerformanceSession(
     private var job: Job? = null
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
-    private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
-    private var reportContext: PerformanceReportContext? = null
-    val lastResult = mutableLastResult.asStateFlow()
-    val history = historyStore.state
-    private var sessionStartedMs: Long? = null
-
-    private val mutableHistoryBusy = MutableStateFlow(false)
-    val historyBusy = mutableHistoryBusy.asStateFlow()
-
-    /** History IO and test admission share the main-thread owner. */
-    @MainThread
-    suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
+    private val results = PerformanceSessionResults(historyStore) { busy.value }
+    val lastResult = results.lastResult
+    val history = results.history
+    val historyBusy = results.historyBusy
 
     @MainThread
-    suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation { historyStore.remove(ids) }
+    suspend fun loadHistory(): Boolean = results.loadHistory()
 
     @MainThread
-    suspend fun clearHistory(): Boolean = historyOperation { historyStore.clear() }
+    suspend fun deleteHistory(ids: Set<String>): Boolean = results.deleteHistory(ids)
 
-    private suspend fun historyOperation(operation: suspend () -> Boolean): Boolean {
-        if (busy.value || historyBusy.value) return false
-        mutableHistoryBusy.value = true
-        try {
-            // Commit the bounded disk transaction and publish its state together, even if the page leaves.
-            return withContext(NonCancellable) { operation() }
-        } finally {
-            mutableHistoryBusy.value = false
-        }
-    }
+    @MainThread
+    suspend fun clearHistory(): Boolean = results.clearHistory()
+
     private val mutablePhaseTiming = MutableStateFlow<PerformancePhaseTiming?>(null)
     val phaseTiming = mutablePhaseTiming.asStateFlow()
 
@@ -117,12 +99,7 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(current, PerformanceInterruption.PROTOCOL_UNAVAILABLE)
             return
         }
-        sessionStartedMs = performanceMonotonicMs()
-        reportContext = PerformanceReportContext(
-            startedAt = OffsetDateTime.now().toString(),
-            appIdentity = PerformanceAppIdentity.current(),
-            protocolVersion = PerformanceProtocol.VERSION,
-        )
+        results.begin()
         mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
         val rounds = mutableListOf<PerformanceRound>()
@@ -175,7 +152,7 @@ internal class PerformanceSession(
         }
         try {
             if (!checkReady(plan, rounds)) return
-            captureReportDevice()
+            results.captureDevice(runtime?.context)
             if (!checkReady(plan, rounds)) return
             if (plan.scenario != PerformanceScenario.IDLE_APP && !environment.requestHome()) {
                 mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.HOME_LAUNCH_FAILED)
@@ -185,13 +162,6 @@ internal class PerformanceSession(
         } finally {
             observation.close()
         }
-    }
-
-    private suspend fun captureReportDevice() {
-        val context = runtime?.context ?: return
-        val device = runCatching { RuntimeEnv.resolve(context) }
-            .onFailure(::rethrowUserOperationFatal).getOrNull()
-        reportContext = reportContext?.copy(device = device)
     }
 
     private class RoundSeries(
@@ -300,24 +270,10 @@ internal class PerformanceSession(
             else -> Unit
         }
         mutablePhaseTiming.value = null
-        val terminal = mutableState.value
-        val context = reportContext?.copy(
-            endedAt = OffsetDateTime.now().toString(),
-            elapsedMs = sessionStartedMs?.let { (performanceMonotonicMs() - it).coerceAtLeast(0L) },
-        )
         try {
-            val exportable = PerformanceReport.canExport(terminal)
-            val frozenContext = if (exportable && context != null) {
-                context.copy(capturedReport = withContext(Dispatchers.Default) {
-                    PerformanceReport.build(terminal, reportContext = context)
-                })
-            } else context
-            val result = PerformanceResultSnapshot(terminal, frozenContext)
-            mutableLastResult.value = result
-            if (exportable) historyStore.append(result)
+            results.publish(mutableState.value)
         } finally {
-            reportContext = null
-            sessionStartedMs = null
+            results.clearCapture()
             job = null
             mutableBusy.value = false
         }
