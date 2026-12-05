@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -127,11 +126,25 @@ private fun PerformanceTaskPage(
     val nav = LocalNavTransitionScope.current
     val (state, busy, terminal, plan, attempt) = display
     val (details, onDetailsChange, onRetry, onRefresh, onStart, onBack) = actions
+    val check = if (!busy && terminal == null) {
+        rememberPerformancePreparationCheck(plan, attempt, session) {
+            snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
+        }
+    } else null
     SettingsPage(
         title = "",
         keepCompactTitle = true,
         onBack = { if (busy) session.cancel() else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
+        bottomBar = {
+            TaskStageFooter {
+                when {
+                    busy -> PerformanceExecutionFooter(state, session::cancel)
+                    terminal != null -> PerformanceTerminalFooter(terminal, onRetry, onBack)
+                    check != null -> PerformancePreparationFooter(check, onRefresh, onStart)
+                }
+            }
+        },
         overlay = {
             if (!busy && terminal == null) GuidePermissionHelpPopups(help, LocalGlassBackdrop.current)
             if (terminal != null) {
@@ -147,26 +160,15 @@ private fun PerformanceTaskPage(
         scrollContent = {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when {
-                    busy -> PerformanceExecutionContent(state, session, session::cancel)
+                    busy -> PerformanceExecutionContent(state, session)
                     terminal != null -> PerformanceTerminalContent(
                         state = terminal,
                         report = report,
                         onDetails = { onDetailsChange(true) },
-                        onRetry = onRetry,
-                        onBack = onBack,
                     )
-                    else -> PerformancePreparationContent(
-                        plan = plan,
-                        check = rememberPerformancePreparationCheck(plan, attempt, session) {
-                            snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
-                        },
-                        help = help,
-                        onRefresh = onRefresh,
-                        onStart = onStart,
-                    )
+                    check != null -> PerformancePreparationContent(plan, check, help)
                 }
                 Spacer(Modifier.height(24.dp))
             }

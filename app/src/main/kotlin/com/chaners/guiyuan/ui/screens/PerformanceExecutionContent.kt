@@ -1,8 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,18 +25,14 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun PerformanceExecutionContent(state: PerformanceState, session: PerformanceSession, onCancel: () -> Unit) {
-    val round = when (state) {
-        is PerformanceState.Preparing -> state.round
-        is PerformanceState.Running -> state.round
-        is PerformanceState.Collecting -> state.round
-        else -> null
-    }
+internal fun PerformanceExecutionContent(state: PerformanceState, session: PerformanceSession) {
+    val round = state.executionRound()
     val title = when (state) {
         is PerformanceState.Preparing -> R.string.performance_prepare_running
         is PerformanceState.Running -> R.string.performance_cpu_sampling
@@ -47,7 +41,7 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
     }
     TaskStageHeading(stringResource(title), R.drawable.ic_material_symbol_speed, state.plan.taskSummary())
     if (round != null) {
-        SmallTitle(stringResource(R.string.performance_progress))
+        SmallTitle(stringResource(R.string.performance_progress), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             BasicComponent(
                 title = stringResource(R.string.performance_sampling_progress),
@@ -78,7 +72,18 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
             },
         ))
     } else CheckNote(stringResource(R.string.performance_guide_cancelling_summary))
-    Spacer(Modifier.height(24.dp))
+}
+
+private fun PerformanceState.executionRound(): Int? = when (this) {
+    is PerformanceState.Preparing -> round
+    is PerformanceState.Running -> round
+    is PerformanceState.Collecting -> round
+    else -> null
+}
+
+@Composable
+internal fun PerformanceExecutionFooter(state: PerformanceState, onCancel: () -> Unit) {
+    val round = state.executionRound()
     val collecting = state as? PerformanceState.Collecting
     val enabled = round != null && (collecting == null || (round < state.plan.mode.rounds && !collecting.stopAfterRound))
     TaskStageButton(

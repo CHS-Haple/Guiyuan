@@ -1,8 +1,5 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +31,14 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
         onBack = onBack,
         overlay = {
             PerformanceConfigPopups(menus, state.plan, !busy, session::select, session::selectMode)
+        },
+        bottomBar = {
+            TaskStageFooter {
+                TaskStageButton(
+                    text = stringResource(if (busy) R.string.performance_open_running else R.string.guide_continue),
+                    onClick = { onOpenTask(false) },
+                )
+            }
         },
     ) {
         Section(titleRes = R.string.performance_configuration, key = "performance-config") {
@@ -67,14 +72,6 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
                     summary = stringResource(requireNotNull(lastResult).state.scenario.titleRes()),
                     startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
                     onClick = { if (!busy) onOpenTask(true) },
-                )
-            }
-        }
-        item(key = "next") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                TaskStageButton(
-                    text = stringResource(if (busy) R.string.performance_open_running else R.string.guide_continue),
-                    onClick = { onOpenTask(false) },
                 )
             }
         }

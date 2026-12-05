@@ -18,7 +18,8 @@ import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
+import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -49,20 +50,20 @@ internal fun PerformanceDetailsSheet(
                 .padding(horizontal = BottomSheetDefaults.insideMargin.width).padding(bottom = 12.dp),
         ) {
             rounds.forEachIndexed { index, round ->
-                SmallTitle(stringResource(R.string.performance_round_number, index + 1))
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SmallTitle(stringResource(R.string.performance_round_number, index + 1), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     BasicComponent(
                         title = stringResource(R.string.performance_round_status),
                         summary = round.issue?.let { stringResource(it.summaryRes()) }
                             ?: stringResource(if (round.outcome is CpuOutcome.Measured) R.string.performance_round_measured else R.string.performance_cpu_failed),
                     )
                 }
-                SmallTitle(stringResource(R.string.performance_cpu_title))
-                Card(modifier = Modifier.fillMaxWidth()) { PerformanceFinishedOutcome(round.outcome) }
-                SmallTitle(stringResource(R.string.performance_activity_title))
-                Card(modifier = Modifier.fillMaxWidth()) { ModuleActivityRows(round.activity) }
-                SmallTitle(stringResource(R.string.performance_environment_title))
-                Card(modifier = Modifier.fillMaxWidth()) {
+                SmallTitle(stringResource(R.string.performance_cpu_title), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+                GlassCard(modifier = Modifier.fillMaxWidth()) { PerformanceFinishedOutcome(round.outcome) }
+                SmallTitle(stringResource(R.string.performance_activity_title), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+                GlassCard(modifier = Modifier.fillMaxWidth()) { ModuleActivityRows(round.activity) }
+                SmallTitle(stringResource(R.string.performance_environment_title), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     RoundEnvironmentRows(round)
                     if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
                 }

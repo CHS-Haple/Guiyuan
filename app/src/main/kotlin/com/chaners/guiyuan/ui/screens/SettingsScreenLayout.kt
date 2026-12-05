@@ -71,6 +71,7 @@ internal fun SettingsPage(
     overlay: @Composable () -> Unit = {},
     columnState: ScrollState? = null,
     scrollContent: (@Composable ColumnScope.(PaddingValues) -> Unit)? = null,
+    bottomBar: @Composable () -> Unit = {},
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
@@ -86,6 +87,7 @@ internal fun SettingsPage(
     CompositionLocalProvider(LocalGlassBackdrop provides topBarBackdrop) {
     Scaffold(
         snackbarHost = snackbarHost,
+        bottomBar = bottomBar,
         topBar = {
             GlassTopAppBar(
                 progressiveBlur = LocalTopBarProgressiveBlur.current,

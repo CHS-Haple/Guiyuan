@@ -22,6 +22,7 @@ import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.SystemUiCpuSampler
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -58,13 +59,14 @@ internal fun PerformancePreparationContent(
     plan: PerformancePlan,
     check: PreparationCheck,
     help: GuidePermissionHelp,
-    onRefresh: () -> Unit,
-    onStart: () -> Unit,
 ) {
     TaskStageHeading(stringResource(R.string.performance_prepare_title), R.drawable.ic_material_symbol_fact_check, plan.taskSummary())
     PreparationChecks(check, help)
     PreparationInstructions(plan)
-    Spacer(Modifier.height(24.dp))
+}
+
+@Composable
+internal fun PerformancePreparationFooter(check: PreparationCheck, onRefresh: () -> Unit, onStart: () -> Unit) {
     val ready = !check.checking && check.access == true && check.issue == null
     TaskStageButton(
         text = stringResource(
@@ -89,7 +91,7 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
         check.checking -> R.string.performance_preflight_checking
         else -> R.string.performance_preflight_conditions_ready
     }
-    SmallTitle(stringResource(R.string.performance_environment_check))
+    SmallTitle(stringResource(R.string.performance_environment_check), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
     Card(modifier = Modifier.fillMaxWidth()) {
         GuidePermissionItem(
             display = GuidePermissionDisplay(
@@ -124,7 +126,7 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
 
 @Composable
 private fun PreparationInstructions(plan: PerformancePlan) {
-    SmallTitle(stringResource(R.string.performance_guide))
+    SmallTitle(stringResource(R.string.performance_guide), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
     Card(modifier = Modifier.fillMaxWidth()) {
         val protocol = plan.protocol
         when (plan.scenario) {
