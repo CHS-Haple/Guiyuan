@@ -71,6 +71,9 @@ internal class PerformanceSession(
     @MainThread
     fun preflightIssue(plan: PerformancePlan): PerformanceInterruption? = checks.preflightIssue(plan, ::proposedPlan)
 
+    /** Read-only service/scope check, not a claim that a running module received a lease. */
+    suspend fun canCollectModuleActivity(): Boolean = runtime?.activityClient?.canRequest() == true
+
     @MainThread
     fun start(expected: PerformancePlan = mutableState.value.plan) {
         if (job != null || historyAccess.historyBusy.value || expected.scenario != mutableState.value.scenario) return
@@ -190,6 +193,7 @@ internal class PerformanceSession(
             var matched: Boolean? = null
             val sample = sampler.sample(
                 protocol.duration,
+                exploratory = plan.scenario == PerformanceScenario.FREE_REPRODUCTION,
                 onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, protocol.duration.seconds) },
             ) {
                 if (mutableState.value !is PerformanceState.Running ||

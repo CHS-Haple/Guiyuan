@@ -121,6 +121,7 @@ private fun PerformanceInstruction(state: PerformanceState, round: Int, stage: G
             collecting || awaitingBoundary -> R.string.performance_collecting
             state is PerformanceState.Preparing -> R.string.performance_instruction_wait
             state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
+            state.scenario == PerformanceScenario.FREE_REPRODUCTION -> R.string.performance_free_active_title
             stage != null -> R.string.performance_instruction_cycle
             else -> R.string.performance_instruction_wait
         }),
@@ -132,6 +133,7 @@ private fun PerformanceInstruction(state: PerformanceState, round: Int, stage: G
             awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
             state is PerformanceState.Preparing -> stringResource(R.string.performance_preparation_wait)
             state.scenario == PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_active)
+            state.scenario == PerformanceScenario.FREE_REPRODUCTION -> stringResource(R.string.performance_free_active)
             stage != null -> stringResource(R.string.performance_cc_stage_instruction)
             protocol?.guidedCycleSeconds != null -> stringResource(R.string.performance_cc_wait_for_stage)
             else -> stringResource(R.string.performance_protocol_unavailable)

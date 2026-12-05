@@ -11,6 +11,7 @@ internal class PerformanceRoundSampler(
     suspend fun sample(
         duration: PerformanceDuration,
         onWindowStarted: () -> Unit,
+        exploratory: Boolean = false,
         closeObservation: () -> Boolean,
     ): PerformanceRound? {
         val client = runtime?.activityClient
@@ -20,17 +21,32 @@ internal class PerformanceRoundSampler(
             return if (closeObservation()) PerformanceRound(outcome) else null
         }
         return client.withRequest(duration) { request ->
-            val outcome = measureSafely(duration, onWindowStarted)
-            if (request != null && outcome is CpuOutcome.Measured) client.awaitObservationEnd(request)
+            // In the exploratory case the module request, not successful CPU
+            // endpoint acquisition, is the primary observation. It still expires
+            // in SystemUI even when this app is temporarily cached/frozen.
+            val independent = exploratory && request != null
+            if (independent) onWindowStarted()
+            val outcome = measureSafely(duration, if (independent) ({}) else onWindowStarted)
+            if (request != null && (outcome is CpuOutcome.Measured || independent)) client.awaitObservationEnd(request)
             if (closeObservation()) {
+                val pid = activityPid(context, outcome, independent)
                 val activity = when {
                     request == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
-                    outcome !is CpuOutcome.Measured -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
-                    else -> readActivitySafely(client, context, request, outcome.value.pid)
+                    pid == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+                    else -> readActivitySafely(client, context, request, pid)
                 }
                 PerformanceRound(outcome, activity)
             } else null
         }
+    }
+
+    private suspend fun activityPid(context: Context, outcome: CpuOutcome, independent: Boolean): Int? {
+        if (!independent) return (outcome as? CpuOutcome.Measured)?.value?.pid
+        if (outcome is CpuOutcome.Unavailable && outcome.reason == CpuFailure.PROCESS_RESTARTED) return null
+        val live = SystemUiCpuSampler.currentIdentity(context) ?: return null
+        val measured = (outcome as? CpuOutcome.Measured)?.value
+        if (measured != null && (live.pid != measured.pid || live.startTicks != measured.startTicks)) return null
+        return live.pid
     }
 
     @Suppress("TooGenericExceptionCaught")

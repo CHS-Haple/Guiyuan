@@ -81,7 +81,8 @@ private fun comparisonStatus(
     if (!oldConditions.matches(newConditions)) return ComparisonStatus.ENVIRONMENT_DIFFERS
     val environment = comparisonDisplayAndTemperature(before.rounds + after.rounds)
     if (environment != ComparisonStatus.RECORDED_CONDITIONS_MATCH) return environment
-    if (!guidedReceiptsMatch(before) || !guidedReceiptsMatch(after)) return ComparisonStatus.WORKLOAD_UNVERIFIED
+    if (before.scenario == PerformanceScenario.FREE_REPRODUCTION ||
+        !guidedReceiptsMatch(before) || !guidedReceiptsMatch(after)) return ComparisonStatus.WORKLOAD_UNVERIFIED
     return ComparisonStatus.RECORDED_CONDITIONS_MATCH
 }
 

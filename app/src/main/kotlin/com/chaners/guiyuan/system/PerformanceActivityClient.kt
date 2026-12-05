@@ -72,6 +72,8 @@ internal class PerformanceActivityClient(
         return withOwnedActivityRequest(request, ::publish, ::clear, sample)
     }
 
+    suspend fun canRequest(): Boolean = withContext(Dispatchers.IO) { remotePreferences() != null }
+
     private suspend fun publish(request: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
         publishOnIo(request)
     }

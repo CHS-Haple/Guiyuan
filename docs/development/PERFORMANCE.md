@@ -302,6 +302,29 @@ a global top-eight selection, not a complete event history, and does not cover
 native proceed(), failed/incomplete calls or all module code. Actual Android
 overhead and correlation against a matching Perfetto trace remain unverified.
 
+## Exploratory screen-on reproduction
+
+FREE-SCREEN-ON-60 is a new immutable, one-round diagnostic workload with
+10 seconds of preparation and a nominal 60-second capture. It never launches
+Home or requires a particular scene. The user may switch apps or open the
+shade and return; unlike the fixed workloads this does not take a view
+keep-screen-on lease or interrupt on host focus/stop/disposal. Explicit
+in-app cancellation, screen-off, charging, power mode, orientation and
+runtime configuration interruption remain. The app is not kept alive by a
+new service or wake lock; process death can lose the report, while the
+existing module lease expires. No screen-off/AOD claim or indefinite capture.
+A module service/scope preflight uses the existing permission presentation,
+not a claim that a particular module generation acknowledged the request.
+For exploratory observations only, a failed CPU window does not discard
+module evidence if the completed token and a fresh live SystemUI identity
+match. Explicit detected process restart is excluded. The nominal UI timer
+starts after request publication; the report preserves actual independent
+CPU and module endpoints. Module-only findings require at least 95% of the
+nominal module window, and history always withholds relative changes for
+unstandardized workloads. Existing fixed workload semantics remain intact.
+Real device background/freeze, cancellation, return, and module expiry
+behavior must be validated before release.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

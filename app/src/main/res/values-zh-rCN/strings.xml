@@ -1008,6 +1008,16 @@
     <string name="performance_compare_workload_unknown">交互次数未确认，仅展示数据</string>
     <string name="performance_compare_scope">标准测试采用各轮中位数。仅在每轮 CPU 与模块采样窗口名义重叠达到计划时长的 95% 时显示模块变化量。已记录条件一致不代表全程环境或操作一致，变化量不等于归元独占性能或能耗变化。</string>
     <string name="performance_mode_cc_fixed">控制中心采用一轮连续引导测试</string>
+    <string name="performance_free_reproduction">自由复现</string>
+    <string name="performance_explain_free">在 60 秒有界观测期间复现亮屏场景的问题，操作场景不固定</string>
+    <string name="performance_mode_free_fixed">自由复现采用一轮连续采集</string>
+    <string name="performance_free_guide">等待采集开始，在亮屏状态下复现问题</string>
+    <string name="performance_free_active_title">复现问题</string>
+    <string name="performance_free_active">可离开此页面复现问题，保持亮屏，采集结束后返回归元</string>
+    <string name="performance_free_return">返回归元整理报告。如果系统终止归元，模块采集请求仍会到期，报告可能无法取得</string>
+    <string name="performance_module_access">模块通信</string>
+    <string name="performance_module_access_purpose">通过 LSPosed 服务及 SystemUI 作用域发送有时限的采集请求</string>
+    <string name="performance_module_access_failed">检查 LSPosed 服务连接及 SystemUI 作用域后刷新</string>
     <string name="performance_countdown_label">剩余时间</string>
     <string name="performance_cc_stage_label">操作阶段</string>
     <string name="performance_cc_stage_instruction">完整下拉控制中心，短暂停留，在倒计时结束前上划收起</string>

@@ -1009,6 +1009,16 @@
     <string name="performance_compare_workload_unknown">Interaction count unverified; data only</string>
     <string name="performance_compare_scope">Standard tests use per-round medians. Module changes require nominal CPU and module window overlap of at least 95% of planned sampling time in every round. Matching recorded conditions do not verify the entire environment or workload. Changes do not measure Guiyuan-exclusive performance or energy.</string>
     <string name="performance_mode_cc_fixed">Control Center uses one continuous guided round</string>
+    <string name="performance_free_reproduction">Free reproduction</string>
+    <string name="performance_explain_free">Reproduce a screen-on issue during a bounded 60-second module observation; the workload is not standardized</string>
+    <string name="performance_mode_free_fixed">Free reproduction uses one observation window</string>
+    <string name="performance_free_guide">Wait for capture to start, then reproduce the issue with the screen on</string>
+    <string name="performance_free_active_title">Reproduce the issue</string>
+    <string name="performance_free_active">You may leave this page and reproduce the issue. Keep the screen on and return after the capture window.</string>
+    <string name="performance_free_return">Return to Guiyuan to collect the report. If Android stops Guiyuan, the bounded module request still expires; the report may be unavailable.</string>
+    <string name="performance_module_access">Module connection</string>
+    <string name="performance_module_access_purpose">Send a bounded observation request via the LSPosed service and SystemUI scope</string>
+    <string name="performance_module_access_failed">Check the LSPosed service connection and SystemUI scope, then refresh</string>
     <string name="performance_countdown_label">Time left</string>
     <string name="performance_cc_stage_label">Action stage</string>
     <string name="performance_cc_stage_instruction">Fully pull down Control Center, pause briefly, then swipe up to close it before the countdown ends</string>

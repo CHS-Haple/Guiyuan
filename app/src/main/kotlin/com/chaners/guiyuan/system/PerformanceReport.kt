@@ -129,16 +129,28 @@ internal object PerformanceReport {
     private fun StringBuilder.appendProtocol(plan: PerformancePlan, protocolVersion: Int) {
         val protocol = requireNotNull(plan.protocol)
         val legacyExternal = plan.scenario == PerformanceScenario.IDLE_HOME || protocol == PerformanceProtocol.CC_30
+        val exploratory = plan.scenario == PerformanceScenario.FREE_REPRODUCTION
         appendLine("requestedDurationSeconds=${protocol.duration.seconds}")
         appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
         appendLine("protocolVersion=$protocolVersion")
         appendLine("screenOffTimeoutMs=${plan.screenOffTimeoutMs ?: "unknown"}")
-        appendLine("keepScreenOnPolicy=${if (legacyExternal) "system" else "view"}")
+        appendLine("keepScreenOnPolicy=${if (legacyExternal || exploratory) "system" else "view"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
         appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
         appendLine("appIdleWindowFocusPolicy=${plan.scenario == PerformanceScenario.IDLE_APP}")
-        appendLine("automationMode=${when { legacyExternal -> "home-request-guided"; plan.scenario == PerformanceScenario.IDLE_APP -> "app-static"; else -> "app-guided" }}")
+        appendLine("automationMode=${when {
+            exploratory -> "user-reproduction"
+            legacyExternal -> "home-request-guided"
+            plan.scenario == PerformanceScenario.IDLE_APP -> "app-static"
+            else -> "app-guided"
+        }}")
+        if (exploratory) {
+            appendLine("externalScreenOnAllowed=true")
+            appendLine("backgroundProcessSurvivalGuaranteed=false")
+            appendLine("moduleEvidenceMayBeIndependentOfCpuWindow=true")
+            appendLine("exploratoryWorkloadComparable=false")
+        }
         appendLine("scenarioVerified=false")
         appendLine("homeNavigationPolicy=$legacyExternal")
         appendLine("externalHostHiddenRequired=$legacyExternal")
@@ -192,7 +204,7 @@ internal fun measuredWindowOverlap(
 private fun StringBuilder.appendModuleFindings(state: PerformanceState) {
     appendLine("[Module findings]")
     val findings = performanceFindings(state)
-    appendLine("findingsScope=completed-same-generation-overlapping-windows")
+    appendLine("findingsScope=${if (state.scenario == PerformanceScenario.FREE_REPRODUCTION) "completed-same-generation-module-window" else "completed-same-generation-overlapping-windows"}")
     appendLine("findingsObservedRounds=${findings?.observedRounds ?: "unavailable"}")
     appendFindingPath("model", findings?.model)
     appendFindingPath("draw", findings?.draw)

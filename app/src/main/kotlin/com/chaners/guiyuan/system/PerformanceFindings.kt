@@ -19,8 +19,14 @@ internal fun performanceFindings(state: PerformanceState): PerformanceFindings? 
     if (rounds.size != state.plan.mode.rounds || rounds.any { it.issue != null }) return null
     val observations = rounds.map { (it.activity as? ModuleActivityOutcome.Measured)?.value ?: return null }
     if (observations.map { it.runtimeSessionId }.distinct().size != 1) return null
-    if (!activityWindowsComparable(finished)) return null
     val summaries = observations.map { it.summary }
+    if (state.scenario == PerformanceScenario.FREE_REPRODUCTION) {
+        val expected = (state.plan.protocol?.duration?.seconds ?: return null) * 1_000L
+        val minimum = expected - expected / 20L
+        if (summaries.any { it.observedFromElapsedMs < 0L ||
+                it.observedUntilElapsedMs <= it.observedFromElapsedMs ||
+                it.observedUntilElapsedMs - it.observedFromElapsedMs < minimum }) return null
+    } else if (!activityWindowsComparable(finished)) return null
     return PerformanceFindings(
         observedRounds = summaries.size,
         model = pathFinding(summaries, ActivitySummary::modelTiming, ActivitySummary::modelEvaluations),
