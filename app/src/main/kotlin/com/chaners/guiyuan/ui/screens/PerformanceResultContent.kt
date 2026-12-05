@@ -1,14 +1,24 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.CpuOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (this) {
     is PerformanceState.Finished -> rounds
@@ -17,33 +27,69 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
     else -> emptyList()
 }
 
+/** Display only supported aggregate evidence; incomplete series never imply repeatability. */
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
     val rounds = state.recordedRounds()
-    BasicComponent(
-        title = stringResource(R.string.performance_recorded_rounds),
-        summary = stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
-    )
     val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
-    if (stats != null) {
-        BasicComponent(
-            title = stringResource(R.string.performance_cpu_equivalent),
-            summary = stringResource(R.string.performance_repeatability_value, formatPercent(stats.median), formatPercent(stats.min), formatPercent(stats.max)),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
-        )
-    } else if (state.plan.mode == PerformanceMode.QUICK && single != null) {
-        BasicComponent(
-            title = stringResource(R.string.performance_cpu_equivalent),
-            summary = single.value.coreEquivalentPercent?.let(::formatPercent) ?: stringResource(R.string.performance_unavailable),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
-        )
-    } else if (rounds.isNotEmpty()) {
-        BasicComponent(
-            title = stringResource(R.string.performance_cpu_equivalent),
-            summary = stringResource(R.string.performance_unavailable),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
-        )
+    val measured = if (state.plan.mode == PerformanceMode.QUICK) single?.value?.coreEquivalentPercent else null
+    val value = stats?.median ?: measured
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SemanticLeadingIcon(R.drawable.ic_material_symbol_speed)
+                    Text(
+                        stringResource(R.string.performance_cpu_equivalent),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                Text(
+                    value?.let(::formatPercent) ?: stringResource(R.string.performance_unavailable),
+                    style = if (value != null) MiuixTheme.textStyles.title1 else MiuixTheme.textStyles.headline1,
+                )
+                if (value != null) {
+                    Text(
+                        stringResource(if (stats != null) R.string.performance_result_median else R.string.performance_result_single),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.performance_recorded_rounds),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Text(
+                    stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds),
+                    style = MiuixTheme.textStyles.title3,
+                )
+            }
+        }
+        if (stats != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                ResultRangeValue(stringResource(R.string.performance_result_min), formatPercent(stats.min))
+                ResultRangeValue(stringResource(R.string.performance_result_max), formatPercent(stats.max), Alignment.End)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultRangeValue(label: String, value: String, alignment: Alignment.Horizontal = Alignment.Start) {
+    Column(horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        Text(value, style = MiuixTheme.textStyles.headline1)
     }
 }

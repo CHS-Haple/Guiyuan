@@ -20,6 +20,8 @@ import com.chaners.guiyuan.system.PerformanceState
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Reads the terminal publisher, never starts or repeats a measurement. */
@@ -32,9 +34,12 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
     LaunchedEffect(busy) { if (!busy) session.loadHistory() }
     var selected by remember { mutableStateOf<PerformanceResultSnapshot?>(null) }
     var detailsVisible by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val report = rememberPerformanceReportActions(selected?.state, selected?.reportContext, snackbar)
     SettingsPage(
         title = stringResource(R.string.performance_history_title),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(state = snackbar) },
         overlay = {
             selected?.let { record ->
                 PerformanceDetailsSheet(
@@ -43,6 +48,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit) {
                     reportContext = record.reportContext,
                     onDismiss = { detailsVisible = false },
                     onDismissFinished = { if (!detailsVisible) selected = null },
+                    report = report,
                 )
             }
         },

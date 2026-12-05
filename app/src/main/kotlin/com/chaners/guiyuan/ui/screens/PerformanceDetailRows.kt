@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun CcVisibilityRow(activity: ModuleActivityOutcome) {
     val evidence = (activity as? ModuleActivityOutcome.Measured)?.value?.summary?.ccVisibility
     BasicComponent(
-        title = stringResource(R.string.performance_cc_visibility),
+        title = stringResource(R.string.performance_cc_visibility), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_display_settings) },
         summary = if (evidence == null) stringResource(R.string.performance_cc_visibility_unavailable)
         else stringResource(R.string.performance_cc_visibility_value, evidence.visibleHiddenPairs, evidence.receipts),
     )
@@ -37,25 +37,25 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
         false -> R.string.performance_environment_changed
         null -> R.string.performance_unavailable
     }
-    BasicComponent(title = stringResource(R.string.performance_app_config), summary = stringResource(config))
+    BasicComponent(title = stringResource(R.string.performance_app_config), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_settings) }, summary = stringResource(config))
     val endpointStatus = when (round.endpointConditionsMatched) {
         false -> R.string.performance_endpoints_changed
         true -> R.string.performance_endpoints_match
         null -> R.string.performance_environment_unverified
     }
     BasicComponent(
-        title = stringResource(R.string.performance_environment_title),
+        title = stringResource(R.string.performance_environment_title), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
         summary = stringResource(endpointStatus),
     )
     BasicComponent(
-        title = stringResource(R.string.performance_battery_temperature),
+        title = stringResource(R.string.performance_battery_temperature), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
         summary = pair(
             before?.temperatureTenths?.let { stringResource(R.string.performance_temperature_value, it / 10.0) } ?: unavailable,
             after?.temperatureTenths?.let { stringResource(R.string.performance_temperature_value, it / 10.0) } ?: unavailable,
         ),
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_window_overlap),
+        title = stringResource(R.string.performance_window_overlap), iconRes = R.drawable.ic_material_symbol_timer,
         value = measuredWindowOverlap(
             (round.outcome as? CpuOutcome.Measured)?.value,
             (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary,
@@ -68,7 +68,7 @@ internal fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
     when (outcome) {
         is CpuOutcome.Measured -> CpuResultRows(outcome.value)
         is CpuOutcome.Unavailable -> BasicComponent(
-            title = stringResource(R.string.performance_cpu_failed),
+            title = stringResource(R.string.performance_cpu_failed), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
             summary = stringResource(
                 when (outcome.reason) {
                     CpuFailure.READ_UNAVAILABLE -> R.string.performance_cpu_read_failed
@@ -85,7 +85,7 @@ internal fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
 internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild: Boolean = true, installedBuild: String? = null) {
     when (outcome) {
         is ModuleActivityOutcome.Unavailable -> BasicComponent(
-            title = stringResource(R.string.performance_activity_unavailable),
+            title = stringResource(R.string.performance_activity_unavailable), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
             summary = stringResource(
                 when (outcome.reason) {
                     ModuleActivityFailure.SERVICE_UNAVAILABLE -> R.string.performance_activity_service_unavailable
@@ -100,31 +100,31 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
             val summary = sample.summary
             if (showRuntimeBuild && sample.runtimeBuild != installedBuild) {
                 BasicComponent(
-                    title = stringResource(R.string.performance_activity_runtime),
+                    title = stringResource(R.string.performance_activity_runtime), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_extension) },
                     summary = sample.runtimeBuild,
                 )
             }
             DetailValueRow(
-                title = stringResource(R.string.performance_activity_window),
+                title = stringResource(R.string.performance_activity_window), iconRes = R.drawable.ic_material_symbol_timer,
                 value = stringResource(
                     R.string.performance_milliseconds,
                     sample.summary.observedUntilElapsedMs - sample.summary.observedFromElapsedMs,
                 ),
             )
             BasicComponent(
-                title = stringResource(R.string.performance_activity_evaluations),
+                title = stringResource(R.string.performance_activity_evaluations), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_account_tree) },
                 summary = activityCount(summary.modelEvaluations, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             BasicComponent(
-                title = stringResource(R.string.performance_activity_model_changes),
+                title = stringResource(R.string.performance_activity_model_changes), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_swap_horiz) },
                 summary = activityCount(summary.modelChanges, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             BasicComponent(
-                title = stringResource(R.string.performance_activity_redraws),
+                title = stringResource(R.string.performance_activity_redraws), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_restart_alt) },
                 summary = activityCount(summary.redrawRequests, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             BasicComponent(
-                title = stringResource(R.string.performance_activity_draws),
+                title = stringResource(R.string.performance_activity_draws), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_format_paint) },
                 summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
         }
@@ -135,27 +135,27 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
 private fun CpuResultRows(value: CpuMeasurement) {
     val unavailable = stringResource(R.string.performance_unavailable)
     DetailValueRow(
-        title = stringResource(R.string.performance_cpu_time),
+        title = stringResource(R.string.performance_cpu_time), iconRes = R.drawable.ic_material_symbol_timer,
         value = value.processCpuMs?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_cpu_equivalent),
+        title = stringResource(R.string.performance_cpu_equivalent), iconRes = R.drawable.ic_material_symbol_speed,
         value = value.coreEquivalentPercent?.let(::formatPercent) ?: unavailable,
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_cpu_share),
+        title = stringResource(R.string.performance_cpu_share), iconRes = R.drawable.ic_material_symbol_donut_large,
         value = formatPercent(value.cpuSharePercent),
     )
     BasicComponent(
-        title = stringResource(R.string.performance_rss),
+        title = stringResource(R.string.performance_rss), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_deployed_code) },
         summary = memoryPair(value.rssBeforeBytes, value.rssAfterBytes, unavailable),
     )
     DetailValueRow(
-        title = stringResource(R.string.performance_threads),
+        title = stringResource(R.string.performance_threads), iconRes = R.drawable.ic_material_symbol_account_tree,
         value = pair(value.threadsBefore?.toString() ?: unavailable, value.threadsAfter?.toString() ?: unavailable),
     )
     BasicComponent(
-        title = stringResource(R.string.performance_actual_window),
+        title = stringResource(R.string.performance_actual_window), startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
         summary = stringResource(R.string.performance_window_value, value.elapsedMs, value.readUncertaintyMs),
     )
 }
@@ -181,9 +181,10 @@ private fun pair(before: String, after: String): String =
 
 /** Short values use the native end slot; longer evidence remains a wrapping summary. */
 @Composable
-private fun DetailValueRow(title: String, value: String) {
+private fun DetailValueRow(title: String, value: String, iconRes: Int) {
     BasicComponent(
         title = title,
+        startAction = { SemanticLeadingIcon(iconRes) },
         endActions = {
             Text(value, style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)

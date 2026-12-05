@@ -928,4 +928,10 @@
     <string name="performance_prepare_remaining">准备剩余时间</string>
     <string name="performance_round_remaining">本轮剩余时间</string>
     <string name="performance_round_label">测试轮次</string>
+    <string name="performance_detail_close">关闭</string>
+    <string name="performance_detail_more">报告操作</string>
+    <string name="performance_result_median">中位数</string>
+    <string name="performance_result_single">测量值</string>
+    <string name="performance_result_min">最小值</string>
+    <string name="performance_result_max">最大值</string>
 </resources>

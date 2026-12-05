@@ -156,6 +156,7 @@ private fun PerformanceTaskPage(
                     reportContext = display.reportContext,
                     onDismiss = { onDetailsChange(false) },
                     onDismissFinished = {},
+                    report = report,
                 )
             }
         },

@@ -929,4 +929,10 @@
     <string name="performance_prepare_remaining">Preparation time left</string>
     <string name="performance_round_remaining">Round time left</string>
     <string name="performance_round_label">Test round</string>
+    <string name="performance_detail_close">Close</string>
+    <string name="performance_detail_more">Report actions</string>
+    <string name="performance_result_median">Median</string>
+    <string name="performance_result_single">Measured value</string>
+    <string name="performance_result_min">Minimum</string>
+    <string name="performance_result_max">Maximum</string>
 </resources>
