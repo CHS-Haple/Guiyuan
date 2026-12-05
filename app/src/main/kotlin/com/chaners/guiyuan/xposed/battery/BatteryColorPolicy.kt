@@ -70,21 +70,15 @@ internal object BatteryColorPolicy {
                     ?: presetSource(slot, settings.batteryColorPreset)
         }
 
-    private fun presetSource(slot: BatteryColorSlot, preset: BatteryColorPreset): BatteryColorSource =
-        when (preset) {
-            BatteryColorPreset.RECOMMENDED ->
-                RecommendedBatteryPalette.colorFor(slot)
-                    ?.let(BatteryColorSource::Custom)
-                    ?: BatteryColorSource.FollowStatusIcon
-            BatteryColorPreset.HYPEROS ->
-                HyperOsBatteryPalette.colorFor(slot)
-                    ?.let(BatteryColorSource::Custom)
-                    ?: BatteryColorSource.FollowStatusIcon
-            BatteryColorPreset.IOS_STYLE ->
-                IosStyleBatteryPalette.colorFor(slot)
-                    ?.let(BatteryColorSource::Custom)
-                    ?: BatteryColorSource.FollowStatusIcon
+    private fun presetSource(slot: BatteryColorSlot, preset: BatteryColorPreset): BatteryColorSource {
+        val color = when (preset) {
+            BatteryColorPreset.RECOMMENDED -> RecommendedBatteryPalette.colorFor(slot)
+            BatteryColorPreset.HYPEROS -> HyperOsBatteryPalette.colorFor(slot)
+            BatteryColorPreset.IOS_STYLE -> IosStyleBatteryPalette.colorFor(slot)
         }
+        return color?.let(BatteryColorSource::Custom)
+            ?: BatteryColorSource.FollowStatusIcon
+    }
 
     fun resolve(
         state: BatterySemanticState,
