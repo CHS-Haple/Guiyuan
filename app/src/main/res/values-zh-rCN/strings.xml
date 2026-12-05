@@ -953,6 +953,11 @@
     <string name="performance_activity_draw_request_ratio">每次重绘请求对应绘制数</string>
     <string name="performance_activity_draw_request_value">%1$.2f 次</string>
     <string name="performance_activity_ratio_note">比例仅用于分析活动关系，不代表无效计算或绘制。</string>
+    <string name="performance_state_receipts">状态回调</string>
+    <string name="performance_receipts_wifi">Wi-Fi</string>
+    <string name="performance_receipts_mobile">移动信号</string>
+    <string name="performance_state_receipts_value">%1$s：%2$d 次 · 提交 %3$d 次</string>
+    <string name="performance_state_receipts_note">统计指定的已完成状态更新，并非全部 Hook 调用。未提交新状态不代表无效工作。</string>
     <string name="performance_history_delete_single_confirm">删除此测试记录？已导出的报告不受影响。</string>
     <string name="performance_history_sort">排序方式</string>
     <string name="performance_model_timing">模型构建耗时</string>

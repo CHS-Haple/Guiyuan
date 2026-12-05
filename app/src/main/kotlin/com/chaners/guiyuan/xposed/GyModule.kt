@@ -891,7 +891,9 @@ class GyModule : XposedModule() {
                 sinks = SysUiNetworkSource.Sinks(
                     onWifiState = { state ->
                         val trace = beginRenderTrace("wifi")
-                        val changed = StatusStateStore.updateWifi(state)
+                        val changed = PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.WIFI) {
+                            StatusStateStore.updateWifi(state)
+                        }
                         if (changed != null) {
                             val stateTrace = markStateCommitted(trace)
                             refreshStatusIconObservation("wifi-semantic")
@@ -912,11 +914,12 @@ class GyModule : XposedModule() {
                     },
                     onMobileSignal = { subscriptionId, signal ->
                         val trace = beginRenderTrace("mobile")
-                        val changed =
+                        val changed = PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) {
                             StatusStateStore.updateMobileSignal(
                                 subscriptionId = subscriptionId,
                                 signal = signal,
                             )
+                        }
                         val stateTrace =
                             if (changed != null) {
                                 markStateCommitted(trace)
@@ -1845,7 +1848,9 @@ class GyModule : XposedModule() {
                     onBatteryState = { state ->
                         val trace = beginRenderTrace("battery")
                         val previousCharging = StatusStateStore.snapshot().battery?.charging
-                        StatusStateStore.updateBattery(state)?.let { snapshot ->
+                        PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
+                            StatusStateStore.updateBattery(state)
+                        }?.let { snapshot ->
                             if (detailedDiagnosticsEnabled && previousCharging != state.charging) {
                                 logDiagnostic(
                                     level = Log.INFO,
@@ -5042,6 +5047,7 @@ class GyModule : XposedModule() {
                     "drawTimingSamples" to summary.drawTiming?.samples,
                     "drawTimingTotalNs" to summary.drawTiming?.totalNs,
                     "drawTimingMaxNs" to summary.drawTiming?.maxNs,
+                    com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD to summary.stateReceipts?.encode(),
                     "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
                     "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
                     "build" to BuildConfig.BUILD_ID,

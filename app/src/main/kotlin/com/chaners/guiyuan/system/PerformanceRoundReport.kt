@@ -53,6 +53,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
             appendLine("ccVisibleHiddenPairs=${summary.ccVisibility?.visibleHiddenPairs ?: "unavailable"}")
             appendLine("ccVisibilityPairsAreNotFullExpansionProof=true")
+            appendStateReceipts(summary.stateReceipts)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -90,4 +91,11 @@ private fun StringBuilder.appendPathTiming(prefix: String, timing: com.chaners.g
     appendLine("${prefix}TimingTotalNs=${timing?.totalNs ?: "unavailable"}")
     appendLine("${prefix}TimingMeanNs=${timing?.meanNs?.toReportDecimal() ?: "unavailable"}")
     appendLine("${prefix}TimingMaxNs=${timing?.maxNs ?: "unavailable"}")
+}
+
+private fun StringBuilder.appendStateReceipts(evidence: com.chaners.guiyuan.performance.StateReceiptEvidence?) {
+    appendLine("stateReceiptScope=selected-completed-collector-store-calls")
+    appendLine("stateReceiptOrderV1=batteryCompleted,batteryPublished,wifiCompleted,wifiPublished,mobileSignalCompleted,mobileSignalPublished")
+    appendLine("${com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD}=${evidence?.encode() ?: "unavailable"}")
+    appendLine("stateReceiptNonPublicationIsNotWastedWork=true")
 }

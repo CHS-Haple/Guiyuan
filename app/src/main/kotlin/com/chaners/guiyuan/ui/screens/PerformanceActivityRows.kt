@@ -5,6 +5,8 @@ import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.StateReceiptEvidence
+import com.chaners.guiyuan.performance.StateReceiptCount
 import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.activityRate
@@ -67,6 +69,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                 summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             ActivityRelationshipRows(summary)
+            StateReceiptRow(summary.stateReceipts)
             ActivityPathTimingRows(summary)
         }
     }
@@ -115,3 +118,19 @@ private fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
         summary = value,
     )
 }
+
+@Composable
+private fun StateReceiptRow(evidence: StateReceiptEvidence?) {
+    val summary = if (evidence?.valid() != true) stringResource(R.string.performance_unavailable)
+        else listOf(
+            stateReceiptLine(R.string.section_battery, evidence.battery),
+            stateReceiptLine(R.string.performance_receipts_wifi, evidence.wifi),
+            stateReceiptLine(R.string.performance_receipts_mobile, evidence.mobileSignal),
+        ).joinToString("\n")
+    DetailSummaryRow(R.string.performance_state_receipts, summary)
+    CheckNote(stringResource(R.string.performance_state_receipts_note))
+}
+
+@Composable
+private fun stateReceiptLine(labelRes: Int, count: StateReceiptCount): String =
+    stringResource(R.string.performance_state_receipts_value, stringResource(labelRes), count.completed, count.published)

@@ -954,6 +954,11 @@
     <string name="performance_activity_draw_request_ratio">Draws per redraw request</string>
     <string name="performance_activity_draw_request_value">%1$.2f</string>
     <string name="performance_activity_ratio_note">Ratios describe activity relationships, not wasted computation or drawing.</string>
+    <string name="performance_state_receipts">State callbacks</string>
+    <string name="performance_receipts_wifi">Wi-Fi</string>
+    <string name="performance_receipts_mobile">Mobile signal</string>
+    <string name="performance_state_receipts_value">%1$s: %2$d calls · %3$d published</string>
+    <string name="performance_state_receipts_note">Counts selected completed state updates, not all Hook calls. No publication does not imply wasted work.</string>
     <string name="performance_history_delete_single_confirm">Delete this test record? Exported reports are not affected.</string>
     <string name="performance_history_sort">Sort order</string>
     <string name="performance_model_timing">Model construction time</string>
