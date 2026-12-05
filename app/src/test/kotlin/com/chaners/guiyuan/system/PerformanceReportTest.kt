@@ -94,6 +94,9 @@ class PerformanceReportTest {
                 statePathTiming = com.chaners.guiyuan.performance.StatePathTimingEvidence(
                     listOf(1L, 3L, 2L, 0L, 0L, 0L).map(::statePathFixture),
                 ),
+                slowPaths = com.chaners.guiyuan.performance.SlowPathEvidence(1, 1_500_000_000L, listOf(
+                    com.chaners.guiyuan.performance.SlowPathEvent(com.chaners.guiyuan.performance.SlowPath.MODEL, 500L, 8_000_000L, 42),
+                )),
             ),
             runtimeBuild = "LOADED-BUILD",
             runtimeSessionId = "LOADED-BUILD-4321-abc",
@@ -123,6 +126,8 @@ class PerformanceReportTest {
         assertTrue(report.contains("batteryNotPublishedPeakStartOffsetNs=500"))
         assertTrue(report.contains("batteryNotPublishedPeakJavaThreadId=7"))
         assertTrue(report.contains("statePathPeakThreadId=java-thread-id-not-linux-tid"))
+        assertTrue(report.contains("slowPath=MODEL,500,8000000,42,1500000500"))
+        assertTrue(report.contains("slowPathNotRetainedCount=0"))
         assertTrue(report.contains("ccVisibilityReceipts=12"))
         assertTrue(report.contains("ccVisibleHiddenPairs=5"))
         assertTrue(report.contains("ccVisibilityPairsAreNotFullExpansionProof=true"))

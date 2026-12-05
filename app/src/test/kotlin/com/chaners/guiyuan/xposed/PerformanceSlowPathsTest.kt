@@ -15,7 +15,11 @@ class PerformanceSlowPathsTest {
     @Test
     fun boundedSelectionKeepsLongestAndCountsOmittedWithoutReadingEveryTid() {
         var reads = 0
-        val collector = PerformanceSlowPaths(PerformanceProbeClock({ 1_000_000_000L }, { reads++; 42 }, true))
+        val collector = PerformanceSlowPaths(object : PerformanceProbeClock {
+            override val bootTime = true
+            override fun nowNs() = 1_000_000_000L
+            override fun linuxTid(): Int { reads++; return 42 }
+        })
         collector.record(SlowPath.DRAW, 1_001_000_000L, 3_999_999L)
         repeat(10) { i ->
             collector.record(SlowPath.MODEL, 1_010_000_000L + i * 1_000_000L, (i + 4) * 1_000_000L)
@@ -35,10 +39,13 @@ class PerformanceSlowPathsTest {
     fun actualProbeWrappersPreservePathOutcomeAndDoNotReadClockWhenDisabled() {
         var now = 1_000_000_000L
         var reads = 0
-        val clock = PerformanceProbeClock({ reads++; now }, { 42 }, true)
+        val clock = object : PerformanceProbeClock {
+            override val bootTime = true
+            override fun nowNs(): Long { reads++; return now }
+            override fun linuxTid() = 42
+        }
         val token = "123e4567-e89b-42d3-a456-426614174000"
         assertEquals(5, PerformanceActivityCounters.measureModel { 5 })
-        assertEquals(0, reads)
         PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
         PerformanceActivityCounters.measureModel { now += 5_000_000L }
         PerformanceActivityCounters.measureDraw { now += 6_000_000L }
@@ -49,5 +56,8 @@ class PerformanceSlowPathsTest {
         assertEquals(listOf(0L, 5_000_000L, 11_000_000L), events.map { it.startOffsetNs })
         assertEquals(listOf(42, 42, 42), events.map { it.linuxTid })
         assertNull(SlowPathEvidence.decode(result.slowPaths?.encode(30_000L), 30_000L, 5_000L))
+        val endedReads = reads
+        PerformanceActivityCounters.measureDraw { now += 9_000_000L }
+        assertEquals(endedReads, reads)
     }
 }

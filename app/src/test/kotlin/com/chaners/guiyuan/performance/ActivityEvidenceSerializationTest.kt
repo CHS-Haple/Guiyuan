@@ -28,6 +28,7 @@ class ActivityEvidenceSerializationTest {
         assertNull(decoded.ccExpansionEvidence)
         assertNull(decoded.stateReceipts)
         assertNull(decoded.statePathTiming)
+        assertNull(decoded.slowPaths)
         assertNull(decoded.modelTiming)
     }
 
@@ -50,6 +51,7 @@ class ActivityEvidenceSerializationTest {
                 statePathFixture(1), statePathFixture(3), statePathFixture(2),
                 statePathFixture(0), statePathFixture(0), statePathFixture(0),
             )),
+            slowPaths = SlowPathEvidence(1, 1_000_000_000L, listOf(SlowPathEvent(SlowPath.MODEL, 500L, 8_000_000L, 42))),
         )
         assertEquals(current, Json.decodeFromString<ActivitySummary>(Json.encodeToString(current)))
     }

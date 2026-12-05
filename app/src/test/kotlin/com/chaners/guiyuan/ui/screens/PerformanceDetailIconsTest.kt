@@ -36,6 +36,8 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_state_receipts))
         assertEquals(performanceDetailIcon(R.string.performance_state_receipts),
             performanceDetailIcon(R.string.performance_state_path_timing))
+        assertEquals(R.drawable.ic_material_symbol_schedule,
+            performanceDetailIcon(R.string.performance_slow_paths))
     }
 
     @Test

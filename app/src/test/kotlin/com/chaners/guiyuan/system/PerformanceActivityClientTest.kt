@@ -178,6 +178,26 @@ class PerformanceActivityClientTest {
     }
 
     @Test
+    fun slowCallsRequireBoundedWindowAndKnownPathWithoutDiscardingBaseCounters() {
+        val key = "slowPathsV1"
+        fun observed(raw: String) =
+            requireNotNull(parseModuleActivitySummary(listOf(event(extra = mapOf(key to raw))), request, 4321)).summary
+        val valid = observed("1,10300000000,0,500000,8000000,42")
+        assertEquals(42, valid.slowPaths?.events?.single()?.linuxTid)
+        assertEquals(8_000_000L, valid.slowPaths?.events?.single()?.durationNs)
+        listOf("1,10300000000,8,500000,8000000,42",
+            "1,10300000000,0,500000,3999999,42",
+            "1,10300000000,0,999999999999,8000000,42",
+            "1,10300000000,0,500000,8000000,0",
+            "1,1,0,500000,8000000,42",
+            "2,10300000000,0,500000,8000000,42").forEach { raw ->
+            val invalid = observed(raw)
+            assertNull(invalid.slowPaths)
+            assertEquals(99L, invalid.modelEvaluations)
+        }
+    }
+
+    @Test
     fun optionalVisibilityEvidenceNeverInventsCompletedCycles() {
         fun observed(extra: Map<String, String>) =
             requireNotNull(parseModuleActivitySummary(listOf(event(extra = extra)), request, 4321)).summary

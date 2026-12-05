@@ -8,6 +8,7 @@ import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.StateReceiptEvidence
 import com.chaners.guiyuan.performance.StatePathTimingEvidence
 import com.chaners.guiyuan.performance.StateReceiptCount
+import com.chaners.guiyuan.performance.SlowPathEvidence
 import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.activityRate
@@ -83,6 +84,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
             RedrawEvidenceRows(summary)
             StateReceiptRow(summary.stateReceipts, summary.statePathTiming)
             ActivityPathTimingRows(summary)
+            SlowPathRow(summary)
         }
     }
 }
@@ -187,3 +189,14 @@ private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTi
 @Composable
 private fun stateReceiptLine(labelRes: Int, count: StateReceiptCount): String =
     stringResource(R.string.performance_state_receipts_value, stringResource(labelRes), count.completed, count.published)
+
+@Composable
+private fun SlowPathRow(summary: ActivitySummary) {
+    val evidence = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
+    DetailSummaryRow(
+        R.string.performance_slow_paths,
+        if (evidence == null) stringResource(R.string.performance_unavailable)
+        else stringResource(R.string.performance_slow_paths_value, evidence.events.size, evidence.eligibleCount),
+    )
+    if (evidence != null) CheckNote(stringResource(R.string.performance_slow_paths_note))
+}

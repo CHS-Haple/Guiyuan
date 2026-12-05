@@ -5,13 +5,17 @@ import com.chaners.guiyuan.performance.SlowPathEvent
 import com.chaners.guiyuan.performance.SlowPathEvidence
 
 /** The production owner supplies BOOTTIME and Linux TID; host tests can use a synthetic clock. */
-internal class PerformanceProbeClock(
-    val nowNs: () -> Long,
-    val linuxTid: () -> Int,
-    val bootTime: Boolean,
-) {
+internal interface PerformanceProbeClock {
+    val bootTime: Boolean
+    fun nowNs(): Long
+    fun linuxTid(): Int
+
     companion object {
-        val relative = PerformanceProbeClock(System::nanoTime, { 0 }, false)
+        val relative = object : PerformanceProbeClock {
+            override val bootTime = false
+            override fun nowNs() = System.nanoTime()
+            override fun linuxTid() = 0
+        }
     }
 }
 
