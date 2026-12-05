@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.system.CpuOutcome
+import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceRound
@@ -34,6 +34,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
@@ -50,6 +51,7 @@ internal fun PerformanceDetailsSheet(
     onDismissFinished: () -> Unit,
 ) {
     val rounds = state.recordedRounds()
+    val sharedModuleBuild = commonRuntimeBuild(rounds)
     val titles = listOf(stringResource(R.string.performance_details_overview)) + rounds.mapIndexed { index, _ ->
         if (state.plan.mode == PerformanceMode.QUICK) stringResource(R.string.performance_details_data)
         else stringResource(R.string.performance_round_number, index + 1)
@@ -82,8 +84,8 @@ internal fun PerformanceDetailsSheet(
     ) { padding ->
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
             DetailPage(scrolls[page], padding) {
-                if (page == 0) DetailOverview(state, reportContext)
-                else DetailRound(rounds[page - 1], state.scenario)
+                if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild)
+                else DetailRound(rounds[page - 1], state.scenario, sharedModuleBuild == null)
             }
         }
     }
@@ -112,7 +114,7 @@ private fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Co
 }
 
 @Composable
-private fun DetailOverview(state: PerformanceState, reportContext: PerformanceReportContext?) {
+private fun DetailOverview(state: PerformanceState, reportContext: PerformanceReportContext?, sharedModuleBuild: String?) {
     DetailGroup(stringResource(R.string.performance_results)) {
         BasicComponent(
             title = state.plan.taskSummary(),
@@ -135,9 +137,6 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
                     else stringResource(R.string.performance_seconds, seconds.toInt()),
             )
         }
-        reportContext?.appIdentity?.let { identity ->
-            BasicComponent(title = stringResource(R.string.performance_details_app_build), summary = "${identity.version} · ${identity.build}")
-        }
         state.plan.protocol?.let { protocol ->
             BasicComponent(
                 title = stringResource(R.string.performance_duration),
@@ -145,9 +144,43 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             )
         }
     }
-    DetailGroup(stringResource(R.string.performance_cpu_scope_title)) {
-        BasicComponent(summary = stringResource(R.string.performance_cpu_scope_summary))
+    DetailGroup(stringResource(R.string.section_device_system)) {
+        DetailIdentityRows(reportContext, sharedModuleBuild)
     }
+    Text(
+        text = stringResource(R.string.performance_details_scope_note),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    )
+}
+
+@Composable
+private fun DetailIdentityRows(context: PerformanceReportContext?, sharedModuleBuild: String?) {
+    val unavailable = stringResource(R.string.performance_unavailable)
+    val identity = context?.appIdentity
+    BasicComponent(
+        title = stringResource(R.string.performance_details_app_build),
+        summary = identity?.let { fullAppVersion(it.version, it.build) } ?: unavailable,
+    )
+    if (sharedModuleBuild != null) {
+        BasicComponent(title = stringResource(R.string.performance_activity_runtime), summary = sharedModuleBuild)
+    }
+    val env = context?.device
+    if (env == null) {
+        BasicComponent(summary = stringResource(R.string.performance_details_device_unavailable))
+    } else {
+        BasicComponent(title = stringResource(R.string.device_name_label), summary = deviceIdentityLabel(env, unavailable))
+        BasicComponent(title = stringResource(R.string.android_version_label), summary = androidIdentityLabel(env, unavailable))
+        BasicComponent(title = stringResource(R.string.os_version_label), summary = env.osVersion.ifBlank { unavailable })
+        BasicComponent(title = stringResource(R.string.performance_details_systemui_version), summary = env.sysUiVersion.ifBlank { unavailable })
+    }
+}
+
+/** A missing round or mismatched runtime identity cannot be presented as a shared version. */
+private fun commonRuntimeBuild(rounds: List<PerformanceRound>): String? {
+    val builds = rounds.map { (it.activity as? ModuleActivityOutcome.Measured)?.value?.runtimeBuild?.takeIf(String::isNotBlank) }
+    return builds.distinct().singleOrNull()
 }
 
 @Composable
@@ -162,17 +195,15 @@ internal fun performanceTimestamp(raw: String?): String {
 }
 
 @Composable
-private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario) {
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        BasicComponent(
-            title = stringResource(R.string.performance_round_status),
-            summary = round.issue?.let { stringResource(it.summaryRes()) }
-                ?: stringResource(if (round.outcome is CpuOutcome.Measured) R.string.performance_round_measured else R.string.performance_cpu_failed),
-        )
+private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean) {
+    round.issue?.let { issue ->
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
+            BasicComponent(title = stringResource(R.string.performance_round_status), summary = stringResource(issue.summaryRes()))
+        }
     }
     DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_activity_title)) {
-        ModuleActivityRows(round.activity)
+        ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild)
         if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
     }
     DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }

@@ -168,7 +168,7 @@
     <string name="performance_activity_log_failed">Unable to capture SystemUI diagnostic logs for this test</string>
     <string name="performance_activity_log_truncated">Diagnostic log output was truncated; activity results are discarded.</string>
     <string name="performance_activity_no_evidence">No matching, generation-scoped SystemUI activity summary was found</string>
-    <string name="performance_activity_runtime">Loaded module Build (from runtime event)</string>
+    <string name="performance_activity_runtime">Loaded module build</string>
     <string name="performance_activity_window">Observed activity window</string>
     <string name="performance_activity_evaluations">Model evaluations</string>
     <string name="performance_activity_model_changes">Model changes</string>
@@ -918,5 +918,15 @@
     <string name="performance_history_failed">Unable to read or save test records</string>
     <string name="performance_history_retention">The most recent %1$d records are retained</string>
     <string name="performance_details_elapsed">Total test time</string>
-    <string name="performance_details_app_build">App version and build</string>
+    <string name="performance_details_app_build">App version</string>
+    <string name="performance_details_scope_note">CPU and memory describe the entire SystemUI process. Module activity counts are not exclusive CPU or energy measurements.</string>
+    <string name="performance_details_device_unavailable">Test-time device information unavailable</string>
+    <string name="performance_details_systemui_version">SystemUI version</string>
+    <string name="performance_current_operation">Current action</string>
+    <string name="performance_hold_still">Keep still</string>
+    <string name="performance_follow_guide">Follow the guide</string>
+    <string name="performance_preparation_wait">Sampling starts automatically after preparation</string>
+    <string name="performance_prepare_remaining">Preparation time left</string>
+    <string name="performance_round_remaining">Round time left</string>
+    <string name="performance_round_label">Test round</string>
 </resources>

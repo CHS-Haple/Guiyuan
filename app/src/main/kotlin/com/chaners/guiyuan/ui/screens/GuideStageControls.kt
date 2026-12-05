@@ -89,6 +89,7 @@ internal fun TaskStageHeading(title: String, illustration: Int, summary: String?
         )
     }
     if (summary != null) {
+        Spacer(Modifier.height(4.dp))
         Text(
             text = summary,
             modifier = Modifier.fillMaxWidth(),

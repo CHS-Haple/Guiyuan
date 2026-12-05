@@ -82,7 +82,7 @@ internal fun PerformanceFinishedOutcome(outcome: CpuOutcome) {
 }
 
 @Composable
-internal fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
+internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild: Boolean = true) {
     when (outcome) {
         is ModuleActivityOutcome.Unavailable -> BasicComponent(
             title = stringResource(R.string.performance_activity_unavailable),
@@ -98,10 +98,12 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
         is ModuleActivityOutcome.Measured -> {
             val sample = outcome.value
             val summary = sample.summary
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_runtime),
-                summary = sample.runtimeBuild,
-            )
+            if (showRuntimeBuild) {
+                BasicComponent(
+                    title = stringResource(R.string.performance_activity_runtime),
+                    summary = sample.runtimeBuild,
+                )
+            }
             DetailValueRow(
                 title = stringResource(R.string.performance_activity_window),
                 value = stringResource(

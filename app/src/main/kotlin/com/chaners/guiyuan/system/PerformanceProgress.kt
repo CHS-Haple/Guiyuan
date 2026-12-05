@@ -15,7 +15,12 @@ internal data class PerformancePhaseTiming(
 
 internal fun performanceMonotonicMs(): Long = System.nanoTime() / 1_000_000L
 
-internal data class PerformanceProgress(val fraction: Float, val remainingSeconds: Int, val awaitingBoundary: Boolean)
+internal data class PerformanceProgress(
+    val fraction: Float,
+    val remainingSeconds: Int,
+    val awaitingBoundary: Boolean,
+    val phaseRemainingSeconds: Int? = null,
+)
 
 /** Preparation and sampling contribute their actual planned durations; untimed IO is excluded. */
 internal fun performanceProgress(
@@ -47,5 +52,6 @@ internal fun performanceProgress(
         fraction = (done.toDouble() / total).toFloat(),
         remainingSeconds = ((total - done + 999L) / 1_000L).toInt(),
         awaitingBoundary = current != null && nowMs >= current.deadlineMs,
+        phaseRemainingSeconds = current?.let { ((it.durationSeconds * 1_000L - elapsed + 999L) / 1_000L).toInt() },
     )
 }

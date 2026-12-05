@@ -167,7 +167,7 @@
     <string name="performance_activity_log_failed">无法读取本次 SystemUI 诊断日志</string>
     <string name="performance_activity_log_truncated">诊断日志输出已截断，本次活动数据已舍弃。</string>
     <string name="performance_activity_no_evidence">未找到令牌及运行代际匹配的 SystemUI 活动摘要</string>
-    <string name="performance_activity_runtime">运行中模块 Build（来自运行日志）</string>
+    <string name="performance_activity_runtime">实际运行模块构建编号</string>
     <string name="performance_activity_window">实际活动观察窗口</string>
     <string name="performance_activity_evaluations">模型评估次数</string>
     <string name="performance_activity_model_changes">模型变化次数</string>
@@ -917,5 +917,15 @@
     <string name="performance_history_failed">无法读取或保存测试记录</string>
     <string name="performance_history_retention">保留最近 %1$d 条测试记录</string>
     <string name="performance_details_elapsed">测试总耗时</string>
-    <string name="performance_details_app_build">应用版本与 Build</string>
+    <string name="performance_details_app_build">应用版本</string>
+    <string name="performance_details_scope_note">CPU 与内存反映整个 SystemUI 进程的资源占用，模块活动次数不代表独占 CPU 或能耗。</string>
+    <string name="performance_details_device_unavailable">测试时的设备信息不可用</string>
+    <string name="performance_details_systemui_version">SystemUI 版本</string>
+    <string name="performance_current_operation">当前操作</string>
+    <string name="performance_hold_still">保持静置</string>
+    <string name="performance_follow_guide">按引导操作</string>
+    <string name="performance_preparation_wait">准备结束后自动开始采样</string>
+    <string name="performance_prepare_remaining">准备剩余时间</string>
+    <string name="performance_round_remaining">本轮剩余时间</string>
+    <string name="performance_round_label">测试轮次</string>
 </resources>

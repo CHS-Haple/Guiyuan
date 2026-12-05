@@ -1,6 +1,15 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,34 +53,30 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
     if (round != null) {
         SmallTitle(stringResource(R.string.performance_progress), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
-            BasicComponent(
-                title = stringResource(R.string.performance_sampling_progress),
-                endActions = {
-                    Text(
-                        stringResource(R.string.performance_round_count, round, state.plan.mode.rounds),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                },
-            )
             PhaseProgress(state, round, session)
+        }
+        SmallTitle(
+            stringResource(R.string.performance_current_operation),
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(16.dp, 8.dp),
+        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            val collecting = state is PerformanceState.Collecting
             BasicComponent(
-                title = stringResource(R.string.performance_screen_status),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_light_mode) },
-                summary = stringResource(
-                    if (state.scenario == PerformanceScenario.IDLE_APP) R.string.performance_screen_auto
-                    else R.string.performance_instruction_bright,
-                ),
+                title = stringResource(when {
+                    collecting -> R.string.performance_collecting
+                    state is PerformanceState.Preparing || state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_hold_still
+                    else -> R.string.performance_follow_guide
+                }),
+                summary = stringResource(when {
+                    collecting && round == state.plan.mode.rounds -> R.string.performance_collecting_final
+                    collecting -> R.string.performance_collecting_next
+                    state is PerformanceState.Preparing -> R.string.performance_preparation_wait
+                    state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_app_idle_active
+                    else -> R.string.performance_instruction_external_active
+                }),
             )
         }
-        CheckNote(stringResource(
-            when {
-                state is PerformanceState.Collecting && round == state.plan.mode.rounds -> R.string.performance_collecting_final
-                state is PerformanceState.Collecting -> R.string.performance_collecting_next
-                state.scenario == PerformanceScenario.IDLE_APP -> R.string.performance_app_idle_active
-                else -> R.string.performance_instruction_external_active
-            },
-        ))
     } else CheckNote(stringResource(if (state is PerformanceState.Cancelling) R.string.performance_guide_cancelling_summary else R.string.performance_collecting_final))
 }
 
@@ -116,29 +121,55 @@ private fun PhaseProgress(state: PerformanceState, round: Int, session: Performa
             }
         }
     }
-    // Lambda-backed native indicator reads the same monotonic state as the countdown.
-    LinearProgressIndicator(
-        progress = { performanceProgress(state, round, timing, now).fraction },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
     val progress = performanceProgress(state, round, timing, now)
-    if (state !is PerformanceState.Collecting) {
-        BasicComponent(
-            title = stringResource(R.string.performance_remaining_time),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
-            endActions = {
-                val remaining = progress.remainingSeconds
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_material_symbol_timer),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Text(
+                        stringResource(if (state is PerformanceState.Preparing) R.string.performance_prepare_remaining else R.string.performance_round_remaining),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                val seconds = progress.phaseRemainingSeconds
                 Text(
                     text = when {
+                        state is PerformanceState.Collecting -> stringResource(R.string.performance_collecting)
                         progress.awaitingBoundary && state is PerformanceState.Preparing -> stringResource(R.string.performance_preparing_sample)
                         progress.awaitingBoundary -> stringResource(R.string.performance_waiting_boundary)
-                        remaining >= 60 -> stringResource(R.string.performance_minutes_seconds, remaining / 60, remaining % 60)
-                        else -> stringResource(R.string.performance_seconds, remaining)
+                        seconds == null -> stringResource(R.string.performance_preparing_sample)
+                        else -> String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60)
                     },
+                    style = if (seconds != null && !progress.awaitingBoundary) MiuixTheme.textStyles.title1
+                        else MiuixTheme.textStyles.headline1,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.performance_round_label),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-            },
-        )
+                Text(
+                    stringResource(R.string.performance_round_count, round, state.plan.mode.rounds),
+                    style = MiuixTheme.textStyles.title3,
+                )
+            }
+        }
+        LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
     }
 }

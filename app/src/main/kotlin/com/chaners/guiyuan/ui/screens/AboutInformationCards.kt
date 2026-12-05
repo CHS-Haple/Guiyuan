@@ -13,8 +13,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
-private const val ABOUT_VALUE_SEPARATOR = "｜"
-
 @Composable
 internal fun AboutLinksCard(
     onOpenProject: () -> Unit,
@@ -99,32 +97,8 @@ internal fun AboutEnvironmentCard(
 @Composable
 private fun AboutDeviceDetails(env: RuntimeEnv) {
     val unavailable = stringResource(R.string.about_value_unavailable)
-    val deviceSummary =
-        listOf(
-            env.device.trim(),
-            env.model
-                .trim()
-                .takeIf { model ->
-                    model.isNotBlank() &&
-                        !model.equals(env.device.trim(), ignoreCase = true)
-                },
-        )
-            .filterNotNull()
-            .filter(String::isNotBlank)
-            .ifEmpty { listOf(unavailable) }
-            .joinToString(separator = ABOUT_VALUE_SEPARATOR)
-    val androidSummary =
-        if (env.androidVersion.isNotBlank()) {
-            buildString {
-                append("Android ")
-                append(env.androidVersion)
-                append(ABOUT_VALUE_SEPARATOR)
-                append("API ")
-                append(env.sdk)
-            }
-        } else {
-            unavailable
-        }
+    val deviceSummary = deviceIdentityLabel(env, unavailable)
+    val androidSummary = androidIdentityLabel(env, unavailable)
 
     BasicComponent(
         title = stringResource(R.string.device_name_label),

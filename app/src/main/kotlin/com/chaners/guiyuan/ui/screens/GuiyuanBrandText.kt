@@ -50,7 +50,7 @@ internal data class BrandTextCollapse(
 @Composable
 private fun BrandTextRole.label(): String = when (this) {
     BrandTextRole.Name -> stringResource(R.string.product_name)
-    BrandTextRole.Version -> "v${BuildConfig.VERSION_NAME}-${BuildConfig.BUILD_ID}"
+    BrandTextRole.Version -> fullAppVersion(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID)
     BrandTextRole.Completion -> stringResource(R.string.guide_done_title)
 }
 
