@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.system
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
+
 import android.content.Context
 import android.os.SystemClock
 import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
@@ -20,12 +23,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Read-only evidence for one matching module activity session. */
+@Serializable
 internal data class ModuleActivitySample(
     val summary: ActivitySummary,
     val runtimeBuild: String,
     val runtimeSessionId: String,
 )
 
+@Serializable
 internal enum class ModuleActivityFailure {
     SERVICE_UNAVAILABLE,
     LOG_CAPTURE_FAILED,
@@ -33,8 +38,13 @@ internal enum class ModuleActivityFailure {
     RESULT_NOT_OBSERVED,
 }
 
+@Serializable
 internal sealed interface ModuleActivityOutcome {
+    @Serializable
+    @SerialName("measured")
     data class Measured(val value: ModuleActivitySample) : ModuleActivityOutcome
+    @Serializable
+    @SerialName("unavailable")
     data class Unavailable(val reason: ModuleActivityFailure) : ModuleActivityOutcome
 }
 

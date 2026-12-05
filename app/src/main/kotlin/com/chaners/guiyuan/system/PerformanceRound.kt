@@ -1,6 +1,9 @@
 package com.chaners.guiyuan.system
 
+import kotlinx.serialization.Serializable
+
 /** Endpoint observations, not proof of continuous physical display or thermal state. */
+@Serializable
 internal data class PerformanceConditions(
     val plugged: Int?,
     val temperatureTenths: Int?,
@@ -28,6 +31,7 @@ internal data class PerformanceConditions(
     private fun <T> differs(a: T?, b: T?): Boolean = a != null && b != null && a != b
 }
 
+@Serializable
 internal data class PerformanceRound(
     val outcome: CpuOutcome,
     val activity: ModuleActivityOutcome = ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE),

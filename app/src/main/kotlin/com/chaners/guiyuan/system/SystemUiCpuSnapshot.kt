@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.system
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
+
 internal enum class PerformanceDuration(val seconds: Int) {
     QUICK(15),
     STANDARD(30),
@@ -26,6 +29,7 @@ internal data class TimedCpuSnapshot(
     val uncertaintyMs: Long get() = afterMs - beforeMs
 }
 
+@Serializable
 internal data class CpuMeasurement(
     val pid: Int,
     val startTicks: Long,
@@ -42,6 +46,7 @@ internal data class CpuMeasurement(
     val endElapsedMs: Long? = null,
 )
 
+@Serializable
 internal enum class CpuFailure {
     READ_UNAVAILABLE,
     PROCESS_RESTARTED,
@@ -49,8 +54,13 @@ internal enum class CpuFailure {
     TIMING_UNCERTAIN,
 }
 
+@Serializable
 internal sealed interface CpuOutcome {
+    @Serializable
+    @SerialName("measured")
     data class Measured(val value: CpuMeasurement) : CpuOutcome
+    @Serializable
+    @SerialName("unavailable")
     data class Unavailable(val reason: CpuFailure) : CpuOutcome
 }
 

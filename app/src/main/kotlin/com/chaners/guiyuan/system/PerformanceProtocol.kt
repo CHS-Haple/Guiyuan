@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.system
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 internal enum class PerformanceScenario {
     IDLE_APP,
     IDLE_HOME,
@@ -7,6 +10,7 @@ internal enum class PerformanceScenario {
 }
 
 /** Immutable protocol definitions. A shorter window is a different workload, not an adjusted sample. */
+@Serializable
 internal enum class PerformanceProtocol(
     val id: String,
     val duration: PerformanceDuration,
@@ -28,8 +32,10 @@ internal enum class PerformanceProtocol(
     }
 }
 
+@Serializable
 internal enum class PerformanceMode(val rounds: Int) { QUICK(1), STANDARD(3) }
 
+@Serializable
 internal data class PerformancePlan(
     val scenario: PerformanceScenario,
     val protocol: PerformanceProtocol?,
@@ -57,6 +63,7 @@ internal fun planPerformance(
     return PerformancePlan(scenario, protocol, timeout, if (scenario == PerformanceScenario.IDLE_APP) mode else PerformanceMode.QUICK)
 }
 
+@Serializable
 internal enum class PerformanceInterruption {
     SCREEN_NONINTERACTIVE,
     SCENE_LEFT,

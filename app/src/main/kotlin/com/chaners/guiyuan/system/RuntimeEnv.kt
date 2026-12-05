@@ -1,5 +1,7 @@
 package com.chaners.guiyuan.system
 
+import kotlinx.serialization.Serializable
+
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -7,6 +9,7 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+@Serializable
 internal data class RuntimeEnv(
     val manufacturer: String,
     val device: String,

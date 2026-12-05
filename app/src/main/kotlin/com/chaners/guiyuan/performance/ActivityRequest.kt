@@ -1,5 +1,7 @@
 package com.chaners.guiyuan.performance
 
+import kotlinx.serialization.Serializable
+
 internal const val PERFORMANCE_REQUEST_KEY = "performance.activity.request"
 internal const val MAX_ACTIVITY_LEASE_MS = 75_000L
 internal const val ACTIVITY_FINISH_GRACE_MS = 2_000L
@@ -61,6 +63,7 @@ internal enum class ActivityMetric {
     COMPLETED_DRAWS,
 }
 
+@Serializable
 internal data class ActivitySummary(
     val token: String,
     val observedFromElapsedMs: Long,
@@ -73,4 +76,5 @@ internal data class ActivitySummary(
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */
+@Serializable
 internal data class CcVisibilityEvidence(val receipts: Long, val visibleHiddenPairs: Long)

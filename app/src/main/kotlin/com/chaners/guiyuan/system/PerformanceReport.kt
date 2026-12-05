@@ -1,16 +1,43 @@
 package com.chaners.guiyuan.system
 
+import kotlinx.serialization.Serializable
+
 import com.chaners.guiyuan.BuildConfig
 import java.time.OffsetDateTime
 import java.util.Locale
+import java.util.UUID
 
+@Serializable
 internal data class PerformanceReportContext(
     val startedAt: String,
     val device: RuntimeEnv? = null,
     val endedAt: String? = null,
+    val elapsedMs: Long? = null,
+    val appIdentity: PerformanceAppIdentity? = null,
+    val protocolVersion: Int? = null,
+    val capturedReport: String? = null,
 )
 
-internal data class PerformanceResultSnapshot(val state: PerformanceState, val reportContext: PerformanceReportContext?)
+@Serializable
+internal data class PerformanceAppIdentity(
+    val version: String,
+    val build: String,
+    val packageName: String,
+    val channel: String,
+) {
+    companion object {
+        fun current() = PerformanceAppIdentity(
+            BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, BuildConfig.APPLICATION_ID, BuildConfig.BUILD_CHANNEL,
+        )
+    }
+}
+
+@Serializable
+internal data class PerformanceResultSnapshot(
+    val state: PerformanceState,
+    val reportContext: PerformanceReportContext?,
+    val id: String = UUID.randomUUID().toString(),
+)
 
 /** Serializes a completed sample; does not re-run measurements or infer runtime Build identity. */
 internal object PerformanceReport {
@@ -32,19 +59,21 @@ internal object PerformanceReport {
         generatedAt: String = OffsetDateTime.now().toString(),
         appBuild: String = BuildConfig.BUILD_ID,
         reportContext: PerformanceReportContext? = null,
-    ): String = buildString {
+    ): String = reportContext?.capturedReport ?: buildString {
+        val identity = reportContext?.appIdentity
         appendLine("Guiyuan Performance Report")
         appendLine()
         appendLine("[App]")
-        appendLine("version=${BuildConfig.VERSION_NAME}")
-        appendLine("installedAppBuild=$appBuild")
-        appendLine("package=${BuildConfig.APPLICATION_ID}")
-        appendLine("channel=${BuildConfig.BUILD_CHANNEL}")
+        appendLine("version=${identity?.version ?: BuildConfig.VERSION_NAME}")
+        appendLine("installedAppBuild=${identity?.build ?: appBuild}")
+        appendLine("package=${identity?.packageName ?: BuildConfig.APPLICATION_ID}")
+        appendLine("channel=${identity?.channel ?: BuildConfig.BUILD_CHANNEL}")
         appendLine()
         appendDevice(reportContext)
         appendLine("[Scope]")
         appendLine("testStartedAt=${reportContext?.startedAt ?: "unavailable"}")
         appendLine("testEndedAt=${reportContext?.endedAt ?: "unavailable"}")
+        appendLine("testElapsedMs=${reportContext?.elapsedMs ?: "unavailable"}")
         val rounds = when (state) {
             is PerformanceState.Finished -> state.rounds
             is PerformanceState.Interrupted -> state.rounds
@@ -52,7 +81,7 @@ internal object PerformanceReport {
             else -> error("Only terminal reports are supported")
         }
         appendSessionScope(state, rounds.size)
-        appendProtocol(state.plan)
+        appendProtocol(state.plan, reportContext?.protocolVersion ?: PerformanceProtocol.VERSION)
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         appendRepeatability(state, rounds)
         appendLimitations()
@@ -94,12 +123,12 @@ internal object PerformanceReport {
         appendLine("batteryEnergyMeasured=false")
     }
 
-    private fun StringBuilder.appendProtocol(plan: PerformancePlan) {
+    private fun StringBuilder.appendProtocol(plan: PerformancePlan, protocolVersion: Int) {
         val protocol = requireNotNull(plan.protocol)
         appendLine("requestedDurationSeconds=${protocol.duration.seconds}")
         appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
-        appendLine("protocolVersion=${PerformanceProtocol.VERSION}")
+        appendLine("protocolVersion=$protocolVersion")
         appendLine("screenOffTimeoutMs=${plan.screenOffTimeoutMs ?: "unknown"}")
         appendLine("keepScreenOnPolicy=${if (plan.scenario == PerformanceScenario.IDLE_APP) "view" else "system"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
