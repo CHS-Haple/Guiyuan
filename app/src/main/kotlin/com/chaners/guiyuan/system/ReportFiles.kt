@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 internal enum class ReportKind(val prefix: String) {
@@ -52,25 +53,34 @@ internal object ReportFiles {
         context: Context,
         report: String,
         kind: ReportKind,
-    ): ShareFile? = withContext(Dispatchers.IO) {
-        val resolver = context.contentResolver
+    ): ShareFile? {
         var inserted: Uri? = null
-        runCatching {
-            pruneBeforeExport(context, kind)
-            val uri = insertPendingReport(resolver, kind)
-            inserted = uri
-            writeAndPublishReport(resolver, uri, report)
-            if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
-            ShareFile(uri = uri)
-        }.onFailure { error ->
-            inserted?.let { uri ->
-                runCatching { resolver.delete(uri, null, null) }
-                    .onFailure(::rethrowUserOperationFatal)
+        var handedOff = false
+        try {
+            val file = withContext(Dispatchers.IO) {
+                val resolver = context.contentResolver
+                pruneBeforeExport(context, kind)
+                val uri = insertPendingReport(resolver, kind)
+                inserted = uri
+                writeAndPublishReport(resolver, uri, report)
+                if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
+                    DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
+                }
+                ShareFile(uri)
             }
-            if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logPrepareFailure(error)
-            // Cancelled exports still clean their pending MediaStore entry, then propagate.
+            // withContext may cancel on return from IO even after publication.
+            // Ownership transfers only when the caller actually receives the file.
+            handedOff = true
+            return file
+        } catch (error: Exception) {
             rethrowUserOperationFatal(error)
-        }.getOrNull()
+            if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
+                DiagShareDiagnostics.logPrepareFailure(error)
+            }
+            return null
+        } finally {
+            if (!handedOff) inserted?.let { discard(context, ShareFile(it)) }
+        }
     }
 
     // Pruning is best-effort; it must never block a new user-requested export.
@@ -94,7 +104,7 @@ internal object ReportFiles {
 
     private fun writeAndPublishReport(resolver: ContentResolver, uri: Uri, report: String) {
         val output = resolver.openOutputStream(uri, "w")
-            ?: error("Unable to open managed diagnostic report")
+            ?: error("Unable to open managed report")
         output.bufferedWriter(Charsets.UTF_8).use { writer ->
             writer.write(report)
         }
@@ -102,17 +112,16 @@ internal object ReportFiles {
             put(MediaStore.MediaColumns.IS_PENDING, 0)
         }
         if (resolver.update(uri, publish, null, null) <= 0) {
-            error("Unable to publish managed diagnostic report")
+            error("Unable to publish managed report")
         }
     }
 
-    fun discard(
-        context: Context,
-        file: ShareFile,
-    ) {
-        runCatching {
-            context.contentResolver.delete(file.uri, null, null)
-        }.onFailure(::rethrowUserOperationFatal)
+    suspend fun discard(context: Context, file: ShareFile) {
+        withContext(NonCancellable + Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.delete(file.uri, null, null)
+            }.onFailure(::rethrowUserOperationFatal)
+        }
     }
 
     private fun prune(context: Context, kind: ReportKind) {

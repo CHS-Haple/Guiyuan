@@ -110,8 +110,10 @@ private fun ConfigRow(title: String, selected: String, @DrawableRes icon: Int, m
         enabled = enabled,
         role = Role.DropdownList,
         onClick = {
-            menu.showDropdown = true
-            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+            if (!menu.showHelp) {
+                menu.showDropdown = true
+                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+            }
         },
         startAction = { SemanticLeadingIcon(icon, enabled = enabled) },
         endActions = {
@@ -141,7 +143,9 @@ private fun ConfigRow(title: String, selected: String, @DrawableRes icon: Int, m
                 menu.help,
                 stringResource(R.string.guide_permission_details),
                 menu.showHelp,
-            ) { menu.showHelp = true }
+            ) {
+                if (!menu.showDropdown) menu.showHelp = true
+            }
         }
     }
 }
@@ -199,10 +203,12 @@ private fun androidx.compose.foundation.layout.BoxScope.ConfigPopups(
             vertical = GlassPopupDefaults.ItemPaddingVertical,
         ),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             options.forEach { option ->
-                Text(option.title, style = MiuixTheme.textStyles.subtitle, color = MiuixTheme.colorScheme.onSurface)
-                Text(option.explanation, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(option.title, style = MiuixTheme.textStyles.subtitle, color = MiuixTheme.colorScheme.onSurface)
+                    Text(option.explanation, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                }
             }
         }
     }

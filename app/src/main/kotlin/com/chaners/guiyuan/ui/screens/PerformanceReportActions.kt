@@ -1,6 +1,5 @@
 package com.chaners.guiyuan.ui.screens
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -18,6 +17,7 @@ import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.ReportFiles
 import com.chaners.guiyuan.system.ReportKind
+import com.chaners.guiyuan.system.rethrowUserOperationFatal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,8 +69,9 @@ internal fun rememberPerformanceReportActions(
                     try {
                         pending = withContext(Dispatchers.Default) { PerformanceReport.build(captured, reportContext = reportContext) }
                         launcher.launch(PerformanceReport.fileName())
-                    } catch (_: ActivityNotFoundException) {
+                    } catch (error: Exception) {
                         pending = null
+                        rethrowUserOperationFatal(error)
                         snackbar.showSnackbar(failure)
                     } finally {
                         busy = false
@@ -86,6 +87,9 @@ internal fun rememberPerformanceReportActions(
                     val shared = try {
                         val content = withContext(Dispatchers.Default) { PerformanceReport.build(captured, reportContext = reportContext) }
                         shareReport(context, content, shareTitle, ReportKind.PERFORMANCE)
+                    } catch (error: Exception) {
+                        rethrowUserOperationFatal(error)
+                        false
                     } finally {
                         busy = false
                     }

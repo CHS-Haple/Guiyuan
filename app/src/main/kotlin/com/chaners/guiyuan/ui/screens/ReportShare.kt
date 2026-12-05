@@ -16,31 +16,27 @@ internal suspend fun shareReport(
     kind: ReportKind,
 ): Boolean {
     val prepared = ReportFiles.prepare(context = context, report = report, kind = kind) ?: return false
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = ReportFiles.MIME_TYPE
-        putExtra(Intent.EXTRA_STREAM, prepared.uri)
-        clipData = ClipData.newUri(
-            context.contentResolver,
-            shareTitle,
-            prepared.uri,
-        )
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    var launched = false
+    try {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = ReportFiles.MIME_TYPE
+            putExtra(Intent.EXTRA_STREAM, prepared.uri)
+            clipData = ClipData.newUri(context.contentResolver, shareTitle, prepared.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logIntent(sendIntent, prepared.uri)
+        val chooserIntent = Intent.createChooser(sendIntent, shareTitle).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(chooserIntent)
+        launched = true
+        if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser()
+        return true
+    } catch (error: Exception) {
+        rethrowUserOperationFatal(error)
+        if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser(error)
+        return false
+    } finally {
+        if (!launched) ReportFiles.discard(context, prepared)
     }
-    if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logIntent(sendIntent, prepared.uri)
-    val chooserIntent = Intent.createChooser(sendIntent, shareTitle).apply {
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    return runCatching { context.startActivity(chooserIntent) }
-        .fold(
-            onSuccess = {
-                if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser()
-                true
-            },
-            onFailure = { error ->
-                if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser(error)
-                ReportFiles.discard(context, prepared)
-                rethrowUserOperationFatal(error)
-                false
-            },
-        )
 }

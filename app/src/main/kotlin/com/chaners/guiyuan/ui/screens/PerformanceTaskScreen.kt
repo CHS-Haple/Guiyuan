@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,11 +22,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceScenario
-import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import kotlinx.coroutines.flow.first
@@ -49,12 +46,13 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     val plan = remember(attempt) { session.proposedPlan() }
     val terminal = if (viewingLast && !busy) last?.state else if (started && !busy && state !is PerformanceState.Idle) state else null
-    val reportContext = last?.takeIf { it.state == terminal }?.reportContext
+    val reportContext = last?.takeIf { it.state === terminal }?.reportContext
     val running = busy && state.isObservationActive()
     if (running && state.scenario == PerformanceScenario.IDLE_APP) {
         AppIdleScreenLease(session, state is PerformanceState.Running)
     }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycle = lifecycleOwner.lifecycle
     val help = rememberPerformanceCheckHelp()
     val snackbar = remember { SnackbarHostState() }
     val report = rememberPerformanceReportActions(terminal, reportContext, snackbar)
@@ -112,13 +110,18 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
                         awaitReady = { snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it } },
                         onRefresh = { attempt++ },
                         onStart = {
-                            if (!session.busy.value && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                            if (!session.busy.value && !help.show && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                                 nav.role == NavRole.Top && !nav.isRunning
                             ) {
-                                started = true
-                                viewingLast = false
-                                help.dismiss()
-                                session.start(plan)
+                                val issue = session.preflightIssue(plan)
+                                if (issue != null && session.proposedPlan() != plan) {
+                                    attempt++
+                                } else {
+                                    started = true
+                                    viewingLast = false
+                                    if (issue == null) session.start(plan)
+                                    else session.rejectStart(plan, issue)
+                                }
                             }
                         },
                     )
