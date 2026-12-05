@@ -48,6 +48,9 @@ class PerformanceStateReceiptTest {
         runCatching {
             PerformanceActivityCounters.observeStateReceipt<Any>(StateReceiptSource.WIFI) { error("fixture") }
         }
+        val failedCallEvidence = requireNotNull(PerformanceActivityCounters.finish(token, 31000L)?.stateReceipts)
+        assertEquals(StateReceiptCount(0L, 0L), failedCallEvidence.wifi)
+        begin()
         PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
             PerformanceActivityCounters.retire()
             begin()
