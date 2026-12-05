@@ -9,8 +9,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.chaners.guiyuan.BuildConfig
 import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -30,13 +28,11 @@ internal object ReportFiles {
     private val SHARE_PATH = "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan/"
     private val COLLECTION =
         MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-    private val TIME_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
-
     fun fileName(kind: ReportKind, now: OffsetDateTime = OffsetDateTime.now()): String =
-        "${kind.prefix}${BuildConfig.BUILD_ID}-${now.format(TIME_FMT)}.txt"
+        GeneratedFileNames.create(kind.prefix, ".txt", now)
 
     private fun shareFileName(kind: ReportKind): String =
-        "${kind.sharePrefix}${BuildConfig.BUILD_ID}-${OffsetDateTime.now().format(TIME_FMT)}-${java.util.UUID.randomUUID()}.txt"
+        GeneratedFileNames.create(kind.sharePrefix, ".txt", unique = true)
 
     suspend fun write(
         context: Context,

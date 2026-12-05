@@ -5,13 +5,11 @@ import android.content.Context
 import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
-import com.chaners.guiyuan.BuildConfig
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -157,7 +155,7 @@ internal object PerfettoTraceCapture {
         data_sources { config { name: "android.surfaceflinger.frametimeline" } }
     """.trimIndent() + "\n"
 
-    internal fun fileName() = "$FILE_PREFIX${BuildConfig.BUILD_ID}-${UUID.randomUUID()}.perfetto-trace"
+    internal fun fileName() = GeneratedFileNames.create(FILE_PREFIX, ".perfetto-trace", unique = true)
 
     /**
      * Only checks the outer repeated Trace.packet field: tag 0x0A, bounded
