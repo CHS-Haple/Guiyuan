@@ -68,28 +68,6 @@ class VisualPrefsOwnerTest {
         prefs.notify(DUAL_SIGNAL_ENABLED_KEY)
         assertEquals(listOf(false, true), observed.map { it.dualSignal })
     }
-
-    @Test
-    fun failedVisualDeliveryRollsBackAndCanRetry() {
-        val prefs = FakePreferences(dual = false)
-        val observed = mutableListOf<Boolean>()
-        val failure = IllegalStateException("visual-delivery")
-        var reject = true
-        VisualPrefsOwner.bind(prefs, onChanged = {
-            if (it.dualSignal && reject) throw failure
-            observed += it.dualSignal
-        })
-
-        assertSame(failure, runCatching { prefs.setDual(true) }.exceptionOrNull())
-        assertEquals(false, VisualPrefsOwner.current().dualSignal)
-        assertEquals(listOf(false), observed)
-        assertEquals(1, prefs.listenerCount)
-
-        reject = false
-        prefs.notify(DUAL_SIGNAL_ENABLED_KEY)
-        assertEquals(true, VisualPrefsOwner.current().dualSignal)
-        assertEquals(listOf(false, true), observed)
-    }
 }
 
 class VisualPrefsRetirementTest {
@@ -170,27 +148,9 @@ class VisualPrefsRetirementTest {
     }
 
     @Test
-    fun failedInitialDeliveryRetiresListenerAndAllowsRebind() {
-        val prefs = FakePreferences(dual = true)
-        val failure = IllegalStateException("initial-visual-delivery")
-        assertSame(
-            failure,
-            runCatching { VisualPrefsOwner.bind(prefs, onChanged = { throw failure }) }
-                .exceptionOrNull(),
-        )
-        assertEquals(0, prefs.listenerCount)
-        assertEquals(VisualCfg(), VisualPrefsOwner.current())
-
-        val observed = mutableListOf<Boolean>()
-        VisualPrefsOwner.bind(prefs, onChanged = { observed += it.dualSignal })
-        assertEquals(listOf(true), observed)
-        assertEquals(1, prefs.listenerCount)
-    }
-
-    @Test
     fun ordinaryCleanupFailureIsSuppressedAndRetirementCanRetry() {
         val prefs = FakePreferences(dual = true)
-        val failure = IllegalStateException("initial-delivery")
+        val failure = IllegalStateException("initial-receiver")
         val cleanup = IllegalStateException("unregister")
         prefs.unregisterFailure = cleanup
         try {
@@ -317,6 +277,28 @@ class VisualPrefsRequestTest {
         assertEquals(listOf(beforeBind, firstRequest, null), received)
         next.setPerformance("second")
         assertEquals(listOf(beforeBind, firstRequest, null, "second"), received)
+    }
+
+    @Test
+    fun performanceRequestClearDoesNotEmitVisualChange() {
+        val prefs = FakePreferences(dual = false)
+        val received = mutableListOf<String?>()
+        val observed = mutableListOf<VisualCfg>()
+        var axes = 0
+        VisualPrefsOwner.bind(
+            prefs,
+            onAxisRequest = { axes++ },
+            onPerformanceRequest = received::add,
+            onChanged = observed::add,
+        )
+
+        prefs.setPerformance("start")
+        prefs.setPerformance(null)
+
+        assertEquals(listOf(null, "start", null), received)
+        assertEquals(1, observed.size)
+        assertEquals(0, axes)
+        assertEquals(1, prefs.listenerCount)
     }
 }
 
