@@ -20,6 +20,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.PerformanceHistoryState
 import com.chaners.guiyuan.system.PerformanceResultSnapshot
 import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
@@ -136,18 +137,10 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
         },
         background = { padding ->
             if (visible.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(padding).padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(when {
-                            history.failed -> R.string.performance_history_failed
-                            !history.loaded -> R.string.performance_history_loading
-                            records.isEmpty() -> R.string.performance_history_empty
-                            else -> R.string.performance_history_no_matches
-                        }),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
+                HistoryEmptyState(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 28.dp),
+                    history = history,
+                )
             }
         },
         overlay = {
@@ -170,30 +163,19 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
         },
     ) {
         items(visible, key = { it.id }) { record ->
-            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                BasicComponent(
-                    title = record.state.plan.taskSummary(),
-                    summary = historySummary(record),
-                    startAction = if (selecting) {
-                        {
-                            Checkbox(
-                                state = if (record.id in chosen) ToggleableState.On else ToggleableState.Off,
-                                onClick = null,
-                                enabled = manageable,
-                            )
-                        }
-                    } else null,
-                    endActions = {
-                        if (!selecting) HistoryRecordMenu(
-                            dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && manageable) },
-                            manageable,
-                            onDelete = { requestDelete(HistoryDeletion(setOf(record.id))) },
-                        )
-                    },
-                    onClick = {
-                        if (selecting) toggleRecord(record.id)
-                        else { selected = record; detailsVisible = true }
-                    },
+            HistoryRecordCard(
+                record = record,
+                checked = if (selecting) record.id in chosen else null,
+                manageable = manageable,
+                onClick = {
+                    if (selecting) toggleRecord(record.id)
+                    else { selected = record; detailsVisible = true }
+                },
+            ) {
+                if (!selecting) HistoryRecordMenu(
+                    dispatcher.actions(record.state, record.reportContext).let { it.copy(enabled = it.enabled && manageable) },
+                    manageable,
+                    onDelete = { requestDelete(HistoryDeletion(setOf(record.id))) },
                 )
             }
         }
@@ -207,6 +189,49 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HistoryRecordCard(
+    record: PerformanceResultSnapshot,
+    checked: Boolean?,
+    manageable: Boolean,
+    onClick: () -> Unit,
+    menu: @Composable () -> Unit,
+) {
+    Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        BasicComponent(
+            title = record.state.plan.taskSummary(),
+            summary = historySummary(record),
+            startAction = if (checked != null) {
+                {
+                    Checkbox(
+                        state = if (checked) ToggleableState.On else ToggleableState.Off,
+                        onClick = null,
+                        enabled = manageable,
+                    )
+                }
+            } else null,
+            endActions = { menu() },
+            onClick = onClick,
+        )
+    }
+}
+
+@Composable
+private fun HistoryEmptyState(modifier: Modifier, history: PerformanceHistoryState) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Text(
+            stringResource(when {
+                history.failed -> R.string.performance_history_failed
+                !history.loaded -> R.string.performance_history_loading
+                history.records.isEmpty() -> R.string.performance_history_empty
+                else -> R.string.performance_history_no_matches
+            }),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }
 

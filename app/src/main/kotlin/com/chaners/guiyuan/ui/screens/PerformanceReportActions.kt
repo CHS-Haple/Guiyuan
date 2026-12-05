@@ -73,47 +73,41 @@ internal fun rememberPerformanceReportDispatcher(snackbar: SnackbarHostState): P
             }
         }
     }
-    fun admit(state: PerformanceState): PerformanceState? =
-        state.takeIf { !busy && pending == null && PerformanceReport.canExport(it) }
+    fun dispatch(state: PerformanceState, operation: suspend (PerformanceState) -> String?) {
+        if (busy || pending != null || !PerformanceReport.canExport(state)) return
+        busy = true
+        scope.launch {
+            val message = try {
+                operation(state)
+            } finally {
+                busy = false
+            }
+            if (message != null) snackbar.showSnackbar(message)
+        }
+    }
     return PerformanceReportDispatcher(
         enabled = !busy && pending == null,
         export = { state, reportContext ->
-            val captured = admit(state)
-            if (captured != null) {
-                busy = true
-                scope.launch {
-                    val exported = try {
-                        runCatchingUiOperation {
-                            pending = buildPerformanceReport(captured, reportContext)
-                            launcher.launch(PerformanceReport.fileName())
-                        }.isSuccess
-                    } finally {
-                        busy = false
-                    }
-                    if (!exported) {
-                        pending = null
-                        snackbar.showSnackbar(failure)
-                    }
+            dispatch(state) { captured ->
+                val exported = runCatchingUiOperation {
+                    pending = buildPerformanceReport(captured, reportContext)
+                    launcher.launch(PerformanceReport.fileName())
+                }.isSuccess
+                if (exported) null else {
+                    pending = null
+                    failure
                 }
             }
         },
         share = { state, reportContext ->
-            val captured = admit(state)
-            if (captured != null) {
-                busy = true
-                scope.launch {
-                    val shared = try {
-                        runCatchingUiOperation {
-                            shareReport(
-                                context, buildPerformanceReport(captured, reportContext),
-                                shareTitle, ReportKind.PERFORMANCE,
-                            )
-                        }.getOrDefault(false)
-                    } finally {
-                        busy = false
-                    }
-                    if (!shared) snackbar.showSnackbar(shareFailure)
-                }
+            dispatch(state) { captured ->
+                val shared = runCatchingUiOperation {
+                    shareReport(
+                        context, buildPerformanceReport(captured, reportContext),
+                        shareTitle, ReportKind.PERFORMANCE,
+                    )
+                }.getOrDefault(false)
+                if (shared) null else shareFailure
             }
         },
     )
