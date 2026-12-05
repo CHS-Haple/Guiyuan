@@ -283,6 +283,25 @@ The 10,000 repeated production-store calls per source regression verifies
 unchanged input does not publish a new snapshot; invocation count does not
 prove that actual processing is free or that later mobile refresh is redundant.
 
+## Bounded slow-call records (V1)
+
+During the same explicit activity lease, retain at most eight longest completed
+calls across the existing model, draw and six selected state-store groups.
+4 ms is a capture-selection threshold, not a health or frame deadline.
+Count every eligible completed call, export retained and omitted counts, and
+never log individual calls. The production host uses Android elapsedRealtimeNanos
+(BOOTTIME) and obtains Linux TID only when a slow sample is admitted. All
+measured paths use that same elapsed clock in the active lease; suspended time,
+scheduling and lock wait can contribute to the duration. Export the BOOTTIME
+anchor, relative start, duration, stable path name and TID for external trace
+correlation. Do not treat a timestamp overlap as causal attribution. Host tests
+may use a relative synthetic clock; unavailable clock/TID evidence stays absent.
+No payloads, stacks, per-frame logging, extra Hook or permanent listener.
+Eight primitive slots are allocated only during the explicit lease. This is
+a global top-eight selection, not a complete event history, and does not cover
+native proceed(), failed/incomplete calls or all module code. Actual Android
+overhead and correlation against a matching Perfetto trace remain unverified.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical

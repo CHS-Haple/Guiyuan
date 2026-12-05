@@ -41,7 +41,7 @@ internal object PerformanceActivityHost {
 
         activeToken = request.token
         onComplete = completed
-        PerformanceActivityCounters.begin(request, now)
+        PerformanceActivityCounters.begin(request, now, PerformanceProbeClock(SystemClock::elapsedRealtimeNanos, android.os.Process::myTid, true))
         handler.postDelayed(expiry, request.expiresElapsedMs - now)
     }
 

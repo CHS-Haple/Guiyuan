@@ -56,6 +56,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendAdditionalActivityEvidence(summary)
             appendStateReceipts(summary.stateReceipts)
             appendStatePathTiming(summary)
+            appendSlowPaths(summary)
             val counts = mapOf(
                 "modelEvaluationsPerSecond" to summary.modelEvaluations,
                 "modelChangesPerSecond" to summary.modelChanges,
@@ -135,5 +136,21 @@ private fun StringBuilder.appendStatePathTiming(summary: com.chaners.guiyuan.per
         appendPathTiming(labels[i], path.timing)
         appendLine("${labels[i]}PeakStartOffsetNs=${path.peakStartOffsetNs ?: "unavailable"}")
         appendLine("${labels[i]}PeakJavaThreadId=${path.peakJavaThreadId ?: "unavailable"}")
+    }
+}
+
+private fun StringBuilder.appendSlowPaths(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val evidence = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
+    appendLine("[Selected slow module calls]")
+    appendLine("slowPathSelection=longest-completed-calls-not-jank-classification")
+    appendLine("slowPathThresholdNs=${com.chaners.guiyuan.performance.SlowPathEvidence.THRESHOLD_NS}")
+    appendLine("slowPathEligibleCount=${evidence?.eligibleCount ?: "unavailable"}")
+    appendLine("slowPathRetainedCount=${evidence?.events?.size ?: "unavailable"}")
+    appendLine("slowPathNotRetainedCount=${evidence?.let { it.eligibleCount - it.events.size } ?: "unavailable"}")
+    appendLine("slowPathBootTimeAnchorNs=${evidence?.bootTimeAnchorNs ?: "unavailable"}")
+    appendLine("slowPathFields=path,startOffsetNs,durationNs,linuxTid,startBootTimeNs")
+    evidence?.events?.forEach { event ->
+        val absolute = evidence.bootTimeAnchorNs?.let { it + event.startOffsetNs }
+        appendLine("slowPath=${event.path.name},${event.startOffsetNs},${event.durationNs},${event.linuxTid ?: "unavailable"},${absolute ?: "unavailable"}")
     }
 }

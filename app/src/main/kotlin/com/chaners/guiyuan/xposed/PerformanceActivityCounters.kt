@@ -6,6 +6,8 @@ import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
 import com.chaners.guiyuan.performance.CcExpansionEvidence
 import com.chaners.guiyuan.performance.RedrawOriginEvidence
+import com.chaners.guiyuan.performance.SlowPath
+import com.chaners.guiyuan.performance.SlowPathEvidence
 import java.util.concurrent.atomic.AtomicLongArray
 
 /**
@@ -15,7 +17,7 @@ import java.util.concurrent.atomic.AtomicLongArray
 internal enum class RedrawOrigin { MODEL, TINT, VISUAL, VIEWPORT, OTHER }
 
 internal object PerformanceActivityCounters {
-    internal class Active(val request: ActivityRequest, val beganMs: Long) {
+    internal class Active(val request: ActivityRequest, val beganMs: Long, val clock: PerformanceProbeClock) {
         val values = AtomicLongArray(ActivityMetric.entries.size)
         val redrawOrigins = AtomicLongArray(RedrawOrigin.entries.size + 3)
         private val cc = CcVisibilityObservation()
@@ -26,7 +28,8 @@ internal object PerformanceActivityCounters {
         val modelTiming = PerformancePathTimingAccumulator()
         val drawTiming = PerformancePathTimingAccumulator()
         val stateReceipts = PerformanceStateReceiptObservation()
-        val beganNanos = System.nanoTime()
+        val slowPaths = PerformanceSlowPaths(clock)
+        val beganNanos = slowPaths.anchorNs
     }
 
     @Volatile
@@ -59,12 +62,15 @@ internal object PerformanceActivityCounters {
         val session = active ?: return block()
         val model = metric == ActivityMetric.MODEL_EVALUATIONS
         if (model) session.values.incrementAndGet(metric.ordinal)
-        val started = System.nanoTime()
+        val started = session.clock.nowNs()
         val result = block()
-        val elapsed = System.nanoTime() - started
+        val elapsed = session.clock.nowNs() - started
         if (active === session) {
             if (!model) session.values.incrementAndGet(metric.ordinal)
             (if (model) session.modelTiming else session.drawTiming).record(elapsed)
+            if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
+                session.slowPaths.record(if (model) SlowPath.MODEL else SlowPath.DRAW, started, elapsed)
+            }
         }
         return result
     }
@@ -72,10 +78,16 @@ internal object PerformanceActivityCounters {
     /** Observe the existing call result without changing native/collector behavior. */
     internal inline fun <T : Any> observeStateReceipt(source: StateReceiptSource, block: () -> T?): T? {
         val session = active ?: return block()
-        val started = System.nanoTime()
+        val started = session.clock.nowNs()
         val result = block()
-        val elapsed = System.nanoTime() - started
-        if (active === session) session.stateReceipts.record(source, result != null, elapsed, started - session.beganNanos)
+        val elapsed = session.clock.nowNs() - started
+        if (active === session) {
+            session.stateReceipts.record(source, result != null, elapsed, started - session.beganNanos)
+            if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
+                val path = SlowPath.entries[2 + source.ordinal * 2 + if (result != null) 0 else 1]
+                session.slowPaths.record(path, started, elapsed)
+            }
+        }
         return result
     }
 
@@ -88,8 +100,8 @@ internal object PerformanceActivityCounters {
     }
 
     /** Called only by the host's main-thread, single-writer session owner. */
-    fun begin(request: ActivityRequest, nowMs: Long) {
-        active = Active(request, nowMs)
+    fun begin(request: ActivityRequest, nowMs: Long, clock: PerformanceProbeClock = PerformanceProbeClock.relative) {
+        active = Active(request, nowMs, clock)
     }
 
     /** Ends exposure before reading the four monotonic counters. */
@@ -126,6 +138,7 @@ internal object PerformanceActivityCounters {
             ccExpansionEvidence = previous.finishExpansion(),
             stateReceipts = receipts,
             statePathTiming = previous.stateReceipts.timingSnapshot(receipts),
+            slowPaths = previous.slowPaths.finish(nowMs - previous.beganMs),
         )
     }
 
