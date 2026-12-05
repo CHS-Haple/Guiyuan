@@ -23,7 +23,7 @@ charging-resource receipts now return before copying state.
 
 ## On-demand SystemUI resource measurement
 
-The companion app owns a single bounded test session. Protocol v2 uses fixed
+The companion app owns a single bounded test session. Protocol v3 uses fixed
 15, 30 and 60 second windows. The default app-idle scene temporarily keeps its
 view awake only while the test page is active. Leaving that scene interrupts
 the test. Guided Home and Control Center allow navigation away. Cancellation
@@ -53,15 +53,15 @@ RSS and thread count are snapshots, not peak or leak measurements.
 The user may export only the immutable completed sample through Android's
 standard CreateDocument picker. The report is formatted after a user action,
 does not trigger another probe, and is written by the existing DiagFiles.write
-helper only to the selected URI. It labels the installed app Build but leaves
-the actually loaded SystemUI module Build and generation unverified. No
+helper only to the selected URI. It labels the installed app Build independently from the module-reported
+runtime Build and generation, which remain unverified when no matching
+module summary is available. No
 automatic upload, file history or performance ranking is added.
 
-This layer measures the whole process, not Guiyuan-exclusive CPU, memory,
-runtime Build, module generation, wakeups, frame latency or battery energy.
-Module-specific counters and runtime identity need a separate, generation-
-scoped protocol verified against the existing Xposed contract. Do not
-label them available or infer them from installed app version. Use external
+This resource layer measures the whole process, not Guiyuan-exclusive CPU,
+memory, wakeups, frame latency or battery energy. Module-specific counters
+and runtime identity are separate generation-scoped observations, described
+below. Never infer runtime identity from the installed app version. Use external
 tracing for AOD, suspend and energy; no automatic diagnosis or score.
 The current source candidate still needs exact-head CI and physical-device
 validation, including background suspension and Root authorization latency.
@@ -117,7 +117,9 @@ distinct missing-evidence reasons in both the result UI and the report.
 Android Handler expiry callbacks are uptime-based, while requests use
 elapsed realtime. If a device sleeps or the main Looper stalls past the
 2-second completion grace, module-side counters are discarded and the App
-rejects summaries finishing before the requested expiry. No wake lock,
+rejects summaries finishing before the requested expiry. The producer and
+reader share the same observation-window rule: the start must precede expiry;
+the completion grace cannot authorize a late start. No wake lock,
 alarm or new background observer is added to force an exact deadline.
 End-to-end Xposed transport behavior and real-device accuracy are still
 unverified; the combined integration source is not an accepted release.
@@ -146,8 +148,8 @@ the entire admissible module completion grace. It records environment endpoints
 before diagnostic log reads and exposes a separate result-collection state.
 Interference or cancellation during final result collection does not discard
 the completed round; during intermediate collection it stops future rounds.
-Detected
-noninteractive state interrupts and discards the sample. App-idle also
+Detected noninteractive state during observation interrupts and discards the
+current sample. App-idle also
 interrupts on page disposal, Activity pause or observed window focus loss.
 The existing app runtime preference listener interrupts an active session on
 runtime-setting changes without initializing a session outside the test page.
@@ -177,8 +179,7 @@ CPU median/range is available only for a complete matched three-round series.
 CPU endpoint midpoint timestamps and nominal CPU/module window intersection
 are exported; the two windows are explicitly not interchangeable.
 Endpoint/event evidence is not continuous observation, and strict comparisons remain
-unverified. Stronger
-environment evidence and real-device timing calibration remain outstanding.
+unverified. Stronger environment evidence and real-device timing calibration remain outstanding.
 
 ## Device comparison protocol
 
@@ -201,3 +202,25 @@ environment evidence and real-device timing calibration remain outstanding.
 - Treat correctness as a gate: no missed true state changes, native handoff,
   layout readiness, AOD or hot-reload regressions. A draw witness cannot be
   removed merely because its triggering state appears equal.
+
+## First installable candidate acceptance checklist
+
+Record exact APK hash, installed Build, loaded module Build when available,
+OS/SystemUI version, locale, display font scale and test protocol. Preserve
+the report for any failure; a screenshot alone is not sampling evidence.
+
+| Test | Expected evidence |
+| --- | --- |
+| App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; no recurring UI animation during observation |
+| Configured timeout 30 / 60 / 120 s | Home offers the corresponding 15 / 30 / 60 s protocol; smaller or unknown timeout blocks unavailable protocols without changing system settings |
+| CC guided, timeout at least 60 s | Five planned cycles; optional paired native visibility receipts, never asserted as verified complete cycles |
+| Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained |
+| Return during final result collection | Completed observation retained; no new measurement or unexpected screen wake |
+| Cancel and immediate retry | One session at a time; request cleanup or bounded expiry; no stale activity accepted |
+| Root denied, missing Xposed service or truncated log | Explicit missing evidence; no fabricated zero counters |
+| SystemUI restart / Hot Reload | Changed process or observed generation prevents matched-series aggregation; old request cannot replay |
+| Result details, report, dark mode, English and larger fonts | Consistent tri-state endpoint evidence; readable native MIUIX layout; export matches stored data |
+
+These are acceptance requirements, not results. Whole-SystemUI CPU and
+module work counts do not establish energy savings; use the independent
+device comparison protocol above for that claim.
