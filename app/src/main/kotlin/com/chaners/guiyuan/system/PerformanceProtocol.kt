@@ -6,7 +6,12 @@ import kotlinx.serialization.Serializable
 internal enum class PerformanceScenario {
     IDLE_APP,
     IDLE_HOME,
-    CONTROL_CENTER,
+    CONTROL_CENTER;
+
+    companion object {
+        // IDLE_HOME and its protocol identifiers remain readable in historical reports only.
+        val selectable = listOf(IDLE_APP, CONTROL_CENTER)
+    }
 }
 
 /** Immutable protocol definitions. A shorter window is a different workload, not an adjusted sample. */
@@ -51,11 +56,7 @@ internal fun planPerformance(
     val timeout = timeoutMs?.takeIf { it > 0L }
     val protocol = when (scenario) {
         PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60
-        PerformanceScenario.IDLE_HOME -> listOf(
-            PerformanceProtocol.HOME_IDLE_60,
-            PerformanceProtocol.HOME_IDLE_30,
-            PerformanceProtocol.HOME_IDLE_15,
-        ).firstOrNull { timeout != null && timeout >= it.minimumTimeoutMs }
+        PerformanceScenario.IDLE_HOME -> null
         PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_30.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
         }

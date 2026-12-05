@@ -19,7 +19,7 @@ import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -81,7 +81,7 @@ private fun PerformanceHistoryAction(onOpenHistory: () -> Unit) {
     TooltipBox(text = label) {
         GlassIconButton(onClick = onOpenHistory) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Recent, defaultSize = 28.dp),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ListView, defaultSize = 28.dp),
                 contentDescription = label,
             )
         }
@@ -136,7 +136,7 @@ internal fun PerformancePlan.guideText(): String {
     val current = protocol
     return when (scenario) {
         PerformanceScenario.IDLE_APP -> stringResource(R.string.performance_app_idle_guide)
-        PerformanceScenario.IDLE_HOME -> stringResource(R.string.performance_guide_idle_summary)
+        PerformanceScenario.IDLE_HOME -> stringResource(R.string.performance_protocol_unavailable)
         PerformanceScenario.CONTROL_CENTER -> if (current == null) {
             stringResource(R.string.performance_protocol_unavailable)
         } else stringResource(

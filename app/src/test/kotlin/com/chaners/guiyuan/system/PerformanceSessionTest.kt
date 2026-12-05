@@ -24,7 +24,7 @@ class PerformanceSessionTest {
         owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         owner.start()
-        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.select(PerformanceScenario.IDLE_APP)
         yield()
         assertEquals(1, starts)
         assertEquals(PerformanceState.Running(plan(PerformanceScenario.CONTROL_CENTER)), owner.state.value)

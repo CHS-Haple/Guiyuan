@@ -53,7 +53,7 @@ internal class PerformanceSession(
 
     @MainThread
     fun select(scenario: PerformanceScenario) {
-        if (job != null || scenario == mutableState.value.scenario) return
+        if (job != null || scenario !in PerformanceScenario.selectable || scenario == mutableState.value.scenario) return
         mutableState.value = PerformanceState.Idle(planPerformance(scenario, environment.readTimeout()))
     }
 

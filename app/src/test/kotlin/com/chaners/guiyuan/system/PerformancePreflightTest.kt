@@ -20,12 +20,12 @@ class PerformancePreflightTest {
                 this.timeout = { timeout }
             },
         )
-        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.select(PerformanceScenario.CONTROL_CENTER)
         val expected = owner.proposedPlan()
         timeout = 30_000L
         owner.start(expected)
         assertEquals(
-            PerformanceState.Interrupted(planPerformance(PerformanceScenario.IDLE_HOME, timeout), PerformanceInterruption.PLAN_CHANGED),
+            PerformanceState.Interrupted(planPerformance(PerformanceScenario.CONTROL_CENTER, timeout), PerformanceInterruption.PLAN_CHANGED),
             owner.state.value,
         )
     }
@@ -62,11 +62,11 @@ class PerformancePreflightTest {
                 this.timeout = { timeout }
             },
         )
-        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         repeat(4) { yield() }
         assertEquals(
-            PerformanceState.Interrupted(plan(PerformanceScenario.IDLE_HOME), PerformanceInterruption.PLAN_CHANGED),
+            PerformanceState.Interrupted(plan(PerformanceScenario.CONTROL_CENTER), PerformanceInterruption.PLAN_CHANGED),
             owner.state.value,
         )
     }
@@ -112,7 +112,7 @@ class PerformancePreflightTest {
                 this.launchHome = { false }
             },
         )
-        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         repeat(4) { yield() }
         assertEquals(PerformanceInterruption.HOME_LAUNCH_FAILED, (owner.state.value as PerformanceState.Interrupted).reason)
@@ -148,7 +148,7 @@ class PerformancePreflightTest {
                 this.hostVisible = { true }
             },
         )
-        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.select(PerformanceScenario.CONTROL_CENTER)
         owner.start()
         repeat(4) { yield() }
         assertEquals(PerformanceInterruption.HOST_STILL_VISIBLE, (owner.state.value as PerformanceState.Interrupted).reason)

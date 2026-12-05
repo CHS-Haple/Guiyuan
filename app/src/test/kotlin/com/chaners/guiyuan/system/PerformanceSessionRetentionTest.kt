@@ -46,7 +46,7 @@ class PerformanceSessionRetentionTest {
         assertTrue(observerClosedWhileBusy)
         assertSame(interrupted, owner.lastResult.value?.state)
         assertEquals(null, owner.phaseTiming.value)
-        owner.select(PerformanceScenario.IDLE_HOME)
+        owner.select(PerformanceScenario.CONTROL_CENTER)
         assertSame(interrupted, owner.lastResult.value?.state)
         assertFalse(owner.busy.value)
         owner.start()

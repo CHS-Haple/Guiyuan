@@ -113,7 +113,6 @@
     <string name="debug_summary">运行诊断、性能测试与初始引导</string>
     <string name="performance_guide">测试指引</string>
     <string name="performance_guide_idle_title">桌面静置</string>
-    <string name="performance_guide_idle_summary">确认后归元将请求进入系统桌面。请保持设备静置，直至采样结束。若未进入桌面，请在准备阶段手动返回。</string>
     <string name="performance_guide_interaction_title">控制中心交互</string>
     <string name="performance_guide_interaction_summary">确认后归元将请求进入系统桌面。准备约 %1$d 秒后，每隔 %2$d 秒完成一次操作，共 %3$d 次。</string>
     <string name="performance_guide_common_title">开始前须知</string>
@@ -884,7 +883,6 @@
     <string name="performance_screen_auto">归元将自动保持亮屏</string>
     <string name="performance_instruction_home">进入桌面</string>
     <string name="performance_instruction_home_summary">自动跳转后等待约 %1$d 秒</string>
-    <string name="performance_instruction_external_idle">保持亮屏，不进行其他操作</string>
     <string name="performance_instruction_cycle">展开与收起控制中心</string>
     <string name="performance_instruction_cycle_summary">完整展开，短暂停留后完整收起</string>
     <string name="performance_instruction_repeat">重复操作</string>
@@ -899,11 +897,11 @@
     <string name="performance_done">完成</string>
     <string name="performance_back">返回</string>
     <string name="performance_share">分享报告</string>
-    <string name="performance_explain_app_idle">停留在测试页面，自动保持亮屏，全程无需操作。</string>
-    <string name="performance_explain_home_idle">自动进入桌面，保持亮屏与静置，按指引返回归元。</string>
-    <string name="performance_explain_cc">按指引展开与收起控制中心，测量交互期间的资源占用及模块活动</string>
-    <string name="performance_explain_quick">单轮采样，快速了解当前资源占用及模块活动</string>
-    <string name="performance_explain_standard">在相同条件下进行三轮采样，统计中位数及波动范围</string>
+    <string name="performance_config_help">%1$s说明</string>
+    <string name="performance_explain_app_idle">停留在测试页面，不触摸屏幕，测试期间自动保持亮屏。</string>
+    <string name="performance_explain_cc">按指引展开和收起控制中心，观测交互过程中的资源占用及模块活动。</string>
+    <string name="performance_explain_quick">采样一轮，快速获取测量数据</string>
+    <string name="performance_explain_standard">采样三轮，满足一致性条件时提供中位数及数值范围</string>
     <string name="performance_preparing_sample">正在准备采样</string>
     <string name="performance_details_overview">概览</string>
     <string name="performance_details_data">详细数据</string>

@@ -144,14 +144,9 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             }
             else -> if (protocol != null) {
                 InstructionStep(1, stringResource(R.string.performance_instruction_home), stringResource(R.string.performance_instruction_home_summary, protocol.preparationSeconds))
-                if (plan.scenario == PerformanceScenario.IDLE_HOME) {
-                    InstructionStep(2, stringResource(R.string.performance_instruction_idle), stringResource(R.string.performance_instruction_external_idle))
-                    InstructionStep(3, stringResource(R.string.performance_return_title), stringResource(R.string.performance_return_summary, protocol.preparationSeconds + protocol.duration.seconds + 7))
-                } else {
-                    InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_instruction_cycle_summary))
-                    InstructionStep(3, stringResource(R.string.performance_instruction_repeat), stringResource(R.string.performance_instruction_repeat_summary, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))
-                    InstructionStep(4, stringResource(R.string.performance_return_title), stringResource(R.string.performance_return_summary, protocol.preparationSeconds + protocol.duration.seconds + 7))
-                }
+                InstructionStep(2, stringResource(R.string.performance_instruction_cycle), stringResource(R.string.performance_instruction_cycle_summary))
+                InstructionStep(3, stringResource(R.string.performance_instruction_repeat), stringResource(R.string.performance_instruction_repeat_summary, requireNotNull(protocol.guidedCycleSeconds), protocol.guidedCycles))
+                InstructionStep(4, stringResource(R.string.performance_return_title), stringResource(R.string.performance_return_summary, protocol.preparationSeconds + protocol.duration.seconds + 7))
             } else BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }
     }

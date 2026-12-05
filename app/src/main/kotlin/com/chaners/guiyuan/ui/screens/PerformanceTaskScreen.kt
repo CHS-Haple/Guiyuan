@@ -61,7 +61,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         if (session.busy.value) return
         val previous = terminal?.plan
         if (previous != null) {
-            session.select(previous.scenario)
+            session.select(previous.scenario.takeIf { it in PerformanceScenario.selectable } ?: PerformanceScenario.IDLE_APP)
             session.selectMode(previous.mode)
         }
         viewingLast = false

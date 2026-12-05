@@ -58,7 +58,7 @@ class PerformanceReportTest {
     fun unavailableReportPreservesReasonInsteadOfInventingMetrics() {
         val report = PerformanceReport.build(
             state = PerformanceState.Finished(
-                plan = planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
+                plan = PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
                 rounds = listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.PROCESS_RESTARTED))),
             ),
             generatedAt = generatedAt,
@@ -121,7 +121,7 @@ class PerformanceReportTest {
         )
         fun report(after: PerformanceConditions?) = PerformanceReport.build(
             PerformanceState.Finished(
-                planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
+                PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
                 listOf(round.copy(after = after)),
             ),
             generatedAt = generatedAt,
@@ -135,7 +135,7 @@ class PerformanceReportTest {
 
     @Test
     fun reportExportRequiresTerminalStateAndUsablePlan() {
-        val plan = planPerformance(PerformanceScenario.IDLE_HOME, 120_000L)
+        val plan = PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK)
         val unavailablePlan = planPerformance(PerformanceScenario.IDLE_HOME, 15_000L)
         val round = PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))
         assertTrue(!PerformanceReport.canExport(PerformanceState.Idle(plan)))
@@ -157,7 +157,7 @@ class PerformanceReportTest {
             endedAt = "test-end",
         )
         val state = PerformanceState.Finished(
-            planPerformance(PerformanceScenario.IDLE_HOME, 120_000L),
+            PerformancePlan(PerformanceScenario.IDLE_HOME, PerformanceProtocol.HOME_IDLE_60, 120_000L, PerformanceMode.QUICK),
             listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))),
         )
         val report = PerformanceReport.build(state, generatedAt, testBuild, context)

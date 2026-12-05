@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal class PerformanceConfigMenu(
     val dropdown: GlassPopupAnchor,
     val help: GlassPopupAnchor,
+    val titleRes: Int,
 ) {
     var bounds by mutableStateOf(Rect.Zero)
     var showDropdown by mutableStateOf(false)
@@ -55,23 +56,24 @@ internal class PerformanceConfigMenu(
 internal data class PerformanceConfigMenus(val scenario: PerformanceConfigMenu, val mode: PerformanceConfigMenu)
 
 @Composable
-private fun rememberConfigMenu(): PerformanceConfigMenu {
+private fun rememberConfigMenu(titleRes: Int): PerformanceConfigMenu {
     val dropdown = rememberGlassPopupAnchor()
     val help = rememberGlassPopupAnchor()
-    return remember(dropdown, help) { PerformanceConfigMenu(dropdown, help) }
+    return remember(dropdown, help, titleRes) { PerformanceConfigMenu(dropdown, help, titleRes) }
 }
 
 @Composable
-internal fun rememberPerformanceConfigMenus() = PerformanceConfigMenus(rememberConfigMenu(), rememberConfigMenu())
+internal fun rememberPerformanceConfigMenus() = PerformanceConfigMenus(rememberConfigMenu(R.string.performance_scenario), rememberConfigMenu(R.string.performance_mode))
 
 private data class ConfigOption(val title: String, val explanation: String)
 
 @Composable
-private fun scenarioOptions() = listOf(
-    ConfigOption(stringResource(R.string.performance_app_idle), stringResource(R.string.performance_explain_app_idle)),
-    ConfigOption(stringResource(R.string.performance_guide_idle_title), stringResource(R.string.performance_explain_home_idle)),
-    ConfigOption(stringResource(R.string.performance_guide_interaction_title), stringResource(R.string.performance_explain_cc)),
-)
+private fun scenarioOptions() = PerformanceScenario.selectable.map { scenario ->
+    ConfigOption(
+        stringResource(scenario.titleRes()),
+        stringResource(if (scenario == PerformanceScenario.IDLE_APP) R.string.performance_explain_app_idle else R.string.performance_explain_cc),
+    )
+}
 
 @Composable
 private fun modeOptions() = listOf(
@@ -82,15 +84,13 @@ private fun modeOptions() = listOf(
 @Composable
 internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConfigMenus, enabled: Boolean) {
     ConfigRow(
-        title = stringResource(R.string.performance_scenario),
-        selected = scenarioOptions()[plan.scenario.ordinal].title,
+        selected = stringResource(plan.scenario.titleRes()),
         icon = R.drawable.ic_material_symbol_format_list_bulleted,
         menu = menus.scenario,
         enabled = enabled,
     )
     if (plan.scenario == PerformanceScenario.IDLE_APP) {
         ConfigRow(
-            title = stringResource(R.string.performance_mode),
             selected = modeOptions()[plan.mode.ordinal].title,
             icon = R.drawable.ic_material_symbol_tune,
             menu = menus.mode,
@@ -101,7 +101,7 @@ internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConf
 
 /** The pinned MIUIX GlassDropdownPopup demo exposes a custom BasicComponent title without cloning the popup. */
 @Composable
-private fun ConfigRow(title: String, selected: String, @DrawableRes icon: Int, menu: PerformanceConfigMenu, enabled: Boolean) {
+private fun ConfigRow(selected: String, @DrawableRes icon: Int, menu: PerformanceConfigMenu, enabled: Boolean) {
     val haptics = LocalHapticFeedback.current
     val actionColor = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantActions
         else MiuixTheme.colorScheme.disabledOnSecondaryVariant
@@ -134,14 +134,14 @@ private fun ConfigRow(title: String, selected: String, @DrawableRes icon: Int, m
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = title,
+                text = stringResource(menu.titleRes),
                 modifier = Modifier.weight(1f, fill = false),
                 style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
                 color = MiuixTheme.colorScheme.onBackground,
             )
             AnchoredHelpButton(
                 menu.help,
-                stringResource(R.string.guide_permission_details),
+                stringResource(R.string.performance_config_help, stringResource(menu.titleRes)),
                 menu.showHelp,
             ) {
                 if (!menu.showDropdown) menu.showHelp = true
@@ -159,7 +159,7 @@ internal fun PerformanceConfigPopups(
     onMode: (PerformanceMode) -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        ConfigPopups(menus.scenario, scenarioOptions(), plan.scenario.ordinal, enabled) { onScenario(PerformanceScenario.entries[it]) }
+        ConfigPopups(menus.scenario, scenarioOptions(), PerformanceScenario.selectable.indexOf(plan.scenario), enabled) { onScenario(PerformanceScenario.selectable[it]) }
         if (plan.scenario == PerformanceScenario.IDLE_APP) {
             ConfigPopups(menus.mode, modeOptions(), plan.mode.ordinal, enabled) { onMode(PerformanceMode.entries[it]) }
         }
@@ -204,6 +204,11 @@ private fun androidx.compose.foundation.layout.BoxScope.ConfigPopups(
         ),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = stringResource(R.string.performance_config_help, stringResource(menu.titleRes)),
+                style = MiuixTheme.textStyles.title4,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
             options.forEach { option ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(option.title, style = MiuixTheme.textStyles.subtitle, color = MiuixTheme.colorScheme.onSurface)
