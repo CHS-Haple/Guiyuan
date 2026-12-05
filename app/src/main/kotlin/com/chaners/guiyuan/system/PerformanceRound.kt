@@ -68,3 +68,9 @@ internal fun roundIdentityIssue(previous: PerformanceRound?, current: Performanc
         PerformanceInterruption.RUNTIME_CHANGED
     } else null
 }
+
+/** Per-window descriptive rate, not evidence that operations were unnecessary. */
+internal fun activityRate(count: Long, startElapsedMs: Long, endElapsedMs: Long): Double? {
+    if (count < 0L || startElapsedMs < 0L || endElapsedMs <= startElapsedMs) return null
+    return count.toDouble() * 1_000.0 / (endElapsedMs - startElapsedMs)
+}

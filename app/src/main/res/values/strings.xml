@@ -127,7 +127,7 @@
     <string name="performance_guide_finished_title">Next step</string>
     <string name="performance_guide_finished_summary">Review the results below or export a report. Compare only tests with the same duration and usage scenario; one reading cannot establish battery savings.</string>
     <string name="performance_test_title">Performance testing</string>
-    <string name="performance_test_summary">On-demand SystemUI resource measurement</string>
+    <string name="performance_test_summary">Measure SystemUI resources and module activity on demand</string>
     <string name="performance_configuration">Test configuration</string>
     <string name="performance_duration">Test duration</string>
     <string name="performance_seconds">%1$d s</string>
@@ -140,7 +140,7 @@
     <string name="performance_cancelled">Test cancelled</string>
     <string name="performance_results">Test results</string>
     <string name="performance_empty">No test result</string>
-    <string name="performance_empty_summary">Start a test to measure current resource use.</string>
+    <string name="performance_empty_summary">Start a test to view resource usage and module activity.</string>
     <string name="performance_cpu_sampling">Testing…</string>
     <string name="performance_cpu_sampling_info">You may leave the page to perform a screen-on test. The session stops automatically; if the app is killed, the result is lost.</string>
     <string name="performance_cpu_failed">Measurement unavailable</string>
@@ -162,7 +162,7 @@
     <string name="performance_exported">Performance report exported</string>
     <string name="performance_export_failed">Unable to export performance report</string>
     <string name="performance_unavailable">Unavailable</string>
-    <string name="performance_activity_title">Guiyuan runtime activity</string>
+    <string name="performance_activity_title">Module activity</string>
     <string name="performance_activity_unavailable">Activity measurements unavailable</string>
     <string name="performance_activity_service_unavailable">No compatible Xposed service or SystemUI scope was available.</string>
     <string name="performance_activity_log_failed">Unable to capture SystemUI diagnostic logs for this test.</string>
@@ -171,7 +171,7 @@
     <string name="performance_activity_runtime">Loaded module Build (from runtime event)</string>
     <string name="performance_activity_window">Observed activity window</string>
     <string name="performance_activity_evaluations">Model evaluations</string>
-    <string name="performance_activity_model_changes">Changed models</string>
+    <string name="performance_activity_model_changes">Model changes</string>
     <string name="performance_activity_redraws">Redraw requests</string>
     <string name="performance_activity_draws">Completed draws</string>
     <string name="performance_cpu_scope_title">Measurement scope</string>
@@ -829,7 +829,7 @@
     <string name="performance_environment_unavailable">Required endpoint information was unavailable. Standard results are not combined.</string>
     <string name="performance_recorded_rounds">Recorded rounds</string>
     <string name="performance_round_count">%1$d of %2$d</string>
-    <string name="performance_round_measured">Measurement recorded; see validation details.</string>
+    <string name="performance_round_measured">CPU measurement recorded; scene validation is limited.</string>
     <string name="performance_charging_changed">The charging connection changed. This round was interrupted.</string>
     <string name="performance_power_mode_changed">Power saving mode changed. This round was interrupted.</string>
     <string name="performance_orientation_changed">Screen orientation changed. This round was interrupted.</string>
@@ -858,5 +858,7 @@
     <string name="performance_collecting_next">This round has ended. Keep the device still for the next round.</string>
     <string name="performance_stop_after_round">Stop after this round</string>
     <string name="performance_return_title">Return to Guiyuan</string>
-    <string name="performance_return_summary">Allow about %1$d seconds before returning. If sampling is still active, returning interrupts it. Result processing may take longer.</string>
+    <string name="performance_return_summary">Allow about %1$d seconds before returning. Returning during sampling interrupts it; preparing results may take longer.</string>
+    <string name="performance_activity_count_rate">%1$d · %2$.2f/s</string>
+    <string name="performance_endpoints_changed">Observed endpoints differ</string>
 </resources>

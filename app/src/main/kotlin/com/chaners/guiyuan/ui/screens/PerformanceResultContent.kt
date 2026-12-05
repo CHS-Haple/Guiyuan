@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,6 +22,7 @@ import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
+import com.chaners.guiyuan.system.activityRate
 import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.measuredWindowOverlap
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
@@ -72,6 +74,7 @@ internal fun PerformanceResult(
             cpuRepeatability(state.plan, state.rounds)?.let { stats ->
                 BasicComponent(
                     title = stringResource(R.string.performance_repeatability),
+                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_speed) },
                     summary = stringResource(R.string.performance_repeatability_value, formatPercent(stats.median), formatPercent(stats.min), formatPercent(stats.max)),
                 )
             }
@@ -104,6 +107,7 @@ private fun ResultSummary(
     if (rounds.isEmpty()) return
     BasicComponent(
         title = stringResource(R.string.performance_recorded_rounds),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check) },
         summary = stringResource(R.string.performance_round_count, rounds.size, plan.mode.rounds),
     )
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
@@ -130,6 +134,7 @@ internal fun PerformanceDetailsSheet(
     onDismissFinished: () -> Unit,
 ) {
     val scroll = rememberScrollState()
+    LaunchedEffect(show) { if (show) scroll.scrollTo(0) }
     val scrollOffset = remember(scroll) { { scroll.value.toFloat() } }
     UiOverlayBottomSheet(
         show = show,
@@ -153,8 +158,9 @@ internal fun PerformanceDetailsSheet(
                         summary = round.issue?.let { stringResource(it.summaryRes()) }
                             ?: stringResource(if (round.outcome is CpuOutcome.Measured) R.string.performance_round_measured else R.string.performance_cpu_failed),
                     )
-                    PerformanceFinishedOutcome(round.outcome)
                 }
+                SmallTitle(stringResource(R.string.performance_cpu_title))
+                Card(modifier = Modifier.fillMaxWidth()) { PerformanceFinishedOutcome(round.outcome) }
                 SmallTitle(stringResource(R.string.performance_activity_title))
                 Card(modifier = Modifier.fillMaxWidth()) { ModuleActivityRows(round.activity) }
                 SmallTitle(stringResource(R.string.performance_environment_title))
@@ -175,10 +181,14 @@ private fun RoundEnvironmentRows(round: PerformanceRound) {
         null -> R.string.performance_unavailable
     }
     BasicComponent(title = stringResource(R.string.performance_app_config), summary = stringResource(config))
-    val matched = before != null && after != null && before.matches(after)
+    val endpointStatus = when {
+        before != null && after != null && before.changedFrom(after) -> R.string.performance_endpoints_changed
+        before != null && after != null && before.matches(after) -> R.string.performance_endpoints_match
+        else -> R.string.performance_environment_unverified
+    }
     BasicComponent(
         title = stringResource(R.string.performance_environment_title),
-        summary = stringResource(if (matched) R.string.performance_endpoints_match else R.string.performance_environment_unverified),
+        summary = stringResource(endpointStatus),
     )
     BasicComponent(
         title = stringResource(R.string.performance_battery_temperature),
@@ -230,6 +240,7 @@ private fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
         )
         is ModuleActivityOutcome.Measured -> {
             val sample = outcome.value
+            val summary = sample.summary
             BasicComponent(
                 title = stringResource(R.string.performance_activity_runtime),
                 summary = sample.runtimeBuild,
@@ -243,19 +254,19 @@ private fun ModuleActivityRows(outcome: ModuleActivityOutcome) {
             )
             BasicComponent(
                 title = stringResource(R.string.performance_activity_evaluations),
-                summary = sample.summary.modelEvaluations.toString(),
+                summary = activityCount(summary.modelEvaluations, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             BasicComponent(
                 title = stringResource(R.string.performance_activity_model_changes),
-                summary = sample.summary.modelChanges.toString(),
+                summary = activityCount(summary.modelChanges, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             BasicComponent(
                 title = stringResource(R.string.performance_activity_redraws),
-                summary = sample.summary.redrawRequests.toString(),
+                summary = activityCount(summary.redrawRequests, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             BasicComponent(
                 title = stringResource(R.string.performance_activity_draws),
-                summary = sample.summary.completedDraws.toString(),
+                summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
         }
     }
@@ -288,6 +299,12 @@ private fun CpuResultRows(value: CpuMeasurement) {
         title = stringResource(R.string.performance_actual_window),
         summary = stringResource(R.string.performance_window_value, value.elapsedMs, value.readUncertaintyMs),
     )
+}
+
+@Composable
+private fun activityCount(count: Long, start: Long, end: Long): String {
+    val rate = activityRate(count, start, end) ?: return count.toString()
+    return stringResource(R.string.performance_activity_count_rate, count, rate)
 }
 
 private fun formatPercent(value: Double): String = String.format(Locale.getDefault(), "%.2f%%", value)

@@ -94,6 +94,8 @@ class PerformanceReportTest {
         assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))
         assertTrue(report.contains("modelEvaluations=40"))
         assertTrue(report.contains("completedDraws=11"))
+        assertTrue(report.contains("modelEvaluationsPerSecond=1.3333"))
+        assertTrue(report.contains("completedDrawsPerSecond=0.3667"))
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("moduleActivityCountsNotCpuEnergyOrFrameTime"))
     }

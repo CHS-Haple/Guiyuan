@@ -5,59 +5,60 @@ import android.view.ViewTreeObserver
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.DiagFiles
-import com.chaners.guiyuan.system.PerformanceScenario
-import com.chaners.guiyuan.system.PerformancePlan
-import com.chaners.guiyuan.system.PerformanceMode
-import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceInterruption
-import com.chaners.guiyuan.system.SystemUiCpuSampler
-import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
+import com.chaners.guiyuan.system.PerformanceMode
+import com.chaners.guiyuan.system.PerformancePlan
 import com.chaners.guiyuan.system.PerformanceReport
+import com.chaners.guiyuan.system.PerformanceRound
+import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceState
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import com.chaners.guiyuan.system.SystemUiCpuSampler
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun PerformanceTestScreen(onBack: () -> Unit) {
@@ -261,10 +262,11 @@ private fun AppIdleContent(state: PerformanceState, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun PerformancePlanRow(plan: PerformancePlan) {
+private fun PerformancePlanRow(plan: PerformancePlan, enabled: Boolean = true) {
     val protocol = plan.protocol
     BasicComponent(
         title = stringResource(R.string.performance_duration),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer, enabled = enabled) },
         summary = if (protocol == null) stringResource(R.string.performance_protocol_unavailable)
         else stringResource(R.string.performance_round_duration, protocol.preparationSeconds, protocol.duration.seconds, plan.mode.rounds),
     )
@@ -320,7 +322,9 @@ private fun PerformancePreparationSheet(
     var access by remember(requestId) { mutableStateOf<Boolean?>(null) }
     var conditionIssue by remember(requestId) { mutableStateOf<PerformanceInterruption?>(null) }
     LaunchedEffect(show, requestId) {
-        if (!show || plan.protocol == null) return@LaunchedEffect
+        if (!show) return@LaunchedEffect
+        scroll.scrollTo(0)
+        if (plan.protocol == null) return@LaunchedEffect
         conditionIssue = session.preflightIssue(plan)
         if (conditionIssue == null) {
             access = SystemUiCpuSampler.canRead(context)
@@ -381,6 +385,9 @@ private fun PerformancePreparationSheet(
                     summary = stringResource(R.string.performance_guide_common_summary),
                 )
             }
+            if (show && plan.protocol != null && access == null && conditionIssue == null) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+            }
             TextButton(
                 text = stringResource(R.string.performance_start),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -420,12 +427,12 @@ private fun PerformanceConfiguration(
             items = listOf(stringResource(R.string.performance_mode_quick), stringResource(R.string.performance_mode_standard)),
             selectedIndex = state.plan.mode.ordinal,
             title = stringResource(R.string.performance_mode),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_fact_check, enabled = !active && !cancelling && !preparingOverlay) },
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tune, enabled = !active && !cancelling && !preparingOverlay) },
             enabled = !active && !cancelling && !preparingOverlay,
             onSelectedIndexChange = { session.selectMode(PerformanceMode.entries[it]) },
         )
     }
-    PerformancePlanRow(state.plan)
+    PerformancePlanRow(state.plan, enabled = !active && !cancelling && !preparingOverlay)
     TextButton(
         text = stringResource(
             when {

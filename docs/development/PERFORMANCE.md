@@ -103,8 +103,10 @@ absolute deadline independently stops counting after an App crash.
 The module summary declares its runtime Build, but this is not a source SHA or
 a substitute for identifying the installed signed APK at a device checkpoint.
 The module counting interval is separate from the whole-SystemUI CPU interval;
-the four raw work counters cannot establish Guiyuan-exclusive CPU or battery
-savings. Log capture can involve Root work and happens only after sampling.
+the report and per-round detail show descriptive operation rates using the
+actual observed module interval. Missing or invalid durations do not produce
+rates. Neither these rates nor raw work counters identify unnecessary work,
+Guiyuan-exclusive CPU or battery savings. Log capture can involve Root work and happens only after sampling.
 Hot Reload retires pending counters without publishing a successful result.
 A newly bound runtime loader also rejects any outstanding request issued
 before the current generation began. This prevents a live remote preference

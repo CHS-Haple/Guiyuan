@@ -35,4 +35,15 @@ class PerformanceRoundTest {
         assertFalse(conditions.matches(conditions.copy(plugged = null)))
         assertFalse(conditions.changedFrom(conditions.copy(plugged = null)))
     }
+
+    @Test
+    fun activityRateUsesActualObservationWindowAndPreservesMissingEvidence() {
+        assertEquals(2.0, requireNotNull(activityRate(60L, 5_000L, 35_000L)), 0.000001)
+        assertEquals(0.0, requireNotNull(activityRate(0L, 5_000L, 35_000L)), 0.000001)
+        assertEquals(0.5, requireNotNull(activityRate(15L, 10_000L, 40_000L)), 0.000001)
+        assertNull(activityRate(1L, 5_000L, 5_000L))
+        assertNull(activityRate(1L, 5_000L, 4_000L))
+        assertNull(activityRate(-1L, 0L, 10L))
+        assertNull(activityRate(1L, -1L, 10L))
+    }
 }

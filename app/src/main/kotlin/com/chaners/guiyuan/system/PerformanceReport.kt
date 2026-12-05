@@ -116,6 +116,16 @@ internal object PerformanceReport {
                 appendLine("modelChanges=${summary.modelChanges}")
                 appendLine("redrawRequests=${summary.redrawRequests}")
                 appendLine("completedDraws=${summary.completedDraws}")
+                val counts = mapOf(
+                    "modelEvaluationsPerSecond" to summary.modelEvaluations,
+                    "modelChangesPerSecond" to summary.modelChanges,
+                    "redrawRequestsPerSecond" to summary.redrawRequests,
+                    "completedDrawsPerSecond" to summary.completedDraws,
+                )
+                counts.forEach { (key, count) ->
+                    val rate = activityRate(count, summary.observedFromElapsedMs, summary.observedUntilElapsedMs)
+                    appendLine("$key=${rate?.toReportDecimal() ?: "unavailable"}")
+                }
             }
         }
     }
