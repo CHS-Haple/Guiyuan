@@ -103,7 +103,7 @@ internal class PerformanceSession(
         if (plan.mode != PerformanceMode.STANDARD) return null
         val observed = readConditions()
         return when {
-            (observed?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE -> PerformanceInterruption.THERMAL_LIMIT
+            isThermallyBlocked(plan.mode, observed) -> PerformanceInterruption.THERMAL_LIMIT
             observed?.complete != true || readConfig() == null -> PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
             else -> null
         }
@@ -184,7 +184,7 @@ internal class PerformanceSession(
                 prepare(protocol)
                 if (!checkReady(plan, rounds, requireHostHidden = true)) return
                 val before = readConditions()
-                if (plan.mode == PerformanceMode.STANDARD && (before?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE) {
+                if (isThermallyBlocked(plan.mode, before)) {
                     mutableState.value = PerformanceState.Interrupted(plan, PerformanceInterruption.THERMAL_LIMIT, rounds.toList())
                     return
                 }
@@ -209,14 +209,10 @@ internal class PerformanceSession(
                         true
                     }
                 } ?: return
-                val issue = when {
-                    matched == false -> PerformanceInterruption.ENVIRONMENT_CHANGED
-                    before != null && after?.let(before::changedFrom) == true -> PerformanceInterruption.ENVIRONMENT_CHANGED
-                    plan.mode == PerformanceMode.STANDARD && (matched != true || before?.complete != true || after?.complete != true) ->
-                        PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
-                    else -> rounds.firstNotNullOfOrNull { roundIdentityIssue(it, sample) }
-                }
-                rounds += sample.copy(before = before, after = after, configMatched = matched, issue = issue)
+                val observed = sample.copy(before = before, after = after, configMatched = matched)
+                val issue = roundValidationIssue(plan.mode, observed)
+                    ?: rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
+                rounds += observed.copy(issue = issue)
                 if (issue != null) {
                     mutableState.value = PerformanceState.Interrupted(plan, issue, rounds.toList())
                     return
@@ -248,6 +244,10 @@ internal class PerformanceSession(
             PerformanceInterruption.ENVIRONMENT_CHANGED
         else -> null
     }
+
+    private fun isThermallyBlocked(mode: PerformanceMode, observed: PerformanceConditions?): Boolean =
+        mode == PerformanceMode.STANDARD &&
+            (observed?.thermalStatus ?: -1) >= android.os.PowerManager.THERMAL_STATUS_SEVERE
 
     private fun readConditions(): PerformanceConditions? = try { conditions() } catch (_: RuntimeException) { null }
     private fun readConfig(): RuntimeSnapshot? = try { config() } catch (_: RuntimeException) { null }

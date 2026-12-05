@@ -46,15 +46,29 @@ internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRou
     val observedGenerations = rounds.mapNotNull { (it.activity as? ModuleActivityOutcome.Measured)?.value?.runtimeSessionId }
     if (observedGenerations.distinct().size > 1) return null
     val values = rounds.map { round ->
-        if (round.issue != null || round.configMatched != true ||
-            round.before?.let(baseline::matches) != true ||
-            round.after?.let(baseline::matches) != true) return null
+        if (round.issue != null || !round.hasCompleteEndpointEvidence()) return null
+        if (round.before?.let(baseline::matches) != true || round.after?.let(baseline::matches) != true) return null
         val sample = (round.outcome as? CpuOutcome.Measured)?.value ?: return null
         if (sample.pid != first.pid || sample.startTicks != first.startTicks) return null
         sample.coreEquivalentPercent?.takeIf { it.isFinite() && it >= 0.0 } ?: return null
     }.sorted()
     return PerformanceRepeatability(values[1], values.first(), values.last())
 }
+
+/** Endpoint acceptance is distinct from independent scene verification. */
+internal fun roundValidationIssue(mode: PerformanceMode, round: PerformanceRound): PerformanceInterruption? {
+    if (round.configMatched == false) return PerformanceInterruption.ENVIRONMENT_CHANGED
+    if (round.before?.let { before -> round.after?.let(before::changedFrom) } == true) {
+        return PerformanceInterruption.ENVIRONMENT_CHANGED
+    }
+    if (mode == PerformanceMode.STANDARD && !round.hasCompleteEndpointEvidence()) {
+        return PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
+    }
+    return null
+}
+
+private fun PerformanceRound.hasCompleteEndpointEvidence(): Boolean =
+    configMatched == true && before?.complete == true && after?.complete == true
 
 internal fun roundIdentityIssue(previous: PerformanceRound?, current: PerformanceRound): PerformanceInterruption? {
     val oldCpu = (previous?.outcome as? CpuOutcome.Measured)?.value

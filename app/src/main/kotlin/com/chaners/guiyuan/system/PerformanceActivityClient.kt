@@ -186,14 +186,17 @@ private fun parseMatchingActivity(
         !request.isTimelyCompletion(end)) return null
     val names = listOf("modelEvaluations", "modelChanges", "redrawRequests", "completedDraws")
     val values = names.map { event.fields[it]?.toLongOrNull()?.takeIf { n -> n >= 0L } ?: return null }
-    val receipts = event.fields["ccVisibilityReceipts"]?.toLongOrNull()
-    val pairs = event.fields["ccVisibleHiddenPairs"]?.toLongOrNull()
-    val cc = if (receipts != null && receipts > 0L && pairs != null && pairs in 0L..(receipts / 2L)) {
-        CcVisibilityEvidence(receipts, pairs)
-    } else null
+    val cc = parseCcVisibility(event.fields)
     return ModuleActivitySample(
         summary = ActivitySummary(request.token, start, end, values[0], values[1], values[2], values[3], cc),
         runtimeBuild = build,
         runtimeSessionId = session,
     )
+}
+
+private fun parseCcVisibility(fields: Map<String, String>): CcVisibilityEvidence? {
+    val receipts = fields["ccVisibilityReceipts"]?.toLongOrNull() ?: return null
+    val pairs = fields["ccVisibleHiddenPairs"]?.toLongOrNull() ?: return null
+    if (receipts <= 0L || pairs !in 0L..(receipts / 2L)) return null
+    return CcVisibilityEvidence(receipts, pairs)
 }
