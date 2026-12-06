@@ -64,4 +64,38 @@ class ActivityRequestTest {
         assertFalse(request.acceptsObservation(10_000L, 42_001L))
         assertFalse(request.acceptsObservation(39_999L, 39_999L))
     }
+
+    @Test
+    fun manualRenewalCanContinueBeyondOriginalLeaseAndRejectsDiscontinuity() {
+        val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
+        val first = requireNotNull(initial.renew(25_000L))
+        val second = requireNotNull(first.renew(50_000L))
+        val third = requireNotNull(second.renew(75_000L))
+        assertTrue(initial.initialManual)
+        assertFalse(first.initialManual)
+        assertTrue(first.advances(initial, 25_100L))
+        assertTrue(second.advances(first, 50_100L))
+        assertTrue(third.advances(second, 75_100L))
+        assertFalse(third.advances(initial, 75_100L))
+        assertFalse(first.advances(second, 50_100L))
+        assertNull(initial.renew(initial.expiresElapsedMs))
+        assertEquals(third, ActivityRequest.decode(third.encode(), 75_100L))
+    }
+
+    @Test
+    fun manualFinishIsTokenScopedAndCannotBeReplayedOrAcceptedEarly() {
+        val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
+        val renewed = requireNotNull(initial.renew(25_000L))
+        val end = requireNotNull(renewed.requestFinish(40_000L))
+        assertTrue(end.advances(renewed, 40_100L))
+        assertFalse(end.copy(token = "other").advances(renewed, 40_100L))
+        assertFalse(end.advances(end, 40_100L))
+        assertFalse(end.acceptsObservation(10_100L, 39_999L))
+        assertTrue(end.acceptsObservation(10_100L, 40_100L))
+        assertFalse(end.acceptsObservation(10_100L, 42_001L))
+        assertNull(end.renew(41_000L))
+        assertFalse(end.belongsToGeneration(10_001L))
+        assertEquals(end, ActivityRequest.decode(end.encode(), 40_100L))
+        assertNull(ActivityRequest.decode(end.encode(), 42_001L))
+    }
 }

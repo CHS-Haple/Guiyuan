@@ -13,7 +13,8 @@ import com.chaners.guiyuan.performance.ActivitySummary
  */
 internal object PerformanceActivityHost {
     private val handler = Handler(Looper.getMainLooper())
-    private var activeToken: String? = null
+    private var activeRequest: ActivityRequest? = null
+    private var lastManualCreatedMs = 0L
     private var onComplete: ((ActivitySummary) -> Unit)? = null
     private var retired = false
     private val expiry = Runnable { finishCurrent() }
@@ -31,22 +32,37 @@ internal object PerformanceActivityHost {
         val now = SystemClock.elapsedRealtime()
         val request = ActivityRequest.decode(raw, now)
             ?.takeIf { it.belongsToGeneration(generationBeganElapsedMs) }
-        if (request?.token == activeToken) return
-
-        handler.removeCallbacks(expiry)
-        PerformanceActivityCounters.retire()
-        activeToken = null
-        onComplete = null
+        val previous = activeRequest
+        if (request == previous) return
+        if (request != null && previous != null && request.token == previous.token) {
+            if (!PerformanceActivityCounters.advance(request, now)) return
+            activeRequest = request
+            handler.removeCallbacks(expiry)
+            if (request.finishElapsedMs != null) finishCurrent()
+            else scheduleExpiry(request, now)
+            return
+        }
+        if (request?.manual == true &&
+            (!request.initialManual || request.createdElapsedMs <= lastManualCreatedMs)) return
+        discardCurrent()
         if (request == null) return
 
-        activeToken = request.token
+        if (request.manual) lastManualCreatedMs = request.createdElapsedMs
+        activeRequest = request
         onComplete = completed
         PerformanceActivityCounters.begin(request, now, AndroidProbeClock)
-        if (!handler.postDelayed(expiry, request.expiresElapsedMs - now)) {
-            activeToken = null
-            onComplete = null
-            PerformanceActivityCounters.retire()
-        }
+        scheduleExpiry(request, now)
+    }
+
+    private fun scheduleExpiry(request: ActivityRequest, now: Long) {
+        if (!handler.postDelayed(expiry, request.expiresElapsedMs - now)) discardCurrent()
+    }
+
+    private fun discardCurrent() {
+        handler.removeCallbacks(expiry)
+        activeRequest = null
+        onComplete = null
+        PerformanceActivityCounters.retire()
     }
 
     fun retire() {
@@ -55,16 +71,13 @@ internal object PerformanceActivityHost {
             return
         }
         retired = true
-        handler.removeCallbacks(expiry)
-        activeToken = null
-        onComplete = null
-        PerformanceActivityCounters.retire()
+        discardCurrent()
     }
 
     private fun finishCurrent() {
-        val token = activeToken ?: return
+        val token = activeRequest?.token ?: return
         val callback = onComplete
-        activeToken = null
+        activeRequest = null
         onComplete = null
         PerformanceActivityCounters.finish(token, SystemClock.elapsedRealtime())?.let { result ->
             runCatching { callback?.invoke(result) }.onFailure { error ->

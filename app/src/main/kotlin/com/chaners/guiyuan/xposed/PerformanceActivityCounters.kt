@@ -24,7 +24,16 @@ import java.util.concurrent.atomic.AtomicLongArray
 internal enum class RedrawOrigin { MODEL, TINT, VISUAL, VIEWPORT, OTHER }
 
 internal object PerformanceActivityCounters {
-    internal class Active(val request: ActivityRequest, val beganMs: Long, val clock: PerformanceProbeClock) {
+    internal class Active(request: ActivityRequest, val beganMs: Long, val clock: PerformanceProbeClock) {
+        @Volatile
+        var request = request
+            private set
+
+        fun advance(next: ActivityRequest, nowMs: Long): Boolean {
+            if (!next.advances(request, nowMs)) return false
+            request = next
+            return true
+        }
         val values = AtomicLongArray(ActivityMetric.entries.size)
         val redrawOrigins = AtomicLongArray(RedrawOrigin.entries.size + 3)
         private val cc = CcVisibilityObservation()
@@ -179,6 +188,9 @@ internal object PerformanceActivityCounters {
     fun begin(request: ActivityRequest, nowMs: Long, clock: PerformanceProbeClock = PerformanceProbeClock.relative) {
         active = Active(request, nowMs, clock)
     }
+
+    /** Preserve the same counters across continuous renewals and explicit completion. */
+    fun advance(next: ActivityRequest, nowMs: Long): Boolean = active?.advance(next, nowMs) == true
 
     /** Ends exposure before reading the four monotonic counters. */
     fun finish(token: String, nowMs: Long): ActivitySummary? {

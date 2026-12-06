@@ -147,4 +147,21 @@ class PerformanceActivityCountersTest {
         PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
     }
+
+    @Test
+    fun manualRenewalPreservesCountersAndExplicitFinishClosesExposure() {
+        val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
+        PerformanceActivityCounters.begin(initial, 10_100L)
+        PerformanceActivityCounters.measureModel { Unit }
+        val renewed = requireNotNull(initial.renew(40_000L))
+        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(renewed, 40_100L))
+        PerformanceActivityCounters.measureModel { Unit }
+        val end = requireNotNull(renewed.requestFinish(65_000L))
+        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(end, 65_100L))
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 65_100L))
+        assertEquals(2L, result.modelEvaluations)
+        assertEquals(10_100L, result.observedFromElapsedMs)
+        assertEquals(65_100L, result.observedUntilElapsedMs)
+        assertNull(PerformanceActivityCounters.finish(token, 65_200L))
+    }
 }
