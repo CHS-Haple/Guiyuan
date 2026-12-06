@@ -12,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.settings.AppLang
+import com.chaners.guiyuan.system.TraceFiles
 import com.chaners.guiyuan.settings.AppPlatform
 import com.chaners.guiyuan.settings.ThemeMode
 import com.chaners.guiyuan.settings.Appearance
@@ -81,7 +83,10 @@ class MainActivity : ComponentActivity() {
         val initialLang = AppPlatform.language(this)
         val initialIconHidden = AppPlatform.iconHidden(this)
 
-        setContent { AppContent(repo, initialLang, initialIconHidden) }
+        setContent {
+            LaunchedEffect(Unit) { TraceFiles.maintain(applicationContext) }
+            AppContent(repo, initialLang, initialIconHidden)
+        }
     }
 
     @Composable

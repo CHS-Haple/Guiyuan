@@ -276,7 +276,10 @@ internal object PerfettoTraceCapture {
     /** Publish with rollback if cancellation or a file error occurs mid-copy. */
     internal data class SavedTrace(val uri: Uri, val sha256: String)
 
-    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? {
+    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? =
+        TraceFiles.publication { publishOwned(context, source, name) }
+
+    private suspend fun publishOwned(context: Context, source: File, name: String): SavedTrace? {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
@@ -295,6 +298,8 @@ internal object PerfettoTraceCapture {
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             if (resolver.update(uri, publish, null, null) <= 0) return null
             // Cancellation during the publish call must still remove the file.
+            currentCoroutineContext().ensureActive()
+            TraceFiles.pruneOwned(context, uri)
             currentCoroutineContext().ensureActive()
             saved = true
             return SavedTrace(uri, hash)
