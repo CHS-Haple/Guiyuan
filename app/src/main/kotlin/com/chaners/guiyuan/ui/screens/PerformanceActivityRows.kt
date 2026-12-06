@@ -180,7 +180,11 @@ internal fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathT
         )
     }
     CheckNote(stringResource(R.string.performance_state_receipts_note))
-    val paths = timing?.takeIf { it.valid(evidence, windowMs) }?.paths ?: return
+    val paths = timing?.takeIf { it.valid(evidence, windowMs) }?.paths
+    if (paths == null) {
+        DetailSummaryRow(R.string.performance_state_path_timing, stringResource(R.string.performance_unavailable))
+        return
+    }
     MetricBlock(R.string.performance_state_path_timing) {
         MetricTable(
             listOf(R.string.performance_metric_state, R.string.performance_metric_published_ms, R.string.performance_metric_unpublished_ms),

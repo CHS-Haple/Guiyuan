@@ -601,3 +601,16 @@ device comparison protocol above for that claim.
   Slot numbers are instructions, not verified gesture counts. Test preparation
   through terminal, cancellation, retries, narrow/large-font layouts and
   background/resume; timer and toolbar updates must not rebuild the route.
+
+### Detail presentation
+
+The overview separates the result, module evidence, SystemUI resources,
+trace receipt and recorded test/device identity. Per-round details group
+state callbacks, path timings and retained lifecycle evidence separately.
+MIUIX BasicComponent bottom slots carry aligned values and timing bands;
+all titles use the shared semantic icon mapping. Zero completed state-path
+calls show a dash rather than a measured zero-duration call. The static
+band indicators use verified counts only; no new collection, report schema
+or source attribution is introduced. Overview endpoint values appear only
+for a single recorded, accepted CPU round. The exported report remains the
+full evidence record.

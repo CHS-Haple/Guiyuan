@@ -70,6 +70,13 @@ internal fun PerformanceModuleSummary(state: PerformanceState) {
         evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
             ?: stringResource(R.string.performance_unavailable),
     )
+    val summary = (state.recordedRounds().singleOrNull()?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+    if (summary != null) {
+        val slow = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
+        DetailValueRow(R.string.performance_slow_paths,
+            slow?.let { stringResource(R.string.performance_findings_count, it.eligibleCount) }
+                ?: stringResource(R.string.performance_unavailable))
+    }
     if (state.plan.protocol?.manual != true) CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
 }
 
@@ -203,7 +210,7 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
     }
     if (accepted?.status == TraceCaptureStatus.SAVED) {
         CheckNote(stringResource(R.string.performance_trace_directory))
-        if (detailed) CheckNote(requireNotNull(accepted.savedName))
+        if (detailed) CheckNote(stringResource(R.string.performance_trace_filename, requireNotNull(accepted.savedName)))
         val evidence = accepted.inspection
         when (accepted.stopReason) {
             TraceStopReason.NATIVE_ENDED -> CheckNote(stringResource(R.string.performance_trace_native_ended))
@@ -230,7 +237,7 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
                 ))
             }
         }
-        if (evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
+        if (!detailed && evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
         if (evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L)) {
             CheckNote(stringResource(R.string.performance_trace_sources_missing))
         }

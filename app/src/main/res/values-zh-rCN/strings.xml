@@ -984,7 +984,7 @@
     <string name="performance_slow_paths_value">保留 %1$d 条 · 达到采集阈值 %2$d 次</string>
     <string name="performance_slow_paths_note">保留指定路径中耗时至少 4 ms 的最长调用\n时间与线程标识见报告</string>
     <string name="performance_state_path_timing_value">%1$s · 提交 %2$.3f ms / 未提交 %3$.3f ms</string>
-    <string name="performance_state_receipts_note">统计指定状态回调的完成次数及发布次数</string>
+    <string name="performance_state_receipts_note">统计指定状态回调的完成次数及提交次数</string>
     <string name="performance_history_delete_single_confirm">删除此测试记录？\n已导出的报告和已保存的追踪文件将保留</string>
     <string name="performance_history_sort">排序方式</string>
     <string name="performance_model_timing">模型构建耗时</string>
@@ -1126,4 +1126,5 @@
     <string name="performance_metric_loss_detected">已检测到</string>
     <string name="performance_metric_loss_not_detected">未检测到</string>
     <string name="performance_metric_span_seconds">%1$.3f 秒</string>
+    <string name="performance_trace_filename">文件名：%1$s</string>
 </resources>

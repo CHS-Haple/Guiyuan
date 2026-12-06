@@ -1127,4 +1127,5 @@
     <string name="performance_metric_loss_detected">Detected</string>
     <string name="performance_metric_loss_not_detected">Not detected</string>
     <string name="performance_metric_span_seconds">%1$.3f s</string>
+    <string name="performance_trace_filename">File: %1$s</string>
 </resources>

@@ -1,6 +1,9 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
@@ -116,13 +119,17 @@ internal fun MemoryMetricBlock(value: CpuMeasurement) {
     val before = value.rssBeforeBytes
     val after = value.rssAfterBytes
     MetricBlock(R.string.performance_rss) {
-        MetricGrid(listOf(
-            R.string.performance_metric_before to memoryValue(before, unavailable),
-            R.string.performance_metric_after to memoryValue(after, unavailable),
-        ))
-        if (before != null && after != null) {
-            MetricPairs(listOf(R.string.performance_metric_delta to
-                stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_048_576.0)))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MetricGrid(listOf(
+                R.string.performance_metric_before to memoryValue(before, unavailable),
+                R.string.performance_metric_after to memoryValue(after, unavailable),
+            ))
+            if (before != null && after != null) {
+                MetricPairs(listOf(R.string.performance_metric_delta to
+                    stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_048_576.0)))
+            }
         }
     }
 }

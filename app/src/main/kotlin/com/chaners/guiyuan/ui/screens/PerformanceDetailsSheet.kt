@@ -157,8 +157,12 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             },
             endActions = {
                 reportContext?.elapsedMs?.let {
-                    Text(stringResource(R.string.performance_metric_elapsed_seconds, it / 1000.0),
-                        style = MiuixTheme.textStyles.title4)
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                        Text(stringResource(R.string.performance_details_elapsed), style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(stringResource(R.string.performance_metric_elapsed_seconds, it / 1000.0),
+                            style = MiuixTheme.textStyles.title4)
+                    }
                 }
             },
         )
