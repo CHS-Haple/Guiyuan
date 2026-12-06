@@ -52,9 +52,11 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
     val round = state.executionRound()
     // Keep the heading and card mounted through all active states, including cancellation.
     TaskStageHeading(stringResource(R.string.performance_test_title), R.drawable.ic_material_symbol_speed, state.plan.taskSummary())
-    SmallTitle(stringResource(R.string.performance_progress), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+    val manual = state.plan.protocol?.manual == true
+    SmallTitle(stringResource(if (manual) R.string.performance_capture_status else R.string.performance_progress), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
     Card(modifier = Modifier.fillMaxWidth()) {
-        PhaseProgress(state, round, session)
+        if (manual) ManualPhaseProgress(state, session)
+        else PhaseProgress(state, round, session)
     }
 }
 
@@ -66,7 +68,11 @@ private fun PerformanceState.executionRound(): Int? = when (this) {
 }
 
 @Composable
-internal fun PerformanceExecutionFooter(state: PerformanceState, onCancel: () -> Unit) {
+internal fun PerformanceExecutionFooter(state: PerformanceState, session: PerformanceSession) {
+    if (state.plan.protocol?.manual == true) {
+        ManualExecutionFooter(state, session)
+        return
+    }
     val round = state.executionRound()
     val collecting = state as? PerformanceState.Collecting
     val enabled = round != null && (collecting == null || (round < state.plan.mode.rounds && !collecting.stopAfterRound))
@@ -79,8 +85,84 @@ internal fun PerformanceExecutionFooter(state: PerformanceState, onCancel: () ->
         }),
         enabled = enabled,
         primary = false,
-        onClick = onCancel,
+        onClick = session::cancel,
     )
+}
+
+@Composable
+private fun ManualExecutionFooter(state: PerformanceState, session: PerformanceSession) {
+    val timing by session.phaseTiming.collectAsState()
+    val active = state is PerformanceState.Running && timing?.phase == PerformanceTimedPhase.SAMPLING
+    val finishing = state is PerformanceState.Collecting || timing?.endedMs != null
+    val canCancel = !finishing && (state is PerformanceState.Preparing || state is PerformanceState.Running)
+    TaskStageButton(
+        text = stringResource(when {
+            state is PerformanceState.Cancelling -> R.string.performance_cancelling
+            finishing -> R.string.performance_collecting
+            else -> R.string.performance_end_test
+        }),
+        enabled = active && !finishing,
+        onClick = session::finishManual,
+    )
+    TaskStageButton(
+        text = stringResource(R.string.performance_cancel),
+        enabled = canCancel,
+        primary = false,
+        onClick = session::cancel,
+    )
+}
+
+@Composable
+private fun ManualPhaseProgress(state: PerformanceState, session: PerformanceSession) {
+    val timing by session.phaseTiming.collectAsState()
+    val phase = timing
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var now by remember(phase?.startedMs) { mutableLongStateOf(performanceMonotonicMs()) }
+    LaunchedEffect(phase, lifecycle) {
+        if (phase != null && phase.endedMs == null) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    now = performanceMonotonicMs()
+                    delay(1_000L)
+                }
+            }
+        }
+    }
+    val active = state is PerformanceState.Running && phase?.phase == PerformanceTimedPhase.SAMPLING
+    val finishing = state is PerformanceState.Collecting || phase?.endedMs != null
+    val elapsed = phase?.elapsedMs(now)?.div(1_000L)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_material_symbol_timer),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Text(stringResource(R.string.performance_elapsed_time), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            }
+            Text(
+                elapsed?.let { String.format(Locale.getDefault(), "%02d:%02d:%02d", it / 3_600L, it / 60L % 60L, it % 60L) } ?: "—:—:—",
+                style = MiuixTheme.textStyles.title1.copy(fontFeatureSettings = "tnum"),
+            )
+        }
+        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.performance_phase_status), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(stringResource(when {
+                state is PerformanceState.Cancelling -> R.string.performance_cancelling
+                finishing -> R.string.performance_collecting
+                active -> R.string.performance_capture_running
+                else -> R.string.performance_preparing_sample
+            }), style = MiuixTheme.textStyles.title3)
+        }
+    }
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+    PerformanceInstruction(state, 1, null, active, finishing && state is PerformanceState.Running)
 }
 
 @Composable

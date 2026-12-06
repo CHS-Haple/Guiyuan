@@ -35,12 +35,12 @@ internal class PerformanceSessionResults(
     private var sessionStartedMs: Long? = null
 
     @MainThread
-    fun begin() {
+    fun begin(protocol: PerformanceProtocol) {
         sessionStartedMs = performanceMonotonicMs()
         reportContext = PerformanceReportContext(
             startedAt = OffsetDateTime.now().toString(),
             appIdentity = PerformanceAppIdentity.current(),
-            protocolVersion = PerformanceProtocol.VERSION,
+            protocolVersion = protocol.version,
         )
     }
 

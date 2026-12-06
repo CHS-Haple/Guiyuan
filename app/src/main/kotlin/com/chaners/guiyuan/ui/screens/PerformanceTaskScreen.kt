@@ -154,7 +154,7 @@ private fun PerformanceTaskPage(
         actions = if (result != null && PerformanceReport.canExport(result.state)) {
             { TerminalReportMenu(result, report, deletion) }
         } else null,
-        bottomBar = { PerformanceTaskFooter(display, check, actions, session::cancel) },
+        bottomBar = { PerformanceTaskFooter(display, check, actions, session) },
         overlay = {
             if (!busy && terminal == null) GuidePermissionHelpPopups(help, LocalGlassBackdrop.current)
             if (terminal != null) {
@@ -194,11 +194,11 @@ private fun PerformanceTaskFooter(
     display: PerformanceTaskDisplay,
     check: PreparationCheck?,
     actions: PerformanceTaskActions,
-    onCancel: () -> Unit,
+    session: com.chaners.guiyuan.system.PerformanceSession,
 ) {
     PerformanceStageFooter {
         when {
-            display.busy -> PerformanceExecutionFooter(display.state, onCancel)
+            display.busy -> PerformanceExecutionFooter(display.state, session)
             display.terminal != null -> PerformanceTerminalFooter(display.terminal, actions.onRetry, actions.onBack)
             check != null -> PerformancePreparationFooter(check, actions.onRefresh, actions.onStart)
         }

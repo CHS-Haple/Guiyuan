@@ -55,8 +55,8 @@ private fun sumNonnegative(values: List<Long?>): Long? {
 }
 
 private fun exploratoryWindowsComplete(plan: PerformancePlan, summaries: List<ActivitySummary>): Boolean {
-    val expected = (plan.protocol?.duration?.seconds ?: return false) * 1_000L
-    val minimum = expected - expected / 20L
+    val protocol = plan.protocol ?: return false
+    val minimum = protocol.duration?.seconds?.times(1_000L)?.let { it - it / 20L } ?: 1L
     return summaries.all {
         it.observedFromElapsedMs >= 0L &&
             it.observedUntilElapsedMs > it.observedFromElapsedMs &&

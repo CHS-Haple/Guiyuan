@@ -49,8 +49,18 @@ class PerformanceProtocolTest {
         val protocol = PerformanceProtocol.CC_APP_30_V5
         assertEquals(5, protocol.guidedCycles)
         assertEquals(6, protocol.guidedCycleSeconds)
-        assertEquals(protocol.duration.seconds, protocol.guidedCycles * requireNotNull(protocol.guidedCycleSeconds))
+        assertEquals(requireNotNull(protocol.duration).seconds, protocol.guidedCycles * requireNotNull(protocol.guidedCycleSeconds))
         assertNull(PerformanceProtocol.APP_IDLE_60_V5.guidedCycleSeconds)
         assertNull(PerformanceProtocol.HOME_IDLE_60.guidedCycleSeconds)
+    }
+
+    @Test
+    fun freeReproductionHasNoPlannedDurationAndKeepsLegacyProtocols() {
+        val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L)
+        assertEquals(PerformanceProtocol.FREE_MANUAL_V6, free.protocol)
+        assertEquals(true, free.protocol?.manual)
+        assertEquals(6, free.protocol?.version)
+        assertNull(free.protocol?.duration)
+        assertEquals(60, PerformanceProtocol.FREE_SCREEN_ON_60_V5.duration?.seconds)
     }
 }

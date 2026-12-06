@@ -47,7 +47,7 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
         evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
             ?: stringResource(R.string.performance_unavailable),
     )
-    CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
+    if (state.plan.protocol?.manual != true) CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
 }
 
 @Composable

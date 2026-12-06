@@ -31,10 +31,10 @@ class PerformanceExploratoryTest {
     }
 
     @Test
-    fun freeReproductionKeepsSingleBoundedWindowWithoutForcedVisibleHost() {
+    fun freeReproductionKeepsSingleManualWindowWithoutForcedVisibleHost() {
         assertEquals(PerformanceMode.QUICK, free.mode)
-        assertEquals(PerformanceProtocol.FREE_SCREEN_ON_60_V5, free.protocol)
-        assertEquals(60, free.protocol?.duration?.seconds)
+        assertEquals(PerformanceProtocol.FREE_MANUAL_V6, free.protocol)
+        assertNull(free.protocol?.duration)
         assertEquals(0, free.protocol?.preparationSeconds)
         assertNull(free.protocol?.guidedCycleSeconds)
         assertFalse(free.scenario.requiresVisibleHost)
@@ -47,8 +47,10 @@ class PerformanceExploratoryTest {
         val round = capturedRound()
         val findings = requireNotNull(performanceFindings(PerformanceState.Finished(free, listOf(round))))
         assertEquals(ModulePathFinding(2, 6_000_000, 4_000_000), findings.model)
-        assertNull(performanceFindings(PerformanceState.Finished(free, listOf(capturedRound(end = 57_999L)))))
-        assertTrue(performanceFindings(PerformanceState.Finished(free, listOf(capturedRound(end = 58_000L)))) != null)
+        assertTrue(performanceFindings(PerformanceState.Finished(free, listOf(capturedRound(end = 3_000L)))) != null)
+        val legacy = free.copy(protocol = PerformanceProtocol.FREE_SCREEN_ON_60_V5)
+        assertNull(performanceFindings(PerformanceState.Finished(legacy, listOf(capturedRound(end = 57_999L)))))
+        assertTrue(performanceFindings(PerformanceState.Finished(legacy, listOf(capturedRound(end = 58_000L)))) != null)
         val fixed = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, PerformanceMode.QUICK)
         assertNull(performanceFindings(PerformanceState.Finished(fixed, listOf(round))))
     }
@@ -71,6 +73,9 @@ class PerformanceExploratoryTest {
         val state = PerformanceState.Finished(free, listOf(capturedRound()))
         val report = PerformanceReport.build(state, generatedAt = captureTime)
         assertTrue(report.contains("automationMode=user-reproduction"))
+        assertTrue(report.contains("requestedDurationSeconds=unavailable"))
+        assertTrue(report.contains("completionPolicy=user"))
+        assertTrue(report.contains("protocolVersion=6"))
         assertTrue(report.contains("externalScreenOnAllowed=true"))
         assertTrue(report.contains("homeNavigationPolicy=false"))
         assertTrue(report.contains("exploratoryWorkloadComparable=false"))
@@ -135,5 +140,32 @@ class PerformanceExploratoryTest {
         repeat(4) { yield() }
         assertEquals(PerformanceState.Cancelled(free), session.state.value)
         assertTrue(closed)
+    }
+
+    @Test
+    fun explicitFinishProducesFinishedRecordInsteadOfCancellation() = runBlocking {
+        var completedEndpoint = false
+        val session = PerformanceSession(
+            { _, _ -> error("fixed sampler must not run") },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment(),
+            measureManual = { started, end ->
+                started()
+                end()
+                completedEndpoint = true
+                measuredPerformanceFixture(2.0)
+            },
+        )
+        session.select(PerformanceScenario.FREE_REPRODUCTION)
+        session.start()
+        yield()
+        assertTrue(session.state.value is PerformanceState.Running)
+        assertNull(session.phaseTiming.value?.deadlineMs)
+        assertFalse(completedEndpoint)
+        session.finishManual()
+        repeat(6) { yield() }
+        assertTrue(completedEndpoint)
+        assertTrue(session.state.value is PerformanceState.Finished)
     }
 }

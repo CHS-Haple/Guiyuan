@@ -175,10 +175,14 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             )
         }
         state.plan.protocol?.let { protocol ->
-            DetailSummaryRow(
-                titleRes = R.string.performance_duration,
-                summary = stringResource(R.string.performance_round_duration, protocol.preparationSeconds, protocol.duration.seconds, state.plan.mode.rounds),
-            )
+            if (protocol.manual) {
+                DetailSummaryRow(R.string.performance_completion_mode, stringResource(R.string.performance_manual_end))
+            } else {
+                DetailSummaryRow(
+                    titleRes = R.string.performance_duration,
+                    summary = stringResource(R.string.performance_round_duration, protocol.preparationSeconds, requireNotNull(protocol.duration).seconds, state.plan.mode.rounds),
+                )
+            }
         }
     }
     DetailGroup(stringResource(R.string.section_device_system)) {

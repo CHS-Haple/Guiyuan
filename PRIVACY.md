@@ -58,6 +58,9 @@ tests also collect device and app versions, timing, environment observations,
 configuration fingerprints and aggregate module activity. Routine sampling
 does not continuously record gestures or screen contents. Process-wide
 CPU data does not measure Guiyuan-exclusive resource use or energy.
+Free reproduction uses a foreground service during the user-initiated test
+so collection can continue while Guiyuan is not visible. The service ends
+with the test.
 
 An explicitly selected jank trace starts a temporary Perfetto system capture.
 Raw traces may include thread scheduling, frame and activity information from
@@ -170,6 +173,7 @@ Android、模块框架、Root 管理器及第三方应用的独立数据处理�
 性能测试通过只读 Root 命令识别 SystemUI 进程，读取 CPU、内存和线程数据。用户主动开始测试后，
 归元还会记录设备及应用版本、测试时间、环境状态、配置指纹和模块活动汇总数据。
 常规采样不会持续录制手势或屏幕内容。进程整体 CPU 数据不能衡量归元独占资源占用或能耗。
+自由复现在用户主动测试期间使用前台服务，使归元不可见时仍可继续采集。服务在测试结束时停止。
 
 主动选择卡顿追踪时，归元会临时启动 Perfetto 系统追踪。原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。
 追踪在本机处理，不会自动上传。

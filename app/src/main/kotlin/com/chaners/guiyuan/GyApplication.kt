@@ -144,6 +144,7 @@ class GyApplication :
         handler.post {
             handler.removeCallbacks(bindTimeout)
             if (xposedService !== service) {
+                if (xposedService != null && performanceSessionDelegate.isInitialized()) performanceSession.manualConnectionLost()
                 sandbox.stop()
                 finishScopeRequest(false)
                 finishHotReload()
@@ -158,6 +159,7 @@ class GyApplication :
     override fun onServiceDied(service: XposedService) {
         handler.post {
             if (xposedService === service) {
+                if (performanceSessionDelegate.isInitialized()) performanceSession.manualConnectionLost()
                 sandbox.stop()
                 xposedService = null
                 lastMirror = null

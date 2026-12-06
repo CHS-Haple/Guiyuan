@@ -2,6 +2,8 @@ package com.chaners.guiyuan.system
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +15,7 @@ import kotlinx.coroutines.withContext
 internal class PerformanceRoundSampler(
     private val measure: suspend (PerformanceDuration, () -> Unit) -> CpuOutcome,
     private val runtime: PerformanceRuntimeAccess?,
+    private val measureManual: suspend (() -> Unit, suspend () -> Unit) -> CpuOutcome,
 ) {
     suspend fun sample(
         duration: PerformanceDuration,
@@ -62,6 +65,55 @@ internal class PerformanceRoundSampler(
                 }
             }
         } }
+    }
+
+    /** User completion and a failed lease both release the CPU endpoint wait. */
+    suspend fun sampleManual(
+        stop: Deferred<Unit>,
+        onWindowStarted: () -> Unit,
+        closeObservation: () -> Boolean,
+    ): PerformanceRound? {
+        val client = runtime?.activityClient
+        val context = runtime?.context
+        if (client == null || context == null) {
+            val outcome = measureManualSafely(onWindowStarted) { stop.await() }
+            return if (closeObservation()) PerformanceRound(outcome) else null
+        }
+        return client.withManualRequest(stop) { lease ->
+            val outcome = measureManualSafely(onWindowStarted) {
+                select<Unit> {
+                    stop.onAwait { }
+                    lease.onAwait { }
+                }
+            }
+            val final = lease.await()
+            if (!closeObservation()) null else {
+                val pid = activityPid(context, outcome, independent = true)
+                val activity = when {
+                    final == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.SERVICE_UNAVAILABLE)
+                    pid == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
+                    else -> readActivitySafely(client, context, final, pid)
+                }
+                PerformanceRound(
+                    outcome, activity,
+                    issue = if (final == null) PerformanceInterruption.MODULE_CONNECTION_LOST else null,
+                )
+            }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun measureManualSafely(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome {
+        var started = false
+        return try {
+            measureManual({ started = true; onWindowStarted() }, awaitEnd)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (!started) onWindowStarted()
+            awaitEnd()
+            CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")

@@ -740,7 +740,7 @@
     <string name="privacy_scope_body">Guiyuan uses the SystemUI scope granted by a compatible module framework to read local battery and connectivity states and adjust their display. Module scope, Android app permissions, and Root authorization are distinct. Scope authorization and its effective state depend on the framework service; you can enable, change, or disable the scope in the corresponding module manager. Root is optional and is used for diagnostic log access, performance testing and related process maintenance. Initial setup and indicator display do not require Root.</string>
     <string name="privacy_scope_body_2">Opening the first-run Permissions page checks Root status and may trigger an authorization prompt from the Root manager. Opening performance test preparation checks whether SystemUI resource data can be read through Root; starting a test, reading diagnostic logs, exporting or sharing reports, and maintaining processes require your action or confirmation. Reading this policy or completing setup does not automatically start those operations.</string>
     <string name="privacy_diagnostics_body_2">Reports you choose to generate may contain version, device model, system environment, runtime state, relevant logs or performance measurements. Guiyuan does not submit reports automatically. Review them for device identifiers or other sensitive details before exporting or sharing.</string>
-    <string name="privacy_performance_body">Performance tests use read-only Root commands to identify the SystemUI process and read process and system CPU counters, resident memory and thread counts. During a user-initiated test, Guiyuan also collects available device and app versions, test timing, environment observations (such as charging, temperature, power saving, orientation and brightness), a configuration fingerprint and aggregate module activity counters or timings. Routine sampling does not continuously record gestures or screen contents. Measurements and reports are processed locally; process-wide CPU measurements do not establish Guiyuan-exclusive resource use or energy consumption. An explicitly selected jank trace starts a temporary Perfetto system capture, which may include system and other-app scheduling, frame and thread activity. Raw traces are not uploaded automatically.</string>
+    <string name="privacy_performance_body">Performance tests use read-only Root commands to identify the SystemUI process and read process and system CPU counters, resident memory and thread counts. During a user-initiated test, Guiyuan also collects available device and app versions, test timing, environment observations (such as charging, temperature, power saving, orientation and brightness), a configuration fingerprint and aggregate module activity counters or timings. Routine sampling does not continuously record gestures or screen contents. Measurements and reports are processed locally; process-wide CPU measurements do not establish Guiyuan-exclusive resource use or energy consumption. Free reproduction uses a foreground service during the user-initiated test so collection can continue while Guiyuan is not visible. The service ends with the test. An explicitly selected jank trace starts a temporary Perfetto system capture, which may include system and other-app scheduling, frame and thread activity. Raw traces are not uploaded automatically.</string>
     <string name="privacy_retention_title">Article 4 — Storage, backup, and deletion</string>
     <string name="privacy_retention_body">Appearance, feature, and diagnostic preferences are stored in the app-private area and generally remain until you change them, clear app data, or uninstall Guiyuan. Configuration backup and restore require your action through the Android document picker and a file or location you select. Clearing app data or uninstalling normally removes app-private data, but not copies you saved or shared elsewhere.</string>
     <string name="privacy_retention_body_2">Clearing logs records a time boundary and excludes earlier records from diagnostics and later reports without deleting original framework or Android logs. Sharing may create managed report attachments in Download/Guiyuan. After successfully creating a new share, Guiyuan attempts to remove its own same-kind managed attachments older than 24 hours and retain at most three per kind. Cleanup is best-effort, happens only on a later successful share, and does not delete legacy ordinary report names or files you explicitly exported through the document picker. Third-party copies are outside Guiyuan cleanup. Successful Perfetto traces are saved separately in Download/Guiyuan and are not deleted when a test record is removed.</string>
@@ -1043,12 +1043,12 @@
     <string name="performance_trace_short_ftrace_span">Scheduling event span: %1$.1f s of 20 s planned</string>
     <string name="performance_trace_completeness_unverified">Trace coverage requires analysis</string>
     <string name="performance_trace_result_note">View the system trace in Perfetto</string>
-    <string name="performance_explain_free">Reproduce a screen-on issue for 60 seconds and record module activity</string>
+    <string name="performance_explain_free">Reproduce an issue and record module activity until you end the test</string>
     <string name="performance_mode_free_fixed">Free reproduction uses one round</string>
-    <string name="performance_free_guide">Wait for collection to start, then reproduce the issue with the screen on</string>
+    <string name="performance_free_guide">Keep the screen on and switch apps to reproduce the issue</string>
     <string name="performance_free_active_title">Reproduce the issue now</string>
-    <string name="performance_free_active">Keep the screen on, reproduce the issue and return after 60 seconds</string>
-    <string name="performance_free_return">Return to Guiyuan to review the report\nProcess termination may lose the report</string>
+    <string name="performance_free_active">Keep the screen on and return to Guiyuan when you have reproduced the issue</string>
+    <string name="performance_free_return">Return to Guiyuan to end the test and view the report</string>
     <string name="performance_module_access">Module connection</string>
     <string name="performance_module_access_purpose">Check LSPosed service and SystemUI scope</string>
     <string name="performance_module_access_failed">Check LSPosed connection and SystemUI scope, then retry</string>
@@ -1056,4 +1056,13 @@
     <string name="performance_cc_stage_label">Action stage</string>
     <string name="performance_cc_stage_instruction">Fully open Control Center, pause briefly and close it before the countdown ends</string>
     <string name="performance_cc_wait_for_stage">Wait for the next instruction on the test page</string>
+    <string name="performance_completion_mode">Completion</string>
+    <string name="performance_manual_end">Manual</string>
+    <string name="performance_end_test">End test</string>
+    <string name="performance_elapsed_time">Elapsed time</string>
+    <string name="performance_capture_status">Test status</string>
+    <string name="performance_capture_running">Recording</string>
+    <string name="performance_manual_notification">Return to Guiyuan to end the test</string>
+    <string name="performance_module_connection_lost">Module connection lost</string>
+    <string name="performance_background_unavailable">Background capture unavailable</string>
 </resources>

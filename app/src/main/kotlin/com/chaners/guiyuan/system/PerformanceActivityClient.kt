@@ -6,6 +6,7 @@ import kotlinx.serialization.SerialName
 import android.content.Context
 import android.os.SystemClock
 import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
+import com.chaners.guiyuan.performance.MANUAL_ACTIVITY_RENEW_MS
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.parseActivityPathTiming
@@ -23,6 +24,11 @@ import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import io.github.libxposed.service.XposedService
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -76,6 +82,63 @@ internal class PerformanceActivityClient(
         return withOwnedActivityRequest(request, ::publish, ::clear, sample)
     }
 
+    /** The same token survives renewals; a cancelled session removes only its own request. */
+    suspend fun <T> withManualRequest(
+        stop: Deferred<Unit>,
+        sample: suspend (Deferred<ActivityRequest?>) -> T,
+    ): T? {
+        val request = ActivityRequest.startManual(UUID.randomUUID().toString(), SystemClock.elapsedRealtime())
+            ?: return null
+        try {
+            if (!publish(request)) return null
+            return coroutineScope {
+                val completion = async {
+                    val final = maintainManualActivityRequest(
+                        request,
+                        awaitStop = { withTimeoutOrNull(MANUAL_ACTIVITY_RENEW_MS) { stop.await(); true } == true },
+                        now = SystemClock::elapsedRealtime,
+                        write = ::replaceManual,
+                    )
+                    if (final != null) {
+                        val remaining = requireNotNull(final.finishElapsedMs) + ACTIVITY_FINISH_GRACE_MS - SystemClock.elapsedRealtime()
+                        if (remaining > 0L) delay(remaining)
+                    }
+                    final
+                }
+                try {
+                    sample(completion)
+                } finally {
+                    completion.cancelAndJoin()
+                }
+            }
+        } finally {
+            withContext(NonCancellable) { clearManual(request) }
+        }
+    }
+
+    private suspend fun replaceManual(previous: ActivityRequest, next: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
+        val remote = remotePreferences() ?: return@withContext false
+        runCatching {
+            if (remote.getString(PERFORMANCE_REQUEST_KEY, null) != previous.encode() ||
+                !next.isValid(SystemClock.elapsedRealtime())) false
+            else remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, next.encode())?.commit() == true
+        }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
+    }
+
+    private suspend fun clearManual(initial: ActivityRequest) = withContext(Dispatchers.IO) {
+        runCatching {
+            withTimeout<Unit>(2_000L) {
+                val remote = remotePreferences() ?: return@withTimeout
+                // Renewal may commit before a cancelled Binder result returns to the caller.
+                val prefix = "2|${initial.token}|${initial.createdElapsedMs}|"
+                if (remote.getString(PERFORMANCE_REQUEST_KEY, null)?.startsWith(prefix) == true) {
+                    remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+                }
+            }
+        }.onFailure(::rethrowPerformanceFatal)
+        Unit
+    }
+
     suspend fun canRequest(): Boolean = withContext(Dispatchers.IO) { remotePreferences() != null }
 
     private suspend fun publish(request: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
@@ -126,6 +189,24 @@ internal class PerformanceActivityClient(
         service()?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
             ?.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
     }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrNull()
+}
+
+/** One writer orders renewals and finalization. A failed renewal must not start a new observation. */
+internal suspend fun maintainManualActivityRequest(
+    initial: ActivityRequest,
+    awaitStop: suspend () -> Boolean,
+    now: () -> Long,
+    write: suspend (ActivityRequest, ActivityRequest) -> Boolean,
+): ActivityRequest? {
+    var current = initial
+    while (true) {
+        val stop = awaitStop()
+        val time = now()
+        val next = (if (stop) current.requestFinish(time) else current.renew(time)) ?: return null
+        if (!write(current, next)) return null
+        if (stop) return next
+        current = next
+    }
 }
 
 /** Own the token before publication: cancellation of the dispatch back from IO must not leak it. */

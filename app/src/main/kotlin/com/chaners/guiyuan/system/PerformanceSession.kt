@@ -4,6 +4,7 @@ import android.content.Context
 import java.io.File
 import androidx.annotation.MainThread
 import com.chaners.guiyuan.settings.RuntimeSnapshot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
@@ -21,6 +24,9 @@ internal class PerformanceSession(
     private val runtime: PerformanceRuntimeAccess? = null,
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
     historyStore: PerformanceHistoryStore = PerformanceHistoryStore(),
+    measureManual: suspend (() -> Unit, suspend () -> Unit) -> CpuOutcome = { started, end ->
+        started(); end(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
+    },
 ) {
     constructor(
         context: Context,
@@ -34,13 +40,18 @@ internal class PerformanceSession(
         environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config),
         runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
         historyStore = PerformanceHistoryStore(File(context.filesDir, "performance-history.json")),
+        measureManual = { started, end -> SystemUiCpuSampler.measureManual(context.applicationContext, started, end) },
     )
 
     private val checks = PerformanceSessionChecks(environment)
-    private val sampler = PerformanceRoundSampler(measure, runtime)
+    private val sampler = PerformanceRoundSampler(measure, runtime, measureManual)
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, environment.readTimeout())))
     val state = mutableState.asStateFlow()
     private var job: Job? = null
+    private var manualStop: CompletableDeferred<Unit>? = null
+    private var foreground: ForegroundRequest? = null
+
+    private class ForegroundRequest(val token: String, val ready: CompletableDeferred<Boolean>)
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
     private val results = PerformanceSessionResults(historyStore) { busy.value }
@@ -87,7 +98,8 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Interrupted(current, PerformanceInterruption.PROTOCOL_UNAVAILABLE)
             return
         }
-        results.begin()
+        manualStop = if (protocol.manual) CompletableDeferred() else null
+        results.begin(protocol)
         mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
         val series = RoundSeries(expected, protocol, mutableListOf())
@@ -105,6 +117,59 @@ internal class PerformanceSession(
         if (job == null && proposedPlan() == plan) mutableState.value = PerformanceState.Interrupted(plan, reason)
     }
 
+    /** A normal finish releases endpoints without cancelling their acquisition job. */
+    @MainThread
+    fun finishManual() {
+        if (mutableState.value !is PerformanceState.Running) return
+        val signal = manualStop ?: return
+        val timing = mutablePhaseTiming.value ?: return
+        if (signal.isCompleted || timing.endedMs != null || timing.phase != PerformanceTimedPhase.SAMPLING) return
+        mutablePhaseTiming.value = timing.copy(endedMs = performanceMonotonicMs())
+        signal.complete(Unit)
+    }
+
+    @MainThread
+    fun manualConnectionLost() {
+        if (manualStop != null) interrupt(PerformanceInterruption.MODULE_CONNECTION_LOST)
+    }
+
+    @MainThread
+    fun acceptsForeground(token: String): Boolean = foreground?.token == token && job != null
+
+    @MainThread
+    fun foregroundReady(token: String, ready: Boolean) {
+        foreground?.takeIf { it.token == token }?.ready?.complete(ready)
+    }
+
+    @MainThread
+    fun foregroundLost(token: String) {
+        if (foreground?.token == token) interrupt(PerformanceInterruption.BACKGROUND_UNAVAILABLE)
+    }
+
+    private suspend fun acquireForeground(): Boolean {
+        val context = runtime?.context ?: return true
+        val request = ForegroundRequest(UUID.randomUUID().toString(), CompletableDeferred())
+        foreground = request
+        try {
+            PerformanceCaptureService.start(context, request.token)
+        } catch (_: RuntimeException) {
+            return false
+        }
+        return withTimeoutOrNull(5_000L) { request.ready.await() } == true
+    }
+
+    private fun releaseForeground() {
+        if (foreground == null) return
+        foreground = null
+        runtime?.context?.let { context ->
+            try {
+                PerformanceCaptureService.stop(context)
+            } catch (_: RuntimeException) {
+                // The module lease still expires if the app or service is lost.
+            }
+        }
+    }
+
     @MainThread
     fun cancel() = stop(null)
 
@@ -112,6 +177,7 @@ internal class PerformanceSession(
     fun interrupt(reason: PerformanceInterruption) = stop(reason)
 
     private fun stop(reason: PerformanceInterruption?) {
+        if (reason == null && manualStop?.isCompleted == true) return
         val active = job ?: return
         val current = mutableState.value
         if (current is PerformanceState.Collecting) {
@@ -119,6 +185,9 @@ internal class PerformanceSession(
             return
         }
         if (current !is PerformanceState.Running && current !is PerformanceState.Preparing) return
+        if (manualStop != null) mutablePhaseTiming.value = mutablePhaseTiming.value?.let {
+            if (it.endedMs == null) it.copy(endedMs = performanceMonotonicMs()) else it
+        }
         mutableState.value = PerformanceState.Cancelling(current.plan, reason)
         active.cancel()
     }
@@ -140,6 +209,10 @@ internal class PerformanceSession(
             }
             try {
                 if (!checkReady()) return
+                if (protocol.manual && !acquireForeground()) {
+                    interruptSeries(PerformanceInterruption.BACKGROUND_UNAVAILABLE)
+                    return
+                }
                 results.captureDevice(runtime?.context)
                 if (!checkReady()) return
                 runRounds()
@@ -148,7 +221,7 @@ internal class PerformanceSession(
             }
         }
 
-        private fun beginTimedPhase(round: Int, phase: PerformanceTimedPhase, seconds: Int) {
+        private fun beginTimedPhase(round: Int, phase: PerformanceTimedPhase, seconds: Int?) {
             mutablePhaseTiming.value = PerformancePhaseTiming(round, phase, performanceMonotonicMs(), seconds)
         }
 
@@ -195,28 +268,41 @@ internal class PerformanceSession(
             mutableState.value = PerformanceState.Running(plan, index)
             var after: PerformanceConditions? = null
             var matched: Boolean? = null
-            val sample = sampler.sample(
-                protocol.duration,
-                exploratory = plan.scenario.exploratory,
-                trace = plan.scenario == PerformanceScenario.JANK_TRACE,
-                onWindowStarted = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, protocol.duration.seconds) },
-            ) {
-                if (mutableState.value !is PerformanceState.Running ||
-                    !checkReady()) false
-                else {
-                    after = checks.readConditions()
-                    val configAfter = checks.readConfig()
-                    matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
-                    mutableState.value = PerformanceState.Collecting(plan, index)
-                    mutablePhaseTiming.value = null
-                    true
+            fun closeObservation(): Boolean {
+                if (mutableState.value !is PerformanceState.Running || !checkReady()) return false
+                after = checks.readConditions()
+                val configAfter = checks.readConfig()
+                matched = if (configBefore != null && configAfter != null) configBefore == configAfter else null
+                mutableState.value = PerformanceState.Collecting(plan, index)
+                mutablePhaseTiming.value = if (protocol.manual) mutablePhaseTiming.value?.let {
+                    if (it.endedMs == null) it.copy(endedMs = performanceMonotonicMs()) else it
+                } else null
+                return true
+            }
+            val duration = protocol.duration
+            val started = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, duration?.seconds) }
+            val sample = if (duration == null) {
+                sampler.sampleManual(requireNotNull(manualStop), started, ::closeObservation)
+            } else {
+                sampler.sample(
+                    duration,
+                    exploratory = plan.scenario.exploratory,
+                    trace = plan.scenario == PerformanceScenario.JANK_TRACE,
+                    onWindowStarted = started,
+                    closeObservation = ::closeObservation,
+                )
+            }
+            if (sample == null) {
+                if (protocol.manual && mutableState.value is PerformanceState.Running) {
+                    interruptSeries(PerformanceInterruption.MODULE_CONNECTION_LOST)
                 }
-            } ?: return null
+                return null
+            }
             return sample.copy(before = before, after = after, configMatched = matched)
         }
 
         private fun recordRound(observed: PerformanceRound): Boolean {
-            val issue = roundValidationIssue(plan.mode, observed)
+            val issue = observed.issue ?: roundValidationIssue(plan.mode, observed)
                 ?: rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
             rounds += observed.copy(issue = issue)
             if (issue != null) {
@@ -257,6 +343,8 @@ internal class PerformanceSession(
                 results.publish(mutableState.value)
             } finally {
                 results.clearCapture()
+                manualStop = null
+                releaseForeground()
                 job = null
                 mutableBusy.value = false
             }

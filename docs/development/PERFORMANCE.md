@@ -25,14 +25,15 @@ charging-resource receipts now return before copying state.
 
 ## On-demand SystemUI resource measurement
 
-The companion app owns a single bounded test session. The selectable protocol
+The companion app owns a single test session. The selectable protocol
 v5 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
 over the app (30 s, one round). Historical v4 protocol identities remain readable. Retired Home protocols remain readable in historical
 reports but are not selectable. The test page temporarily keeps its view awake;
 leaving the host interrupts observation. Cancellation keeps admission closed
 until RootShell completes cleanup. Process death loses an unfinished sample.
-No foreground service, wake lock, permanent Hook, sampling thread or background
-polling is added.
+Fixed workloads do not use a foreground service. Manual reproduction uses a
+user-initiated foreground service only while its session is active. No wake
+lock, permanent Hook or periodic CPU polling is added.
 
 Two fixed, read-only RootShell commands obtain the exact SystemUI PID,
 verify the process name, and read `/proc/<pid>/stat` and aggregate `/proc/stat`.
@@ -43,7 +44,8 @@ History IO and report generation run outside the measured window.
 Both endpoint reads have independent three-second timeouts. Endpoint brackets
 use elapsed realtime and uptime; the combined read time may not exceed 5%
 of the requested duration. The actual midpoint interval must be within
-the requested duration plus two seconds. Observable suspend beyond 250 ms
+the requested duration plus two seconds. Manual windows instead validate the
+combined endpoint uncertainty against the actual elapsed interval. Observable suspend beyond 250 ms
 invalidates a normal screen-on result. These conservative initial timing
 budgets are engineering proposals pending target-device verification.
 
@@ -114,7 +116,9 @@ independent of the detailed diagnostic level and produces no per-event logs.
 The existing VisualPrefsOwner remote-preference listener multiplexes one
 `performance.activity.request` command key, rather than installing another
 listener or hook. The command includes a random session token and absolute
-elapsed-realtime deadline. The transport technically persists its last value
+elapsed-realtime deadline. Manual V2 requests renew that same token within a
+45-second lease every 15 seconds, and send a token-scoped finish command.
+Renewals do not reset observations or allow a retired generation to restart. The transport technically persists its last value
 until cleared, so the receiver validates strict bounds and ignores expired
 requests; it never treats the value as a durable setting. The App-side
 candidate now issues a UUIDv4 request through the existing
@@ -312,28 +316,33 @@ overhead and correlation against a matching Perfetto trace remain unverified.
 
 ## Exploratory screen-on reproduction
 
-FREE-SCREEN-ON-60-V5 is an immutable one-round diagnostic workload without
-a fixed preparation delay and with a nominal 60-second capture. It never launches
-Home or requires a particular scene. The user may switch apps or open the
-shade and return; unlike the fixed workloads this does not take a view
-keep-screen-on lease or interrupt on host focus/stop/disposal. Explicit
-in-app cancellation, screen-off, charging, power mode, orientation and
-runtime configuration interruption remain. The app is not kept alive by a
-new service or wake lock; process death can lose the report, while the
-existing module lease expires. No screen-off/AOD claim or indefinite capture.
-A module service/scope preflight checks remote preferences and declared scope;
-it does not confirm receipt by a running SystemUI loader. The preflight uses
-the existing permission presentation and does not claim that a particular
-module generation acknowledged the request.
-For exploratory observations only, a failed CPU window does not discard
-module evidence if the completed token and a fresh live SystemUI identity
-match. Explicit detected process restart is excluded. The nominal UI timer
-starts after request publication; the report preserves actual independent
-CPU and module endpoints. Module-only findings require at least 95% of the
-nominal module window, and history always withholds relative changes for
-unstandardized workloads. Existing fixed workload semantics remain intact.
-Real device background/freeze, cancellation, return, and module expiry
-behavior must be validated before release.
+FREE-MANUAL-V6 has no planned duration. The user starts recording, reproduces
+the issue with the screen on, and returns to Guiyuan to end the test. It does
+not require a visible app host. The existing screen-off, charging, power-mode,
+orientation and configuration interruption policy remains. The elapsed timer
+updates only while the page is resumed and freezes at user completion.
+There is no percentage progress, countdown or automatic time limit.
+
+An explicit non-exported special-use foreground service keeps the app process
+eligible to run while reproducing outside the app. It starts only after the
+user initiates a manual session, provides a system notification, and stops at
+terminal cleanup. The app session remains the only control-state owner.
+A token-scoped, renewable SystemUI lease expires when the app stops renewing
+it. Process death, task removal, connection loss and runtime replacement do
+not authorize replay or indefinite module collection. There are no additional
+SystemUI hooks or permanent listeners.
+
+A normal finish reads the CPU endpoint, sends the matching module finish
+command and accepts only the corresponding actual observation interval.
+Cancel discards the unfinished observation and removes its owned request.
+No automatic fallback restarts a lost observation. Reports retain actual CPU
+and module endpoints and mark manual completion rather than a planned
+duration. Historical FREE-SCREEN-ON-60-V5 and v4 records keep their fixed
+window semantics. Manual module findings require valid returned evidence,
+not a percentage of an invented planned duration; relative comparison remains
+disabled for exploratory workloads. Target-device background survival,
+long-duration use, early completion, connection loss and process death are
+acceptance requirements, not verified results.
 
 ## Recent lifecycle timing evidence
 
@@ -520,6 +529,7 @@ the report for any failure; a screenshot alone is not sampling evidence.
 | Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
 | Return during final result collection | Completed observation retained; no new measurement or unexpected screen wake |
 | Cancel and immediate retry | One session at a time; request cleanup or bounded expiry; no stale activity accepted |
+| Free reproduction | No planned duration; continue across renewal windows; positive timer; End test records actual endpoints; cancel discards; service and notification retire |
 | Root denied, missing Xposed service or truncated log | Explicit missing evidence; no fabricated zero counters |
 | SystemUI restart / Hot Reload | Changed process or observed generation prevents matched-series aggregation; old request cannot replay |
 | Result details, report, dark mode, English and larger fonts | Consistent tri-state endpoint evidence; readable native MIUIX layout; export matches stored data |

@@ -50,7 +50,7 @@ class PerformanceProgressTest {
 
     @Test
     fun zeroPreparationStillWaitsForTheSamplingBoundary() {
-        val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L)
+        val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L).copy(protocol = PerformanceProtocol.FREE_SCREEN_ON_60_V5)
         val waiting = performanceProgress(PerformanceState.Running(free), 1, null, start)
         assertEquals(0f, waiting.fraction, 0.00001f)
         assertEquals(60, waiting.remainingSeconds)
@@ -87,5 +87,14 @@ class PerformanceProgressTest {
         assertNull(guidedCcStage(active, PerformancePhaseTiming(1, PerformanceTimedPhase.PREPARATION, start, 10), start))
         assertNull(guidedCcStage(active, PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60), start))
         assertNull(guidedCcStage(PerformanceState.Running(plan), PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60), start))
+    }
+
+    @Test
+    fun manualElapsedTimeHasNoDeadlineAndFreezesAtUserCompletion() {
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, null)
+        assertNull(timing.deadlineMs)
+        assertEquals(125_000L, timing.elapsedMs(start + 125_000L))
+        assertEquals(3_700_000L, timing.elapsedMs(start + 3_700_000L))
+        assertEquals(125_000L, timing.copy(endedMs = start + 125_000L).elapsedMs(start + 500_000L))
     }
 }

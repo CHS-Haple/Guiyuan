@@ -161,7 +161,7 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             } else BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
             PerformanceScenario.FREE_REPRODUCTION -> {
                 InstructionStep(1, stringResource(R.string.performance_free_prepare_title), stringResource(R.string.performance_free_guide))
-                InstructionStep(2, stringResource(R.string.performance_review_results), stringResource(R.string.performance_free_return))
+                InstructionStep(2, stringResource(R.string.performance_end_test), stringResource(R.string.performance_free_return))
             }
             PerformanceScenario.JANK_TRACE -> {
                 InstructionStep(1, stringResource(R.string.performance_trace_prepare_title), stringResource(R.string.performance_trace_guide))

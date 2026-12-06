@@ -114,11 +114,12 @@ private fun PerformancePlanRow(plan: PerformancePlan) {
     val protocol = plan.protocol
     BasicComponent(
         modifier = Modifier.animateContentSize(GlassMotion.default()),
-        title = stringResource(R.string.performance_estimated_time),
+        title = stringResource(if (protocol?.manual == true) R.string.performance_completion_mode else R.string.performance_estimated_time),
         startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
         summary = if (protocol == null) stringResource(R.string.performance_protocol_unavailable)
+        else if (protocol.manual) stringResource(R.string.performance_manual_end)
         else {
-            val seconds = (protocol.preparationSeconds + protocol.duration.seconds) * plan.mode.rounds
+            val seconds = (protocol.preparationSeconds + requireNotNull(protocol.duration).seconds) * plan.mode.rounds
             val duration = if (seconds >= 60) stringResource(R.string.performance_minutes_seconds, seconds / 60, seconds % 60)
                 else stringResource(R.string.performance_seconds, seconds)
             stringResource(R.string.performance_estimated_rounds, duration, plan.mode.rounds)
@@ -145,6 +146,8 @@ internal fun PerformanceInterruption.summaryRes(): Int = when (this) {
     PerformanceInterruption.HOME_LAUNCH_FAILED -> R.string.performance_home_launch_failed
     PerformanceInterruption.HOST_STILL_VISIBLE -> R.string.performance_host_still_visible
     PerformanceInterruption.HOST_RETURNED -> R.string.performance_host_returned
+    PerformanceInterruption.MODULE_CONNECTION_LOST -> R.string.performance_module_connection_lost
+    PerformanceInterruption.BACKGROUND_UNAVAILABLE -> R.string.performance_background_unavailable
 }
 
 internal fun PerformanceScenario.titleRes(): Int = when (this) {

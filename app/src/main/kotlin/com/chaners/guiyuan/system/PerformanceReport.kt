@@ -83,7 +83,7 @@ internal object PerformanceReport {
             else -> error("Only terminal reports are supported")
         }
         appendSessionScope(state, rounds.size)
-        appendProtocol(state.plan, reportContext?.protocolVersion ?: PerformanceProtocol.VERSION)
+        appendProtocol(state.plan, reportContext?.protocolVersion ?: state.plan.protocol?.version ?: PerformanceProtocol.VERSION)
         rounds.forEachIndexed { index, round -> appendRound(index + 1, round) }
         appendRepeatability(state, rounds)
         appendModuleFindings(state)
@@ -131,7 +131,8 @@ internal object PerformanceReport {
         val protocol = requireNotNull(plan.protocol)
         val legacyExternal = plan.scenario == PerformanceScenario.IDLE_HOME || protocol == PerformanceProtocol.CC_30
         val exploratory = plan.scenario.exploratory
-        appendLine("requestedDurationSeconds=${protocol.duration.seconds}")
+        appendLine("requestedDurationSeconds=${protocol.duration?.seconds ?: "unavailable"}")
+        if (protocol.manual) appendLine("completionPolicy=user")
         appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
         appendLine("protocolVersion=$protocolVersion")

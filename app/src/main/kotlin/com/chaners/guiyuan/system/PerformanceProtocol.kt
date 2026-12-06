@@ -24,7 +24,7 @@ internal enum class PerformanceScenario {
 @Serializable
 internal enum class PerformanceProtocol(
     val id: String,
-    val duration: PerformanceDuration,
+    val duration: PerformanceDuration?,
     val preparationSeconds: Int,
     val minimumTimeoutMs: Long,
     val guidedCycles: Int = 0,
@@ -42,9 +42,12 @@ internal enum class PerformanceProtocol(
     CC_APP_30_V5("CC-APP-30-V5", PerformanceDuration.STANDARD, 3, 60_000L, guidedCycles = 5),
     FREE_SCREEN_ON_60_V5("FREE-SCREEN-ON-60-V5", PerformanceDuration.EXTENDED, 0, 0L),
     JANK_TRACE_30_V5("JANK-TRACE-30-V5", PerformanceDuration.STANDARD, 0, 0L),
+    FREE_MANUAL_V6("FREE-MANUAL-V6", null, 0, 0L),
     ;
 
-    val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration.seconds / guidedCycles else null
+    val manual: Boolean get() = duration == null
+    val version: Int get() = if (manual) 6 else VERSION
+    val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration?.seconds?.div(guidedCycles) else null
 
     companion object {
         const val VERSION = 5
@@ -71,7 +74,7 @@ internal fun planPerformance(
     val protocol = when (scenario) {
         PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60_V5
         PerformanceScenario.IDLE_HOME -> null
-        PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_SCREEN_ON_60_V5
+        PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_MANUAL_V6
         PerformanceScenario.JANK_TRACE -> PerformanceProtocol.JANK_TRACE_30_V5
         PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30_V5.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
@@ -100,4 +103,6 @@ internal enum class PerformanceInterruption {
     HOME_LAUNCH_FAILED,
     HOST_STILL_VISIBLE,
     HOST_RETURNED,
+    MODULE_CONNECTION_LOST,
+    BACKGROUND_UNAVAILABLE,
 }
