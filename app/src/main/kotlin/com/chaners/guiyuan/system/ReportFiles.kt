@@ -12,6 +12,8 @@ import java.time.OffsetDateTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal enum class ReportKind(val prefix: String, val sharePrefix: String) {
@@ -23,6 +25,7 @@ internal enum class ReportKind(val prefix: String, val sharePrefix: String) {
 internal object ReportFiles {
     const val MIME_TYPE = "text/plain"
 
+    private val publicationMutex = Mutex()
     private const val MAX_FILES = 3
     private val MAX_AGE_MS = TimeUnit.HOURS.toMillis(24)
     private val SHARE_PATH = "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan/"
@@ -59,15 +62,17 @@ internal object ReportFiles {
         try {
             val file = runCatching {
                 withContext(Dispatchers.IO) {
-                    val resolver = context.contentResolver
-                    val uri = insertPendingReport(resolver, kind)
-                    inserted = uri
-                    writeAndPublishReport(resolver, uri, report)
-                    pruneAfterShare(context, kind, uri)
-                    if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
-                        DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
+                    publicationMutex.withLock {
+                        val resolver = context.contentResolver
+                        val uri = insertPendingReport(resolver, kind)
+                        inserted = uri
+                        writeAndPublishReport(resolver, uri, report)
+                        pruneAfterShare(context, kind, uri)
+                        if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
+                            DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
+                        }
+                        ShareFile(uri)
                     }
-                    ShareFile(uri)
                 }
             }.onFailure { error ->
                 rethrowUserOperationFatal(error)
@@ -129,12 +134,16 @@ internal object ReportFiles {
         val resolver = context.contentResolver
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.DATE_ADDED,
+            MediaStore.MediaColumns.SIZE,
         )
         val selection =
             "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND " +
                 "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? AND " +
-                "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME}=?"
+                "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME}=? AND " +
+                "${MediaStore.MediaColumns.IS_PENDING}=0 AND " +
+                "${MediaStore.MediaColumns.IS_TRASHED}=0"
         val args = arrayOf(
             SHARE_PATH,
             "${kind.sharePrefix}%",
@@ -150,11 +159,17 @@ internal object ReportFiles {
             "${MediaStore.MediaColumns.DATE_ADDED} DESC",
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
             val dateCol =
                 cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
 
             while (cursor.moveToNext()) {
+                val name = cursor.getString(nameCol) ?: continue
+                if (!GeneratedFileNames.isManagedShareName(name, kind.sharePrefix)) continue
                 reports += StoredShare(
+                    name = name,
+                    size = cursor.getLong(sizeCol),
                     uri = ContentUris.withAppendedId(
                         COLLECTION,
                         cursor.getLong(idCol),
@@ -171,7 +186,7 @@ internal object ReportFiles {
                 report.addedSec > 0 &&
                     nowMillis - addedMs > MAX_AGE_MS
             if (expired) {
-                runCatching { resolver.delete(report.uri, null, null) }
+                runCatching { deleteOwnedReport(resolver, context, report) }
                     .onFailure(::rethrowUserOperationFatal)
             }
             !expired
@@ -180,9 +195,25 @@ internal object ReportFiles {
         fresh
             .drop(MAX_FILES - 1)
             .forEach { report ->
-                runCatching { resolver.delete(report.uri, null, null) }
+                runCatching { deleteOwnedReport(resolver, context, report) }
                     .onFailure(::rethrowUserOperationFatal)
             }
+    }
+
+    /** Recheck the original MediaStore ownership and metadata when deleting. */
+    private fun deleteOwnedReport(resolver: ContentResolver, context: Context, report: StoredShare) {
+        resolver.delete(
+            report.uri,
+            "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND " +
+                "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME}=? AND " +
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND " +
+                "${MediaStore.MediaColumns.DATE_ADDED}=? AND " +
+                "${MediaStore.MediaColumns.SIZE}=? AND " +
+                "${MediaStore.MediaColumns.IS_PENDING}=0 AND " +
+                "${MediaStore.MediaColumns.IS_TRASHED}=0",
+            arrayOf(SHARE_PATH, context.packageName, report.name,
+                report.addedSec.toString(), report.size.toString()),
+        )
     }
 
     internal data class ShareFile(
@@ -191,6 +222,8 @@ internal object ReportFiles {
 
     private data class StoredShare(
         val uri: Uri,
+        val name: String,
         val addedSec: Long,
+        val size: Long,
     )
 }

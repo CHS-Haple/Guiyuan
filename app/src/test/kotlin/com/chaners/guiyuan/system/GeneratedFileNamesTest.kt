@@ -19,6 +19,17 @@ class GeneratedFileNamesTest {
     }
 
     @Test
+    fun shareCleanupAcceptsOnlyExactAutomaticNamespace() {
+        val prefix = "Guiyuan-Share-Diagnostic-"
+        val name = GeneratedFileNames.create(prefix, ".txt", time, unique = true)
+        assertTrue(GeneratedFileNames.isManagedShareName(name, prefix))
+        assertFalse(GeneratedFileNames.isManagedShareName(name, "Guiyuan-Share-Performance-"))
+        assertFalse(GeneratedFileNames.isManagedShareName(name.replace(".txt", " (1).txt"), prefix))
+        assertFalse(GeneratedFileNames.isManagedShareName(
+            "Guiyuan-Share-Diagnostic-20261206-2059-20261206-140325.txt", prefix))
+    }
+
+    @Test
     fun managedFilesWithSameTimeGetDistinctNames() {
         val suffix = ".perfetto-trace"
         val first = GeneratedFileNames.create("Guiyuan-Trace-", suffix, time, unique = true)

@@ -116,8 +116,8 @@ blur and popup bounds. The current candidate advances to the published
 surface hierarchy, wide-screen dialog motion and optional overscroll clipping.
 These are upstream-owned presentation changes; no new local renderer, extra
 blur ramp or global clipping override is introduced. Source/Maven CI and
-focused device checks are required before acceptance. Focused acceptance evidence remains distinct from
-source-only integration changes.
+focused device checks are required before acceptance. Focused acceptance
+evidence remains distinct from source-only integration changes.
 
 - The pinned MIUIX graph retains the verified native and Glass
   sheet motion,

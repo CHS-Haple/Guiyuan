@@ -502,6 +502,12 @@ long-session release, trace coverage, and measurement overhead require target
 device validation before release. Do not infer module causation from temporal
 overlap alone.
 
+Managed share files are serialized per app process and cleaned only after a
+successful same-kind publication. Cleanup limits eligibility to the exact
+UUID-suffixed generated filename and rechecks MediaStore owner, location, name,
+age and size at deletion. Document-picker exports and legacy ordinary filenames
+remain outside that cleanup policy.
+
 ## Probe overhead calibration (not yet measured)
 
 Separate two questions. Disabled-path overhead needs an otherwise identical
