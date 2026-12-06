@@ -3,17 +3,14 @@ package com.chaners.guiyuan.system
 import android.content.ContentValues
 import android.content.Context
 import android.os.Environment
-import android.os.SystemClock
 import android.provider.MediaStore
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
@@ -25,6 +22,9 @@ internal enum class TraceCaptureStatus {
     SAVED, START_FAILED, PROCESS_FAILED, TIMED_OUT, INVALID_OUTPUT, TOO_LARGE, SAVE_FAILED,
     START_REJECTED,
 }
+
+@Serializable
+internal enum class TraceStopReason { SAMPLE_ENDED, NATIVE_ENDED }
 
 /** The trace and its producer availability have not been verified by Trace Processor. */
 @Serializable
@@ -39,6 +39,7 @@ internal data class PerfettoTraceReceipt(
     val stderrTruncated: Boolean = false,
     val sha256: String? = null,
     val inspection: PerfettoTraceInspection? = null,
+    val stopReason: TraceStopReason? = null,
 ) {
     fun valid(): Boolean {
         if (exitCode != null && exitCode < 0) return false
@@ -67,6 +68,7 @@ internal data class TraceCommandEvidence(
     val exitCode: Int? = null,
     val stderrExcerpt: String? = null,
     val stderrTruncated: Boolean = false,
+    val stopReason: TraceStopReason? = null,
 )
 
 /**
@@ -84,7 +86,7 @@ internal class StagedPerfettoTrace(
         inspection: PerfettoTraceInspection? = null,
     ) = PerfettoTraceReceipt(
         status, command.startedBootNs, command.endedBootNs, name, bytes,
-        command.exitCode, command.stderrExcerpt, command.stderrTruncated, sha256, inspection,
+        command.exitCode, command.stderrExcerpt, command.stderrTruncated, sha256, inspection, command.stopReason,
     )
 
     suspend fun publish(): PerfettoTraceReceipt {
@@ -118,33 +120,42 @@ internal class StagedPerfettoTrace(
 }
 
 /**
- * One explicit bounded capture, no service, polling, new Hook or user shell arguments.
+ * Bounded trace configuration and app-private admission/publication.
  * The raw system trace may include sensitive activity; never auto-upload.
  */
 internal object PerfettoTraceCapture {
+    // Historical 20-second trace protocol; new traces follow the selected sample.
     const val DURATION_MS = 20_000
-    private const val WAIT_SECONDS = 28L
-    internal const val MAX_BYTES = 64L * 1024 * 1024
+    const val MANUAL_TRACE_LIMIT_MS = 600_000L
+    internal fun nativeLimitMs(duration: PerformanceDuration?): Long =
+        duration?.let { it.seconds * 1_000L + 20_000L } ?: MANUAL_TRACE_LIMIT_MS
+    internal const val MAX_BYTES = 256L * 1024 * 1024
     private const val MIN_BYTES = 128L
     private const val FILE_PREFIX = "Guiyuan-Trace-"
-    private const val STAGED_PREFIX = "guiyuan-perfetto-"
+    internal const val STAGED_PREFIX = "guiyuan-perfetto-"
     private const val MIME = "application/octet-stream"
-    private const val ERROR_BYTES = 512
-    private const val COMMAND = "/system/bin/perfetto --txt -c - -o -"
 
     /** Actual external-primary relative path; directory names must not be translated. */
     internal val outputDirectory: String get() = "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan"
 
-    // B2052 rejected tracing startup after the FD-based transport change.
-    // Retain the previously working CLI readback; verify coverage in new device evidence.
-    // Keep commentary OUT of pbtxt so native text-config parsing is unaffected.
-    internal val config = """
-        duration_ms: $DURATION_MS
-        buffers { size_kb: 32768 fill_policy: DISCARD }
+    // Direct service-owned output_path avoids passing an app-cache FD across SELinux.
+    // Separate high-rate scheduling data from FrameTimeline and process metadata.
+    internal fun config(owner: PerfettoTraceOwner, duration: PerformanceDuration?): String = """
+        duration_ms: ${nativeLimitMs(duration)}
+        prefer_suspend_clock_for_duration: true
+        write_into_file: true
+        output_path: "${owner.path}"
+        file_write_period_ms: 1000
+        max_file_size_bytes: $MAX_BYTES
+        buffers { size_kb: 16384 fill_policy: RING_BUFFER }
+        buffers { size_kb: 8192 fill_policy: RING_BUFFER }
+        buffers { size_kb: 4096 fill_policy: RING_BUFFER }
         data_sources {
           config {
             name: "linux.ftrace"
+            target_buffer: 0
             ftrace_config {
+              compact_sched { enabled: true }
               ftrace_events: "sched/sched_switch"
               ftrace_events: "sched/sched_waking"
               ftrace_events: "power/cpu_frequency"
@@ -155,9 +166,9 @@ internal object PerfettoTraceCapture {
             }
           }
         }
-        data_sources { config { name: "linux.process_stats"
+        data_sources { config { name: "linux.process_stats" target_buffer: 2
           process_stats_config { scan_all_processes_on_start: true } } }
-        data_sources { config { name: "android.surfaceflinger.frametimeline" } }
+        data_sources { config { name: "android.surfaceflinger.frametimeline" target_buffer: 1 } }
     """.trimIndent() + "\n"
 
     internal fun fileName() = GeneratedFileNames.create(FILE_PREFIX, ".perfetto-trace", unique = true)
@@ -218,143 +229,6 @@ internal object PerfettoTraceCapture {
             else skipped++
         }
         return true
-    }
-
-    /** Preserve bounded own-command stderr so root/SELinux/CLI failures can be diagnosed. */
-    private fun readStderr(errors: File): Pair<String?, Boolean> = try {
-        val chunk = ByteArray(ERROR_BYTES)
-        val count = errors.inputStream().use { it.read(chunk) }
-        val text = if (count <= 0) null else String(chunk, 0, count, Charsets.UTF_8)
-            .map { if (Character.isISOControl(it)) ' ' else it }.joinToString("")
-            .trim().takeIf { it.isNotEmpty() }
-        text to (errors.length() > ERROR_BYTES)
-    } catch (_: IOException) {
-        null to false
-    }
-
-    private fun purgeStale(context: Context) {
-        context.cacheDir.listFiles()?.forEach { old ->
-            if (old.isFile && old.name.startsWith(STAGED_PREFIX) &&
-                (old.name.endsWith(".partial") || old.name.endsWith(".stderr"))) {
-                old.delete()
-            }
-        }
-    }
-
-    suspend fun capture(context: Context): StagedPerfettoTrace {
-        var staged: StagedPerfettoTrace? = null
-        var handedOff = false
-        try {
-            val result = withContext(Dispatchers.IO) {
-                capturePrivate(context).also { staged = it }
-            }
-            handedOff = true
-            return result
-        } finally {
-            if (!handedOff) withContext(NonCancellable + Dispatchers.IO) { staged?.discard() }
-        }
-    }
-
-    private suspend fun capturePrivate(context: Context): StagedPerfettoTrace {
-        purgeStale(context)
-        val raw = try {
-            File.createTempFile(STAGED_PREFIX, ".partial", context.cacheDir)
-        } catch (_: IOException) {
-            null
-        }
-        return if (raw == null) {
-            StagedPerfettoTrace(context, null, TraceCaptureStatus.START_FAILED, TraceCommandEvidence())
-        } else {
-            val errors = try {
-                File.createTempFile(STAGED_PREFIX, ".stderr", context.cacheDir)
-            } catch (_: IOException) {
-                null
-            }
-            if (errors == null) {
-                raw.delete()
-                StagedPerfettoTrace(context, null, TraceCaptureStatus.START_FAILED, TraceCommandEvidence())
-            } else {
-                captureWithFiles(context, raw, errors)
-            }
-        }
-    }
-
-    /** One owner for process cancellation and temporary-file cleanup. */
-    private suspend fun captureWithFiles(context: Context, raw: File, errors: File): StagedPerfettoTrace {
-        var started: Long? = null
-        var ended: Long? = null
-        var process: Process? = null
-        var retained = false
-
-        fun staged(status: TraceCaptureStatus?, source: File?): StagedPerfettoTrace {
-            val exit = process?.takeIf { !it.isAlive }?.let {
-                runCatching { it.exitValue() }.getOrNull()
-            }
-            val (message, truncated) = readStderr(errors)
-            return StagedPerfettoTrace(
-                context, source, status,
-                TraceCommandEvidence(started, ended ?: SystemClock.elapsedRealtimeNanos(),
-                    exit, message, truncated),
-            )
-        }
-
-        return try {
-            started = SystemClock.elapsedRealtimeNanos()
-            val active = try {
-                ProcessBuilder("su", "-c", COMMAND)
-                    .redirectOutput(raw)
-                    .redirectError(errors)
-                    .start()
-            } catch (_: IOException) {
-                null
-            }
-            if (active == null) {
-                staged(TraceCaptureStatus.START_FAILED, null)
-            } else {
-                process = active
-                active.outputStream.bufferedWriter().use { writer -> writer.write(config) }
-                val finished = runInterruptible(Dispatchers.IO) {
-                    active.waitFor(WAIT_SECONDS, TimeUnit.SECONDS)
-                }
-                ended = SystemClock.elapsedRealtimeNanos()
-                val failure = traceFailure(finished, active, raw, errors)
-                if (failure != null) {
-                    staged(failure, null)
-                } else {
-                    currentCoroutineContext().ensureActive()
-                    val captured = staged(null, raw)
-                    retained = true
-                    captured
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: InterruptedException) {
-            throw CancellationException("Perfetto capture interrupted").apply { initCause(error) }
-        } catch (_: Exception) {
-            staged(TraceCaptureStatus.PROCESS_FAILED, null)
-        } finally {
-            process?.let { active ->
-                if (active.isAlive) {
-                    active.destroy()
-                    if (active.isAlive) active.destroyForcibly()
-                }
-            }
-            if (!retained) raw.delete()
-            errors.delete()
-        }
-    }
-
-    private fun traceFailure(
-        finished: Boolean, process: Process, raw: File, errors: File,
-    ): TraceCaptureStatus? = when {
-        !finished -> TraceCaptureStatus.TIMED_OUT
-        invalidTraceStatus(readStderr(errors).first) == TraceCaptureStatus.START_REJECTED ->
-            TraceCaptureStatus.START_REJECTED
-        process.exitValue() != 0 -> TraceCaptureStatus.PROCESS_FAILED
-        raw.length() > MAX_BYTES -> TraceCaptureStatus.TOO_LARGE
-        !validOutput(raw) -> TraceCaptureStatus.INVALID_OUTPUT
-        else -> null
     }
 
     /** A zero CLI exit code is not proof that EnableTracing succeeded. */

@@ -8,22 +8,38 @@ import org.junit.Test
 
 class PerfettoTraceCaptureTest {
     @Test
-    fun traceConfigIsFixedAndFiniteAndRequestsGenuineSystemSources() {
-        val config = PerfettoTraceCapture.config
-        // Android's Environment directory constants are verified on-device, not in JVM stubs.
-        assertTrue(config.contains("duration_ms: 20000"))
-        assertFalse(config.contains("//"))
-        assertFalse(config.contains("write_into_file"))
-        assertTrue(config.contains("size_kb: 32768 fill_policy: DISCARD"))
-        assertFalse(config.contains("write_into_file: true"))
-        assertFalse(config.contains("file_write_period_ms"))
-        assertFalse(config.contains("max_file_size_bytes"))
+    fun traceConfigUsesOwnedServiceOutputAndBoundedIndependentBuffers() {
+        val owner = PerfettoTraceOwner.create()
+        val config = PerfettoTraceCapture.config(owner, PerformanceDuration.EXTENDED)
+        assertTrue(config.contains("duration_ms: 80000"))
+        assertTrue(config.contains("write_into_file: true"))
+        assertTrue(config.contains("output_path: \"${owner.path}\""))
+        assertTrue(config.contains("file_write_period_ms: 1000"))
+        assertTrue(config.contains("max_file_size_bytes: 268435456"))
+        assertTrue(config.contains("compact_sched { enabled: true }"))
+        assertTrue(config.contains("target_buffer: 0"))
+        assertTrue(config.contains("target_buffer: 1"))
+        assertTrue(config.contains("target_buffer: 2"))
         assertTrue(config.contains("sched/sched_switch"))
         assertTrue(config.contains("sched/sched_waking"))
         assertTrue(config.contains("atrace_apps: \"com.android.systemui\""))
         assertTrue(config.contains("name: \"android.surfaceflinger.frametimeline\""))
         assertTrue(config.contains("scan_all_processes_on_start: true"))
+        assertTrue(PerfettoTraceCapture.config(owner, null).contains("duration_ms: 600000"))
         assertEquals(20_000, PerfettoTraceCapture.DURATION_MS)
+    }
+
+    @Test
+    fun traceOwnerOnlyAcceptsGeneratedVersionFourUuidAndScopesEveryCommand() {
+        val owner = PerfettoTraceOwner.create()
+        assertEquals(owner, PerfettoTraceOwner.parse(owner.token))
+        assertEquals(null, PerfettoTraceOwner.parse("../other"))
+        assertEquals(null, PerfettoTraceOwner.parse("'; rm -rf /"))
+        assertTrue(owner.startCommand(null).contains("--detach=${owner.key}"))
+        assertTrue(owner.stopCommand().contains("--attach=${owner.key} --stop"))
+        assertTrue(owner.readCommand().contains(owner.path))
+        assertTrue(owner.removeCommand().contains(owner.path))
+        assertFalse(owner.stopCommand().contains("killall"))
     }
 
     @Test
