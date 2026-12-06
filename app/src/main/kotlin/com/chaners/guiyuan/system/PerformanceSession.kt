@@ -44,7 +44,9 @@ internal class PerformanceSession(
     )
 
     private val checks = PerformanceSessionChecks(environment)
-    private val sampler = PerformanceRoundSampler(measure, runtime, measureManual)
+    private val mutableTracePhase = MutableStateFlow(TraceExecutionPhase.WAITING)
+    val tracePhase = mutableTracePhase.asStateFlow()
+    private val sampler = PerformanceRoundSampler(measure, runtime, measureManual) { mutableTracePhase.value = it }
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, environment.readTimeout())))
     val state = mutableState.asStateFlow()
     private var job: Job? = null
@@ -109,6 +111,7 @@ internal class PerformanceSession(
         }
         manualStop = if (protocol.manual) CompletableDeferred() else null
         results.begin(protocol)
+        mutableTracePhase.value = TraceExecutionPhase.WAITING
         mutableBusy.value = true
         mutableState.value = PerformanceState.Preparing(expected)
         val series = RoundSeries(expected, protocol, mutableListOf())
@@ -245,6 +248,7 @@ internal class PerformanceSession(
         }
 
         private suspend fun prepareRound(index: Int): Boolean {
+            mutableTracePhase.value = TraceExecutionPhase.WAITING
             mutableState.value = PerformanceState.Preparing(plan, index)
             if (!checkReady()) return false
             mutablePhaseTiming.value = null
@@ -352,6 +356,7 @@ internal class PerformanceSession(
                 results.publish(mutableState.value)
             } finally {
                 results.clearCapture()
+                mutableTracePhase.value = TraceExecutionPhase.WAITING
                 manualStop = null
                 releaseForeground()
                 job = null

@@ -39,6 +39,7 @@ import com.chaners.guiyuan.system.performanceMonotonicMs
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.chaners.guiyuan.system.PerformanceTimedPhase
+import com.chaners.guiyuan.system.TraceExecutionPhase
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -57,7 +58,30 @@ internal fun PerformanceExecutionContent(state: PerformanceState, session: Perfo
     Card(modifier = Modifier.fillMaxWidth()) {
         if (manual) ManualPhaseProgress(state, session)
         else PhaseProgress(state, round, session)
+        if (state.plan.requestsTrace) {
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            TraceExecutionRow(state, session)
+        }
     }
+}
+
+@Composable
+private fun TraceExecutionRow(state: PerformanceState, session: PerformanceSession) {
+    val phase by session.tracePhase.collectAsState()
+    val summary = if (state is PerformanceState.Cancelling) R.string.performance_trace_releasing
+    else when (phase) {
+        TraceExecutionPhase.WAITING -> R.string.performance_trace_waiting
+        TraceExecutionPhase.STARTING -> R.string.performance_trace_starting
+        TraceExecutionPhase.STARTED -> R.string.performance_trace_started
+        TraceExecutionPhase.UNAVAILABLE -> R.string.performance_trace_start_unavailable
+        TraceExecutionPhase.FINALIZING -> R.string.performance_trace_finalizing
+    }
+    BasicComponent(
+        modifier = Modifier.animateContentSize(GlassMotion.default()),
+        title = stringResource(R.string.performance_system_trace),
+        summary = stringResource(summary),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_troubleshoot_outlined) },
+    )
 }
 
 private fun PerformanceState.executionRound(): Int? = when (this) {

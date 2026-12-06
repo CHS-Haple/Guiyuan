@@ -169,8 +169,15 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
     if (accepted?.status == TraceCaptureStatus.SAVED) {
         CheckNote(stringResource(R.string.performance_trace_directory))
         val evidence = accepted.inspection
-        if (accepted.stopReason == TraceStopReason.NATIVE_ENDED) {
-            CheckNote(stringResource(R.string.performance_trace_native_ended))
+        when (accepted.stopReason) {
+            TraceStopReason.NATIVE_ENDED -> CheckNote(stringResource(R.string.performance_trace_native_ended))
+            TraceStopReason.ATTACH_UNAVAILABLE -> CheckNote(stringResource(R.string.performance_trace_attach_unavailable))
+            else -> Unit
+        }
+        if (accepted.stopReason == TraceStopReason.FLUSH_FAILED || evidence?.finalFlushFailed == true ||
+            (evidence?.failedFlushes ?: 0L) > 0L
+        ) {
+            CheckNote(stringResource(R.string.performance_trace_flush_failed))
         }
         evidence?.ftraceEventSpanMs?.let {
             CheckNote(stringResource(R.string.performance_trace_ftrace_span, it.toDouble() / 1_000.0))
@@ -178,12 +185,11 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
         evidence?.framePacketSpanMs?.let {
             CheckNote(stringResource(R.string.performance_trace_frame_span, it.toDouble() / 1_000.0))
         }
-        when {
-            evidence?.lossReported == true -> CheckNote(stringResource(R.string.performance_trace_loss_detected))
-            evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L) ->
-                CheckNote(stringResource(R.string.performance_trace_sources_missing))
-            evidence?.scanComplete != true -> CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
+        if (evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
+        if (evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L)) {
+            CheckNote(stringResource(R.string.performance_trace_sources_missing))
         }
+        if (evidence?.scanComplete != true) CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
         CheckNote(stringResource(R.string.performance_trace_result_note))
     }
 }

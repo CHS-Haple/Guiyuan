@@ -83,6 +83,13 @@ class ActivityRequestTest {
     }
 
     @Test
+    fun expiredManualLeaseCannotPublishAsCompleted() {
+        val request = requireNotNull(ActivityRequest.startManual(token, 10_000L))
+        assertFalse(request.isTimelyCompletion(request.expiresElapsedMs))
+        assertFalse(request.acceptsObservation(10_100L, request.expiresElapsedMs))
+    }
+
+    @Test
     fun manualFinishIsTokenScopedAndCannotBeReplayedOrAcceptedEarly() {
         val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
         val renewed = requireNotNull(initial.renew(25_000L))

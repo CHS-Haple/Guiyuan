@@ -12,11 +12,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
+internal enum class TraceExecutionPhase { WAITING, STARTING, STARTED, UNAVAILABLE, FINALIZING }
+
 /** Bounded sample acquisition; timing and observation boundaries remain session-owned. */
 internal class PerformanceRoundSampler(
     private val measure: suspend (PerformanceDuration, () -> Unit) -> CpuOutcome,
     private val runtime: PerformanceRuntimeAccess?,
     private val measureManual: suspend (() -> Unit, suspend () -> Unit) -> CpuOutcome,
+    private val onTracePhase: (TraceExecutionPhase) -> Unit = {},
 ) {
     suspend fun sample(
         duration: PerformanceDuration,
@@ -116,7 +119,12 @@ internal class PerformanceRoundSampler(
         sample: suspend (() -> Unit) -> PerformanceRound?,
     ): PerformanceRound? {
         val context = runtime?.context
-        if (!enabled || context == null) return sample {}
+        if (!enabled) return sample {}
+        if (context == null) {
+            onTracePhase(TraceExecutionPhase.UNAVAILABLE)
+            return sample {}
+        }
+        onTracePhase(TraceExecutionPhase.STARTING)
         return coroutineScope {
             val stop = CompletableDeferred<Unit>()
             val ready = CompletableDeferred<Boolean>()
@@ -125,8 +133,12 @@ internal class PerformanceRoundSampler(
                 PerfettoNativeCapture.capture(context, stop, ready, duration) { staged = it }
             }
             try {
-                ready.await()
-                val round = sample { stop.complete(Unit) } ?: return@coroutineScope null
+                val started = ready.await()
+                onTracePhase(if (started) TraceExecutionPhase.STARTED else TraceExecutionPhase.UNAVAILABLE)
+                val round = sample {
+                    if (started) onTracePhase(TraceExecutionPhase.FINALIZING)
+                    stop.complete(Unit)
+                } ?: return@coroutineScope null
                 stop.complete(Unit)
                 round.copy(trace = capture.await().publish())
             } finally {

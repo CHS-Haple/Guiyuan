@@ -1028,6 +1028,14 @@
     <string name="performance_task_with_trace">%1$s · 系统追踪</string>
     <string name="performance_trace_saved_count">已保存 %1$d/%2$d 个追踪文件</string>
     <string name="performance_trace_native_ended">系统追踪在测试收尾前已结束</string>
+    <string name="performance_trace_waiting">等待启动</string>
+    <string name="performance_trace_starting">正在启动</string>
+    <string name="performance_trace_started">启动成功</string>
+    <string name="performance_trace_start_unavailable">启动失败，继续基础采集</string>
+    <string name="performance_trace_finalizing">正在收尾</string>
+    <string name="performance_trace_releasing">正在释放</string>
+    <string name="performance_trace_attach_unavailable">无法重新连接追踪会话，结束状态未知</string>
+    <string name="performance_trace_flush_failed">追踪数据刷新失败，部分事件可能缺失</string>
     <string name="performance_trace_ftrace_span">调度事件跨度：%1$.1f 秒</string>
     <string name="performance_trace_frame_span">帧时间线跨度：%1$.1f 秒</string>
     <string name="performance_explain_trace">亮屏复现卡顿 30 秒，尝试采集 20 秒系统追踪</string>

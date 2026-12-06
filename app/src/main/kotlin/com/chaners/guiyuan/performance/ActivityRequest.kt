@@ -36,6 +36,7 @@ internal data class ActivityRequest(
         generationBeganElapsedMs >= 0L && createdElapsedMs >= generationBeganElapsedMs
 
     fun isTimelyCompletion(nowMs: Long): Boolean {
+        if (manual && finishElapsedMs == null) return false
         val boundary = finishElapsedMs ?: expiresElapsedMs
         return nowMs >= boundary && nowMs - boundary <= ACTIVITY_FINISH_GRACE_MS &&
             nowMs - expiresElapsedMs <= ACTIVITY_FINISH_GRACE_MS
