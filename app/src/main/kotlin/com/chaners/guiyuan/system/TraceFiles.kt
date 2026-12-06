@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import com.chaners.guiyuan.settings.OnboardingPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -37,6 +38,7 @@ internal object TraceFiles {
 
     // Caller owns the publication mutex. Failed cleanup never rejects a saved trace.
     fun pruneOwned(context: Context, current: Uri?) {
+        if (OnboardingPrefs.readingRequirements(context).privacy) return
         runCatching {
             val rows = query(context, null) ?: return
             val expired = TraceRetentionPolicy.expired(rows, System.currentTimeMillis() / 1000L,
@@ -68,7 +70,8 @@ internal object TraceFiles {
 
     private fun matchingUri(context: Context, name: String, bytes: Long): Uri? {
         val rows = query(context, name) ?: error("Trace query unavailable")
-        val row = rows.singleOrNull() ?: return null
+        if (rows.isEmpty()) return null
+        val row = rows.single()
         if (row.bytes != bytes) error("Trace metadata changed")
         return ContentUris.withAppendedId(collection, row.id)
     }

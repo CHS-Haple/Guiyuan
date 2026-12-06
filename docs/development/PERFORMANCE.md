@@ -461,8 +461,13 @@ protobuf framing validation, SHA-256, and cancellation-aware copy. A published
 row remains operation-owned until its receipt returns from the IO dispatcher.
 Native readback exit status, timeout and bounded stderr are separate from the
 stop command. Historical trace receipts remain readable. Raw trace files are
-not uploaded or embedded
-in history; deleting history does not delete the exported raw files.
+not uploaded or embedded in history. After privacy acknowledgment, owned
+automatic traces are pruned at app startup and successful publication: up to
+7 days, 20 files and 1 GiB total, newest first. Publication and cleanup share
+one mutex; the current trace is protected. Exact owner, directory, generated
+name and metadata are required; explicit SAF copies and unknown files are
+excluded. History receipts are immutable; UI checks current file presence on
+entry, resume and cleanup. History deletion does not directly delete traces.
 
 Cold and reload binding measurements distinguish diagnostic, feature, visual and
 sandbox bind requests. Reload source installation records its existing source

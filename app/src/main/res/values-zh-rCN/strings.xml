@@ -742,7 +742,7 @@
     <string name="privacy_performance_body">性能测试通过只读 Root 命令识别 SystemUI 进程，读取进程及系统 CPU 计数、驻留内存和线程数。您主动开始测试后，归元还会采集可获得的设备及应用版本、测试时间、环境状态（如充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动的汇总次数或耗时。常规采样不会持续录制手势或屏幕内容。测量及报告均在本机处理，进程整体 CPU 测量不能直接认定归元独占的资源占用或能耗。自由复现在用户主动测试期间使用前台服务，使归元不可见时仍可继续采集。服务在测试结束时停止。为测试启用系统追踪时，归元会临时启动 Perfetto 系统追踪，原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。追踪不会自动上传。</string>
     <string name="privacy_retention_title">第四条 保存、备份与清理</string>
     <string name="privacy_retention_body">外观、功能及诊断偏好等设置保存在应用私有区域，通常保留至您修改设置、清除应用数据或卸载应用。配置备份及恢复需由您通过 Android 文件选择器主动发起，并选择文件或存储位置。清除应用数据或卸载应用通常会移除应用私有数据，但不会删除您自行保存或已分享的副本。</string>
-    <string name="privacy_retention_body_2">清空日志仅以清空时间为界，在诊断页面和后续报告中排除此前记录，不会删除框架或 Android 保存的原始日志。主动分享可能在 Download/Guiyuan 生成归元管理的报告附件。下次成功生成同类分享附件后，归元会尝试清理其中超过 24 小时的文件，并将每类保留数量限制在三份以内。清理仅在后续成功分享时触发，也可能因系统限制而失败。旧版普通报告文件、通过文件选择器主动导出的文件及第三方保存的副本不参与自动清理。成功保存的 Perfetto 追踪文件也位于 Download/Guiyuan，删除测试历史不会删除这些文件。</string>
+    <string name="privacy_retention_body_2">清空日志仅以清空时间为界，在诊断页面和后续报告中排除此前记录，不会删除框架或 Android 保存的原始日志。主动分享可能在 Download/Guiyuan 生成归元管理的报告附件。下次成功生成同类分享附件后，归元会尝试清理其中超过 24 小时的文件，并将每类保留数量限制在三份以内。清理仅在后续成功分享时触发，也可能因系统限制而失败。旧版普通报告文件、通过文件选择器主动导出的文件及第三方保存的副本不参与自动清理。自动生成的 Perfetto 追踪文件保存至 Download/Guiyuan。确认本政策后，归元会在应用启动及新追踪保存成功时尝试清理自身生成的自动追踪文件，最多保留 7 天、20 份，总容量不超过 1 GiB，优先清理较早文件。删除测试记录不会直接删除追踪文件。通过文件选择器主动另存的副本不参与自动清理。</string>
     <string name="privacy_performance_retention">可导出的性能测试结果会自动保存在应用私有历史中，最多保留 100 条记录，总容量上限为 4 MiB。新记录导致超限时，归元会优先淘汰最旧记录。若单条新记录已超过容量上限，则无法保存。您可以删除单条记录或清空历史。清除应用数据或卸载应用通常会移除私有记录，不会删除已导出的报告、追踪文件或第三方副本。</string>
     <string name="privacy_sharing_title">第五条 分享与第三方平台</string>
     <string name="privacy_sharing_body">归元不会自动向项目维护者发送设置、系统状态、诊断报告或性能测试报告。只有当您主动导出文件、使用系统分享功能，或者向 GitHub 等平台提交反馈时，相关信息才会进入您选择的位置或服务。保存后的文件和第三方平台上的内容由相应接收方管理。</string>
@@ -799,7 +799,7 @@
     <string name="guide_permission_details">权限说明</string>
     <string name="guide_item_details">%1$s说明</string>
     <string name="privacy_choice_body_3">在适用法律规定的范围内，您可以就相关个人信息提出查阅、复制、更正、删除或其他权利请求。归元不设用户账户，也没有集中保存用户资料的服务端系统；维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可能需要向相应接收方提出请求。</string>
-    <string name="privacy_last_updated">最后更新：2026-12-05</string>
+    <string name="privacy_last_updated">最后更新：2026-12-06</string>
     <string name="terms_last_updated">最后更新：2026-12-05</string>
     <string name="guide_read_both_first">请先查看使用条款和隐私政策</string>
     <string name="guide_read_terms_first">请先查看使用条款</string>
@@ -963,8 +963,8 @@
     <string name="performance_history_clear">清空记录</string>
     <string name="performance_history_delete">删除记录</string>
     <string name="performance_history_delete_action">删除</string>
-    <string name="performance_history_clear_confirm">清空全部测试记录？\n已导出的报告和已保存的追踪文件将保留</string>
-    <string name="performance_history_delete_confirm">删除选中的 %1$d 条记录？\n已导出的报告和已保存的追踪文件将保留</string>
+    <string name="performance_history_clear_confirm">清空全部测试记录？\n已导出的报告将保留，追踪文件按保留规则清理</string>
+    <string name="performance_history_delete_confirm">删除选中的 %1$d 条记录？\n已导出的报告将保留，追踪文件按保留规则清理</string>
     <string name="performance_history_deleted">已删除记录</string>
     <string name="performance_history_delete_failed">删除失败</string>
     <string name="performance_history_no_matches">暂无符合筛选条件的记录</string>
@@ -985,7 +985,7 @@
     <string name="performance_slow_paths_note">保留指定路径中耗时至少 4 ms 的最长调用\n时间与线程标识见报告</string>
     <string name="performance_state_path_timing_value">%1$s · 提交 %2$.3f ms / 未提交 %3$.3f ms</string>
     <string name="performance_state_receipts_note">统计指定状态回调的完成次数及提交次数</string>
-    <string name="performance_history_delete_single_confirm">删除此测试记录？\n已导出的报告和已保存的追踪文件将保留</string>
+    <string name="performance_history_delete_single_confirm">删除此测试记录？\n已导出的报告将保留，追踪文件按保留规则清理</string>
     <string name="performance_history_sort">排序方式</string>
     <string name="performance_model_timing">模型构建耗时</string>
     <string name="performance_draw_timing">绘制逻辑耗时</string>
@@ -1042,7 +1042,7 @@
     <string name="performance_trace_guide">保持亮屏，按执行页提示操作</string>
     <string name="performance_trace_active">保持亮屏并复现卡顿</string>
     <string name="performance_trace_return">结束后返回归元查看报告\n追踪文件保存目录：Download/Guiyuan</string>
-    <string name="performance_trace_privacy">系统追踪会增加采集开销，追踪文件可能包含其他应用的活动信息</string>
+    <string name="performance_trace_privacy">系统追踪会增加采集开销，追踪文件可能包含其他应用的活动信息。自动保存的追踪最多保留 7 天、20 份，合计不超过 1 GiB，如需长期保留请另存</string>
     <string name="performance_trace_result">系统追踪文件</string>
     <string name="performance_trace_directory">保存目录：Download/Guiyuan</string>
     <string name="performance_trace_saved">已保存：%1$s</string>
@@ -1129,4 +1129,17 @@
     <string name="performance_trace_filename">文件名：%1$s</string>
     <string name="performance_metric_sample_caption">完整样本：%1$d 次</string>
     <string name="performance_metric_memory_change">变化量：%1$s</string>
+    <string name="performance_trace_missing_size">原文件未找到 · %1$s</string>
+    <string name="performance_trace_unverified_size">文件状态未确认 · %1$s</string>
+    <string name="performance_trace_checking_size">正在检查文件 · %1$s</string>
+    <string name="performance_trace_original_directory">原保存目录：Download/Guiyuan</string>
+    <string name="performance_trace_retention">自动保存的追踪文件最多保留 7 天、20 份，合计不超过 1 GiB，如需长期保留请另存</string>
+    <string name="performance_trace_export">另存追踪文件</string>
+    <string name="performance_trace_exported">追踪副本已保存</string>
+    <string name="performance_trace_export_failed">另存失败，目标文件可能不完整</string>
+    <string name="performance_trace_exporting">正在另存</string>
+    <string name="performance_metric_trace_saved_count">测试时保存</string>
+    <string name="performance_metric_trace_available_count">当前可用</string>
+    <string name="performance_metric_trace_missing_count">原文件未找到</string>
+    <string name="performance_metric_trace_unknown_count">状态未确认</string>
 </resources>

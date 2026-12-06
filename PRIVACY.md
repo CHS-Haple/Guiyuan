@@ -2,7 +2,7 @@
 
 [Terms of Use / 使用条款](TERMS.md)
 
-Last updated / 最后更新: **2026-12-05**
+Last updated / 最后更新: **2026-12-06**
 
 ## English
 
@@ -88,10 +88,14 @@ through the file picker and third-party copies are not automatically pruned.
 Performance history is app-private and holds at most 100 records within 4 MiB.
 When a new record exceeds the capacity, the oldest records are retired until
 it fits. A new record larger than the limit on its own cannot be saved. Users
-can delete records or clear history. Successful Perfetto traces are saved
-separately to Download/Guiyuan and are not removed by deleting history. Clearing
-app data or uninstalling ordinarily removes app-private history but not
-exported reports, saved traces or third-party copies.
+can delete records or clear history. Automatic Perfetto traces are saved to
+Download/Guiyuan. After acknowledgment of this policy, Guiyuan attempts
+cleanup at app startup and after successful publication, retaining up to
+7 days, 20 files and 1 GiB in total, removing oldest owned automatic files
+first. History deletion does not directly delete traces. Explicit document
+picker copies and files not identified as Guiyuan-owned automatic captures
+are excluded. Clearing app data or uninstalling ordinarily removes app-private
+history but not exported reports, shared traces or third-party copies.
 
 ### Article 5 — Sharing and third-party platforms
 
@@ -176,7 +180,7 @@ Android、模块框架、Root 管理器及第三方应用的独立数据处理�
 常规采样不会持续录制手势或屏幕内容。进程整体 CPU 数据不能衡量归元独占资源占用或能耗。
 自由复现在用户主动测试期间使用前台服务，使归元不可见时仍可继续采集。服务在测试结束时停止。
 
-主动选择卡顿追踪时，归元会临时启动 Perfetto 系统追踪。原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。
+为测试启用系统追踪时，归元会临时启动 Perfetto 系统追踪。原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。
 追踪在本机处理，不会自动上传。
 
 ### 第四条 保存、备份与清理
@@ -190,8 +194,11 @@ Android、模块框架、Root 管理器及第三方应用的独立数据处理�
 清理只在后续成功分享时触发，也可能因系统限制失败。旧版普通报告文件、文件选择器主动导出的文件及第三方副本不参与自动清理。
 
 性能测试历史保存在应用私有目录，最多 100 条，总容量上限为 4 MiB。新记录导致超限时，归元会优先淘汰最旧记录。
-单条新记录超过容量上限时无法保存。用户可以删除记录或清空历史。成功生成的 Perfetto 追踪文件另存至
-Download/Guiyuan，不随测试历史删除。清除应用数据或卸载应用通常会删除私有记录，不会删除已导出的报告、追踪文件或第三方副本。
+单条新记录超过容量上限时无法保存。用户可以删除记录或清空历史。自动生成的 Perfetto 追踪文件保存至
+Download/Guiyuan。确认本政策后，归元会在应用启动及新追踪保存成功后尝试清理自身生成的自动追踪文件，
+最多保留 7 天、20 份，总容量不超过 1 GiB，优先清理较早文件。删除测试记录不会直接删除追踪文件。
+通过文件选择器主动另存的副本，以及无法确认归元拥有且自动生成的文件，不参与自动清理。
+清除应用数据或卸载应用通常会删除私有记录，不会删除已导出的报告、共享目录中的追踪文件或第三方副本。
 
 ### 第五条 分享与第三方平台
 

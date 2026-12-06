@@ -18,6 +18,7 @@ import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.performanceFindings
 import com.chaners.guiyuan.system.ModulePathFinding
 import com.chaners.guiyuan.system.TraceCaptureStatus
+import com.chaners.guiyuan.system.TraceFileStatus
 import com.chaners.guiyuan.system.TraceStopReason
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
@@ -36,8 +37,18 @@ internal fun PerformanceTraceSummary(state: PerformanceState) {
     if (state.plan.mode == PerformanceMode.QUICK) {
         TraceResultRow(rounds.firstOrNull()?.trace)
     } else {
-        val saved = rounds.count { it.trace?.takeIf { receipt -> receipt.valid() }?.status == TraceCaptureStatus.SAVED }
-        DetailSummaryRow(R.string.performance_trace_result, stringResource(R.string.performance_trace_saved_count, saved, rounds.size))
+        val saved = rounds.mapNotNull { it.trace?.takeIf { receipt -> receipt.valid() && receipt.status == TraceCaptureStatus.SAVED } }
+        val statuses = rememberTraceStatuses(saved)
+        val available = saved.count { statuses[it.savedName] == TraceFileStatus.PRESENT }
+        val missing = saved.count { statuses[it.savedName] == TraceFileStatus.MISSING }
+        MetricBlock(R.string.performance_trace_result) {
+            MetricPairs(listOf(
+                R.string.performance_metric_trace_saved_count to stringResource(R.string.performance_round_count, saved.size, rounds.size),
+                R.string.performance_metric_trace_available_count to available.toString(),
+                R.string.performance_metric_trace_missing_count to missing.toString(),
+                R.string.performance_metric_trace_unknown_count to (saved.size - available - missing).toString(),
+            ))
+        }
     }
 }
 
@@ -141,47 +152,42 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
         TraceCaptureStatus.SAVE_FAILED -> R.string.performance_trace_save_failed
         null -> R.string.performance_trace_unavailable
     }
-    BasicComponent(
-        title = stringResource(R.string.performance_trace_result),
-        summary = if (failure == null) stringResource(R.string.performance_trace_saved_size,
-            stringResource(R.string.performance_mebibytes, requireNotNull(accepted?.bytes) / 1_048_576.0))
-            else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
-        startAction = {
-            SemanticLeadingIcon(
-                if (failure == null) performanceDetailIcon(R.string.performance_trace_result)
-                else R.drawable.ic_material_symbol_warning,
-            )
-        },
-    )
-    if (accepted?.status == TraceCaptureStatus.START_REJECTED) {
-        CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
-    }
     if (accepted?.status == TraceCaptureStatus.SAVED) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp + PerformanceMetricStart, end = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            MetricNote(R.string.performance_trace_directory)
-            if (detailed) MetricCaption(stringResource(R.string.performance_trace_filename, requireNotNull(accepted.savedName)))
+        SavedTraceFileRow(accepted, detailed)
+        TraceEvidenceNotes(accepted, detailed)
+    } else {
+        BasicComponent(
+            title = stringResource(R.string.performance_trace_result),
+            summary = stringResource(R.string.performance_trace_not_saved, stringResource(requireNotNull(failure))),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_warning) },
+        )
+        if (accepted?.status == TraceCaptureStatus.START_REJECTED) {
+            CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
         }
-        val evidence = accepted.inspection
-        when (accepted.stopReason) {
-            TraceStopReason.NATIVE_ENDED -> CheckNote(stringResource(R.string.performance_trace_native_ended))
-            TraceStopReason.ATTACH_UNAVAILABLE -> CheckNote(stringResource(R.string.performance_trace_attach_unavailable))
-            else -> Unit
-        }
-        if (accepted.stopReason == TraceStopReason.FLUSH_FAILED || evidence?.finalFlushFailed == true ||
-            evidence?.slowFlushReported == true || (evidence?.failedFlushes ?: 0L) > 0L
-        ) {
-            CheckNote(stringResource(R.string.performance_trace_flush_failed))
-        }
-        if (detailed && evidence != null) {
-            TraceInspectionRows(evidence)
-        }
-        if (!detailed && evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
-        if (evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L)) {
-            CheckNote(stringResource(R.string.performance_trace_sources_missing))
-        }
-        if (evidence?.scanComplete != true) CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
     }
+}
+
+@Composable
+private fun TraceEvidenceNotes(accepted: com.chaners.guiyuan.system.PerfettoTraceReceipt, detailed: Boolean) {
+    val evidence = accepted.inspection
+    when (accepted.stopReason) {
+        TraceStopReason.NATIVE_ENDED -> CheckNote(stringResource(R.string.performance_trace_native_ended))
+        TraceStopReason.ATTACH_UNAVAILABLE -> CheckNote(stringResource(R.string.performance_trace_attach_unavailable))
+        else -> Unit
+    }
+    if (accepted.stopReason == TraceStopReason.FLUSH_FAILED || evidence?.finalFlushFailed == true ||
+        evidence?.slowFlushReported == true || (evidence?.failedFlushes ?: 0L) > 0L
+    ) {
+        CheckNote(stringResource(R.string.performance_trace_flush_failed))
+    }
+    if (detailed && evidence != null) {
+        TraceInspectionRows(evidence)
+    }
+    if (!detailed && evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
+    if (evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L)) {
+        CheckNote(stringResource(R.string.performance_trace_sources_missing))
+    }
+    if (evidence?.scanComplete != true) CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
 }
 
 @Composable
