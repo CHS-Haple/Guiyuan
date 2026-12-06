@@ -95,20 +95,14 @@ private fun ManualExecutionFooter(state: PerformanceState, session: PerformanceS
     val active = state is PerformanceState.Running && timing?.phase == PerformanceTimedPhase.SAMPLING
     val finishing = state is PerformanceState.Collecting || timing?.endedMs != null
     val canCancel = !finishing && (state is PerformanceState.Preparing || state is PerformanceState.Running)
-    TaskStageButton(
-        text = stringResource(when {
-            state is PerformanceState.Cancelling -> R.string.performance_cancelling
-            finishing -> R.string.performance_collecting
-            else -> R.string.performance_end_test
-        }),
-        enabled = active && !finishing,
-        onClick = session::finishManual,
-    )
-    TaskStageButton(
-        text = stringResource(R.string.performance_cancel),
-        enabled = canCancel,
-        primary = false,
-        onClick = session::cancel,
+    // Keep both labels and geometry stable as the session moves into final collection.
+    TaskStageActionPair(
+        secondaryText = stringResource(R.string.performance_cancel),
+        primaryText = stringResource(R.string.performance_end_test),
+        secondaryEnabled = canCancel,
+        primaryEnabled = active && !finishing,
+        onSecondary = session::cancel,
+        onPrimary = session::finishManual,
     )
 }
 
