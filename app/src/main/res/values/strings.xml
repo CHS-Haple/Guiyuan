@@ -888,7 +888,7 @@
     <string name="performance_last_result">Latest test</string>
     <string name="performance_open_running">View test</string>
     <string name="performance_estimated_time">Estimated time</string>
-    <string name="performance_variable_duration">Depends on reproduction</string>
+    <string name="performance_variable_duration">Actual reproduction time</string>
     <string name="performance_minutes_seconds">%1$d min %2$d sec</string>
     <string name="performance_estimated_rounds">About %1$s · %2$d rounds</string>
     <string name="performance_task_summary">%1$s · %2$s</string>
