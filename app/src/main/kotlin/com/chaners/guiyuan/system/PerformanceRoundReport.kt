@@ -237,6 +237,10 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceCommandExitCode=${verified?.exitCode ?: "unavailable"}")
     appendLine("traceCommandErrorExcerpt=${verified?.stderrExcerpt ?: "unavailable"}")
     appendLine("traceCommandErrorTruncated=${verified?.stderrTruncated ?: "unavailable"}")
+    appendLine("traceReadbackExitCode=${verified?.readback?.exitCode ?: "unavailable"}")
+    appendLine("traceReadbackTimedOut=${verified?.readback?.timedOut ?: "unavailable"}")
+    appendLine("traceReadbackErrorExcerpt=${verified?.readback?.stderrExcerpt ?: "unavailable"}")
+    appendLine("traceReadbackErrorTruncated=${verified?.readback?.stderrTruncated ?: "unavailable"}")
     val outputDirectory = PerfettoTraceCapture.outputDirectory
     appendLine("traceOutputDirectory=$outputDirectory")
     appendLine("traceLocation=${if (verified?.status == TraceCaptureStatus.SAVED) outputDirectory else "not-saved"}")

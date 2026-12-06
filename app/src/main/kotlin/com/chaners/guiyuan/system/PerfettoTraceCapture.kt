@@ -2,6 +2,7 @@ package com.chaners.guiyuan.system
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
@@ -11,6 +12,7 @@ import java.io.OutputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
@@ -26,6 +28,18 @@ internal enum class TraceCaptureStatus {
 @Serializable
 internal enum class TraceStopReason { SAMPLE_ENDED, NATIVE_ENDED, ATTACH_UNAVAILABLE, FLUSH_FAILED }
 
+@Serializable
+internal data class TraceReadbackEvidence(
+    val exitCode: Int?,
+    val timedOut: Boolean,
+    val stderrExcerpt: String? = null,
+    val stderrTruncated: Boolean = false,
+) {
+    fun valid(): Boolean = (exitCode == null || exitCode >= 0) &&
+        (!timedOut || exitCode == null) &&
+        (stderrExcerpt == null || (stderrExcerpt.length <= 512 && stderrExcerpt.none { Character.isISOControl(it) }))
+}
+
 /** The trace and its producer availability have not been verified by Trace Processor. */
 @Serializable
 internal data class PerfettoTraceReceipt(
@@ -40,6 +54,7 @@ internal data class PerfettoTraceReceipt(
     val sha256: String? = null,
     val inspection: PerfettoTraceInspection? = null,
     val stopReason: TraceStopReason? = null,
+    val readback: TraceReadbackEvidence? = null,
 ) {
     fun valid(): Boolean {
         if (exitCode != null && exitCode < 0) return false
@@ -47,6 +62,8 @@ internal data class PerfettoTraceReceipt(
                 sha256.any { it !in '0'..'9' && it !in 'a'..'f' })) return false
         if (status != TraceCaptureStatus.SAVED && (sha256 != null || inspection != null)) return false
         if (inspection != null && !inspection.valid()) return false
+        if (readback != null && !readback.valid()) return false
+        if (status == TraceCaptureStatus.SAVED && readback != null && (readback.exitCode != 0 || readback.timedOut)) return false
         if (stderrExcerpt != null && (stderrExcerpt.length > 512 ||
                 stderrExcerpt.any { Character.isISOControl(it) })) return false
         if (commandStartedBootNs != null && commandStartedBootNs <= 0L) return false
@@ -69,6 +86,7 @@ internal data class TraceCommandEvidence(
     val stderrExcerpt: String? = null,
     val stderrTruncated: Boolean = false,
     val stopReason: TraceStopReason? = null,
+    val readback: TraceReadbackEvidence? = null,
 )
 
 /**
@@ -86,32 +104,48 @@ internal class StagedPerfettoTrace(
         inspection: PerfettoTraceInspection? = null,
     ) = PerfettoTraceReceipt(
         status, command.startedBootNs, command.endedBootNs, name, bytes,
-        command.exitCode, command.stderrExcerpt, command.stderrTruncated, sha256, inspection, command.stopReason,
+        command.exitCode, command.stderrExcerpt, command.stderrTruncated, sha256, inspection, command.stopReason, command.readback,
     )
 
     suspend fun publish(): PerfettoTraceReceipt {
         if (source == null) return receipt(failure ?: TraceCaptureStatus.INVALID_OUTPUT)
-        return withContext(Dispatchers.IO) {
-            try {
-                currentCoroutineContext().ensureActive()
-                if (!PerfettoTraceCapture.validOutput(source)) {
-                    receipt(TraceCaptureStatus.INVALID_OUTPUT)
-                } else {
-                    val name = PerfettoTraceCapture.fileName()
-                    val bytes = source.length()
-                    val inspection = runInterruptible(Dispatchers.IO) {
-                        PerfettoTraceInspector.inspect(source)
+        var published: PerfettoTraceCapture.SavedTrace? = null
+        var handedOff = false
+        try {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    currentCoroutineContext().ensureActive()
+                    if (!PerfettoTraceCapture.validOutput(source)) {
+                        receipt(TraceCaptureStatus.INVALID_OUTPUT)
+                    } else {
+                        val name = PerfettoTraceCapture.fileName()
+                        val bytes = source.length()
+                        val inspection = runInterruptible(Dispatchers.IO) {
+                            PerfettoTraceInspector.inspect(source)
+                        }
+                        val saved = PerfettoTraceCapture.save(context, source, name)
+                        published = saved
+                        if (saved != null) receipt(TraceCaptureStatus.SAVED, name, bytes, saved.sha256, inspection)
+                        else receipt(TraceCaptureStatus.SAVE_FAILED)
                     }
-                    val hash = PerfettoTraceCapture.save(context, source, name)
-                    if (hash != null) receipt(TraceCaptureStatus.SAVED, name, bytes, hash, inspection)
-                    else receipt(TraceCaptureStatus.SAVE_FAILED)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    receipt(TraceCaptureStatus.SAVE_FAILED)
+                } finally {
+                    source.delete()
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                receipt(TraceCaptureStatus.SAVE_FAILED)
-            } finally {
-                source.delete()
+            }
+            handedOff = result.status == TraceCaptureStatus.SAVED
+            return result
+        } finally {
+            // A published MediaStore row still belongs to this operation until
+            // the result returns successfully from the IO dispatcher.
+            if (!handedOff) published?.let { saved ->
+                withContext(NonCancellable + Dispatchers.IO) {
+                    runCatching { context.contentResolver.delete(saved.uri, null, null) }
+                        .onFailure(::rethrowUserOperationFatal)
+                }
             }
         }
     }
@@ -240,7 +274,9 @@ internal object PerfettoTraceCapture {
         }
 
     /** Publish with rollback if cancellation or a file error occurs mid-copy. */
-    internal suspend fun save(context: Context, source: File, name: String): String? {
+    internal data class SavedTrace(val uri: Uri, val sha256: String)
+
+    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
@@ -261,7 +297,7 @@ internal object PerfettoTraceCapture {
             // Cancellation during the publish call must still remove the file.
             currentCoroutineContext().ensureActive()
             saved = true
-            return hash
+            return SavedTrace(uri, hash)
         } finally {
             if (!saved) runCatching { resolver.delete(uri, null, null) }
         }

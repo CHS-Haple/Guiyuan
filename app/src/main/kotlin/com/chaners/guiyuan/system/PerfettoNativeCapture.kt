@@ -6,6 +6,7 @@ import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -133,7 +134,8 @@ internal object PerfettoNativeCapture {
             }
             val source = requireNotNull(raw)
             val read = readback(context, owner, source)
-            if (read != null) return failed(read)
+            evidence = evidence.copy(readback = read.evidence)
+            read.failure?.let { return failed(it) }
             currentCoroutineContext().ensureActive()
             val staged = StagedPerfettoTrace(context, source, null, evidence)
             // Transfer ownership before the cancellable caller resumes from native cleanup.
@@ -180,8 +182,10 @@ internal object PerfettoNativeCapture {
         )
     }
 
+    private data class Readback(val failure: TraceCaptureStatus?, val evidence: TraceReadbackEvidence)
+
     /** Read only after native completion, with a hard local byte cap even on unexpected output. */
-    private suspend fun readback(context: Context, owner: PerfettoTraceOwner, raw: File): TraceCaptureStatus? =
+    private suspend fun readback(context: Context, owner: PerfettoTraceOwner, raw: File): Readback =
         withContext(Dispatchers.IO) {
             val errors = File.createTempFile(PerfettoTraceCapture.STAGED_PREFIX, ".stderr", context.cacheDir)
             var process: Process? = null
@@ -190,18 +194,59 @@ internal object PerfettoNativeCapture {
                     .redirectOutput(raw).redirectError(errors).start()
                 process = active
                 val finished = runInterruptible { active.waitFor(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
-                when {
+                if (!finished) stopReadbackProcess(active)
+                val exitCode = if (finished) active.exitValue() else null
+                val failure = when {
                     !finished -> TraceCaptureStatus.TIMED_OUT
-                    active.exitValue() != 0 -> TraceCaptureStatus.PROCESS_FAILED
+                    exitCode != 0 -> TraceCaptureStatus.PROCESS_FAILED
                     raw.length() > PerfettoTraceCapture.MAX_BYTES -> TraceCaptureStatus.TOO_LARGE
                     !PerfettoTraceCapture.validOutput(raw) -> TraceCaptureStatus.INVALID_OUTPUT
                     else -> null
                 }
+                Readback(failure, readbackEvidence(errors, exitCode, !finished))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Readback(
+                    TraceCaptureStatus.PROCESS_FAILED,
+                    readbackEvidence(errors, null, false, error.javaClass.simpleName),
+                )
             } finally {
-                process?.takeIf { it.isAlive }?.destroyForcibly()
+                process?.let(::stopReadbackProcess)
                 errors.delete()
             }
         }
+
+    private fun stopReadbackProcess(process: Process) {
+        if (!process.isAlive) return
+        process.destroyForcibly()
+        try {
+            process.waitFor(1L, TimeUnit.SECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
+    private fun readbackEvidence(
+        errors: File, exitCode: Int?, timedOut: Boolean, fallback: String? = null,
+    ): TraceReadbackEvidence {
+        val (message, truncated) = try {
+            RandomAccessFile(errors, "r").use { reader ->
+                val size = reader.length()
+                val start = (size - ERROR_BYTES).coerceAtLeast(0L)
+                reader.seek(start)
+                val data = ByteArray((size - start).toInt())
+                reader.readFully(data)
+                val sanitized = data.toString(Charsets.UTF_8)
+                    .map { if (Character.isISOControl(it)) ' ' else it }.joinToString("").trim()
+                sanitized.takeIf { it.isNotEmpty() } to (start > 0L)
+            }
+        } catch (_: IOException) {
+            null to false
+        }
+        return TraceReadbackEvidence(exitCode, timedOut, message ?: fallback, truncated)
+    }
+
 }
 
 /** Perfetto CLI exit 2 is meaningful only with its own re-attach failure diagnostic. */

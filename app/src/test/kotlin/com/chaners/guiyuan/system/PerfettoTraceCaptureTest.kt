@@ -105,6 +105,13 @@ class PerfettoTraceCaptureTest {
         assertTrue(valid.valid())
         assertFalse(valid.copy(bytes = null).valid())
         assertTrue(valid.copy(sha256 = "0".repeat(64)).valid())
+        assertTrue(valid.copy(readback = TraceReadbackEvidence(0, false)).valid())
+        assertFalse(valid.copy(readback = TraceReadbackEvidence(13, false)).valid())
+        assertFalse(valid.copy(readback = TraceReadbackEvidence(null, true)).valid())
+        assertTrue(PerfettoTraceReceipt(
+            TraceCaptureStatus.PROCESS_FAILED, 1L, 2L,
+            exitCode = 0, readback = TraceReadbackEvidence(13, false, "Permission denied"),
+        ).valid())
         assertFalse(valid.copy(sha256 = "g".repeat(64)).valid())
         assertFalse(valid.copy(sha256 = "0".repeat(63)).valid())
         assertFalse(valid.copy(savedName = "../Guiyuan-Trace-test.perfetto-trace").valid())

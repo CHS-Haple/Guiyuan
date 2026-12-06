@@ -432,9 +432,11 @@ and process metadata; periodic drains occur every second. Data sources also
 include CPU frequency and gfx/view/input atrace for com.android.systemui.
 A 256 MiB file cap and native duration safety bound (fixed sample plus 20 s,
 or 10 min for free reproduction) constrain detached sessions independently of
-the base test. The report distinguishes a requested sample-end stop from an
-already-ended native session; it does not infer the exact native stop cause
-from a missing detached session alone. No global process kill is used.
+the base test. The report distinguishes sample-end stop, failed final flush,
+and unavailable re-attach. Exit 2 is accepted only with Perfetto's re-attach
+diagnostic and does not establish the exact native stop cause. The execution
+row reports acknowledged startup and finalization, not continuously verified
+producer activity. No global process kill is used.
 
 The owner journal records only the generated UUID. Cancellation stops the
 owned session and discards staging. If cleanup fails or the process dies,
@@ -442,14 +444,17 @@ the next explicitly requested trace attempts to retire that exact owner;
 the native bound limits orphan collection. Root and app-private staging files
 are removed after readback or failure. Shared files are published through
 MediaStore to Download/Guiyuan with pending-write rollback, a byte cap, outer
-protobuf framing validation, SHA-256, and cancellation-aware copy. Historical
-trace receipts remain readable. Raw trace files are not uploaded or embedded
+protobuf framing validation, SHA-256, and cancellation-aware copy. A published
+row remains operation-owned until its receipt returns from the IO dispatcher.
+Native readback exit status, timeout and bounded stderr are separate from the
+stop command. Historical trace receipts remain readable. Raw trace files are not uploaded or embedded
 in history; deleting history does not delete the exported raw files.
 
 The inspector records observed event and frame spans, producer packet counts,
-service markers and positive loss signals. A saved file is not evidence of
-complete coverage. Report and result UI distinguish startup failure, file
-failure, premature native completion and observed loss. Correlation with
+service markers, positive loss signals and failed flush counts/final outcome.
+A saved file is not evidence of complete coverage. Report and result UI
+distinguish startup failure, file failure, unavailable re-attach, failed flush
+and observed loss. Correlation with
 Perfetto Trace Processor and actual Root/SELinux/service compatibility,
 long-session release, trace coverage, and measurement overhead require target
 device validation before release. Do not infer module causation from temporal
