@@ -70,7 +70,7 @@ private fun comparisonStatus(
     if (before.plan.protocol == null || before.plan != after.plan ||
         old?.protocolVersion == null || old.protocolVersion != new?.protocolVersion
     ) return ComparisonStatus.PROTOCOL_DIFFERS
-    if (before.scenario.exploratory) return ComparisonStatus.WORKLOAD_UNVERIFIED
+    if (before.scenario.exploratory || before.plan.requestsTrace) return ComparisonStatus.WORKLOAD_UNVERIFIED
     val oldDevice = deviceEvidence(old.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
     val newDevice = deviceEvidence(new.device) ?: return ComparisonStatus.DEVICE_UNVERIFIED
     if (oldDevice != newDevice) return ComparisonStatus.DEVICE_DIFFERS

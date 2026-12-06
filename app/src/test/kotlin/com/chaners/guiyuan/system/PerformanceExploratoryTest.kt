@@ -73,7 +73,7 @@ class PerformanceExploratoryTest {
         val state = PerformanceState.Finished(free, listOf(capturedRound()))
         val report = PerformanceReport.build(state, generatedAt = captureTime)
         assertTrue(report.contains("automationMode=user-reproduction"))
-        assertTrue(report.contains("requestedDurationSeconds=unavailable"))
+        assertTrue(report.contains("requestedDurationSeconds=not-applicable"))
         assertTrue(report.contains("completionPolicy=user"))
         assertTrue(report.contains("protocolVersion=6"))
         assertTrue(report.contains("externalScreenOnAllowed=true"))

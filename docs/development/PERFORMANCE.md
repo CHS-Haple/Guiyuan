@@ -407,70 +407,54 @@ record still requires timely expiry and matching token. Host relative clocks
 are not interpreted as BOOTTIME. Active-only receipt clock reads and wrapper
 costs need physical calibration; inactive paths perform no clock reads.
 
-## Opt-in bounded system frame and scheduling trace (device validation required)
+## Optional system tracing (device validation required)
 
-JANK-TRACE-30-V5 is a separate, explicit 30-second screen-on reproduction
-scenario without a fixed preparation delay. It reuses the existing task UI,
-root and SystemUI module preflight, token-scoped module evidence, interruption
-checks, history and report exports. Only this scenario attempts a 20-second
-Perfetto capture in parallel. A fixed pbtxt config requests sched switch/
-waking, CPU frequency, gfx/view/input atrace for com.android.systemui,
-initial process identities and SurfaceFlinger FrameTimeline (Android 12+).
-The bounded tracer is launched once through su with a 32 MiB
-discard-mode Perfetto buffer and a 28-second process wait. The previously
-tried write_into_file output-FD transport was rejected by the tested system
-tracing service, so this revision uses the working CLI readback transport
-(`perfetto --out -`). The staged output is admitted only after bounded
-64 MiB file-size and outer protobuf framing checks. The 64 MiB threshold
-is a post-capture admission limit, not a hard limit on CLI writes during capture.
-The 32 MiB buffer is a device-validation candidate, not a proven loss fix.
-The output is never saved simply because the CLI exits with status zero;
-a rejected EnableTracing IPC request has a distinct failure status.
-Post-capture inspection reports positive loss flags, TraceStats buffer loss,
-ftrace and FrameTimeline packet presence, and service markers. These are not
-proof of complete event coverage. Compressed or malformed packet inspection
-is explicitly incomplete. No complete trace claim is made by file publication.
-Only a successfully completed command (not necessarily all data sources)
-saves its raw file to
-Download/Guiyuan through MediaStore with pending-write rollback; text reports
-include the command BOOTTIME envelope, outcome, filename and size. A failed
-or missing trace is never presented as a zero-jank result. Process death may
-lose both artifacts. Cancellation or a rejected round discards in-flight
-trace work rather than continuing to save it. Raw trace files can contain
-sensitive system/app activity;
-they are neither uploaded nor embedded into the text history. A valid outer
-protobuf structure does not validate individual TracePacket
-contents, data-source availability, frame coverage or timestamp correlation.
-Before publishing the staged file, its structure and size are checked again;
-saved receipts require both command-envelope BOOTTIME endpoints.
-Raw bytes remain app-private until the entire measurement round is admitted;
-a cancelled, interrupted, replaced or abandoned round discards staged data
-instead of publishing an orphan into shared Downloads. MediaStore writes
-recheck cancellation between chunks, roll back pending entries on failures,
-and delete the staged file after the export attempt. Stale private staging
-files left by prior process death are purged at the next explicit capture.
-The trace file has its own user-controlled device lifecycle and may be
-removed externally.
-The bounded after-capture inspector separately records positive buffer/packet
-loss, observed ftrace and FrameTimeline packet counts, and the first-to-last
-observed ftrace-event and frame-packet timestamp spans (only within a consistent
-clock domain). A 20 s command duration is not evidence of a 20 s event window.
-A short scheduling-event span is surfaced in the result UI; the inspector cannot
-certify uninterrupted coverage or determine which module caused a frame delay.
+System tracing is an independent, default-off collection setting available for
+application idle, Control Center, and free reproduction. The retired
+JANK-TRACE-30 and JANK-TRACE-30-V5 scenario/protocol IDs remain readable;
+retrying a retired trace record selects free reproduction with tracing enabled.
+The immutable plan retains the trace setting across scenario and mode changes.
+A standard test associates a distinct trace receipt with each recorded round.
 
-Successful MediaStore exports also calculate SHA-256 during the same bounded
-copy and record it with the name and size. Compare the trace file against this
-hash when sharing diagnostic evidence; a hash does not validate FrameTimeline
-availability. The report retains the root command exit status and at most 512
-bytes of
-sanitized stderr (plus a truncation indicator) for troubleshooting failed
-traces. These diagnostics are stored locally and never automatically uploaded.
-The result UI maps each distinct capture failure into concise localised text,
-while raw failure IDs and precise clocks remain available in the report.
-Root, SELinux, Perfetto producer availability, native trace coverage, CLI
-stdin/stdout behavior and capture overhead must be verified on the target
-device before release. Never claim that module-owned work caused observed
-FrameTimeline jank from mere timestamp overlap.
+The optional capture starts before the module request and CPU window, then
+requests native finalization at the accepted observation boundary. A rejected
+or unavailable tracer does not terminate the base sample. Fixed tests retain
+their protocol duration and free reproduction still ends only on user action
+or an actual interruption. Trace overhead is recorded as part of the plan;
+cross-history relative comparisons are not admitted for traced workloads.
+An incomplete or prematurely ended trace does not establish repeatability.
+
+The proposed native transport uses Perfetto's service-owned output_path under
+/data/misc/perfetto-traces with write_into_file and a UUID-scoped detach/attach
+session. The previously rejected output-FD transport is not reused.
+Separate 16/8/4 MiB buffers collect compact scheduling data, FrameTimeline,
+and process metadata; periodic drains occur every second. Data sources also
+include CPU frequency and gfx/view/input atrace for com.android.systemui.
+A 256 MiB file cap and native duration safety bound (fixed sample plus 20 s,
+or 10 min for free reproduction) constrain detached sessions independently of
+the base test. The report distinguishes a requested sample-end stop from an
+already-ended native session; it does not infer the exact native stop cause
+from a missing detached session alone. No global process kill is used.
+
+The owner journal records only the generated UUID. Cancellation stops the
+owned session and discards staging. If cleanup fails or the process dies,
+the next explicitly requested trace attempts to retire that exact owner;
+the native bound limits orphan collection. Root and app-private staging files
+are removed after readback or failure. Shared files are published through
+MediaStore to Download/Guiyuan with pending-write rollback, a byte cap, outer
+protobuf framing validation, SHA-256, and cancellation-aware copy. Historical
+trace receipts remain readable. Raw trace files are not uploaded or embedded
+in history; deleting history does not delete the exported raw files.
+
+The inspector records observed event and frame spans, producer packet counts,
+service markers and positive loss signals. A saved file is not evidence of
+complete coverage. Report and result UI distinguish startup failure, file
+failure, premature native completion and observed loss. Correlation with
+Perfetto Trace Processor and actual Root/SELinux/service compatibility,
+long-session release, trace coverage, and measurement overhead require target
+device validation before release. Do not infer module causation from temporal
+overlap alone.
+
 
 ## Probe overhead calibration (not yet measured)
 
