@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.NativeStatusObserver
@@ -795,7 +796,7 @@ internal object CcRenderSession {
         }
 
         fun update(snapshot: StatusStateStore.Snapshot) {
-            val result = renderController.update(snapshot)
+            val result = renderController.update(snapshot, surface = ModelSurface.CONTROL_CENTER)
             if (currentModel != result.model) {
                 currentModel = result.model
                 transitionStateVersion += 1

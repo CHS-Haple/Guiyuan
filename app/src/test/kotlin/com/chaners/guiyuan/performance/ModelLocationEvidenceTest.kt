@@ -10,13 +10,13 @@ class ModelLocationEvidenceTest {
         val fields = MutableList(ModelSurface.entries.size * ModelField.entries.size) { 0L }
         fields[ModelField.BATTERY.ordinal] = 2L
         fields[ModelField.NETWORK_ACTIVITY.ordinal] = 2L
-        fields[ModelField.INITIAL.ordinal + ModelField.entries.size] = 1L
-        val evidence = ModelLocationEvidence(listOf(2, 1, 0), fields)
+        fields[ModelField.INITIAL.ordinal + ModelField.entries.size * ModelSurface.KEYGUARD.ordinal] = 1L
+        val evidence = ModelLocationEvidence(listOf(2L, 0L, 1L, 0L), fields)
         assertEquals(evidence, ModelLocationEvidence.decode(evidence.encode(3), 3))
         assertNull(ModelLocationEvidence.decode(evidence.encode(3), 2))
         assertNull(ModelLocationEvidence.decode("malformed", 3))
         assertNull(ModelLocationEvidence.decode(null, 3))
-        assertNull(ModelLocationEvidence.decode(evidence.encode(3)?.replaceFirst("2,1,0", "2,-1,0"), 3))
+        assertNull(ModelLocationEvidence.decode(evidence.encode(3)?.replaceFirst("2,0,1,0", "2,-1,1,0"), 3))
     }
 
     @Test

@@ -1149,6 +1149,7 @@
     <string name="performance_model_location_count">Changes</string>
     <string name="performance_model_location_fields">Changed fields</string>
     <string name="performance_model_surface_home">Status bar</string>
+    <string name="performance_model_surface_cc">Control center</string>
     <string name="performance_model_surface_keyguard">Lock screen</string>
     <string name="performance_model_surface_aod">AOD</string>
     <string name="performance_model_field_initial">Initial model</string>

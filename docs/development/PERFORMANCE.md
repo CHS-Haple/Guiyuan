@@ -273,7 +273,7 @@ remain outstanding.
 
 ## On-demand model change locations
 
-The model-change count can be narrowed to the actual Home, Keyguard or AOD
+The model-change count can be narrowed to the actual Home, Control Center, Keyguard or AOD
 RenderController, and to differing rendered-model fields (battery, center
 indicator, network activity, signal, selected data SIM, VPN, initial model or
 preview). One changed model may include several fields. Collection is under

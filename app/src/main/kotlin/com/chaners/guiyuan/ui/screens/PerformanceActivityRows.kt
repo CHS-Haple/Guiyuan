@@ -91,8 +91,8 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
 }
 
 private val modelSurfaceLabels = listOf(
-    R.string.performance_model_surface_home, R.string.performance_model_surface_keyguard,
-    R.string.performance_model_surface_aod,
+    R.string.performance_model_surface_home, R.string.performance_model_surface_cc,
+    R.string.performance_model_surface_keyguard, R.string.performance_model_surface_aod,
 )
 private val modelFieldLabels = listOf(
     R.string.performance_model_field_initial, R.string.section_battery,
@@ -106,14 +106,12 @@ private val modelFieldLabels = listOf(
 private fun ModelLocationRows(summary: ActivitySummary) {
     val evidence = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) } ?: return
     if (evidence.surfaceCounts.none { it > 0L }) return
-    val rows = ModelSurface.entries.mapNotNull { surface ->
-        val count = evidence.surfaceCount(surface)
-        if (count == 0L) return@mapNotNull null
-        val fields = ModelField.entries.mapNotNull { field ->
-            val observed = evidence.fieldCount(surface, field)
-            if (observed == 0L) null else stringResource(modelFieldLabels[field.ordinal]) + " ×" + observed
-        }.joinToString(" · ")
-        listOf(stringResource(modelSurfaceLabels[surface.ordinal]), count.toString(), fields)
+    val surfaces = ModelSurface.entries.filter { evidence.surfaceCount(it) > 0L }
+    val rows = surfaces.map { surface ->
+        val fields = ModelField.entries.filter { evidence.fieldCount(surface, it) > 0L }
+            .map { field -> stringResource(modelFieldLabels[field.ordinal]) + " ×" + evidence.fieldCount(surface, field) }
+            .joinToString(" · ")
+        listOf(stringResource(modelSurfaceLabels[surface.ordinal]), evidence.surfaceCount(surface).toString(), fields)
     }
     MetricBlock(R.string.performance_model_locations) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

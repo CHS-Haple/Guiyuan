@@ -2,8 +2,8 @@ package com.chaners.guiyuan.performance
 
 import kotlinx.serialization.Serializable
 
-/** Only the RenderController-owned Home, Keyguard and AOD model paths. */
-internal enum class ModelSurface { HOME, KEYGUARD, AOD }
+/** One counter for each RenderController-owned native presentation. */
+internal enum class ModelSurface { HOME, CONTROL_CENTER, KEYGUARD, AOD }
 
 /** One changed model may contain multiple changed fields. Append new IDs only. */
 internal enum class ModelField {

@@ -1148,6 +1148,7 @@
     <string name="performance_model_location_count">变化次数</string>
     <string name="performance_model_location_fields">变化字段</string>
     <string name="performance_model_surface_home">状态栏</string>
+    <string name="performance_model_surface_cc">控制中心</string>
     <string name="performance_model_surface_keyguard">锁屏</string>
     <string name="performance_model_surface_aod">熄屏显示</string>
     <string name="performance_model_field_initial">首次模型</string>
