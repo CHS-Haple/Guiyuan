@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.SlowPath
 import com.chaners.guiyuan.performance.SlowPathEvidence
+import com.chaners.guiyuan.performance.ModelSurface
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -59,6 +60,25 @@ class PerformanceSlowPathsTest {
         val endedReads = reads
         PerformanceActivityCounters.measureDraw { now += 9_000_000L }
         assertEquals(endedReads, reads)
+    }
+
+    @Test
+    fun retainedSlowCallsIdentifyTheActualPresentationSurface() {
+        var now = 1_000_000_000L
+        val clock = object : PerformanceProbeClock {
+            override val bootTime = true
+            override fun nowNs() = now
+            override fun linuxTid() = 42
+        }
+        val token = "123e4567-e89b-42d3-a456-426614174000"
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
+        PerformanceActivityCounters.measureModel(ModelSurface.CONTROL_CENTER) { now += 5_000_000L }
+        PerformanceActivityCounters.measureDraw(ModelSurface.AOD) { now += 6_000_000L }
+        val slow = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L)?.slowPaths)
+        assertEquals(listOf(SlowPath.MODEL_CONTROL_CENTER, SlowPath.DRAW_AOD), slow.events.map { it.path })
+        assertEquals(slow, SlowPathEvidence.decode(slow.encode(30_000L), 30_000L, 1_000L))
+        assertEquals(0, SlowPath.MODEL.ordinal)
+        assertEquals(1, SlowPath.DRAW.ordinal)
     }
 
     @Test

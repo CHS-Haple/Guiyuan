@@ -300,6 +300,7 @@ internal object KeyguardRenderSession {
         ) {
             val changedScene = this.scene != scene
             this.scene = scene
+            renderView.setDiagnosticSurface(if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD)
             this.featureEnabled = featureEnabled
             this.onPresentationReadinessChanged = onPresentationReadinessChanged
             if (changedScene) {

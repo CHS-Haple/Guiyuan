@@ -287,6 +287,10 @@ This locates *which owned presentation path changed* and *what display fields
 differed*. It does not identify which native callback started the change,
 claim a redundant update, measure independent CC transition drawing, reveal a
 source stack or attribute whole-SystemUI CPU/RSS/frame delays to Guiyuan.
+Slow model/draw calls at the existing 4 ms retention threshold additionally
+carry the owning Home, Control Center, Keyguard or AOD path. Existing generic
+slow-path IDs remain readable for historical reports. A BOOTTIME offset and
+Linux TID permit offline scheduling correlation without storing per-call stacks.
 Diagnosing frame delays still requires separately correlated FrameTimeline and
 thread-scheduling evidence, or more specifically scoped instrumentation if a
 verified location hypothesis survives.

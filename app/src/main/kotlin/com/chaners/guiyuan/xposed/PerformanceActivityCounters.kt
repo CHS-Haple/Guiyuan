@@ -59,7 +59,8 @@ internal object PerformanceActivityCounters {
     @Volatile
     private var active: Active? = null
 
-    internal inline fun <T> measureModel(block: () -> T): T = measurePath(ActivityMetric.MODEL_EVALUATIONS, block)
+    internal inline fun <T> measureModel(surface: ModelSurface? = null, block: () -> T): T =
+        measurePath(ActivityMetric.MODEL_EVALUATIONS, surface, block)
 
     fun modelChanged(surface: ModelSurface, before: RenderModel?, after: RenderModel?, preview: Boolean) {
         val session = active ?: return
@@ -89,10 +90,16 @@ internal object PerformanceActivityCounters {
         active?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
     }
 
-    internal inline fun <T> measureDraw(block: () -> T): T = measurePath(ActivityMetric.COMPLETED_DRAWS, block)
+    internal inline fun <T> measureDraw(surface: ModelSurface? = null, block: () -> T): T =
+        measurePath(ActivityMetric.COMPLETED_DRAWS, surface, block)
+
+    private val modelSlowPaths = arrayOf(SlowPath.MODEL_HOME, SlowPath.MODEL_CONTROL_CENTER,
+        SlowPath.MODEL_KEYGUARD, SlowPath.MODEL_AOD)
+    private val drawSlowPaths = arrayOf(SlowPath.DRAW_HOME, SlowPath.DRAW_CONTROL_CENTER,
+        SlowPath.DRAW_KEYGUARD, SlowPath.DRAW_AOD)
 
     // The disabled path never reads the clock or allocates a lambda.
-    private inline fun <T> measurePath(metric: ActivityMetric, block: () -> T): T {
+    private inline fun <T> measurePath(metric: ActivityMetric, surface: ModelSurface?, block: () -> T): T {
         val session = active ?: return block()
         val started = session.clock.nowNs()
         if (!session.withinLease(started)) return block()
@@ -105,7 +112,9 @@ internal object PerformanceActivityCounters {
             if (!model) session.values.incrementAndGet(metric.ordinal)
             (if (model) session.modelTiming else session.drawTiming).record(elapsed)
             if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
-                session.slowPaths.record(if (model) SlowPath.MODEL else SlowPath.DRAW, started, elapsed)
+                val paths = if (model) modelSlowPaths else drawSlowPaths
+                val path = surface?.let { paths[it.ordinal] } ?: if (model) SlowPath.MODEL else SlowPath.DRAW
+                session.slowPaths.record(path, started, elapsed)
             }
         }
         return result

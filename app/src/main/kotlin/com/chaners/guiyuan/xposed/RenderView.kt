@@ -13,6 +13,7 @@ import android.view.View
 import android.view.animation.AnimationUtils
 import android.view.animation.Interpolator
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.xposed.battery.BatteryColorPolicy
 import com.chaners.guiyuan.xposed.network.CenterIndicator
 
@@ -48,6 +49,13 @@ internal class RenderView(
 
     @Volatile
     private var model: RenderModel? = null
+
+    @Volatile
+    private var diagnosticSurface: ModelSurface? = null
+
+    internal fun setDiagnosticSurface(surface: ModelSurface) {
+        diagnosticSurface = surface
+    }
 
     private var previousCenterIndicator: CenterIndicator? = null
     private var centerTransitionFraction = 1f
@@ -371,7 +379,7 @@ internal class RenderView(
         if (preview) {
             drawCurrentModel(canvas, current, tint, currentVisual)
         } else {
-            PerformanceActivityCounters.measureDraw { drawCurrentModel(canvas, current, tint, currentVisual) }
+            PerformanceActivityCounters.measureDraw(diagnosticSurface) { drawCurrentModel(canvas, current, tint, currentVisual) }
         }
         callbacks?.onModelDrawn?.invoke(current)
         callbacks?.onDrawn?.invoke(this)
