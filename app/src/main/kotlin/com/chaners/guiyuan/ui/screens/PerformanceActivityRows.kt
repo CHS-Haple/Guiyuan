@@ -127,12 +127,14 @@ private fun ActivityRelationshipRows(summary: ActivitySummary) {
         titleRes = R.string.performance_activity_draw_request_ratio,
         value = ratios.drawsPerRequest?.let { stringResource(R.string.performance_activity_draw_request_value, it) } ?: unavailable,
     )
+    CheckNote(stringResource(R.string.performance_activity_ratio_note))
 }
 
 @Composable
 private fun ActivityPathTimingRows(summary: ActivitySummary) {
     ActivityPathTimingRow(R.string.performance_model_timing, summary.modelTiming)
     ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
+    CheckNote(stringResource(R.string.performance_timing_scope_note))
 }
 
 @Composable
@@ -181,6 +183,7 @@ private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTi
         }
         DetailSummaryRow(R.string.performance_state_path_timing, lines.joinToString("\n"))
     }
+    CheckNote(stringResource(R.string.performance_state_receipts_note))
 }
 
 @Composable

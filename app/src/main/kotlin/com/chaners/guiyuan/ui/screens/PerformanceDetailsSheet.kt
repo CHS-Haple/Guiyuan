@@ -36,6 +36,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -188,6 +189,12 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
     DetailGroup(stringResource(R.string.section_device_system)) {
         DetailIdentityRows(reportContext, sharedModuleBuild)
     }
+    Text(
+        text = stringResource(R.string.performance_details_scope_note),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    )
 }
 
 @Composable
