@@ -2,97 +2,84 @@
 
 [Privacy Policy / 隐私政策](PRIVACY.md)
 
-Last updated / 最后更新: **2026-12-05**
+Last updated / 最后更新: **2026-12-06**
 
 ## English
 
 These Terms of Use apply to installing, configuring, and using the Guiyuan app
 and module. They set out operating requirements, authorization boundaries,
-compatibility risks, and open-source licensing. Please pay particular attention
-to the risks in Article 3 and the liability limitations in Article 4. For
-information handling and diagnostics, see the separate Privacy Policy.
+compatibility risks, and open-source licensing. Please pay particular
+attention to the risks in Article 3 and the liability limitations in Article
+4. For information handling and diagnostics, see the separate Privacy Policy.
 
 ### Article 1 — Nature and scope of the software
 
-Guiyuan is a free and open-source LSPosed module for customizing Android/HyperOS
-system status information. Its verified framework baseline is LSPosed;
-compatibility with other frameworks, devices, and system versions requires
-separate verification. Guiyuan is not an official product of a device
-manufacturer, Android, or LSPosed; these names are used only to describe its
-operating environment and compatibility.
+Guiyuan is an independent, free and open-source LSPosed module for customizing
+system status indicators on supported Android/HyperOS devices. Its verified
+framework baseline is LSPosed; compatibility with other frameworks, devices
+and system versions requires separate verification.
 
 ### Article 2 — Environment and authorization
 
-Compatibility depends on Android, HyperOS, SystemUI, the module framework
-version, and the effective scope. A connected framework service does not
-establish compatibility for every feature or alternative framework. The Guiyuan
-app does not declare the Android INTERNET permission; SystemUI scope
-authorization and Root access are distinct mechanisms. Enable the module and
-related privileges only on devices you own or are authorized to administer.
+Compatibility depends on Android, HyperOS, SystemUI, the module framework and
+effective scope authorization. A connected framework service alone does not
+establish feature compatibility. Enable Guiyuan and grant privileges only on
+devices you own or are authorized to administer.
 
-Root is optional; initial setup and indicator display do not require it. The
-first-run Permissions page checks Root status, and performance test
-preparation checks access to SystemUI resource data; either may prompt for
-authorization. Starting a test, reading diagnostic logs and maintaining
-processes require your action or confirmation. Without Root, related debugging
-and maintenance features may be unavailable.
+Root is optional for initial setup and indicator display. Diagnostic log
+access, performance testing (including optional system tracing) and restarting
+selected scoped processes require the corresponding access. Permission checks
+may trigger authorization prompts. See the Privacy Policy for access and
+data-handling details.
 
 ### Article 3 — Compatibility and risk
 
-Guiyuan operates on system interface components through a module framework.
-System updates, compatibility differences, conflicting modules, or improper
-operation may lead to display defects, unavailable features, SystemUI restarts,
-or system instability. Risks of data loss or corruption and hardware damage
-cannot be entirely excluded. Before enabling, updating, or reconfiguring the
-module, assess the risks, back up important data and settings, and understand
-how to disable the module in the framework manager to restore native
-presentation.
+Guiyuan modifies system interface behavior through a module framework. System
+updates, incompatible environments, module conflicts or improper operation may
+cause display defects, feature failure, process restarts or system
+instability, with possible data loss or damage. Back up important data and
+settings and learn how to disable the module before enabling, updating or
+changing its configuration.
 
 ### Article 4 — Disclaimer of warranty and limitation of liability
 
-Guiyuan is free and open-source software provided “as is” under GPL-3.0-only. To
-the extent permitted by applicable law and unless otherwise agreed in a valid
-written agreement, the maintainers and contributors provide no express or
-implied warranties, including merchantability, fitness for a particular purpose,
-continued availability, system compatibility, or particular results.
+Guiyuan is provided as is under GPL-3.0-only. To the extent permitted by
+applicable law, unless otherwise agreed in a valid written agreement,
+maintainers and contributors make no express or implied warranties, including
+fitness for a particular purpose, continued availability or compatibility.
 
-Except for liabilities that cannot lawfully be excluded or circumstances
-otherwise governed by a valid written agreement, and to the extent permitted by
-applicable law, the maintainers and contributors are not liable for system
-failures, loss of or damage to data, hardware damage, or other losses arising
-from installing, configuring, enabling, using, or being unable to use Guiyuan.
-This limitation does not impose additional restrictions on rights granted by
-GPL-3.0-only.
+Liability for losses arising from use or inability to use Guiyuan is limited
+only to the extent permitted by applicable law and valid written agreements.
+Nothing in these Terms excludes liability that cannot lawfully be excluded,
+including liability for personal injury or property loss caused intentionally
+or by gross negligence, or restricts statutory rights.
 
 ### Article 5 — Open-source license and third-party components
 
-Guiyuan project source code is licensed under GPL-3.0-only. Copying, modifying,
-or distributing source code is governed by the repository LICENSE and other
-applicable license requirements; third-party components may have separate
-licenses and notices. These Terms do not impose additional restrictions on
-rights granted by GPL-3.0-only.
+Guiyuan project source code is licensed under GPL-3.0-only. Copying,
+modifying, or distributing source code is governed by the repository LICENSE
+and other applicable license requirements; third-party components may have
+separate licenses and notices. These Terms do not impose additional
+restrictions on rights granted by GPL-3.0-only.
 
-System, framework, and brand names are used only to explain compatibility; they
-do not imply endorsement or sponsorship.
+System, framework, and brand names are used only to explain compatibility;
+they do not imply endorsement or sponsorship.
 
 ### Article 6 — Responsible use and feedback
 
-Comply with applicable laws, device authorization, and third-party licenses. Do
-not use Guiyuan's privileges to interfere with others' devices or data. Share
-only necessary details when reporting issues, not passwords, private logs, or
-vulnerability details.
+Comply with applicable laws, device authorization, and third-party licenses.
+Do not use Guiyuan's privileges to interfere with others' devices or data.
+Share only necessary details when reporting issues, not passwords, private
+logs, or vulnerability details.
 
 ### Article 7 — Changes and contact
 
-The maintainers may revise these Terms when functions, compatibility, or
-applicable requirements change. Material changes affecting users will be
-disclosed in project documentation, release notes, or the app, with renewed
-acknowledgment where required by law. The maintainers may explain Guiyuan's
-functions and these Terms, but such explanations do not override applicable law
-or restrict users' statutory rights. General questions may be raised through the
-repository [Issues](https://github.com/CHS-Haple/Guiyuan/issues); report
-security vulnerabilities through the private reporting channel described in
-SECURITY.md. For personal-data matters, see the Privacy Policy.
+These Terms may be updated when functions, compatibility or applicable
+requirements change. Material changes affecting user rights or obligations
+will be notified in the app, with renewed acknowledgment when required by law.
+For questions, use https://github.com/CHS-Haple/Guiyuan/issues. For security
+vulnerabilities, follow SECURITY.md; for personal information matters, see the
+Privacy Policy.
 
 ---
 
@@ -102,36 +89,27 @@ SECURITY.md. For personal-data matters, see the Privacy Policy.
 
 ### 第一条 软件性质与适用范围
 
-归元是用于调整 Android/HyperOS 系统状态信息显示的免费开源 LSPosed 模块。目前已验证的框架运行基线为
-LSPosed；其他框架、设备及系统版本的兼容性须另行验证。归元并非设备厂商、Android 或 LSPosed
-的官方产品；相关名称仅用于说明运行环境与兼容性。
+归元是独立、免费开源的 LSPosed 模块，用于调整受支持的 Android/HyperOS 设备上的系统状态图标。当前已验证的框架运行基线为 LSPosed，其他框架、设备及系统版本的兼容性须另行验证。
 
 ### 第二条 运行条件与授权
 
-兼容性取决于
-Android、HyperOS、SystemUI、模块框架版本及实际作用域状态。框架服务显示已连接，不代表所有功能或其他框架均已验证兼容。归元应用未声明
-Android 的 INTERNET（网络访问）权限；模块框架的 SystemUI 作用域授权与 Root
-授权属于不同的权限机制。仅应在您拥有或获准管理的设备上启用模块及相关权限。
+兼容性取决于 Android、HyperOS、SystemUI、模块框架及实际作用域授权状态。框架服务已连接不代表各项功能均兼容。请仅在您拥有或获准管理的设备上启用归元并授予相关权限。
 
-Root 为可选权限，首次引导和图标显示无需 Root。首次引导权限页会检测 Root 状态，性能测试准备页会检查 SystemUI 资源数据读取能力，均可能触发授权提示。开始测试、读取诊断日志及执行进程维护须由您主动发起或确认。未授权时，相关调试和维护功能可能无法使用。
+首次使用引导及图标显示无需 Root。读取诊断日志、性能测试（含可选系统追踪）及重启所选作用域进程需要相应授权，权限检测可能触发授权提示。具体权限用途和数据处理方式见《隐私政策》。
 
 ### 第三条 兼容性与风险
 
-归元通过模块框架作用于系统界面组件。系统更新、兼容性差异、第三方模块冲突或操作不当，可能引起显示异常、功能失效、SystemUI
-重启、系统运行不稳定，亦不排除数据丢失或损坏、设备硬件损坏等风险。启用、更新或调整模块前，请自行评估风险，备份重要数据及配置，并了解通过框架管理器停用模块、恢复系统原生显示的方法。
+归元通过模块框架调整系统界面行为。系统更新、环境不兼容、模块冲突或操作不当可能导致显示异常、功能失效、进程重启或系统运行不稳定，并可能造成数据丢失或损坏。启用、更新或调整配置前，请备份重要数据及配置，并了解如何停用模块。
 
 ### 第四条 免责声明与责任限制
 
-归元是依据 GPL-3.0-only
-许可证提供的免费开源软件，按“现状”提供。在适用法律允许的范围内，除另有有效书面约定外，项目维护者及贡献者不对软件作出任何明示或默示担保，包括对适销性、特定用途适用性、持续可用性、系统兼容性或特定效果的担保。
+归元依据 GPL-3.0-only 许可证按现状提供。在适用法律允许的范围内，除另有有效书面约定外，项目维护者及贡献者不作明示或默示担保，包括特定用途适用性、持续可用性及系统兼容性。
 
-除法律规定不得免除的责任及另有有效书面约定的情形外，在适用法律允许的范围内，项目维护者及贡献者对因安装、配置、启用、使用或无法使用归元而产生的系统故障、数据丢失或损坏、设备硬件损坏及其他损失，不承担赔偿责任。本条不对
-GPL-3.0-only 许可证授予的权利施加额外限制。
+因使用或无法使用归元产生的损失，其责任限制仅在适用法律及有效书面约定允许的范围内适用。本条款不免除依法不得免除的责任，包括造成人身损害的责任以及因故意或重大过失造成财产损失的责任，也不限制用户依法享有的权利。
 
 ### 第五条 开源许可与第三方组件
 
-归元项目源代码采用 GPL-3.0-only 许可证。复制、修改或分发源代码，应遵守仓库 LICENSE
-及其他适用的许可证要求；第三方组件可能另有许可证和声明。本使用条款不对 GPL-3.0-only 已授予的权利施加额外限制。
+归元项目源代码采用 GPL-3.0-only 许可证。复制、修改或分发源代码，应遵守仓库 LICENSE 及其他适用的许可证要求；第三方组件可能另有许可证和声明。本使用条款不对 GPL-3.0-only 已授予的权利施加额外限制。
 
 系统、框架及品牌名称仅用于兼容性说明，不表示其权利人认可或赞助归元。
 
@@ -141,8 +119,4 @@ GPL-3.0-only 许可证授予的权利施加额外限制。
 
 ### 第七条 条款更新与联系
 
-项目维护者可根据软件功能、兼容性或适用规则的变化修订本条款。涉及用户重要权利义务的变更，将通过项目文档、版本说明或应用内提示告知，并在依法需要时重新征得确认。维护者可对归元功能及本条款作出说明，但相关说明不得违反法律规定或限制用户依法享有的权利。普通问题可通过项目仓库
-[Issues](https://github.com/CHS-Haple/Guiyuan/issues) 反馈；涉及安全漏洞时，请按 SECURITY.md
-的说明使用私密漏洞报告渠道。有关个人信息处理的问题，请参阅《隐私政策》。
-
----
+软件功能、兼容性或适用规则变化时，本条款可能更新。涉及用户重要权利义务的变更将在应用内提示，并在依法需要时重新取得确认。普通问题可通过项目 Issues（https://github.com/CHS-Haple/Guiyuan/issues）反馈。安全漏洞请按 SECURITY.md 的说明报告，个人信息处理事项请参阅《隐私政策》。

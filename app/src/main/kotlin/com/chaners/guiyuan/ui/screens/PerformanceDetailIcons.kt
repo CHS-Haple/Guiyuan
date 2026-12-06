@@ -44,7 +44,7 @@ private val detailIcons = mapOf(
     R.string.performance_activity_model_changes to R.drawable.ic_material_symbol_swap_horiz,
     R.string.performance_state_receipts to R.drawable.ic_material_symbol_swap_horiz,
     R.string.performance_state_path_timing to R.drawable.ic_material_symbol_timer,
-    R.string.performance_slow_paths to R.drawable.ic_material_symbol_speed,
+    R.string.performance_slow_paths to R.drawable.ic_material_symbol_timer,
     R.string.performance_lifecycle_stages to R.drawable.ic_material_symbol_history,
     R.string.performance_trace_result to R.drawable.ic_material_symbol_file_open,
     R.string.performance_activity_redraws to R.drawable.ic_material_symbol_refresh,

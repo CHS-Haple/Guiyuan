@@ -72,7 +72,7 @@ internal fun SavedTraceFileRow(receipt: PerfettoTraceReceipt, detailed: Boolean)
         TraceFileStatus.UNVERIFIED -> R.string.performance_trace_unverified_size
         null -> R.string.performance_trace_checking_size
     }
-    val size = stringResource(R.string.performance_mebibytes, bytes / 1_048_576.0)
+    val size = stringResource(R.string.performance_megabytes, bytes / 1_000_000.0)
     BasicComponent(
         title = stringResource(R.string.performance_trace_result),
         summary = stringResource(statusRes, size),
