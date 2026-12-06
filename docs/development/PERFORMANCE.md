@@ -71,7 +71,8 @@ records test-start device metadata, test start/end and report generation time
 separately; export never re-runs measurement. Installed app Build is separate
 from module-reported runtime Build and generation, which remain unverified
 without matching evidence. Exportable terminal evidence is also retained in the
-app-private history store (up to 100 records, 4,194,304-byte file limit (approximately 4.19 MB)). It uses one
+app-private history store (up to 100 records, 4,194,304-byte file limit
+(approximately 4.19 MB)). It uses one
 mutex-serialized snapshot, atomic replacement and immutable captured report
 text. Failed reads do not authorize overwriting history. There is no automatic
 upload. The terminal and history pages share report export, share and delete
@@ -443,7 +444,8 @@ session. The previously rejected output-FD transport is not reused.
 Separate 16/8/4 MiB buffers collect compact scheduling data, FrameTimeline,
 and process metadata; periodic drains occur every second. Data sources also
 include CPU frequency and gfx/view/input atrace for com.android.systemui.
-A 268,435,456-byte file cap (approximately 268.44 MB) and native duration safety bound (fixed sample plus 20 s,
+A 268,435,456-byte file cap (approximately 268.44 MB) and native duration
+safety bound (fixed sample plus 20 s,
 or 10 min for free reproduction) constrain detached sessions independently of
 the base test. The report distinguishes sample-end stop, failed final flush,
 and unavailable re-attach. Exit 2 is accepted only with Perfetto's re-attach
@@ -463,7 +465,8 @@ Native readback exit status, timeout and bounded stderr are separate from the
 stop command. Historical trace receipts remain readable. Raw trace files are
 not uploaded or embedded in history. After privacy acknowledgment, owned
 automatic traces are pruned at app startup and successful publication: up to
-7 days, 20 files and 1,073,741,824 bytes total (approximately 1.07 GB), newest first. Publication and cleanup share
+7 days, 20 files and 1,073,741,824 bytes total (approximately 1.07 GB),
+newest first. Publication and cleanup share
 one mutex; the current trace is protected. Exact owner, directory, generated
 name and metadata are required; explicit SAF copies and unknown files are
 excluded. History receipts are immutable; UI checks current file presence on
