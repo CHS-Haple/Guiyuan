@@ -110,7 +110,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
         onBack = { if (selecting) interaction.exitSelection(onSelectingChange) else onBack() },
         snackbarHost = { SnackbarHost(state = snackbar) },
         navigationActions = {
-            if (!selecting) HistoryFilterAction(interaction.filter, PerformanceScenario.selectable) { interaction.filter = it }
+            if (!selecting) HistoryFilterAction(interaction.filter, PerformanceScenario.historical) { interaction.filter = it }
         },
         actions = { HistoryToolbar(view, interaction, onSelectingChange) },
         background = { padding ->

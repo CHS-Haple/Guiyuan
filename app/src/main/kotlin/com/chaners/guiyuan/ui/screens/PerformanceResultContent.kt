@@ -20,6 +20,7 @@ import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.performanceFindings
 import com.chaners.guiyuan.system.ModulePathFinding
 import com.chaners.guiyuan.system.TraceCaptureStatus
+import com.chaners.guiyuan.system.TraceStopReason
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -35,7 +36,15 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
     val evidence = performanceFindings(state)
-    if (state.scenario == com.chaners.guiyuan.system.PerformanceScenario.JANK_TRACE) TraceResultRow(state.recordedRounds().firstOrNull()?.trace)
+    if (state.plan.requestsTrace) {
+        val rounds = state.recordedRounds()
+        if (state.plan.mode == PerformanceMode.QUICK) {
+            TraceResultRow(rounds.firstOrNull()?.trace)
+        } else {
+            val saved = rounds.count { it.trace?.takeIf { receipt -> receipt.valid() }?.status == TraceCaptureStatus.SAVED }
+            DetailSummaryRow(R.string.performance_trace_result, stringResource(R.string.performance_trace_saved_count, saved, rounds.size))
+        }
+    }
     if (evidence == null) {
         DetailSummaryRow(R.string.performance_findings_unavailable, stringResource(R.string.performance_findings_unavailable_note))
         return
@@ -98,16 +107,18 @@ internal fun PerformanceResourceSummary(state: PerformanceState) {
                     )
                 }
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.performance_recorded_rounds),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                Text(
-                    stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds),
-                    style = MiuixTheme.textStyles.title3,
-                )
+            if (state.plan.protocol?.manual != true) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.performance_recorded_rounds),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Text(
+                        stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds),
+                        style = MiuixTheme.textStyles.title3,
+                    )
+                }
             }
         }
         if (stats != null) {
@@ -128,7 +139,7 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
 }
 
 @Composable
-private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
+internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
     val accepted = receipt?.takeIf { it.valid() }
     val failure = when (accepted?.status) {
         TraceCaptureStatus.SAVED -> null
@@ -158,17 +169,21 @@ private fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRece
     if (accepted?.status == TraceCaptureStatus.SAVED) {
         CheckNote(stringResource(R.string.performance_trace_directory))
         val evidence = accepted.inspection
-        val shortFtraceSpan = evidence?.ftraceEventSpanMs
-            ?.takeIf { evidence?.scanComplete == true && it < 15_000L }
-        if (shortFtraceSpan != null) {
-            CheckNote(stringResource(R.string.performance_trace_short_ftrace_span, shortFtraceSpan.toDouble() / 1_000.0))
+        if (accepted.stopReason == TraceStopReason.NATIVE_ENDED) {
+            CheckNote(stringResource(R.string.performance_trace_native_ended))
         }
-        CheckNote(stringResource(when {
-            evidence?.lossReported == true -> R.string.performance_trace_loss_detected
+        evidence?.ftraceEventSpanMs?.let {
+            CheckNote(stringResource(R.string.performance_trace_ftrace_span, it.toDouble() / 1_000.0))
+        }
+        evidence?.framePacketSpanMs?.let {
+            CheckNote(stringResource(R.string.performance_trace_frame_span, it.toDouble() / 1_000.0))
+        }
+        when {
+            evidence?.lossReported == true -> CheckNote(stringResource(R.string.performance_trace_loss_detected))
             evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L) ->
-                R.string.performance_trace_sources_missing
-            else -> R.string.performance_trace_completeness_unverified
-        }))
+                CheckNote(stringResource(R.string.performance_trace_sources_missing))
+            evidence?.scanComplete != true -> CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
+        }
         CheckNote(stringResource(R.string.performance_trace_result_note))
     }
 }

@@ -112,6 +112,7 @@ internal fun PerformanceDetailsSheet(
                     rounds[page - 1], state.scenario,
                     showModuleBuild = sharedModuleBuild == null,
                     installedBuild = installedBuild,
+                    showTrace = state.plan.requestsTrace,
                 )
             }
         }
@@ -254,7 +255,7 @@ internal fun performanceTimestamp(raw: String?): String {
 }
 
 @Composable
-private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean, installedBuild: String?) {
+private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean, installedBuild: String?, showTrace: Boolean) {
     round.issue?.let { issue ->
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             DetailSummaryRow(
@@ -269,6 +270,7 @@ private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, 
     }
     DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }
+    if (showTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { TraceResultRow(round.trace) }
 }
 
 @Composable

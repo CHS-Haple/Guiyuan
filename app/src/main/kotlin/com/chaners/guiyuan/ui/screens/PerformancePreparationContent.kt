@@ -171,7 +171,15 @@ private fun PreparationInstructions(plan: PerformancePlan) {
         }
     }
     CheckNote(stringResource(R.string.performance_guide_common_summary))
-    if (plan.scenario == PerformanceScenario.JANK_TRACE) CheckNote(stringResource(R.string.performance_trace_privacy))
+    if (plan.requestsTrace) {
+        if (plan.systemTrace) {
+            CheckNote(stringResource(
+                if (plan.protocol?.manual == true) R.string.performance_trace_manual_limits
+                else R.string.performance_trace_round_limits,
+            ))
+        }
+        CheckNote(stringResource(R.string.performance_trace_privacy))
+    }
 }
 
 @Composable
