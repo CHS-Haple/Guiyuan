@@ -20,4 +20,13 @@ class StatePathTimingEvidenceTest {
         assertNull(StatePathTimingEvidence.decode(wire.replaceFirst("1000,2", "-1,2"), receipts))
         assertNull(evidence.copy(paths = listOf(one.copy(peakJavaThreadId = null), one, empty, empty, empty, empty)).encode(receipts))
     }
+
+    @Test
+    fun longManualWindowUsesActualEndpointRatherThanFixedLeaseDuration() {
+        val longEvidence = evidence.copy(paths = listOf(one.copy(peakStartOffsetNs = 120_000_000_000L), one, empty, empty, empty, empty))
+        val wire = requireNotNull(longEvidence.encode(receipts, 125_000L))
+        assertEquals(longEvidence, StatePathTimingEvidence.decode(wire, receipts, 125_000L))
+        assertNull(StatePathTimingEvidence.decode(wire, receipts, 100_000L))
+        assertNull(StatePathTimingEvidence.decode(wire, receipts, Long.MAX_VALUE))
+    }
 }

@@ -44,6 +44,8 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_lifecycle_stages))
         assertEquals(R.drawable.ic_material_symbol_file_open,
             performanceDetailIcon(R.string.performance_trace_result))
+        assertEquals(R.drawable.ic_material_symbol_stop_circle,
+            performanceDetailIcon(R.string.performance_completion_mode))
         assertEquals(R.drawable.ic_material_symbol_tag,
             performanceDetailIcon(R.string.performance_activity_runtime))
         assertEquals(R.drawable.ic_material_symbol_speed,

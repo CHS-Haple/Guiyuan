@@ -60,4 +60,19 @@ class PerformanceSlowPathsTest {
         PerformanceActivityCounters.measureDraw { now += 9_000_000L }
         assertEquals(endedReads, reads)
     }
+
+    @Test
+    fun retainedSlowCallCanOccurAfterOriginalLeaseWindow() {
+        val collector = PerformanceSlowPaths(object : PerformanceProbeClock {
+            override val bootTime = true
+            override fun nowNs() = 1_000_000_000L
+            override fun linuxTid() = 42
+        })
+        collector.record(SlowPath.DRAW, 121_000_000_000L, 8_000_000L)
+        val evidence = requireNotNull(collector.finish(125_000L))
+        assertEquals(120_000_000_000L, evidence.events.single().startOffsetNs)
+        assertEquals(evidence, SlowPathEvidence.decode(evidence.encode(125_000L), 125_000L, 1_000L))
+        assertNull(evidence.encode(100_000L))
+        assertNull(evidence.encode(Long.MAX_VALUE))
+    }
 }

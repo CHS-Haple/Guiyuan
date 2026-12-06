@@ -5116,7 +5116,7 @@ class GyModule : XposedModule() {
                     "modelTimingBandsV1" to summary.modelTiming?.verifiedBands()?.joinToString(","),
                     "drawTimingBandsV1" to summary.drawTiming?.verifiedBands()?.joinToString(","),
                     com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD to summary.stateReceipts?.encode(),
-                    com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD to summary.statePathTiming?.encode(summary.stateReceipts),
+                    com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD to summary.statePathTiming?.encode(summary.stateReceipts, summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
                     com.chaners.guiyuan.performance.SlowPathEvidence.FIELD to summary.slowPaths?.encode(summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
                     com.chaners.guiyuan.performance.OwnedWorkTiming.FIELD to summary.ownedWorkTiming?.encode(),
                     com.chaners.guiyuan.performance.OwnedActivityEvidence.FIELD to summary.ownedActivity?.encode(),

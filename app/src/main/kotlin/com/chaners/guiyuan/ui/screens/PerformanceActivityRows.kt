@@ -82,7 +82,7 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
             )
             ActivityRelationshipRows(summary)
             RedrawEvidenceRows(summary)
-            StateReceiptRow(summary.stateReceipts, summary.statePathTiming)
+            StateReceiptRow(summary.stateReceipts, summary.statePathTiming, summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
             ActivityPathTimingRows(summary)
             SlowPathRow(summary)
             LifecycleStageRow(sample.lifecycleStages?.size)
@@ -164,7 +164,7 @@ private fun timingSummary(timing: ActivityPathTiming): String {
 }
 
 @Composable
-private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTimingEvidence?) {
+private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTimingEvidence?, windowMs: Long) {
     val summary = if (evidence?.valid() != true) stringResource(R.string.performance_unavailable)
         else listOf(
             stateReceiptLine(R.string.section_battery, evidence.battery),
@@ -172,7 +172,7 @@ private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTi
             stateReceiptLine(R.string.performance_receipts_mobile, evidence.mobileSignal),
         ).joinToString("\n")
     DetailSummaryRow(R.string.performance_state_receipts, summary)
-    val paths = timing?.takeIf { it.valid(evidence) }?.paths
+    val paths = timing?.takeIf { it.valid(evidence, windowMs) }?.paths
     if (paths != null) {
         val labels = listOf(R.string.section_battery, R.string.performance_receipts_wifi, R.string.performance_receipts_mobile)
         val lines = labels.mapIndexed { index, label ->

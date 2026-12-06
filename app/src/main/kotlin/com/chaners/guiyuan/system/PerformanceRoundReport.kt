@@ -129,13 +129,14 @@ private fun StringBuilder.appendStateReceipts(evidence: com.chaners.guiyuan.perf
 }
 
 private fun StringBuilder.appendStatePathTiming(summary: com.chaners.guiyuan.performance.ActivitySummary) {
-    val evidence = summary.statePathTiming?.takeIf { it.valid(summary.stateReceipts) }
+    val windowMs = summary.observedUntilElapsedMs - summary.observedFromElapsedMs
+    val evidence = summary.statePathTiming?.takeIf { it.valid(summary.stateReceipts, windowMs) }
     appendLine("statePathTimingScope=selected-store-boundary-including-lock-wait")
     appendLine("statePathTimingOrderV1=batteryPublished,batteryNotPublished,wifiPublished,wifiNotPublished,mobilePublished,mobileNotPublished")
     appendLine("statePathTimingFieldsV1=samples,totalNs,maxNs,band0,band1,band2,band3,peakStartOffsetNs,peakJavaThreadId")
     appendLine("statePathPeakClock=relative-monotonic-nanoseconds-from-probe-activation-not-wall-time")
     appendLine("statePathPeakThreadId=java-thread-id-not-linux-tid")
-    appendLine("${com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD}=${evidence?.encode(summary.stateReceipts) ?: "unavailable"}")
+    appendLine("${com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD}=${evidence?.encode(summary.stateReceipts, windowMs) ?: "unavailable"}")
     val labels = listOf("batteryPublished", "batteryNotPublished", "wifiPublished", "wifiNotPublished", "mobilePublished", "mobileNotPublished")
     evidence?.paths?.forEachIndexed { i, path ->
         appendPathTiming(labels[i], path.timing)

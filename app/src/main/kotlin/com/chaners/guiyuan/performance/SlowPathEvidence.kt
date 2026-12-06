@@ -26,10 +26,9 @@ internal data class SlowPathEvidence(
     val events: List<SlowPathEvent>,
 ) {
     fun valid(windowMs: Long): Boolean {
-        if (windowMs !in 1L..(MAX_ACTIVITY_LEASE_MS + ACTIVITY_FINISH_GRACE_MS)) return false
+        val limit = activityWindowLimitNs(windowMs) ?: return false
         if (eligibleCount < 0L || events.size.toLong() != minOf(eligibleCount, CAPACITY.toLong())) return false
         if (bootTimeAnchorNs != null && bootTimeAnchorNs <= 0L) return false
-        val limit = windowMs * 1_000_000L + 2_000_000L
         if (bootTimeAnchorNs != null && bootTimeAnchorNs > Long.MAX_VALUE - limit) return false
         return events.all { event ->
             event.startOffsetNs in 0L..limit &&

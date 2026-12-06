@@ -8,6 +8,11 @@ internal const val ACTIVITY_FINISH_GRACE_MS = 2_000L
 internal const val MANUAL_ACTIVITY_LEASE_MS = 45_000L
 internal const val MANUAL_ACTIVITY_RENEW_MS = 15_000L
 
+/** Convert an observed interval safely, with two milliseconds of endpoint rounding allowance. */
+internal fun activityWindowLimitNs(windowMs: Long): Long? =
+    windowMs.takeIf { it in 1L..((Long.MAX_VALUE - 2_000_000L) / 1_000_000L) }
+        ?.let { it * 1_000_000L + 2_000_000L }
+
 /**
  * A transient, bounded command delivered via existing runtime preference transport.
  * The encoded value may outlive the app process, but never authorizes activity

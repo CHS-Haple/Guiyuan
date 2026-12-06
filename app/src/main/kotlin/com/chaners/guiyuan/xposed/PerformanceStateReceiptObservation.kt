@@ -1,6 +1,8 @@
 package com.chaners.guiyuan.xposed
 
 import com.chaners.guiyuan.performance.ActivityPathTiming
+import com.chaners.guiyuan.performance.MAX_ACTIVITY_LEASE_MS
+import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import com.chaners.guiyuan.performance.ActivityTimingBands
 import com.chaners.guiyuan.performance.StatePathTiming
 import com.chaners.guiyuan.performance.StatePathTimingEvidence
@@ -40,10 +42,10 @@ internal class PerformanceStateReceiptObservation {
     }
 
     @Synchronized
-    fun timingSnapshot(receipts: StateReceiptEvidence?): StatePathTimingEvidence? {
+    fun timingSnapshot(receipts: StateReceiptEvidence?, windowMs: Long = MAX_ACTIVITY_LEASE_MS + ACTIVITY_FINISH_GRACE_MS): StatePathTimingEvidence? {
         if (!closed || invalid || receipts == null) return null
         val paths = timing.map { it.snapshot() ?: return null }
-        return StatePathTimingEvidence(paths).takeIf { it.valid(receipts) }
+        return StatePathTimingEvidence(paths).takeIf { it.valid(receipts, windowMs) }
     }
 }
 

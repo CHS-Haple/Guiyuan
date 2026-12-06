@@ -14,6 +14,7 @@ private val detailIcons = mapOf(
     R.string.performance_details_ended to R.drawable.ic_material_symbol_stop_circle,
     R.string.performance_details_elapsed to R.drawable.ic_material_symbol_timer,
     R.string.performance_duration to R.drawable.ic_material_symbol_schedule,
+    R.string.performance_completion_mode to R.drawable.ic_material_symbol_stop_circle,
     R.string.performance_details_app_build to R.drawable.ic_material_symbol_tag,
     R.string.performance_activity_runtime to R.drawable.ic_material_symbol_tag,
     R.string.device_name_label to R.drawable.ic_material_symbol_smartphone,

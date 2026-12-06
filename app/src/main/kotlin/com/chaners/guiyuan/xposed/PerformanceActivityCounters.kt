@@ -225,7 +225,7 @@ internal object PerformanceActivityCounters {
             ),
             ccExpansionEvidence = previous.finishExpansion(),
             stateReceipts = receipts,
-            statePathTiming = previous.stateReceipts.timingSnapshot(receipts),
+            statePathTiming = previous.stateReceipts.timingSnapshot(receipts, nowMs - previous.beganMs),
             slowPaths = previous.slowPaths.finish(nowMs - previous.beganMs),
             ownedWorkTiming = finishOwnedWork(previous),
             ownedActivity = OwnedActivityEvidence(List(OwnedActivityEvent.entries.size) { previous.ownedActivity.get(it) }).takeIf { it.valid() },

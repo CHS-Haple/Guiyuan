@@ -303,7 +303,7 @@ private fun parseMatchingActivity(
             redrawEvidence = parseRedrawOrigins(event.fields, values[2]),
             ccExpansionEvidence = parseCcExpansion(event.fields, cc),
             stateReceipts = receipts,
-            statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts),
+            statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts, end - start),
             slowPaths = SlowPathEvidence.decode(event.fields[SlowPathEvidence.FIELD], end - start, start),
             ownedWorkTiming = OwnedWorkTiming.decode(event.fields[OwnedWorkTiming.FIELD]),
             ownedActivity = OwnedActivityEvidence.decode(event.fields[OwnedActivityEvidence.FIELD]),
