@@ -123,10 +123,10 @@ private fun PerformancePlanRow(plan: PerformancePlan) {
     val protocol = plan.protocol
     BasicComponent(
         modifier = Modifier.animateContentSize(GlassMotion.default()),
-        title = stringResource(if (protocol?.manual == true) R.string.performance_completion_mode else R.string.performance_estimated_time),
-        startAction = { SemanticLeadingIcon(if (protocol?.manual == true) performanceDetailIcon(R.string.performance_completion_mode) else R.drawable.ic_material_symbol_timer) },
+        title = stringResource(R.string.performance_estimated_time),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_timer) },
         summary = if (protocol == null) stringResource(R.string.performance_protocol_unavailable)
-        else if (protocol.manual) stringResource(R.string.performance_manual_end)
+        else if (protocol.manual) stringResource(R.string.performance_variable_duration)
         else {
             val seconds = (protocol.preparationSeconds + requireNotNull(protocol.duration).seconds) * plan.mode.rounds
             val duration = if (seconds >= 60) stringResource(R.string.performance_minutes_seconds, seconds / 60, seconds % 60)

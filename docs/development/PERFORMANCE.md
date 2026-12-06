@@ -579,7 +579,10 @@ device comparison protocol above for that claim.
   repositioning synchronizes the actual endpoint. Test manual takeover and
   another manual scroll after each command, including a short list.
 - Settings show the mode row only for app-idle. Single-round scenarios show
-  their own sampling scope.
+  their own sampling scope. Keep the estimated-time row and timer icon stable
+  across scenarios. Manual reproduction has no predetermined duration;
+  the estimate depends on the reproduction process. Trace selection updates
+  the collected plan directly without reading environment settings.
   Preparation uses the shared OOBE permission row and help anchor, with
   check-only success and explicit failure explanations in the help.
 - During sampling retain heading, progress card, two-column countdown and
