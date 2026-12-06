@@ -57,6 +57,20 @@ class PerformanceLifecycleEvidenceTest {
     }
 
     @Test
+    fun acceptsNewReloadBoundariesAndRetainsLegacyNames() {
+        val names = listOf(
+            "cold.bindDiagnostics", "cold.bindFeatures", "cold.bindVisuals", "cold.sandboxBindRequest",
+            "reload.new.bindDiagnostics", "reload.new.bindFeatures", "reload.new.bindVisuals",
+            "reload.new.sandboxBindRequest", "reload.new.batterySource", "reload.new.networkSource",
+            "reload.new.presentationSources", "reload.new.homePresentation", "reload.new.statusIconObserver",
+            "reload.new.controlCenterSource", "reload.new.islandSource", "reload.new.runtimeBindings",
+            "reload.new.sourceInstallation",
+        )
+        val lines = names.mapIndexed { index, name -> stage(name, start = 1_000_000_000L + index * 10_000_000L) }
+        assertEquals(names, lifecycleStages(lines, sample)?.map { it.stage })
+    }
+
+    @Test
     fun tokenScopedLogReadCarriesEarlierStageAndFrozenReportExportsIt() {
         val summary = DiagProtocol.format("performance.activitySummary", "performance", "complete", mapOf(
             "requestToken" to token, SESSION_KEY to session, BUILD_KEY to build,
@@ -81,5 +95,6 @@ class PerformanceLifecycleEvidenceTest {
         assertTrue(report.contains("lifecycleStage=cold.compatibility,1000000000,8000000,4321"))
         assertTrue(report.contains("lifecycleReturnedIsNotHookSuccess=true"))
         assertTrue(report.contains("lifecycleNotWholeProcessStartup=true"))
+        assertTrue(report.contains("lifecycleSandboxBindRequestMayPostToMain=true"))
     }
 }

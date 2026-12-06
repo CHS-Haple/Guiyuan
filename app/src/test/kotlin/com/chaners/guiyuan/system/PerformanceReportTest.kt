@@ -109,7 +109,7 @@ class PerformanceReportTest {
             generatedAt = generatedAt,
             appBuild = "INSTALLED-BUILD",
         )
-        assertTrue(report.contains("schemaVersion=5"))
+        assertTrue(report.contains("schemaVersion=6"))
         assertTrue(report.contains("systemUiRuntimeBuild=LOADED-BUILD"))
         assertTrue(report.contains("installedAppBuild=INSTALLED-BUILD"))
         assertTrue(report.contains("systemUiModuleGeneration=LOADED-BUILD-4321-abc"))

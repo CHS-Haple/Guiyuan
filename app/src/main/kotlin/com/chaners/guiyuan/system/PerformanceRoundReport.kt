@@ -167,6 +167,8 @@ private fun StringBuilder.appendLifecycleStages(stages: List<PerformanceLifecycl
     appendLine("lifecycleMayPrecedeCapture=true")
     appendLine("lifecycleReturnedIsNotHookSuccess=true")
     appendLine("lifecycleNotWholeProcessStartup=true")
+    appendLine("lifecycleElapsedIncludesWaitAndSynchronousCallbacks=true")
+    appendLine("lifecycleSandboxBindRequestMayPostToMain=true")
     appendLine("lifecycleStageCount=${stages?.size ?: "unavailable"}")
     appendLine("lifecycleStageFields=stage,startedBootNs,durationNs,linuxTid")
     stages?.forEach { stage ->
@@ -243,13 +245,11 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceSavedBytes=${verified?.bytes ?: "unavailable"}")
     appendLine("traceSavedSha256=${verified?.sha256 ?: "unavailable"}")
     appendLine("traceCommandExitCode=${verified?.exitCode ?: "unavailable"}")
-    appendLine("traceCommandErrorExcerpt=${verified?.stderrExcerpt ?: "unavailable"}")
-    appendLine("traceCommandErrorTruncated=${verified?.stderrTruncated ?: "unavailable"}")
+    appendLine("traceCommandOutputExcerpt=${verified?.stderrExcerpt ?: "unavailable"}")
+    appendLine("traceCommandOutputTruncated=${verified?.stderrTruncated ?: "unavailable"}")
     appendLine("traceReadbackExitCode=${verified?.readback?.exitCode ?: "unavailable"}")
     appendLine("traceReadbackTimedOut=${verified?.readback?.timedOut ?: "unavailable"}")
     appendLine("traceReadbackErrorExcerpt=${verified?.readback?.stderrExcerpt ?: "unavailable"}")
     appendLine("traceReadbackErrorTruncated=${verified?.readback?.stderrTruncated ?: "unavailable"}")
-    val outputDirectory = PerfettoTraceCapture.outputDirectory
-    appendLine("traceOutputDirectory=$outputDirectory")
-    appendLine("traceLocation=${if (verified?.status == TraceCaptureStatus.SAVED) outputDirectory else "not-saved"}")
+    appendLine("traceSavedDirectory=${if (verified?.status == TraceCaptureStatus.SAVED) PerfettoTraceCapture.outputDirectory else "not-saved"}")
 }

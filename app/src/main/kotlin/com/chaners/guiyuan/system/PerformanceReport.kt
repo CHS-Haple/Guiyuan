@@ -90,7 +90,7 @@ internal object PerformanceReport {
         appendLimitations()
         appendLine()
         appendLine("[Report]")
-        appendLine("schemaVersion=5")
+        appendLine("schemaVersion=6")
         appendLine("generatedAt=$generatedAt")
     }
 

@@ -450,6 +450,17 @@ Native readback exit status, timeout and bounded stderr are separate from the
 stop command. Historical trace receipts remain readable. Raw trace files are not uploaded or embedded
 in history; deleting history does not delete the exported raw files.
 
+Cold and reload binding measurements distinguish diagnostic, feature, visual and
+sandbox bind requests. Reload source installation records its existing source
+calls separately, in unchanged order, without adding nested aggregate timings.
+Each stage measures elapsed return time, including synchronous callbacks and
+waiting; the sandbox bind request can post work to main and is not proof of
+completed binding. Older aggregate stage names remain readable.
+
+Text report schema 6 reports the merged command output as output, not stderr
+or an error, and emits one saved-directory field instead of two path fields.
+History serialization and captured report text remain unchanged.
+
 The inspector records observed event and frame spans, producer packet counts,
 service markers, positive loss signals and failed flush counts/final outcome.
 Session buffer, ftrace and producer packet loss are reported separately from

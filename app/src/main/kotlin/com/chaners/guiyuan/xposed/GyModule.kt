@@ -137,12 +137,10 @@ class GyModule : XposedModule() {
         inSettings = param.processName == SETTINGS_PACKAGE
         if (inSettings) return
 
-        measureLifecycleStage("cold.runtimeBindings") {
-            bindRuntimeDiagnostics()
-            bindFeatureCfg()
-            bindVisualCfg()
-            bindSandbox()
-        }
+        measureLifecycleStage("cold.bindDiagnostics") { bindRuntimeDiagnostics() }
+        measureLifecycleStage("cold.bindFeatures") { bindFeatureCfg() }
+        measureLifecycleStage("cold.bindVisuals") { bindVisualCfg() }
+        measureLifecycleStage("cold.sandboxBindRequest") { bindSandbox() }
         logDiagnostic(
             level = Log.INFO,
             event = "module.loaded",
@@ -463,12 +461,10 @@ class GyModule : XposedModule() {
             SysUiKeyguardHostResolver.resetRuntimeState()
             SysUiPresentationOwner.resetRuntimeState("hotReload")
             NativeStatusObserver.resetRuntimeState()
-            measureLifecycleStage("reload.new.runtimeBindings") {
-                bindRuntimeDiagnostics()
-                bindFeatureCfg()
-                bindVisualCfg()
-                bindSandbox()
-            }
+            measureLifecycleStage("reload.new.bindDiagnostics") { bindRuntimeDiagnostics() }
+            measureLifecycleStage("reload.new.bindFeatures") { bindFeatureCfg() }
+            measureLifecycleStage("reload.new.bindVisuals") { bindVisualCfg() }
+            measureLifecycleStage("reload.new.sandboxBindRequest") { bindSandbox() }
             logDiagnostic(
                 level = Log.INFO,
                 event = "module.reloaded",
@@ -498,31 +494,43 @@ class GyModule : XposedModule() {
             logCurrentDiagnosticsHealth()
 
             val classLoader = takeover.classLoader
-            measureLifecycleStage("reload.new.sourceInstallation") {
+            measureLifecycleStage("reload.new.batterySource") {
                 installBatteryStateSource(
                     classLoader = classLoader,
                     source = "hotReload",
                 )
+            }
+            measureLifecycleStage("reload.new.networkSource") {
                 installNetworkStateSource(
                     classLoader = classLoader,
                     source = "hotReload",
                 )
+            }
+            measureLifecycleStage("reload.new.presentationSources") {
                 installPresentationSources(
                     classLoader = classLoader,
                     source = "hotReload",
                 )
+            }
+            measureLifecycleStage("reload.new.homePresentation") {
                 installHomePresentationOwner(
                     classLoader = classLoader,
                     source = "hotReload",
                 )
+            }
+            measureLifecycleStage("reload.new.statusIconObserver") {
                 installStatusIconObserver(
                     classLoader = classLoader,
                     source = "hotReload",
                 )
+            }
+            measureLifecycleStage("reload.new.controlCenterSource") {
                 installCcSource(
                     classLoader = classLoader,
                     source = "hotReload",
                 )
+            }
+            measureLifecycleStage("reload.new.islandSource") {
                 installIslandSource(
                     classLoader = classLoader,
                     source = "hotReload",

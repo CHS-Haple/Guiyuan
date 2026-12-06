@@ -98,6 +98,7 @@ class PerformanceExploratoryTest {
         val receipt = PerfettoTraceReceipt(
             TraceCaptureStatus.SAVED, 1_000_000_000L, 21_000_000_000L,
             "Guiyuan-Trace-test.perfetto-trace", 230_000L,
+            exitCode = 0, stderrExcerpt = "Trace written into the output file",
         )
         val round = PerformanceRound(
             failedCpu, ModuleActivityOutcome.Measured(ModuleActivitySample(summary, "build", "build-20-generation")),
@@ -112,6 +113,11 @@ class PerformanceExploratoryTest {
         assertTrue(report.contains("traceStatus=SAVED"))
         assertTrue(report.contains("traceSavedBytes=230000"))
         assertTrue(report.contains("traceSavedName=Guiyuan-Trace-test.perfetto-trace"))
+        assertTrue(report.contains("traceSavedDirectory=${PerfettoTraceCapture.outputDirectory}"))
+        assertTrue(report.contains("traceCommandOutputExcerpt=Trace written into the output file"))
+        assertFalse(report.contains("traceCommandErrorExcerpt="))
+        assertFalse(report.contains("traceLocation="))
+        assertFalse(report.contains("traceOutputDirectory="))
         assertTrue(report.contains("traceCompletenessAndFrameSourcesNotVerified=true"))
         val record = PerformanceResultSnapshot(state, PerformanceReportContext(
             startedAt = captureTime, protocolVersion = PerformanceProtocol.VERSION,

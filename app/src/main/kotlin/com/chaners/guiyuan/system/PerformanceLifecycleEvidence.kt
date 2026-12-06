@@ -18,6 +18,11 @@ private val knownStages = setOf(
     "cold.islandSource", "reload.old.prepareTransfer", "reload.old.retirement",
     "reload.new.readTransfer", "reload.new.takeoverHooks", "reload.new.runtimeBindings",
     "reload.new.sourceInstallation", "reload.new.mainRestore",
+    "cold.bindDiagnostics", "cold.bindFeatures", "cold.bindVisuals", "cold.sandboxBindRequest",
+    "reload.new.bindDiagnostics", "reload.new.bindFeatures", "reload.new.bindVisuals", "reload.new.sandboxBindRequest",
+    "reload.new.batterySource", "reload.new.networkSource", "reload.new.presentationSources",
+    "reload.new.homePresentation", "reload.new.statusIconObserver", "reload.new.controlCenterSource",
+    "reload.new.islandSource",
 )
 
 /** Same-generation only, no cross-reload pairing or inference of whole-process startup. */
