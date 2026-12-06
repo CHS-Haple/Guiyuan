@@ -9,6 +9,7 @@ import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import com.chaners.guiyuan.performance.MANUAL_ACTIVITY_RENEW_MS
 import com.chaners.guiyuan.performance.ActivityRequest
 import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.ModelLocationEvidence
 import com.chaners.guiyuan.performance.parseActivityPathTiming
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
 import com.chaners.guiyuan.performance.CcExpansionEvidence
@@ -308,6 +309,7 @@ private fun parseMatchingActivity(
             modelTiming = parseActivityPathTiming(event.fields, "model", values[0]),
             drawTiming = parseActivityPathTiming(event.fields, "draw", values[3]),
             redrawEvidence = parseRedrawOrigins(event.fields, values[2]),
+            modelLocations = ModelLocationEvidence.decode(event.fields[ModelLocationEvidence.FIELD], values[1]),
             ccExpansionEvidence = parseCcExpansion(event.fields, cc),
             stateReceipts = receipts,
             statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts, end - start),

@@ -1,6 +1,9 @@
 package com.chaners.guiyuan.xposed
 
 import com.chaners.guiyuan.performance.ActivityRequest
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.ModelField
+import com.chaners.guiyuan.xposed.network.CenterIndicator
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,7 +24,7 @@ class PerformanceActivityCountersTest {
         PerformanceActivityCounters.redrawRequested()
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
         repeat(4) { PerformanceActivityCounters.measureModel { Unit } }
-        repeat(2) { PerformanceActivityCounters.modelChanged() }
+        repeat(2) { PerformanceActivityCounters.modelChanged(ModelSurface.HOME, null, null, preview = false) }
         repeat(3) { PerformanceActivityCounters.redrawRequested() }
         PerformanceActivityCounters.measureDraw { Unit }
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
@@ -35,6 +38,30 @@ class PerformanceActivityCountersTest {
         assertEquals(1L, result.drawTiming?.samples)
         PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
+    }
+
+    @Test
+    fun modelChangesIdentifySceneAndDifferingFieldsWithoutNewListeners() {
+        val original = RenderModel(
+            batteryPercent = 70, charging = false, centerIndicator = CenterIndicator.Empty,
+            mobileLevel = 3, effectiveDataSubscriptionId = 1,
+        )
+        val updated = original.copy(batteryPercent = 69, networkActivityResId = 100)
+        PerformanceActivityCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
+        PerformanceActivityCounters.modelChanged(ModelSurface.AOD, original, original.copy(vpnVisible = true), preview = false)
+        PerformanceActivityCounters.modelChanged(ModelSurface.KEYGUARD, null, original, preview = false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        val location = requireNotNull(result.modelLocations)
+        assertEquals(3L, result.modelChanges)
+        assertEquals(1L, location.surfaceCount(ModelSurface.HOME))
+        assertEquals(1L, location.surfaceCount(ModelSurface.AOD))
+        assertEquals(1L, location.surfaceCount(ModelSurface.KEYGUARD))
+        assertEquals(1L, location.fieldCount(ModelSurface.HOME, ModelField.BATTERY))
+        assertEquals(1L, location.fieldCount(ModelSurface.HOME, ModelField.NETWORK_ACTIVITY))
+        assertEquals(1L, location.fieldCount(ModelSurface.AOD, ModelField.VPN))
+        assertEquals(1L, location.fieldCount(ModelSurface.KEYGUARD, ModelField.INITIAL))
     }
 
     @Test

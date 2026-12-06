@@ -137,6 +137,7 @@ internal data class ActivitySummary(
     val ownedWorkTiming: OwnedWorkTiming? = null,
     val ownedActivity: OwnedActivityEvidence? = null,
     val dispatchTiming: DispatchTimingEvidence? = null,
+    val modelLocations: ModelLocationEvidence? = null,
 )
 
 /** Paired native visibility callbacks, not proof of full expansion or scene completion. */

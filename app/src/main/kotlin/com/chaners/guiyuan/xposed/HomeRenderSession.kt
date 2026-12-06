@@ -9,6 +9,7 @@ import android.view.ViewTreeObserver
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -627,6 +628,7 @@ internal object HomeRenderSession {
                 renderController.update(
                     snapshot = snapshot,
                     trace = visibleTrace,
+                    surface = ModelSurface.HOME,
                     preview = if (
                         featureEnabled && controlCenterAllowsHome && !nativeHandoffActive
                     ) SandboxHost.model(probeView.context) else null,

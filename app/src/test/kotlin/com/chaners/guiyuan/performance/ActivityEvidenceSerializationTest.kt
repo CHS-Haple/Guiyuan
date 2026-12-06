@@ -30,6 +30,7 @@ class ActivityEvidenceSerializationTest {
         assertNull(decoded.statePathTiming)
         assertNull(decoded.slowPaths)
         assertNull(decoded.modelTiming)
+        assertNull(decoded.modelLocations)
     }
 
     @Test
@@ -44,6 +45,12 @@ class ActivityEvidenceSerializationTest {
             completedDraws = 4L,
             ccVisibility = CcVisibilityEvidence(12, 5),
             redrawEvidence = RedrawOriginEvidence(1, 0, 0, 1, 0, 3, 2, 6),
+            modelLocations = ModelLocationEvidence(
+                listOf(1L, 0L, 0L),
+                List(ModelSurface.entries.size * ModelField.entries.size) {
+                    if (it == ModelField.BATTERY.ordinal) 1L else 0L
+                },
+            ),
             ccExpansionEvidence = CcExpansionEvidence(80, 4),
             modelTiming = ActivityPathTiming(4L, 13_500_000L, 8_000_000L, listOf(1L, 1L, 1L, 1L)),
             stateReceipts = StateReceiptEvidence(StateReceiptCount(4, 1), StateReceiptCount(2, 2), StateReceiptCount(0, 0)),

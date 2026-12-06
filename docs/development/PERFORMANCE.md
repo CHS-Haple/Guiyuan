@@ -271,6 +271,26 @@ observed. Standard round acceptance and descriptive per-series aggregation
 retain the existing criteria. Real-device timing and display-mode validation
 remain outstanding.
 
+## On-demand model change locations
+
+The model-change count can be narrowed to the actual Home, Keyguard or AOD
+RenderController, and to differing rendered-model fields (battery, center
+indicator, network activity, signal, selected data SIM, VPN, initial model or
+preview). One changed model may include several fields. Collection is under
+the existing user-requested performance lease, with a fixed matrix of counters,
+no new Hook, callback, listener, persistent sampler or per-event log. The
+public report retains the complete surface-by-field matrix, and the detail
+page displays only surfaces with observed changes. Historical reports with no
+location evidence remain readable.
+
+This locates *which owned presentation path changed* and *what display fields
+differed*. It does not identify which native callback started the change,
+claim a redundant update, measure independent CC transition drawing, reveal a
+source stack or attribute whole-SystemUI CPU/RSS/frame delays to Guiyuan.
+Diagnosing frame delays still requires separately correlated FrameTimeline and
+thread-scheduling evidence, or more specifically scoped instrumentation if a
+verified location hypothesis survives.
+
 ## Module-first results
 
 The purpose is module performance engineering rather than general SystemUI

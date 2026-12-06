@@ -8,6 +8,8 @@ import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.ModelField
 import com.chaners.guiyuan.performance.StateReceiptEvidence
 import com.chaners.guiyuan.performance.StatePathTimingEvidence
 import com.chaners.guiyuan.system.ModuleActivityFailure
@@ -82,7 +84,45 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                 value = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             ActivityRelationshipRows(summary)
+            ModelLocationRows(summary)
             RedrawEvidenceRows(summary)
+        }
+    }
+}
+
+private val modelSurfaceLabels = listOf(
+    R.string.performance_model_surface_home, R.string.performance_model_surface_keyguard,
+    R.string.performance_model_surface_aod,
+)
+private val modelFieldLabels = listOf(
+    R.string.performance_model_field_initial, R.string.section_battery,
+    R.string.performance_model_field_center, R.string.performance_model_field_network_activity,
+    R.string.performance_receipts_mobile, R.string.performance_model_field_subscription,
+    R.string.performance_model_field_vpn, R.string.performance_model_field_preview,
+    R.string.performance_model_field_other,
+)
+
+@Composable
+private fun ModelLocationRows(summary: ActivitySummary) {
+    val evidence = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) } ?: return
+    if (evidence.surfaceCounts.none { it > 0L }) return
+    val rows = ModelSurface.entries.mapNotNull { surface ->
+        val count = evidence.surfaceCount(surface)
+        if (count == 0L) return@mapNotNull null
+        val fields = ModelField.entries.mapNotNull { field ->
+            val observed = evidence.fieldCount(surface, field)
+            if (observed == 0L) null else stringResource(modelFieldLabels[field.ordinal]) + " ×" + observed
+        }.joinToString(" · ")
+        listOf(stringResource(modelSurfaceLabels[surface.ordinal]), count.toString(), fields)
+    }
+    MetricBlock(R.string.performance_model_locations) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTable(listOf(
+                R.string.performance_model_location_surface,
+                R.string.performance_model_location_count,
+                R.string.performance_model_location_fields,
+            ), rows)
+            MetricNote(R.string.performance_model_location_note)
         }
     }
 }

@@ -5113,6 +5113,7 @@ class GyModule : XposedModule() {
                     "observedUntilElapsedMs" to summary.observedUntilElapsedMs,
                     "modelEvaluations" to summary.modelEvaluations,
                     "modelChanges" to summary.modelChanges,
+                    com.chaners.guiyuan.performance.ModelLocationEvidence.FIELD to summary.modelLocations?.encode(summary.modelChanges),
                     "redrawRequests" to summary.redrawRequests,
                     "completedDraws" to summary.completedDraws,
                     "modelTimingSamples" to summary.modelTiming?.samples,

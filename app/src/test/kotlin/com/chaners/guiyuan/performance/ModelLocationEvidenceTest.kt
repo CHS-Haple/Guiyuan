@@ -1,0 +1,30 @@
+package com.chaners.guiyuan.performance
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ModelLocationEvidenceTest {
+    @Test
+    fun validatesPerSurfaceBoundsAndMultipleChangedFields() {
+        val fields = MutableList(ModelSurface.entries.size * ModelField.entries.size) { 0L }
+        fields[ModelField.BATTERY.ordinal] = 2L
+        fields[ModelField.NETWORK_ACTIVITY.ordinal] = 2L
+        fields[ModelField.INITIAL.ordinal + ModelField.entries.size] = 1L
+        val evidence = ModelLocationEvidence(listOf(2, 1, 0), fields)
+        assertEquals(evidence, ModelLocationEvidence.decode(evidence.encode(3), 3))
+        assertNull(ModelLocationEvidence.decode(evidence.encode(3), 2))
+        assertNull(ModelLocationEvidence.decode("malformed", 3))
+        assertNull(ModelLocationEvidence.decode(null, 3))
+        assertNull(ModelLocationEvidence.decode(evidence.encode(3)?.replaceFirst("2,1,0", "2,-1,0"), 3))
+    }
+
+    @Test
+    fun distinguishesNoObservedChangesFromMissingEvidence() {
+        val zero = ModelLocationEvidence(
+            List(ModelSurface.entries.size) { 0L },
+            List(ModelSurface.entries.size * ModelField.entries.size) { 0L },
+        )
+        assertEquals(zero, ModelLocationEvidence.decode(zero.encode(0), 0))
+    }
+}

@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -579,7 +580,9 @@ internal object KeyguardRenderSession {
         }
 
         fun update(snapshot: StatusStateStore.Snapshot) {
-            val update = renderController.update(snapshot)
+            val update = renderController.update(
+                snapshot, surface = if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD,
+            )
             if (!update.candidateComplete) return
             val model = update.model
             if (model != null) {

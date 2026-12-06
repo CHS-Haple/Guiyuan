@@ -1144,4 +1144,19 @@
     <string name="performance_metric_trace_missing_count">Original file not found</string>
     <string name="performance_metric_trace_unknown_count">Unverified</string>
     <string name="privacy_trace_retention">Automatic Perfetto traces are saved in Download/Guiyuan. After acknowledgment of the retention policy, Guiyuan attempts cleanup at startup and after successful publication, keeping up to 7 days, 20 files and 1 GiB total, oldest files first. Cleanup is limited to identifiable Guiyuan-owned automatic captures and may be affected by system restrictions. Deleting test history does not directly delete traces. Explicit document-picker copies are not automatically pruned.</string>
+    <string name="performance_model_locations">Model changes by location</string>
+    <string name="performance_model_location_surface">Location</string>
+    <string name="performance_model_location_count">Changes</string>
+    <string name="performance_model_location_fields">Changed fields</string>
+    <string name="performance_model_surface_home">Status bar</string>
+    <string name="performance_model_surface_keyguard">Lock screen</string>
+    <string name="performance_model_surface_aod">AOD</string>
+    <string name="performance_model_field_initial">Initial model</string>
+    <string name="performance_model_field_center">Center indicator</string>
+    <string name="performance_model_field_network_activity">Network activity</string>
+    <string name="performance_model_field_subscription">Data SIM</string>
+    <string name="performance_model_field_vpn">VPN</string>
+    <string name="performance_model_field_preview">Preview</string>
+    <string name="performance_model_field_other">Other</string>
+    <string name="performance_model_location_note">A model can change multiple fields. These counts locate changed display models, not the triggering callback or rendered frames.</string>
 </resources>

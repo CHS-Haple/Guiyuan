@@ -14,6 +14,9 @@ import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.performance.OwnedActivityEvidence
 import com.chaners.guiyuan.performance.DispatchPath
 import com.chaners.guiyuan.performance.DispatchTimingEvidence
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.ModelField
+import com.chaners.guiyuan.performance.ModelLocationEvidence
 import com.chaners.guiyuan.performance.ACTIVITY_FINISH_GRACE_MS
 import java.util.concurrent.atomic.AtomicLongArray
 
@@ -36,6 +39,8 @@ internal object PerformanceActivityCounters {
         }
         val values = AtomicLongArray(ActivityMetric.entries.size)
         val redrawOrigins = AtomicLongArray(RedrawOrigin.entries.size + 3)
+        val modelSurfaces = AtomicLongArray(ModelSurface.entries.size)
+        val modelFields = AtomicLongArray(ModelSurface.entries.size * ModelField.entries.size)
         private val cc = CcVisibilityObservation()
         fun recordVisibility(visible: Boolean) = cc.record(visible)
         fun recordFraction(value: Float) = cc.recordFraction(value)
@@ -56,8 +61,17 @@ internal object PerformanceActivityCounters {
 
     internal inline fun <T> measureModel(block: () -> T): T = measurePath(ActivityMetric.MODEL_EVALUATIONS, block)
 
-    fun modelChanged() {
-        active?.takeIf { it.receiptAllowed() }?.values?.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
+    fun modelChanged(surface: ModelSurface, before: RenderModel?, after: RenderModel?, preview: Boolean) {
+        val session = active ?: return
+        if (!session.receiptAllowed()) return
+        session.values.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
+        session.modelSurfaces.incrementAndGet(surface.ordinal)
+        val flags = changedModelFields(before, after, preview)
+        for (field in ModelField.entries) {
+            if ((flags and (1 shl field.ordinal)) != 0) {
+                session.modelFields.incrementAndGet(surface.ordinal * ModelField.entries.size + field.ordinal)
+            }
+        }
     }
 
     fun redrawRequested(origin: RedrawOrigin = RedrawOrigin.OTHER) {
@@ -213,6 +227,10 @@ internal object PerformanceActivityCounters {
             ccVisibility = previous.finishVisibility(),
             modelTiming = modelTiming,
             drawTiming = drawTiming,
+            modelLocations = ModelLocationEvidence(
+                List(ModelSurface.entries.size) { previous.modelSurfaces.get(it) },
+                List(ModelSurface.entries.size * ModelField.entries.size) { previous.modelFields.get(it) },
+            ).takeIf { it.valid(values.get(ActivityMetric.MODEL_CHANGED.ordinal)) },
             redrawEvidence = RedrawOriginEvidence(
                 model = previous.redrawOrigins.get(RedrawOrigin.MODEL.ordinal),
                 tint = previous.redrawOrigins.get(RedrawOrigin.TINT.ordinal),

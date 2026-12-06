@@ -1,6 +1,9 @@
 package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.performance.ActivityRequest
+import com.chaners.guiyuan.performance.ModelLocationEvidence
+import com.chaners.guiyuan.performance.ModelField
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.performance.statePathFixture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -106,6 +109,22 @@ class PerformanceActivityClientTest {
         val wrong = event(tokenValue = "different")
         val observed = parseModuleActivitySummary(listOf(wrong, event()), request, 4321)
         assertEquals(99L, observed?.summary?.modelEvaluations)
+    }
+
+    @Test
+    fun modelLocationEvidenceIsOptionalAndMalformedCannotInvalidateBaseSummary() {
+        val fields = MutableList(ModelSurface.entries.size * ModelField.entries.size) { 0L }
+        fields[ModelField.NETWORK_ACTIVITY.ordinal] = 4L
+        val evidence = ModelLocationEvidence(listOf(4, 0, 0), fields)
+        val encoded = requireNotNull(evidence.encode(6))
+        fun parse(raw: String?) = requireNotNull(parseModuleActivitySummary(
+            listOf(event(extra = raw?.let { mapOf(ModelLocationEvidence.FIELD to it) } ?: emptyMap())),
+            request, 4321,
+        )).summary
+        assertEquals(evidence, parse(encoded).modelLocations)
+        assertNull(parse(encoded + ",999").modelLocations)
+        assertNull(parse(null).modelLocations)
+        assertEquals(6L, parse("bad").modelChanges)
     }
 
     @Test
