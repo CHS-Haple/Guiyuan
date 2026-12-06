@@ -17,7 +17,7 @@
     <string name="single_row_signal_dot_arrangement_title">Single-SIM signal dot arrangement</string>
     <string name="dual_row_signal_dot_arrangement_title">Dual-SIM signal dot arrangement</string>
     <string name="outer_signal_dots_only_summary">Only adjusts outer or lower dots, not centered signal dots</string>
-    <string name="mobile_type_bottom_offset">Network type vertical offset</string>
+    <string name="mobile_type_bottom_offset">Mobile network type vertical offset</string>
     <string name="signal_dot_arrangement_curved">Curved distribution</string>
     <string name="signal_dot_arrangement_horizontal">Horizontal distribution</string>
     <string name="signal_dot_arrangement_both_sides">Two-sided distribution</string>
@@ -49,9 +49,9 @@
     <string name="content_layout_network_center">Network info centered</string>
     <string name="content_layout_battery_center">Battery number centered</string>
     <string name="content_layout_mobile_center">Signal strength centered</string>
-    <string name="content_layout_network_center_summary">Wi-Fi and network type at center, signal dots below</string>
-    <string name="content_layout_battery_center_summary">Battery level at center, network information above</string>
-    <string name="content_layout_mobile_center_summary">Wi-Fi or mobile signal dots at center, network type below</string>
+    <string name="content_layout_network_center_summary">Wi-Fi and mobile network type at center, signal dots below</string>
+    <string name="content_layout_battery_center_summary">Battery number at center, network information above</string>
+    <string name="content_layout_mobile_center_summary">Wi-Fi or mobile signal dots at center, mobile network type below</string>
     <string name="battery_charging_icon">Show charging icon</string>
     <string name="battery_charging_icon_summary">Show the corresponding charging icon while charging</string>
     <string name="battery_text_follow_battery_color">Match battery number color to ring</string>
@@ -60,7 +60,7 @@
     <string name="charging_icon_follow_battery_color_summary">When off, use the native status-bar foreground tint</string>
     <string name="top_info_vertical_offset">Top information vertical offset</string>
     <string name="wifi_vertical_offset">Wi-Fi vertical offset</string>
-    <string name="mobile_type_vertical_offset">Mobile type vertical offset</string>
+    <string name="mobile_type_vertical_offset">Mobile network type vertical offset</string>
     <string name="settings_title">Settings</string>
     <string name="section_appearance_interaction">Appearance &amp; interaction</string>
     <string name="section_app">App</string>
@@ -84,8 +84,8 @@
     <string name="battery_charging_position_left">Left of number</string>
     <string name="battery_charging_position_right">Right of number</string>
     <string name="battery_charging_position_unavailable">Show the battery number to change the position</string>
-    <string name="battery_top_charging_icon_size">Charging bolt size</string>
-    <string name="battery_charging_size_summary">Also adjusts the bottom charging bolt in two-sided distribution</string>
+    <string name="battery_top_charging_icon_size">Charging icon size</string>
+    <string name="battery_charging_size_summary">Applies to the regular charging icon and the bottom charging bolt in two-sided distribution</string>
     <string name="battery_top_scale_value">%1$d%%</string>
     <string name="battery_top_offset_value">%1$d</string>
     <string name="keyguard_combined_status_title">Show on lock screen</string>
@@ -95,9 +95,9 @@
     <string name="mobile_follow_battery_color">Match mobile signal dot color to battery ring</string>
     <string name="mobile_follow_battery_color_summary">Signal dots and the unavailable mark follow the battery ring color</string>
     <string name="center_follow_battery_color">Match network status color to battery ring</string>
-    <string name="center_follow_battery_color_summary">Wi-Fi, mobile type, airplane, no-SIM, and other network states follow the battery ring color</string>
+    <string name="center_follow_battery_color_summary">Wi-Fi, mobile network type, airplane mode and no-SIM indicators follow the ring color</string>
     <string name="vpn_network_color">VPN network color</string>
-    <string name="vpn_network_color_summary">Wi-Fi and mobile type colors when VPN is active</string>
+    <string name="vpn_network_color_summary">Wi-Fi and mobile network type colors when VPN is active</string>
     <string name="vpn_color_style_default">Default</string>
     <string name="vpn_color_follow_network">Follow normal network colors</string>
     <string name="appearance_title">Appearance</string>
@@ -111,7 +111,7 @@
     <string name="section_debug_diagnostics_testing">Testing tools</string>
     <string name="section_debug_access">Debug access</string>
     <string name="debug_title">Debug</string>
-    <string name="debug_summary">Runtime diagnostics, performance testing and setup guide</string>
+    <string name="debug_summary">Runtime diagnostics, performance diagnostics and initial setup guide</string>
     <string name="performance_guide">How to test</string>
     <string name="performance_guide_idle_title">Home screen idle</string>
     <string name="performance_guide_interaction_title">Control Center interaction</string>
@@ -212,8 +212,8 @@
     <string name="airplane_size">Airplane mode size</string>
     <string name="airplane_weight">Airplane mode weight</string>
     <string name="no_sim_size">No SIM size</string>
-    <string name="mobile_type_size">Mobile type size</string>
-    <string name="mobile_type_weight">Mobile type font weight</string>
+    <string name="mobile_type_size">Mobile network type size</string>
+    <string name="mobile_type_weight">Mobile network type font weight</string>
     <string name="font_weight_range">Adjustable range: %1$d to %2$d</string>
     <string name="font_weight_requested_range">Adjustable range: %1$d to %2$d. Appearance varies by font.</string>
     <string name="font_weight_pending">Checking adjustable weights…</string>
@@ -222,7 +222,7 @@
     <string name="font_weight_family_fallback_summary">%1$s\n%2$s</string>
     <string name="section_typography">Fonts</string>
     <string name="font_family_title">Font family</string>
-    <string name="font_family_summary">Applies to battery numbers and mobile network type.</string>
+    <string name="font_family_summary">Applies to battery numbers and mobile network type</string>
     <string name="font_family_system">Follow system</string>
     <string name="font_family_sans">System sans serif</string>
     <string name="font_family_condensed">System condensed</string>
@@ -740,7 +740,7 @@
     <string name="privacy_scope_body">Guiyuan uses the SystemUI scope granted by a compatible module framework to read local battery and connectivity states and adjust their display. Module scope, Android app permissions, and Root authorization are distinct. Scope authorization and its effective state depend on the framework service; you can enable, change, or disable the scope in the corresponding module manager. Root is optional and is used for diagnostic log access, performance testing and related process maintenance. Initial setup and indicator display do not require Root.</string>
     <string name="privacy_scope_body_2">Opening the first-run Permissions page checks Root status and may trigger an authorization prompt from the Root manager. Opening performance test preparation checks whether SystemUI resource data can be read through Root; starting a test, reading diagnostic logs, exporting or sharing reports, and maintaining processes require your action or confirmation. Reading this policy or completing setup does not automatically start those operations.</string>
     <string name="privacy_diagnostics_body_2">Reports you choose to generate may contain version, device model, system environment, runtime state, relevant logs or performance measurements. Guiyuan does not submit reports automatically. Review them for device identifiers or other sensitive details before exporting or sharing.</string>
-    <string name="privacy_performance_body">Performance tests use read-only Root commands to identify the SystemUI process and read process and system CPU counters, resident memory and thread counts. During a user-initiated test, Guiyuan also collects available device and app versions, test timing, environment observations (such as charging, temperature, power saving, orientation and brightness), a configuration fingerprint and aggregate module activity counters or timings. Routine sampling does not continuously record gestures or screen contents. Measurements and reports are processed locally; process-wide CPU measurements do not establish Guiyuan-exclusive resource use or energy consumption. Free reproduction uses a foreground service during the user-initiated test so collection can continue while Guiyuan is not visible. The service ends with the test. An explicitly selected jank trace starts a temporary Perfetto system capture, which may include system and other-app scheduling, frame and thread activity. Raw traces are not uploaded automatically.</string>
+    <string name="privacy_performance_body">Performance tests use read-only Root commands to identify the SystemUI process and read process and system CPU counters, resident memory and thread counts. During a user-initiated test, Guiyuan also collects available device and app versions, test timing, environment observations (such as charging, temperature, power saving, orientation and brightness), a configuration fingerprint and aggregate module activity counters or timings. Routine sampling does not continuously record gestures or screen contents. Measurements and reports are processed locally; process-wide CPU measurements do not establish Guiyuan-exclusive resource use or energy consumption. Free reproduction uses a foreground service during the user-initiated test so collection can continue while Guiyuan is not visible. The service ends with the test. When system tracing is enabled for a test, Guiyuan starts a temporary Perfetto system capture, which may include system and other-app scheduling, frame and thread activity. Raw traces are not uploaded automatically.</string>
     <string name="privacy_retention_title">Article 4 — Storage, backup, and deletion</string>
     <string name="privacy_retention_body">Appearance, feature, and diagnostic preferences are stored in the app-private area and generally remain until you change them, clear app data, or uninstall Guiyuan. Configuration backup and restore require your action through the Android document picker and a file or location you select. Clearing app data or uninstalling normally removes app-private data, but not copies you saved or shared elsewhere.</string>
     <string name="privacy_retention_body_2">Clearing logs records a time boundary and excludes earlier records from diagnostics and later reports without deleting original framework or Android logs. Sharing may create managed report attachments in Download/Guiyuan. After successfully creating a new share, Guiyuan attempts to remove its own same-kind managed attachments older than 24 hours and retain at most three per kind. Cleanup is best-effort, happens only on a later successful share, and does not delete legacy ordinary report names or files you explicitly exported through the document picker. Third-party copies are outside Guiyuan cleanup. Successful Perfetto traces are saved separately in Download/Guiyuan and are not deleted when a test record is removed.</string>

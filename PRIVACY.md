@@ -62,7 +62,7 @@ Free reproduction uses a foreground service during the user-initiated test
 so collection can continue while Guiyuan is not visible. The service ends
 with the test.
 
-An explicitly selected jank trace starts a temporary Perfetto system capture.
+When system tracing is enabled for a test, Guiyuan starts a temporary Perfetto system capture.
 Raw traces may include thread scheduling, frame and activity information from
 the system and other apps. Guiyuan processes this locally and never uploads
 traces automatically.

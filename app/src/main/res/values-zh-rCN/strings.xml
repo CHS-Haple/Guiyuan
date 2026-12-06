@@ -16,7 +16,7 @@
     <string name="single_row_signal_dot_arrangement_title">单卡信号点排列</string>
     <string name="dual_row_signal_dot_arrangement_title">双卡信号点排列</string>
     <string name="outer_signal_dots_only_summary">仅调整外侧或下方的信号点，不影响居中的信号点</string>
-    <string name="mobile_type_bottom_offset">网络制式上下偏移</string>
+    <string name="mobile_type_bottom_offset">移动网络制式上下偏移</string>
     <string name="signal_dot_arrangement_curved">弧形分布</string>
     <string name="signal_dot_arrangement_horizontal">横向分布</string>
     <string name="signal_dot_arrangement_both_sides">双侧分布</string>
@@ -48,9 +48,9 @@
     <string name="content_layout_network_center">网络信息居中</string>
     <string name="content_layout_battery_center">电量数字居中</string>
     <string name="content_layout_mobile_center">信号强度居中</string>
-    <string name="content_layout_network_center_summary">Wi-Fi 和网络制式位于圆环中央，信号点在下方</string>
+    <string name="content_layout_network_center_summary">Wi-Fi 和移动网络制式位于圆环中央，信号点在下方</string>
     <string name="content_layout_battery_center_summary">电量数字位于圆环中央，网络信息显示在上方</string>
-    <string name="content_layout_mobile_center_summary">Wi-Fi或移动信号点位于圆环中央，网络制式显示在下方</string>
+    <string name="content_layout_mobile_center_summary">Wi-Fi 或移动信号点位于圆环中央，移动网络制式显示在下方</string>
     <string name="battery_charging_icon">显示充电图标</string>
     <string name="battery_charging_icon_summary">充电时显示对应的充电图标</string>
     <string name="battery_text_follow_battery_color">电量数字跟随电量环颜色</string>
@@ -59,7 +59,7 @@
     <string name="charging_icon_follow_battery_color_summary">关闭时使用系统状态栏原生前景色</string>
     <string name="top_info_vertical_offset">顶部信息上下偏移</string>
     <string name="wifi_vertical_offset">Wi-Fi 上下偏移</string>
-    <string name="mobile_type_vertical_offset">移动制式上下偏移</string>
+    <string name="mobile_type_vertical_offset">移动网络制式上下偏移</string>
     <string name="settings_title">设置</string>
     <string name="section_appearance_interaction">外观与交互</string>
     <string name="section_app">应用</string>
@@ -83,8 +83,8 @@
     <string name="battery_charging_position_left">数字左侧</string>
     <string name="battery_charging_position_right">数字右侧</string>
     <string name="battery_charging_position_unavailable">显示电量数字后可调整位置</string>
-    <string name="battery_top_charging_icon_size">充电闪电大小</string>
-    <string name="battery_charging_size_summary">同时适用于常规位置和双侧分布的底部充电闪电</string>
+    <string name="battery_top_charging_icon_size">充电图标大小</string>
+    <string name="battery_charging_size_summary">同时适用于常规充电图标和双侧分布的底部充电闪电</string>
     <string name="battery_top_scale_value">%1$d%%</string>
     <string name="battery_top_offset_value">%1$d</string>
     <string name="keyguard_combined_status_title">锁屏显示</string>
@@ -94,9 +94,9 @@
     <string name="mobile_follow_battery_color">移动信号点跟随电量环颜色</string>
     <string name="mobile_follow_battery_color_summary">四点与叉号跟随电量环颜色</string>
     <string name="center_follow_battery_color">网络状态跟随电量环颜色</string>
-    <string name="center_follow_battery_color_summary">Wi-Fi、移动制式、飞行模式和无 SIM 等跟随电量环颜色</string>
+    <string name="center_follow_battery_color_summary">Wi-Fi、移动网络制式、飞行模式和无 SIM 等跟随电量环颜色</string>
     <string name="vpn_network_color">VPN 网络颜色</string>
-    <string name="vpn_network_color_summary">VPN 启用时的 Wi-Fi 和移动制式颜色</string>
+    <string name="vpn_network_color_summary">VPN 启用时的 Wi-Fi 和移动网络制式颜色</string>
     <string name="vpn_color_style_default">默认</string>
     <string name="vpn_color_follow_network">沿用常规网络配色</string>
     <string name="appearance_title">外观</string>
@@ -110,7 +110,7 @@
     <string name="section_debug_diagnostics_testing">测试工具</string>
     <string name="section_debug_access">调试入口</string>
     <string name="debug_title">调试</string>
-    <string name="debug_summary">运行诊断、性能测试与初始引导</string>
+    <string name="debug_summary">运行诊断、性能诊断与首次使用引导</string>
     <string name="performance_guide">测试指引</string>
     <string name="performance_guide_idle_title">桌面静置</string>
     <string name="performance_guide_interaction_title">控制中心交互</string>
@@ -211,8 +211,8 @@
     <string name="airplane_size">飞行模式大小</string>
     <string name="airplane_weight">飞行模式粗细</string>
     <string name="no_sim_size">无 SIM 大小</string>
-    <string name="mobile_type_size">移动制式大小</string>
-    <string name="mobile_type_weight">移动制式字重</string>
+    <string name="mobile_type_size">移动网络制式大小</string>
+    <string name="mobile_type_weight">移动网络制式字重</string>
     <string name="font_weight_range">可调范围：%1$d ～ %2$d</string>
     <string name="font_weight_requested_range">可调范围：%1$d ～ %2$d，实际效果因字体而异</string>
     <string name="font_weight_pending">正在检测可调字重…</string>
@@ -221,7 +221,7 @@
     <string name="font_weight_family_fallback_summary">%1$s\n%2$s</string>
     <string name="section_typography">字体</string>
     <string name="font_family_title">字体家族</string>
-    <string name="font_family_summary">应用于电量数字和移动制式</string>
+    <string name="font_family_summary">应用于电量数字和移动网络制式</string>
     <string name="font_family_system">跟随系统</string>
     <string name="font_family_sans">系统无衬线</string>
     <string name="font_family_condensed">系统窄体</string>
@@ -739,7 +739,7 @@
     <string name="privacy_scope_body">归元通过兼容模块框架授予的 SystemUI 作用域读取本机电量、网络连接等状态并调整其显示。模块作用域、Android 应用权限及 Root 授权彼此不同。作用域授权及实际生效情况由当前框架服务决定，您可在对应的模块管理器中启用、调整或停用。Root 为可选权限，用于诊断日志读取、性能测试及相关进程维护；首次引导和图标显示无需 Root。</string>
     <string name="privacy_scope_body_2">进入首次引导的权限页面时，归元会检测 Root 状态，并可能触发 Root 管理器的授权提示。进入性能测试准备页时，归元会通过 Root 检查 SystemUI 资源数据能否读取；开始测试、读取诊断日志、导出或分享报告及执行进程维护均需您主动发起或确认。阅读本政策或完成首次引导不会自动开始上述操作。</string>
     <string name="privacy_diagnostics_body_2">您主动生成的报告可能包含版本、设备型号、系统环境、运行状态、相关日志或性能测量结果。归元不会自动提交报告；导出或分享前，请检查是否含有设备标识或其他敏感信息。</string>
-    <string name="privacy_performance_body">性能测试通过只读 Root 命令识别 SystemUI 进程，读取进程及系统 CPU 计数、驻留内存和线程数。您主动开始测试后，归元还会采集可获得的设备及应用版本、测试时间、环境状态（如充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动的汇总次数或耗时。常规采样不会持续录制手势或屏幕内容。测量及报告均在本机处理，进程整体 CPU 测量不能直接认定归元独占的资源占用或能耗。自由复现在用户主动测试期间使用前台服务，使归元不可见时仍可继续采集。服务在测试结束时停止。主动选择卡顿追踪时，归元会临时启动 Perfetto 系统追踪，原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。追踪不会自动上传。</string>
+    <string name="privacy_performance_body">性能测试通过只读 Root 命令识别 SystemUI 进程，读取进程及系统 CPU 计数、驻留内存和线程数。您主动开始测试后，归元还会采集可获得的设备及应用版本、测试时间、环境状态（如充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动的汇总次数或耗时。常规采样不会持续录制手势或屏幕内容。测量及报告均在本机处理，进程整体 CPU 测量不能直接认定归元独占的资源占用或能耗。自由复现在用户主动测试期间使用前台服务，使归元不可见时仍可继续采集。服务在测试结束时停止。为测试启用系统追踪时，归元会临时启动 Perfetto 系统追踪，原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。追踪不会自动上传。</string>
     <string name="privacy_retention_title">第四条 保存、备份与清理</string>
     <string name="privacy_retention_body">外观、功能及诊断偏好等设置保存在应用私有区域，通常保留至您修改设置、清除应用数据或卸载应用。配置备份及恢复需由您通过 Android 文件选择器主动发起，并选择文件或存储位置。清除应用数据或卸载应用通常会移除应用私有数据，但不会删除您自行保存或已分享的副本。</string>
     <string name="privacy_retention_body_2">清空日志仅以清空时间为界，在诊断页面和后续报告中排除此前记录，不会删除框架或 Android 保存的原始日志。主动分享可能在 Download/Guiyuan 生成归元管理的报告附件。下次成功生成同类分享附件后，归元会尝试清理其中超过 24 小时的文件，并将每类保留数量限制在三份以内。清理仅在后续成功分享时触发，也可能因系统限制而失败。旧版普通报告文件、通过文件选择器主动导出的文件及第三方保存的副本不参与自动清理。成功保存的 Perfetto 追踪文件也位于 Download/Guiyuan，删除测试历史不会删除这些文件。</string>
