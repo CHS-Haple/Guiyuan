@@ -175,7 +175,7 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
             else -> Unit
         }
         if (accepted.stopReason == TraceStopReason.FLUSH_FAILED || evidence?.finalFlushFailed == true ||
-            (evidence?.failedFlushes ?: 0L) > 0L
+            evidence?.slowFlushReported == true || (evidence?.failedFlushes ?: 0L) > 0L
         ) {
             CheckNote(stringResource(R.string.performance_trace_flush_failed))
         }

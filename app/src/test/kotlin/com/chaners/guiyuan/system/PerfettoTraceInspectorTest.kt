@@ -57,6 +57,48 @@ class PerfettoTraceInspectorTest {
     }
 
     @Test
+    fun serviceCumulativeCountersAreNotCurrentTraceLoss() {
+        val start = packet(message(35, number(8, 2) + number(9, 0) + number(10, 0)))
+        val unchanged = inspect(start + start)
+        assertFalse(unchanged.lossReported)
+        assertEquals(0L, unchanged.serviceDiscardedChunksDelta)
+        assertEquals(0L, unchanged.serviceDiscardedPatchesDelta)
+        assertEquals(0L, unchanged.serviceInvalidPacketsDelta)
+
+        val increased = inspect(start + packet(message(35, number(8, 5) + number(9, 1) + number(10, 3))))
+        assertFalse(increased.lossReported)
+        assertEquals(3L, increased.serviceDiscardedChunksDelta)
+        assertEquals(1L, increased.serviceDiscardedPatchesDelta)
+        assertEquals(3L, increased.serviceInvalidPacketsDelta)
+        assertEquals(null, inspect(start).serviceDiscardedChunksDelta)
+        assertEquals(null, inspect(start + packet(message(35, number(8, 1)))).serviceDiscardedChunksDelta)
+        assertEquals(null, inspect(start + packet(message(35, number(9, 0)))).serviceDiscardedChunksDelta)
+    }
+
+    @Test
+    fun distinguishesLocalLossFromSlowFlush() {
+        val buffer = inspect(packet(message(35, message(1, number(3, 1)))))
+        assertTrue(buffer.lossReported)
+        assertEquals(true, buffer.bufferLossReported)
+        assertEquals(false, buffer.ftraceLossReported)
+        val ftrace = inspect(packet(message(1, number(3, 1))))
+        assertEquals(true, ftrace.ftraceLossReported)
+        assertTrue(ftrace.lossReported)
+        val packetLoss = inspect(packet(number(42, 65)))
+        assertEquals(true, packetLoss.packetLossReported)
+        val seized = inspect(packet(message(69, number(6, 1))))
+        assertTrue(seized.lossReported)
+        assertEquals(true, seized.seizedForBugreport)
+        val flush = inspect(packet(message(69, message(8, byteArrayOf()))))
+        assertFalse(flush.lossReported)
+        assertEquals(true, flush.slowFlushReported)
+        val partial = inspect(packet(message(35, number(8, 2))) + byteArrayOf(10, 100, 8))
+        assertFalse(partial.scanComplete)
+        assertEquals(null, partial.serviceDiscardedChunksDelta)
+        assertEquals(null, partial.bufferLossReported)
+    }
+
+    @Test
     fun reportsObservedTimestampSpanWithoutMixingClocks() {
         val trace = packet(message(1, message(2, number(1, 1_000_000_000L)))) +
             packet(message(1, message(2, number(1, 4_500_000_000L)))) +

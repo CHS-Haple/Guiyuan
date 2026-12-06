@@ -452,6 +452,14 @@ in history; deleting history does not delete the exported raw files.
 
 The inspector records observed event and frame spans, producer packet counts,
 service markers, positive loss signals and failed flush counts/final outcome.
+Session buffer, ftrace and producer packet loss are reported separately from
+service-wide discarded chunk/patch and invalid packet counter changes. A
+service-wide counter can include earlier or concurrent sessions. Its observed
+monotonic delta requires at least two explicit samples and a completed scan;
+missing or decreasing observations do not establish a delta. These counters
+alone cannot establish loss in the current trace. Slow-flush service events
+report possible missing events, not a confirmed packet drop. Existing history
+without the new fields remains readable; it is not reclassified retrospectively.
 A saved file is not evidence of complete coverage. Report and result UI
 distinguish startup failure, file failure, unavailable re-attach, failed flush
 and observed loss. Correlation with

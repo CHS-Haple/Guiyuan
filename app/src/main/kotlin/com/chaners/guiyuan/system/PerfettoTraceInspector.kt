@@ -22,11 +22,20 @@ internal data class PerfettoTraceInspection(
     val framePacketSpanMs: Long? = null,
     val failedFlushes: Long? = null,
     val finalFlushFailed: Boolean? = null,
+    val ftraceLossReported: Boolean? = null,
+    val bufferLossReported: Boolean? = null,
+    val packetLossReported: Boolean? = null,
+    val seizedForBugreport: Boolean? = null,
+    val slowFlushReported: Boolean? = null,
+    val serviceDiscardedChunksDelta: Long? = null,
+    val serviceDiscardedPatchesDelta: Long? = null,
+    val serviceInvalidPacketsDelta: Long? = null,
 ) {
     fun valid(): Boolean = ftraceBundles >= 0L && frameTimelinePackets >= 0L &&
         (ftraceEventSpanMs == null || ftraceEventSpanMs >= 0L) &&
         (framePacketSpanMs == null || framePacketSpanMs >= 0L) &&
-        (failedFlushes == null || failedFlushes >= 0L)
+        (failedFlushes == null || failedFlushes >= 0L) &&
+        listOfNotNull(serviceDiscardedChunksDelta, serviceDiscardedPatchesDelta, serviceInvalidPacketsDelta).all { it >= 0L }
 }
 
 /**
@@ -58,11 +67,27 @@ internal object PerfettoTraceInspector {
             if (complete) signals.ftraceSpan() else null,
             if (complete) signals.frameSpan() else null,
             signals.failedFlushes, signals.finalFlushFailed,
+            signals.ftraceLoss.takeIf { complete || it },
+            signals.bufferLoss.takeIf { complete || it },
+            signals.packetLoss.takeIf { complete || it },
+            signals.seized.takeIf { complete || it },
+            signals.slowFlush.takeIf { complete || it },
+            signals.discardedChunks.delta().takeIf { complete },
+            signals.discardedPatches.delta().takeIf { complete },
+            signals.invalidPackets.delta().takeIf { complete },
         )
     }
 
     private class Signals {
-        var loss = false
+        var ftraceLoss = false
+        var bufferLoss = false
+        var packetLoss = false
+        var seized = false
+        var slowFlush = false
+        val loss: Boolean get() = ftraceLoss || bufferLoss || packetLoss || seized
+        val discardedChunks = ObservedCounter()
+        val discardedPatches = ObservedCounter()
+        val invalidPackets = ObservedCounter()
         var stats = false
         var ftrace = 0L
         var frames = 0L
@@ -120,7 +145,7 @@ internal object PerfettoTraceInspector {
             // Older services also set the bare loss bit on the first packet.
             // Only a specific cause or a subsequent packet proves a drop here.
             val id = sequence
-            if (dropped > 1L || (dropped != 0L && !first && id != null && id in seenSequences)) loss = true
+            if (dropped > 1L || (dropped != 0L && !first && id != null && id in seenSequences)) packetLoss = true
             if (id != null && seenSequences.size < 4096) seenSequences.add(id)
         }
 
@@ -132,14 +157,14 @@ internal object PerfettoTraceInspector {
                     field == 2 && child != null -> reader.walk(child) { eventField, timestamp, _ ->
                         if (eventField == 1 && timestamp != null) local.observe(timestamp)
                     }
-                    field == 3 && value == 1L -> loss = true
+                    field == 3 && value == 1L -> ftraceLoss = true
                     field == 4 && child != null -> reader.walk(child) { compactField, _, packed ->
                         if ((compactField == 1 || compactField == 7) && packed != null) {
                             reader.packedDeltaTimestamps(packed, local::observe)
                         }
                     }
                     field == 5 && value != null -> clock = value
-                    field == 8 && child != null -> loss = true
+                    field == 8 && child != null -> ftraceLoss = true
                 }
             }
             if (ftraceClock != null && ftraceClock != clock) mixedFtraceClocks = true
@@ -151,9 +176,11 @@ internal object PerfettoTraceInspector {
             reader.walk(end) { field, value, child ->
                 when {
                     field == 1 && child != null -> reader.walk(child) { bufferField, count, _ ->
-                        if (bufferField in BUFFER_LOSS_FIELDS && count != null && count != 0L) loss = true
+                        if (bufferField in BUFFER_LOSS_FIELDS && count != null && count != 0L) bufferLoss = true
                     }
-                    field in SERVICE_LOSS_FIELDS && value != null && value != 0L -> loss = true
+                    field == 8 && value != null -> discardedChunks.observe(value)
+                    field == 9 && value != null -> discardedPatches.observe(value)
+                    field == 10 && value != null -> invalidPackets.observe(value)
                     field == 14 && value != null && value >= 0L -> {
                         failedFlushes = maxOf(failedFlushes ?: 0L, value)
                     }
@@ -168,10 +195,35 @@ internal object PerfettoTraceInspector {
                 when {
                     field == 1 && value == 1L -> started = true
                     field == 5 && value == 1L -> disabled = true
-                    field == 6 && value == 1L -> loss = true
-                    field == 8 && child != null -> loss = true
+                    field == 6 && value == 1L -> seized = true
+                    field == 8 && child != null -> slowFlush = true
                 }
             }
+        }
+    }
+
+    // Service-wide counters can include earlier or concurrent sessions.
+    // Compare explicit monotonic observations only, never attribute them to this trace.
+    private class ObservedCounter {
+        private var first: Long? = null
+        private var last: Long? = null
+        private var invalid = false
+
+        fun observe(value: Long) {
+            val initial = first
+            if (value < 0L || (initial != null && value < (last ?: initial))) {
+                invalid = true
+            } else if (initial == null) {
+                first = value
+            } else {
+                last = value
+            }
+        }
+
+        fun delta(): Long? {
+            if (invalid) return null
+            val start = first ?: return null
+            return last?.minus(start)
         }
     }
 
@@ -198,7 +250,6 @@ internal object PerfettoTraceInspector {
     }
 
     private val BUFFER_LOSS_FIELDS = setOf(3, 18, 19, 22)
-    private val SERVICE_LOSS_FIELDS = setOf(8, 10)
 
     /** All length-delimited children are constrained to their parent and skipped once. */
     private class Fields(private val input: InputStream) {
