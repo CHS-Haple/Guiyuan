@@ -13,7 +13,7 @@ internal object TraceRetentionPolicy {
     fun isManagedName(name: String): Boolean = autoName.matches(name)
 
     data class Entry(val id: Long, val name: String, val addedSeconds: Long, val bytes: Long) {
-        fun eligible(): Boolean = id > 0 && isManagedName(name) && addedSeconds > 0 && bytes > 0
+        fun eligible(): Boolean = id > 0 && TraceRetentionPolicy.isManagedName(name) && addedSeconds > 0 && bytes > 0
     }
 
     /** Keep newest first; protect the just-published file even when the clock changed. */

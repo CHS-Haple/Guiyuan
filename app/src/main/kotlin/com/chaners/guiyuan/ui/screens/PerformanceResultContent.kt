@@ -39,8 +39,8 @@ internal fun PerformanceTraceSummary(state: PerformanceState) {
     } else {
         val saved = rounds.mapNotNull { it.trace?.takeIf { receipt -> receipt.valid() && receipt.status == TraceCaptureStatus.SAVED } }
         val statuses = rememberTraceStatuses(saved)
-        val available = saved.count { statuses[it.savedName] == TraceFileStatus.PRESENT }
-        val missing = saved.count { statuses[it.savedName] == TraceFileStatus.MISSING }
+        val available = saved.count { statuses[requireNotNull(it.savedName)] == TraceFileStatus.PRESENT }
+        val missing = saved.count { statuses[requireNotNull(it.savedName)] == TraceFileStatus.MISSING }
         MetricBlock(R.string.performance_trace_result) {
             MetricPairs(listOf(
                 R.string.performance_metric_trace_saved_count to stringResource(R.string.performance_round_count, saved.size, rounds.size),

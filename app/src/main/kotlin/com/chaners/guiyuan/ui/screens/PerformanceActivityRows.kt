@@ -172,28 +172,32 @@ internal fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathT
     }
     MetricBlock(R.string.performance_state_receipts) {
         val counts = listOf(evidence.battery, evidence.wifi, evidence.mobileSignal)
-        MetricTable(
-            listOf(R.string.performance_metric_state, R.string.performance_metric_callbacks, R.string.performance_metric_published_count),
-            counts.mapIndexed { index, count ->
-                listOf(stringResource(stateLabels[index]), count.completed.toString(), count.published.toString())
-            },
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTable(
+                listOf(R.string.performance_metric_state, R.string.performance_metric_callbacks, R.string.performance_metric_published_count),
+                counts.mapIndexed { index, count ->
+                    listOf(stringResource(stateLabels[index]), count.completed.toString(), count.published.toString())
+                },
+            )
+            MetricNote(R.string.performance_state_receipts_note)
+        }
     }
-    CheckNote(stringResource(R.string.performance_state_receipts_note))
     val paths = timing?.takeIf { it.valid(evidence, windowMs) }?.paths
     if (paths == null) {
         DetailSummaryRow(R.string.performance_state_path_timing, stringResource(R.string.performance_unavailable))
         return
     }
     MetricBlock(R.string.performance_state_path_timing) {
-        MetricTable(
-            listOf(R.string.performance_metric_state, R.string.performance_metric_published_ms, R.string.performance_metric_unpublished_ms),
-            stateLabels.mapIndexed { index, label ->
-                listOf(stringResource(label), stateTimingValue(paths[index * 2].timing), stateTimingValue(paths[index * 2 + 1].timing))
-            },
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTable(
+                listOf(R.string.performance_metric_state, R.string.performance_metric_published_ms, R.string.performance_metric_unpublished_ms),
+                stateLabels.mapIndexed { index, label ->
+                    listOf(stringResource(label), stateTimingValue(paths[index * 2].timing), stateTimingValue(paths[index * 2 + 1].timing))
+                },
+            )
+            MetricNote(R.string.performance_state_timing_note)
+        }
     }
-    CheckNote(stringResource(R.string.performance_state_timing_note))
 }
 
 @Composable
@@ -209,11 +213,13 @@ private fun SlowPathRow(summary: ActivitySummary) {
         return
     }
     MetricBlock(R.string.performance_slow_paths) {
-        MetricPairs(listOf(
-            R.string.performance_metric_threshold_count to evidence.eligibleCount.toString(),
-            R.string.performance_metric_retained_count to evidence.events.size.toString(),
-        ))
-        MetricNote(R.string.performance_slow_paths_note)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricPairs(listOf(
+                R.string.performance_metric_threshold_count to evidence.eligibleCount.toString(),
+                R.string.performance_metric_retained_count to evidence.events.size.toString(),
+            ))
+            MetricNote(R.string.performance_slow_paths_note)
+        }
     }
 }
 

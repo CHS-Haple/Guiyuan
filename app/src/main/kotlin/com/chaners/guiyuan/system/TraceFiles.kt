@@ -38,8 +38,8 @@ internal object TraceFiles {
 
     // Caller owns the publication mutex. Failed cleanup never rejects a saved trace.
     fun pruneOwned(context: Context, current: Uri?) {
-        if (OnboardingPrefs.readingRequirements(context).privacy) return
         runCatching {
+            if (OnboardingPrefs.readingRequirements(context).privacy) return
             val rows = query(context, null) ?: return
             val expired = TraceRetentionPolicy.expired(rows, System.currentTimeMillis() / 1000L,
                 current?.let(ContentUris::parseId))

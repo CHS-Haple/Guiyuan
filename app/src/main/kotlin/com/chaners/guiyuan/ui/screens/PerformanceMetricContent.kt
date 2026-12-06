@@ -38,31 +38,48 @@ internal fun MetricBlock(@StringRes titleRes: Int, content: @Composable () -> Un
 
 @Composable
 internal fun MetricPairs(values: List<Pair<Int, String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { (label, value) ->
-            Row(
-                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(label), Modifier.weight(1f), style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                Text(value, Modifier.weight(1f), style = MiuixTheme.textStyles.body1,
-                    textAlign = TextAlign.End)
-            }
+    val required = metricValueWidth(values.map { it.second }, MiuixTheme.textStyles.body1)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val inline = (maxWidth - 12.dp) / 2 >= required
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            values.forEach { (label, value) -> MetricPair(label, value, inline) }
         }
+    }
+}
+
+@Composable
+private fun MetricPair(label: Int, value: String, inline: Boolean) {
+    if (inline) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(label), Modifier.weight(1f).alignByBaseline(), style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(value, Modifier.weight(1f).alignByBaseline(), style = MiuixTheme.textStyles.body1,
+                textAlign = TextAlign.End)
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(label), style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(value, style = MiuixTheme.textStyles.body1)
+        }
+    }
+}
+
+@Composable
+private fun metricValueWidth(values: List<String>, style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.unit.Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return with(density) {
+        values.maxOfOrNull { value ->
+            measurer.measure(value, style = style, softWrap = false, maxLines = 1).size.width
+        }?.toDp() ?: 0.dp
     }
 }
 
 @Composable
 internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = false) {
     val valueStyle = if (prominent) MiuixTheme.textStyles.title3 else MiuixTheme.textStyles.body1
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val requiredWidth = with(density) {
-        values.maxOfOrNull { (_, value) ->
-            measurer.measure(value, style = valueStyle, softWrap = false, maxLines = 1).size.width
-        }?.toDp() ?: 0.dp
-    }
+    val requiredWidth = metricValueWidth(values.map { it.second }, valueStyle)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if ((maxWidth - 12.dp) / 2 >= requiredWidth) 2 else 1
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -87,14 +104,7 @@ internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = fa
 
 @Composable
 internal fun MetricTable(headers: List<Int>, rows: List<List<String>>) {
-    val style = MiuixTheme.textStyles.body2
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val required = with(density) {
-        rows.flatten().maxOfOrNull { value ->
-            measurer.measure(value, style = style, softWrap = false, maxLines = 1).size.width
-        }?.toDp() ?: 0.dp
-    }
+    val required = metricValueWidth(rows.flatten(), MiuixTheme.textStyles.body2)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if ((maxWidth - 16.dp) / 3.2f >= required) {
@@ -117,7 +127,7 @@ private fun MetricTableRow(values: List<String>, header: Boolean) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         values.forEachIndexed { index, value ->
-            Text(value, Modifier.weight(if (index == 0) 1.2f else 1f),
+            Text(value, Modifier.weight(if (index == 0) 1.2f else 1f).alignByBaseline(),
                 style = if (header) MiuixTheme.textStyles.footnote1 else MiuixTheme.textStyles.body2,
                 color = if (header || index == 0) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.onBackground,
                 textAlign = if (index == 0) TextAlign.Start else TextAlign.End)
