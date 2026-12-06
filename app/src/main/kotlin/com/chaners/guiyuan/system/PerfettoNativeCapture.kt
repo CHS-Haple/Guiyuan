@@ -176,15 +176,13 @@ internal object PerfettoNativeCapture {
     }
 
     private fun startFailure(result: RootShell.Result): TraceCaptureStatus? = when {
-        serviceError(result) -> TraceCaptureStatus.START_REJECTED
+        result.output.contains("Service error:") ||
+            PerfettoTraceCapture.invalidTraceStatus(result.output) == TraceCaptureStatus.START_REJECTED ->
+            TraceCaptureStatus.START_REJECTED
         result.timedOut -> TraceCaptureStatus.TIMED_OUT
         !result.isSuccess -> TraceCaptureStatus.START_FAILED
         else -> null
     }
-
-    private fun serviceError(result: RootShell.Result): Boolean =
-        result.output.contains("Service error:") ||
-            PerfettoTraceCapture.invalidTraceStatus(result.output) == TraceCaptureStatus.START_REJECTED
 
     private suspend fun retire(context: Context, owner: PerfettoTraceOwner, closed: Boolean): Boolean {
         if (!closed && nativeTraceStopReason(RootShell.execute(context, owner.stopCommand(), COMMAND_TIMEOUT_SECONDS)) == null) return false
