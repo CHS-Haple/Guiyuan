@@ -160,7 +160,7 @@
     <string name="performance_actual_window">实际采样时长</string>
     <string name="performance_window_value">%1$d ms · 起止读取耗时 %2$d ms</string>
     <string name="performance_milliseconds">%1$d ms</string>
-    <string name="performance_megabytes">%1$.1f MB</string>
+    <string name="performance_mebibytes">%1$.1f MiB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
     <string name="performance_export">导出报告</string>
     <string name="performance_exported">报告已导出</string>
@@ -179,7 +179,7 @@
     <string name="performance_activity_redraws">重绘请求次数</string>
     <string name="performance_activity_draws">完成绘制次数</string>
     <string name="performance_cpu_scope_title">采集范围</string>
-    <string name="performance_cpu_scope_summary">系统资源：整个 SystemUI 进程的 CPU、内存和线程\n模块活动：归元指定路径的操作次数及耗时\nRSS：采样时点的驻留内存</string>
+    <string name="performance_cpu_scope_summary">系统资源：整个 SystemUI 进程的 CPU、内存和线程\n模块活动：归元指定路径的操作次数及耗时\nRSS：采样时点的驻留内存，以 MiB（1,048,576 字节）计</string>
     <string name="debug_onboarding_title">首次使用引导（OOBE）</string>
     <string name="debug_onboarding_summary">查看首次使用引导，不重置完成状态</string>
     <string name="restart_scope">重启作用域</string>
@@ -743,7 +743,7 @@
     <string name="privacy_retention_title">第四条 保存、备份与清理</string>
     <string name="privacy_retention_body">设置保存在应用私有区域，通常保留至修改设置、清除应用数据或卸载应用。配置备份及恢复通过 Android 文件选择器选择文件或保存位置。临时工作文件在使用结束后清理，异常遗留文件在相关功能再次运行时按其管理规则清理。</string>
     <string name="privacy_retention_body_2">清空运行日志仅在诊断页面及后续报告中排除清空前的记录，不删除框架或 Android 保存的原始日志。分享报告时可能在 Download/Guiyuan 生成受管理的附件。下次成功分享同类报告时，归元会尝试清理超过 24 小时的附件，并最多保留三份同类附件。旧版普通报告文件和主动导出的文件不参与自动清理。</string>
-    <string name="privacy_performance_retention">性能测试结果自动保存在应用私有历史中，最多保留 100 条，总容量约 4.19 MB。超限时优先淘汰最旧记录，单条记录超过容量上限时无法保存。您可以删除记录或清空历史。清除应用数据或卸载应用通常会移除私有记录，不会删除共享存储中的文件。</string>
+    <string name="privacy_performance_retention">性能测试结果自动保存在应用私有历史中，最多保留 100 条，总容量上限为 4 MiB。超限时优先淘汰最旧记录，单条记录超过容量上限时无法保存。您可以删除记录或清空历史。清除应用数据或卸载应用通常会移除私有记录，不会删除共享存储中的文件。</string>
     <string name="privacy_sharing_title">第五条 分享与第三方平台</string>
     <string name="privacy_sharing_body">您主动导出或分享文件，或通过 GitHub 等平台提交反馈时，相关信息将进入您选择的位置或服务。分享前请检查报告、配置文件及追踪文件中的敏感信息。接收方自行管理其保存的副本。</string>
     <string name="privacy_sharing_body_2">Android、模块框架、Root 管理器、设备厂商及第三方服务的独立数据处理行为适用各自的隐私说明。</string>
@@ -799,7 +799,7 @@
     <string name="guide_permission_details">权限说明</string>
     <string name="guide_item_details">%1$s说明</string>
     <string name="privacy_choice_body_3">在适用法律规定的范围内，您有权通过下述联系渠道请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。撤回同意不影响撤回前基于同意开展的个人信息处理活动的效力。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。</string>
-    <string name="privacy_last_updated">最后更新：2026-12-06</string>
+    <string name="privacy_last_updated">最后更新：2026-12-07</string>
     <string name="terms_last_updated">最后更新：2026-12-06</string>
     <string name="guide_read_both_first">请先查看使用条款和隐私政策</string>
     <string name="guide_read_terms_first">请先查看使用条款</string>
@@ -1023,8 +1023,8 @@
     <string name="performance_system_trace_summary">额外生成 Perfetto 追踪文件</string>
     <string name="performance_system_events">系统事件</string>
     <string name="performance_scope_trace">线程调度、帧时间线和 CPU 频率</string>
-    <string name="performance_trace_manual_limits">系统追踪最长 10 分钟，文件上限约 268.44 MB\n达到任一上限后，自由复现仍可继续</string>
-    <string name="performance_trace_round_limits">每轮单独保存追踪文件，文件上限约 268.44 MB</string>
+    <string name="performance_trace_manual_limits">系统追踪最长 10 分钟，文件大小上限为 256 MiB\n达到任一上限后，自由复现仍可继续</string>
+    <string name="performance_trace_round_limits">每轮单独保存追踪文件，文件大小上限为 256 MiB</string>
     <string name="performance_task_with_trace">%1$s · 系统追踪</string>
     <string name="performance_trace_saved_count">已保存 %1$d/%2$d 个追踪文件</string>
     <string name="performance_trace_native_ended">系统追踪在测试收尾前已结束</string>
@@ -1042,7 +1042,7 @@
     <string name="performance_trace_guide">保持亮屏，按执行页提示操作</string>
     <string name="performance_trace_active">保持亮屏并复现卡顿</string>
     <string name="performance_trace_return">结束后返回归元查看报告\n追踪文件保存目录：Download/Guiyuan</string>
-    <string name="performance_trace_privacy">系统追踪会增加采集开销，可能包含其他应用的活动信息。自动追踪最多保留 7 天、20 份，合计约 1.07 GB，如需长期保留请另存</string>
+    <string name="performance_trace_privacy">系统追踪会增加采集开销，可能包含其他应用的活动信息。自动保存的追踪文件最多保留 7 天、20 份，总容量上限为 1 GiB，如需长期保留请另存</string>
     <string name="performance_trace_result">系统追踪文件</string>
     <string name="performance_trace_directory">保存目录：Download/Guiyuan</string>
     <string name="performance_trace_saved">已保存：%1$s</string>
@@ -1115,7 +1115,7 @@
     <string name="performance_metric_before">测试前</string>
     <string name="performance_metric_after">测试后</string>
     <string name="performance_metric_delta">变化量</string>
-    <string name="performance_metric_memory_delta">%1$+.1f MB</string>
+    <string name="performance_metric_memory_delta">%1$+.1f MiB</string>
     <string name="performance_metric_duration">采样时长</string>
     <string name="performance_metric_endpoint_read">起止读取耗时</string>
     <string name="performance_metric_elapsed_seconds">%1$.1f 秒</string>
@@ -1133,7 +1133,7 @@
     <string name="performance_trace_unverified_size">文件状态未确认 · %1$s</string>
     <string name="performance_trace_checking_size">正在检查文件 · %1$s</string>
     <string name="performance_trace_original_directory">原保存目录：Download/Guiyuan</string>
-    <string name="performance_trace_retention">自动追踪最多保留 7 天、20 份，合计约 1.07 GB，如需长期保留请另存</string>
+    <string name="performance_trace_retention">自动保存的追踪文件最多保留 7 天、20 份，总容量上限为 1 GiB，如需长期保留请另存</string>
     <string name="performance_trace_export">另存追踪文件</string>
     <string name="performance_trace_exported">追踪副本已保存</string>
     <string name="performance_trace_export_failed">另存失败，目标文件可能不完整</string>
@@ -1142,5 +1142,5 @@
     <string name="performance_metric_trace_available_count">当前可用</string>
     <string name="performance_metric_trace_missing_count">原文件未找到</string>
     <string name="performance_metric_trace_unknown_count">状态未确认</string>
-    <string name="privacy_trace_retention">自动生成的 Perfetto 追踪文件保存在 Download/Guiyuan。确认保留规则后，归元在应用启动及新追踪保存成功时尝试清理，最多保留 7 天、20 份，总容量约 1.07 GB，优先清理较早文件。清理仅针对能够确认由归元拥有且自动生成的追踪文件，可能受系统限制。删除测试记录不会直接删除追踪文件，通过文件选择器主动另存的副本不参与自动清理。</string>
+    <string name="privacy_trace_retention">自动生成的 Perfetto 追踪文件保存在 Download/Guiyuan。确认保留规则后，归元在应用启动及新追踪保存成功时尝试清理，最多保留 7 天、20 份，总容量上限为 1 GiB，优先清理较早文件。清理仅针对能够确认由归元拥有且自动生成的追踪文件，可能受系统限制。删除测试记录不会直接删除追踪文件，通过文件选择器主动另存的副本不参与自动清理。</string>
 </resources>

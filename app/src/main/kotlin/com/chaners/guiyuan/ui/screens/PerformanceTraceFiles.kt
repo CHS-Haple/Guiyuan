@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +73,7 @@ internal fun SavedTraceFileRow(receipt: PerfettoTraceReceipt, detailed: Boolean)
         TraceFileStatus.UNVERIFIED -> R.string.performance_trace_unverified_size
         null -> R.string.performance_trace_checking_size
     }
-    val size = stringResource(R.string.performance_megabytes, bytes / 1_000_000.0)
+    val size = Formatter.formatShortFileSize(LocalContext.current, bytes)
     BasicComponent(
         title = stringResource(R.string.performance_trace_result),
         summary = stringResource(statusRes, size),

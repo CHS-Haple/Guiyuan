@@ -161,7 +161,7 @@
     <string name="performance_actual_window">Actual sampling duration</string>
     <string name="performance_window_value">%1$d ms · total endpoint read time %2$d ms</string>
     <string name="performance_milliseconds">%1$d ms</string>
-    <string name="performance_megabytes">%1$.1f MB</string>
+    <string name="performance_mebibytes">%1$.1f MiB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
     <string name="performance_export">Export report</string>
     <string name="performance_exported">Report exported</string>
@@ -180,7 +180,7 @@
     <string name="performance_activity_redraws">Redraw requests</string>
     <string name="performance_activity_draws">Completed draws</string>
     <string name="performance_cpu_scope_title">Data collected</string>
-    <string name="performance_cpu_scope_summary">System resources: CPU, memory and threads of the entire SystemUI process\nModule activity: operation counts and elapsed time of selected Guiyuan paths\nRSS: resident memory at sampling endpoints</string>
+    <string name="performance_cpu_scope_summary">System resources: CPU, memory and threads of the entire SystemUI process\nModule activity: operation counts and elapsed time of selected Guiyuan paths\nRSS: resident memory at sampling endpoints, in MiB (1,048,576 bytes)</string>
     <string name="debug_onboarding_title">Initial setup guide (OOBE)</string>
     <string name="debug_onboarding_summary">View the initial setup guide without resetting completion status</string>
     <string name="restart_scope">Restart scopes</string>
@@ -744,7 +744,7 @@
     <string name="privacy_retention_title">Article 4 — Storage, backup, and deletion</string>
     <string name="privacy_retention_body">Settings are kept in app-private storage until changed, app data is cleared or the app is uninstalled. Configuration backup and restore use the Android document picker and a location or file you select. Temporary working files are cleaned up after use or recovered when their owning operation next runs.</string>
     <string name="privacy_retention_body_2">Clearing runtime logs excludes earlier records from the diagnostic view and future reports without deleting original framework or Android logs. Report sharing may create managed attachments in Download/Guiyuan. On the next successful same-kind share, Guiyuan attempts to remove attachments older than 24 hours and retain at most three of that kind. Legacy ordinary report files and explicit exports are excluded.</string>
-    <string name="privacy_performance_retention">Performance results are automatically stored in app-private history, up to 100 records and approximately 4.19 MB. Oldest records are removed as needed; an individual record exceeding capacity cannot be saved. You can delete records or clear history. Clearing app data or uninstalling normally removes private history, not files in shared storage.</string>
+    <string name="privacy_performance_retention">Performance results are automatically stored in app-private history, up to 100 records with a total size limit of 4 MiB. Oldest records are removed as needed; an individual record exceeding capacity cannot be saved. You can delete records or clear history. Clearing app data or uninstalling normally removes private history, not files in shared storage.</string>
     <string name="privacy_sharing_title">Article 5 — Sharing and third-party platforms</string>
     <string name="privacy_sharing_body">Information is transferred to a chosen location or recipient when you export or share a file, or submit feedback through a service such as GitHub. Review reports, configuration files and traces for sensitive information before sharing. Recipients manage their own copies.</string>
     <string name="privacy_sharing_body_2">Android, module frameworks, Root managers, device manufacturers and third-party services have their own data-handling practices, governed by their respective policies.</string>
@@ -800,7 +800,7 @@
     <string name="guide_permission_details">Permission details</string>
     <string name="guide_item_details">About %1$s</string>
     <string name="privacy_choice_body_3">Where provided by applicable law, you may request access to, copies of, correction or deletion of relevant personal information, withdraw consent or exercise other applicable rights through the contact channel below. Withdrawal does not affect the lawfulness of prior processing based on consent. Maintainers generally cannot directly access or delete information stored solely on your device. For information submitted to third-party platforms, contact the relevant recipient as appropriate.</string>
-    <string name="privacy_last_updated">Last updated: 2026-12-06</string>
+    <string name="privacy_last_updated">Last updated: 2026-12-07</string>
     <string name="terms_last_updated">Last updated: 2026-12-06</string>
     <string name="guide_read_both_first">View the Terms of Use and Privacy Policy first</string>
     <string name="guide_read_terms_first">View the Terms of Use first</string>
@@ -1024,8 +1024,8 @@
     <string name="performance_system_trace_summary">Generate an additional Perfetto trace file</string>
     <string name="performance_system_events">System events</string>
     <string name="performance_scope_trace">Thread scheduling, FrameTimeline and CPU frequency</string>
-    <string name="performance_trace_manual_limits">System tracing lasts up to 10 minutes with a file limit of about 268.44 MB\nFree reproduction continues after either limit</string>
-    <string name="performance_trace_round_limits">Each round saves a separate trace, up to about 268.44 MB</string>
+    <string name="performance_trace_manual_limits">System tracing lasts up to 10 minutes with a file size limit of 256 MiB\nFree reproduction continues after either limit</string>
+    <string name="performance_trace_round_limits">Each round saves a separate trace, up to 256 MiB</string>
     <string name="performance_task_with_trace">%1$s · System tracing</string>
     <string name="performance_trace_saved_count">Saved %1$d/%2$d trace files</string>
     <string name="performance_trace_native_ended">System tracing ended before test finalization</string>
@@ -1043,7 +1043,7 @@
     <string name="performance_trace_guide">Keep the screen on and follow the live test prompt</string>
     <string name="performance_trace_active">Keep the screen on and reproduce jank</string>
     <string name="performance_trace_return">Return to Guiyuan after the test to view the report\nTrace directory: Download/Guiyuan</string>
-    <string name="performance_trace_privacy">System tracing adds collection overhead and may include other apps\' activity. Automatic trace retention is limited to 7 days, 20 files and about 1.07 GB total. Save a copy to keep a trace longer</string>
+    <string name="performance_trace_privacy">System tracing adds collection overhead and may include other apps\' activity. Automatically saved traces are kept for up to 7 days, 20 files and 1 GiB total. Save a copy to keep a trace longer</string>
     <string name="performance_trace_result">System trace file</string>
     <string name="performance_trace_directory">Directory: Download/Guiyuan</string>
     <string name="performance_trace_saved">Saved: %1$s</string>
@@ -1116,7 +1116,7 @@
     <string name="performance_metric_before">Before</string>
     <string name="performance_metric_after">After</string>
     <string name="performance_metric_delta">Change</string>
-    <string name="performance_metric_memory_delta">%1$+.1f MB</string>
+    <string name="performance_metric_memory_delta">%1$+.1f MiB</string>
     <string name="performance_metric_duration">Sampling duration</string>
     <string name="performance_metric_endpoint_read">Endpoint read time</string>
     <string name="performance_metric_elapsed_seconds">%1$.1f s</string>
@@ -1134,7 +1134,7 @@
     <string name="performance_trace_unverified_size">File availability unverified · %1$s</string>
     <string name="performance_trace_checking_size">Checking file · %1$s</string>
     <string name="performance_trace_original_directory">Original directory: Download/Guiyuan</string>
-    <string name="performance_trace_retention">Automatic traces: up to 7 days, 20 files and about 1.07 GB total. Save a copy to keep a trace longer</string>
+    <string name="performance_trace_retention">Automatically saved traces are kept for up to 7 days, 20 files and 1 GiB total. Save a copy to keep a trace longer</string>
     <string name="performance_trace_export">Save trace copy</string>
     <string name="performance_trace_exported">Copy saved</string>
     <string name="performance_trace_export_failed">Copy failed. The destination may be incomplete</string>
@@ -1143,5 +1143,5 @@
     <string name="performance_metric_trace_available_count">Currently available</string>
     <string name="performance_metric_trace_missing_count">Original file not found</string>
     <string name="performance_metric_trace_unknown_count">Unverified</string>
-    <string name="privacy_trace_retention">Automatic Perfetto traces are saved in Download/Guiyuan. After acknowledgment of the retention policy, Guiyuan attempts cleanup at startup and after successful publication, keeping up to 7 days, 20 files and approximately 1.07 GB total, oldest files first. Cleanup is limited to identifiable Guiyuan-owned automatic captures and may be affected by system restrictions. Deleting test history does not directly delete traces. Explicit document-picker copies are not automatically pruned.</string>
+    <string name="privacy_trace_retention">Automatic Perfetto traces are saved in Download/Guiyuan. After acknowledgment of the retention policy, Guiyuan attempts cleanup at startup and after successful publication, keeping up to 7 days, 20 files and 1 GiB total, oldest files first. Cleanup is limited to identifiable Guiyuan-owned automatic captures and may be affected by system restrictions. Deleting test history does not directly delete traces. Explicit document-picker copies are not automatically pruned.</string>
 </resources>

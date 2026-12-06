@@ -2,7 +2,7 @@
 
 [Terms of Use / 使用条款](TERMS.md)
 
-Last updated / 最后更新: **2026-12-06**
+Last updated / 最后更新: **2026-12-07**
 
 ## English
 
@@ -73,15 +73,15 @@ successful same-kind share, Guiyuan attempts to remove attachments older than
 and explicit exports are excluded.
 
 Performance results are automatically stored in app-private history, up to 100
-records and approximately 4.19 MB. Oldest records are removed as needed; an
-individual record exceeding capacity cannot be saved. You can delete records
+records with a total size limit of 4 MiB. Oldest records are removed as needed;
+an individual record exceeding capacity cannot be saved. You can delete records
 or clear history. Clearing app data or uninstalling normally removes private
 history, not files in shared storage.
 
 Automatic Perfetto traces are saved in Download/Guiyuan. After acknowledgment
 of the retention policy, Guiyuan attempts cleanup at startup and after
-successful publication, keeping up to 7 days, 20 files and approximately 1.07
-GB total, oldest files first. Cleanup is limited to identifiable Guiyuan-owned
+successful publication, keeping up to 7 days, 20 files and 1 GiB total, oldest
+files first. Cleanup is limited to identifiable Guiyuan-owned
 automatic captures and may be affected by system restrictions. Deleting test
 history does not directly delete traces. Explicit document-picker copies are
 not automatically pruned.
@@ -172,11 +172,11 @@ SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授�
 分享报告时可能在 Download/Guiyuan 生成受管理的附件。下次成功分享同类报告时，归元会尝试清理超过 24 小时的附件，并最多保留三份同类附件。
 旧版普通报告文件和主动导出的文件不参与自动清理。
 
-性能测试结果自动保存在应用私有历史中，最多保留 100 条，总容量约 4.19 MB。超限时优先淘汰最旧记录，单条记录超过容量上限时无法保存。
+性能测试结果自动保存在应用私有历史中，最多保留 100 条，总容量上限为 4 MiB。超限时优先淘汰最旧记录，单条记录超过容量上限时无法保存。
 您可以删除记录或清空历史。清除应用数据或卸载应用通常会移除私有记录，不会删除共享存储中的文件。
 
 自动生成的 Perfetto 追踪文件保存在 Download/Guiyuan。确认保留规则后，归元在应用启动及新追踪保存成功时尝试清理，最多保留 7 天、
-20 份，总容量约 1.07 GB，优先清理较早文件。清理仅针对能够确认由归元拥有且自动生成的追踪文件，可能受系统限制。删除测试记录不会直接删除追踪文件，
+20 份，总容量上限为 1 GiB，优先清理较早文件。清理仅针对能够确认由归元拥有且自动生成的追踪文件，可能受系统限制。删除测试记录不会直接删除追踪文件，
 通过文件选择器主动另存的副本不参与自动清理。
 
 ### 第五条 分享与第三方平台
