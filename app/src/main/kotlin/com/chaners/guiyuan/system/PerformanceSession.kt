@@ -80,7 +80,7 @@ internal class PerformanceSession(
     fun selectSystemTrace(enabled: Boolean) {
         val current = mutableState.value.plan
         if (job != null || current.systemTrace == enabled) return
-        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, environment.readTimeout(), current.mode, enabled))
+        mutableState.value = PerformanceState.Idle(current.copy(systemTrace = enabled))
     }
 
     /** Refresh only on an explicit preparation action; never rewrite a completed result. */
