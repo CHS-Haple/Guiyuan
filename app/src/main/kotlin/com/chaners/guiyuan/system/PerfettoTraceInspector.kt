@@ -30,12 +30,18 @@ internal data class PerfettoTraceInspection(
     val serviceDiscardedChunksDelta: Long? = null,
     val serviceDiscardedPatchesDelta: Long? = null,
     val serviceInvalidPacketsDelta: Long? = null,
+    val kernelOverrunMaxDelta: Long? = null,
+    val kernelCommitOverrunMaxDelta: Long? = null,
+    val kernelDroppedEventsMaxDelta: Long? = null,
 ) {
     fun valid(): Boolean = ftraceBundles >= 0L && frameTimelinePackets >= 0L &&
         (ftraceEventSpanMs == null || ftraceEventSpanMs >= 0L) &&
         (framePacketSpanMs == null || framePacketSpanMs >= 0L) &&
         (failedFlushes == null || failedFlushes >= 0L) &&
-        listOfNotNull(serviceDiscardedChunksDelta, serviceDiscardedPatchesDelta, serviceInvalidPacketsDelta).all { it >= 0L }
+        listOfNotNull(
+            serviceDiscardedChunksDelta, serviceDiscardedPatchesDelta, serviceInvalidPacketsDelta,
+            kernelOverrunMaxDelta, kernelCommitOverrunMaxDelta, kernelDroppedEventsMaxDelta,
+        ).all { it >= 0L }
 }
 
 /**
@@ -75,11 +81,16 @@ internal object PerfettoTraceInspector {
             signals.discardedChunks.delta().takeIf { complete },
             signals.discardedPatches.delta().takeIf { complete },
             signals.invalidPackets.delta().takeIf { complete },
+            signals.kernelLoss.overrun.takeIf { complete || (it ?: 0L) > 0L },
+            signals.kernelLoss.commitOverrun.takeIf { complete || (it ?: 0L) > 0L },
+            signals.kernelLoss.droppedEvents.takeIf { complete || (it ?: 0L) > 0L },
         )
     }
 
     private class Signals {
-        var ftraceLoss = false
+        private var bundleLoss = false
+        val kernelLoss = KernelLoss()
+        val ftraceLoss: Boolean get() = bundleLoss || kernelLoss.observedLoss
         var bufferLoss = false
         var packetLoss = false
         var seized = false
@@ -114,6 +125,7 @@ internal object PerfettoTraceInspector {
             var packetTimestamp: Long? = null
             var packetClock = 0L
             var frameSeen = false
+            var kernelStats: KernelStats? = null
             reader.walk(end) { field, value, child ->
                 when (field) {
                     1 -> if (child != null) {
@@ -122,6 +134,7 @@ internal object PerfettoTraceInspector {
                     }
                     8 -> packetTimestamp = value
                     10 -> sequence = value
+                    34 -> if (child != null) kernelStats = readKernelStats(reader, child)
                     35 -> if (child != null) {
                         stats = true
                         traceStats(reader, child)
@@ -145,6 +158,7 @@ internal object PerfettoTraceInspector {
             // Older services also set the bare loss bit on the first packet.
             // Only a specific cause or a subsequent packet proves a drop here.
             val id = sequence
+            if (id != null && id > 0L) kernelStats?.let { kernelLoss.observe(id, it) }
             if (dropped > 1L || (dropped != 0L && !first && id != null && id in seenSequences)) packetLoss = true
             if (id != null && seenSequences.size < 4096) seenSequences.add(id)
         }
@@ -157,14 +171,14 @@ internal object PerfettoTraceInspector {
                     field == 2 && child != null -> reader.walk(child) { eventField, timestamp, _ ->
                         if (eventField == 1 && timestamp != null) local.observe(timestamp)
                     }
-                    field == 3 && value == 1L -> ftraceLoss = true
+                    field == 3 && value == 1L -> bundleLoss = true
                     field == 4 && child != null -> reader.walk(child) { compactField, _, packed ->
                         if ((compactField == 1 || compactField == 7) && packed != null) {
                             reader.packedDeltaTimestamps(packed, local::observe)
                         }
                     }
                     field == 5 && value != null -> clock = value
-                    field == 8 && child != null -> ftraceLoss = true
+                    field == 8 && child != null -> bundleLoss = true
                 }
             }
             if (ftraceClock != null && ftraceClock != clock) mixedFtraceClocks = true
@@ -199,6 +213,74 @@ internal object PerfettoTraceInspector {
                     field == 8 && child != null -> slowFlush = true
                 }
             }
+        }
+    }
+
+    private data class KernelStats(val phase: Long?, val cpus: Map<Long, KernelCounts>)
+    private data class KernelCounts(val overrun: Long?, val commitOverrun: Long?, val droppedEvents: Long?)
+
+    private fun readKernelStats(reader: Fields, end: Long): KernelStats {
+        var phase: Long? = null
+        val cpus = mutableMapOf<Long, KernelCounts>()
+        reader.walk(end) { field, value, child ->
+            when {
+                field == 1 -> phase = value
+                field == 2 && child != null -> {
+                    val (cpu, counts) = readKernelCpu(reader, child)
+                    if (cpu != null && cpu in 0L..4095L && cpus.size < 256) cpus[cpu] = counts
+                }
+            }
+        }
+        return KernelStats(phase, cpus)
+    }
+
+    private fun readKernelCpu(reader: Fields, end: Long): Pair<Long?, KernelCounts> {
+        var cpu: Long? = null
+        var overrun: Long? = null
+        var commitOverrun: Long? = null
+        var dropped: Long? = null
+        reader.walk(end) { field, value, _ ->
+            when (field) {
+                1 -> cpu = value
+                3 -> overrun = value
+                4 -> commitOverrun = value
+                8 -> dropped = value
+            }
+        }
+        return cpu to KernelCounts(overrun, commitOverrun, dropped)
+    }
+
+    // START_OF_TRACE and END_OF_TRACE are repeated at each flush. Compare matching
+    // producer sequence and CPU only; retain maxima rather than summing repeated deltas.
+    private class KernelLoss {
+        private val starts = mutableMapOf<Long, KernelStats>()
+        var overrun: Long? = null
+            private set
+        var commitOverrun: Long? = null
+            private set
+        var droppedEvents: Long? = null
+            private set
+        val observedLoss: Boolean get() = listOfNotNull(overrun, commitOverrun, droppedEvents).any { it > 0L }
+
+        fun observe(sequence: Long, stats: KernelStats) {
+            when (stats.phase) {
+                1L -> if (sequence in starts || starts.size < 32) starts[sequence] = stats
+                2L -> compare(starts.remove(sequence) ?: return, stats)
+            }
+        }
+
+        private fun compare(start: KernelStats, end: KernelStats) {
+            for ((cpu, after) in end.cpus) {
+                val before = start.cpus[cpu] ?: continue
+                overrun = maxDelta(overrun, before.overrun, after.overrun)
+                commitOverrun = maxDelta(commitOverrun, before.commitOverrun, after.commitOverrun)
+                droppedEvents = maxDelta(droppedEvents, before.droppedEvents, after.droppedEvents)
+            }
+        }
+
+        private fun maxDelta(previous: Long?, start: Long?, end: Long?): Long? {
+            if (start == null || end == null || start < 0L || end < start) return previous
+            return maxOf(previous ?: 0L, end - start)
         }
     }
 

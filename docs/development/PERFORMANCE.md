@@ -473,7 +473,11 @@ service-wide discarded chunk/patch and invalid packet counter changes. A
 service-wide counter can include earlier or concurrent sessions. Its observed
 monotonic delta requires at least two explicit samples and a completed scan;
 missing or decreasing observations do not establish a delta. These counters
-alone cannot establish loss in the current trace. Slow-flush service events
+alone cannot establish loss in the current trace. Ftrace kernel overrun,
+commit-overrun and dropped-event counters are compared only for matched
+start/end producer-sequence and CPU observations. Reported maxima are observed
+per-CPU deltas, not summed across repeated flushes or proof of full CPU coverage.
+Slow-flush service events
 report possible missing events, not a confirmed packet drop. Existing history
 without the new fields remains readable; it is not reclassified retrospectively.
 A saved file is not evidence of complete coverage. Report and result UI

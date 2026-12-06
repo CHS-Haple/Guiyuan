@@ -24,6 +24,12 @@ private fun number(field: Int, value: Long) = varint(field * 8L) + varint(value)
 private fun message(field: Int, payload: ByteArray) =
     varint(field * 8L + 2L) + varint(payload.size.toLong()) + payload
 private fun packet(payload: ByteArray) = message(1, payload)
+
+private fun kernelStats(phase: Long, sequence: Long, cpu: Long, overrun: Long, commit: Long, dropped: Long) =
+    packet(message(34, number(1, phase) + message(2,
+        number(1, cpu) + number(3, overrun) + number(4, commit) + number(8, dropped),
+    )) + number(10, sequence))
+
 class PerfettoTraceInspectorTest {
     @get:Rule val temporary = TemporaryFolder()
 
@@ -96,6 +102,27 @@ class PerfettoTraceInspectorTest {
         assertFalse(partial.scanComplete)
         assertEquals(null, partial.serviceDiscardedChunksDelta)
         assertEquals(null, partial.bufferLossReported)
+    }
+
+    @Test
+    fun kernelLossUsesMatchingCpuAndSequencePairsWithoutSummingFlushes() {
+        val start = kernelStats(1, 5, 0, 7, 2, 3)
+        val unchanged = inspect(start + kernelStats(2, 5, 0, 7, 2, 3))
+        assertFalse(unchanged.lossReported)
+        assertEquals(0L, unchanged.kernelOverrunMaxDelta)
+        assertEquals(0L, unchanged.kernelCommitOverrunMaxDelta)
+        assertEquals(0L, unchanged.kernelDroppedEventsMaxDelta)
+
+        val end = kernelStats(2, 5, 0, 9, 3, 6)
+        val repeated = inspect(start + end + start + end)
+        assertTrue(repeated.lossReported)
+        assertEquals(2L, repeated.kernelOverrunMaxDelta)
+        assertEquals(1L, repeated.kernelCommitOverrunMaxDelta)
+        assertEquals(3L, repeated.kernelDroppedEventsMaxDelta)
+        assertEquals(null, inspect(start + kernelStats(2, 6, 0, 9, 3, 6)).kernelOverrunMaxDelta)
+        assertEquals(null, inspect(start + kernelStats(2, 5, 1, 9, 3, 6)).kernelOverrunMaxDelta)
+        assertEquals(null, inspect(start + kernelStats(2, 5, 0, 1, 1, 1)).kernelOverrunMaxDelta)
+        assertEquals(null, inspect(start).kernelOverrunMaxDelta)
     }
 
     @Test
