@@ -45,4 +45,3 @@ private fun MetricTableRow(values: List<String>, header: Boolean) {
         }
     }
 }
-

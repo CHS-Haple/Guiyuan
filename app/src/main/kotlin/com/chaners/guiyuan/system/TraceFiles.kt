@@ -89,9 +89,8 @@ internal object TraceFiles {
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 runCatching {
-                    val source = matchingUri(context, name, bytes) ?: return@withLock false
-                    copyTraceFile(context, source, destination, bytes)
-                }.onFailure(::rethrowUserOperationFatal).isSuccess
+                    exportTrace(context, matchingUri(context, name, bytes), destination, bytes)
+                }.onFailure(::rethrowUserOperationFatal).getOrDefault(false)
             }
         }
 }
@@ -102,7 +101,8 @@ private fun inspectTraceFile(context: Context, uri: Uri?, bytes: Long): TraceFil
     return if (size == bytes) TraceFileStatus.PRESENT else TraceFileStatus.UNVERIFIED
 }
 
-private suspend fun copyTraceFile(context: Context, source: Uri, destination: Uri, bytes: Long) {
+private suspend fun exportTrace(context: Context, source: Uri?, destination: Uri, bytes: Long): Boolean {
+    if (source == null) return false
     require(destination.scheme == "content" && source != destination)
     val resolver = context.contentResolver
     val outputName = resolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -112,17 +112,22 @@ private suspend fun copyTraceFile(context: Context, source: Uri, destination: Ur
     input.use { reader ->
         val output = resolver.openOutputStream(destination, "w") ?: error("Trace destination unavailable")
         output.use { writer ->
-            val buffer = ByteArray(32 * 1024)
-            var copied = 0L
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val count = reader.read(buffer)
-                if (count < 0) break
-                require(count.toLong() <= bytes - copied)
-                writer.write(buffer, 0, count)
-                copied += count
-            }
-            check(copied == bytes)
+            copyTraceBytes(reader, writer, bytes)
         }
     }
+    return true
+}
+
+private suspend fun copyTraceBytes(reader: java.io.InputStream, writer: java.io.OutputStream, bytes: Long) {
+    val buffer = ByteArray(32 * 1024)
+    var copied = 0L
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val count = reader.read(buffer)
+        if (count < 0) break
+        require(count.toLong() <= bytes - copied)
+        writer.write(buffer, 0, count)
+        copied += count
+    }
+    check(copied == bytes)
 }

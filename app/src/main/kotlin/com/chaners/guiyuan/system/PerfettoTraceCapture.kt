@@ -167,7 +167,6 @@ internal object PerfettoTraceCapture {
     private const val MIN_BYTES = 128L
     private const val FILE_PREFIX = "Guiyuan-Trace-"
     internal const val STAGED_PREFIX = "guiyuan-perfetto-"
-    private const val MIME = "application/octet-stream"
 
     /** Actual external-primary relative path; directory names must not be translated. */
     internal val outputDirectory: String get() = "${Environment.DIRECTORY_DOWNLOADS}/Guiyuan"
@@ -276,48 +275,50 @@ internal object PerfettoTraceCapture {
     /** Publish with rollback if cancellation or a file error occurs mid-copy. */
     internal data class SavedTrace(val uri: Uri, val sha256: String)
 
-    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? = TraceFiles.publication {
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, MIME)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "$outputDirectory/")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
+    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? =
+        TraceFiles.publication { publishTrace(context, source, name) }
+}
+
+private suspend fun publishTrace(context: Context, source: File, name: String): PerfettoTraceCapture.SavedTrace? {
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+        put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, "${PerfettoTraceCapture.outputDirectory}/")
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    currentCoroutineContext().ensureActive()
+    val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+        ?: return null
+    var saved = false
+    try {
+        val output = resolver.openOutputStream(uri, "w") ?: return null
+        val hash = output.use { copyWithHash(source, it) }
         currentCoroutineContext().ensureActive()
-        val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-            ?: return@publication null
-        var saved = false
-        try {
-            val output = resolver.openOutputStream(uri, "w") ?: return@publication null
-            val hash = output.use { copyWithHash(source, it) }
+        val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+        if (resolver.update(uri, publish, null, null) <= 0) return null
+        // Cancellation during the publish call must still remove the file.
+        currentCoroutineContext().ensureActive()
+        TraceFiles.pruneOwned(context, uri)
+        currentCoroutineContext().ensureActive()
+        saved = true
+        return PerfettoTraceCapture.SavedTrace(uri, hash)
+    } finally {
+        if (!saved) runCatching { resolver.delete(uri, null, null) }
+    }
+}
+
+private suspend fun copyWithHash(source: File, output: OutputStream): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    source.inputStream().use { reader ->
+        val buffer = ByteArray(32 * 1024)
+        while (true) {
             currentCoroutineContext().ensureActive()
-            val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-            if (resolver.update(uri, publish, null, null) <= 0) return@publication null
-            // Cancellation during the publish call must still remove the file.
-            currentCoroutineContext().ensureActive()
-            TraceFiles.pruneOwned(context, uri)
-            currentCoroutineContext().ensureActive()
-            saved = true
-            SavedTrace(uri, hash)
-        } finally {
-            if (!saved) runCatching { resolver.delete(uri, null, null) }
+            val count = reader.read(buffer)
+            if (count < 0) break
+            output.write(buffer, 0, count)
+            digest.update(buffer, 0, count)
         }
     }
-
-    private suspend fun copyWithHash(source: File, output: OutputStream): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        source.inputStream().use { reader ->
-            val buffer = ByteArray(32 * 1024)
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val count = reader.read(buffer)
-                if (count < 0) break
-                output.write(buffer, 0, count)
-                digest.update(buffer, 0, count)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-    }
-
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
 }
