@@ -133,11 +133,13 @@ private fun TraceExportRow(name: String, bytes: Long, available: Boolean) {
         onClick = {
             pending = true
             message = 0
-            if (runCatchingUiOperation {
-                    launcher.launch("Guiyuan-Trace-Export-" + name.removePrefix("Guiyuan-Trace-"))
-                }.isFailure) {
-                pending = false
-                message = R.string.performance_trace_export_failed
+            scope.launch {
+                if (runCatchingUiOperation {
+                        launcher.launch("Guiyuan-Trace-Export-" + name.removePrefix("Guiyuan-Trace-"))
+                    }.isFailure) {
+                    pending = false
+                    message = R.string.performance_trace_export_failed
+                }
             }
         },
     )

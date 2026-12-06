@@ -66,7 +66,7 @@ private fun MetricPair(label: Int, value: String, inline: Boolean) {
 }
 
 @Composable
-private fun metricValueWidth(values: List<String>, style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.unit.Dp {
+internal fun metricValueWidth(values: List<String>, style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.unit.Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return with(density) {
@@ -98,39 +98,6 @@ internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = fa
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun MetricTable(headers: List<Int>, rows: List<List<String>>) {
-    val required = metricValueWidth(rows.flatten(), MiuixTheme.textStyles.body2)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if ((maxWidth - 16.dp) / 3.2f >= required) {
-                MetricTableRow(headers.map { stringResource(it) }, header = true)
-                rows.forEach { MetricTableRow(it, header = false) }
-            } else {
-                rows.forEach { values ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        MetricCaption(values.first())
-                        MetricPairs(headers.drop(1).zip(values.drop(1)))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetricTableRow(values: List<String>, header: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        values.forEachIndexed { index, value ->
-            Text(value, Modifier.weight(if (index == 0) 1.2f else 1f).alignByBaseline(),
-                style = if (header) MiuixTheme.textStyles.footnote1 else MiuixTheme.textStyles.body2,
-                color = if (header || index == 0) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.onBackground,
-                textAlign = if (index == 0) TextAlign.Start else TextAlign.End)
         }
     }
 }

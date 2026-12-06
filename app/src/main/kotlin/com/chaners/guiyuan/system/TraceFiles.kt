@@ -79,10 +79,7 @@ internal object TraceFiles {
     suspend fun status(context: Context, name: String, bytes: Long): TraceFileStatus = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching {
-                val uri = matchingUri(context, name, bytes) ?: return@withLock TraceFileStatus.MISSING
-                context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
-                    if (descriptor.statSize == bytes) TraceFileStatus.PRESENT else TraceFileStatus.UNVERIFIED
-                } ?: TraceFileStatus.UNVERIFIED
+                inspectTraceFile(context, matchingUri(context, name, bytes), bytes)
             }.onFailure(::rethrowUserOperationFatal).getOrDefault(TraceFileStatus.UNVERIFIED)
         }
     }
@@ -92,31 +89,40 @@ internal object TraceFiles {
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 runCatching {
-                    require(destination.scheme == "content")
-                    val resolver = context.contentResolver
                     val source = matchingUri(context, name, bytes) ?: return@withLock false
-                    val outputName = resolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                        ?.use { if (it.moveToFirst()) it.getString(0) else null }
-                    require(!outputName.isNullOrBlank() && !TraceRetentionPolicy.isManagedName(outputName))
-                    require(source != destination)
-                    val input = resolver.openInputStream(source) ?: error("Trace source unavailable")
-                    input.use { reader ->
-                        val output = resolver.openOutputStream(destination, "w") ?: error("Trace destination unavailable")
-                        output.use { writer ->
-                            val buffer = ByteArray(32 * 1024)
-                            var copied = 0L
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val n = reader.read(buffer)
-                                if (n < 0) break
-                                require(n.toLong() <= bytes - copied)
-                                writer.write(buffer, 0, n)
-                                copied += n
-                            }
-                            check(copied == bytes)
-                        }
-                    }
+                    copyTraceFile(context, source, destination, bytes)
                 }.onFailure(::rethrowUserOperationFatal).isSuccess
             }
         }
+}
+
+private fun inspectTraceFile(context: Context, uri: Uri?, bytes: Long): TraceFileStatus {
+    if (uri == null) return TraceFileStatus.MISSING
+    val size = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+    return if (size == bytes) TraceFileStatus.PRESENT else TraceFileStatus.UNVERIFIED
+}
+
+private suspend fun copyTraceFile(context: Context, source: Uri, destination: Uri, bytes: Long) {
+    require(destination.scheme == "content" && source != destination)
+    val resolver = context.contentResolver
+    val outputName = resolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    require(!outputName.isNullOrBlank() && !TraceRetentionPolicy.isManagedName(outputName))
+    val input = resolver.openInputStream(source) ?: error("Trace source unavailable")
+    input.use { reader ->
+        val output = resolver.openOutputStream(destination, "w") ?: error("Trace destination unavailable")
+        output.use { writer ->
+            val buffer = ByteArray(32 * 1024)
+            var copied = 0L
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val count = reader.read(buffer)
+                if (count < 0) break
+                require(count.toLong() <= bytes - copied)
+                writer.write(buffer, 0, count)
+                copied += count
+            }
+            check(copied == bytes)
+        }
+    }
 }

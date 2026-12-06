@@ -276,10 +276,7 @@ internal object PerfettoTraceCapture {
     /** Publish with rollback if cancellation or a file error occurs mid-copy. */
     internal data class SavedTrace(val uri: Uri, val sha256: String)
 
-    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? =
-        TraceFiles.publication { publishOwned(context, source, name) }
-
-    private suspend fun publishOwned(context: Context, source: File, name: String): SavedTrace? {
+    internal suspend fun save(context: Context, source: File, name: String): SavedTrace? = TraceFiles.publication {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
@@ -289,20 +286,20 @@ internal object PerfettoTraceCapture {
         }
         currentCoroutineContext().ensureActive()
         val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-            ?: return null
+            ?: return@publication null
         var saved = false
         try {
-            val output = resolver.openOutputStream(uri, "w") ?: return null
+            val output = resolver.openOutputStream(uri, "w") ?: return@publication null
             val hash = output.use { copyWithHash(source, it) }
             currentCoroutineContext().ensureActive()
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-            if (resolver.update(uri, publish, null, null) <= 0) return null
+            if (resolver.update(uri, publish, null, null) <= 0) return@publication null
             // Cancellation during the publish call must still remove the file.
             currentCoroutineContext().ensureActive()
             TraceFiles.pruneOwned(context, uri)
             currentCoroutineContext().ensureActive()
             saved = true
-            return SavedTrace(uri, hash)
+            SavedTrace(uri, hash)
         } finally {
             if (!saved) runCatching { resolver.delete(uri, null, null) }
         }
