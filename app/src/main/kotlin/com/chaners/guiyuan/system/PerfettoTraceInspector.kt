@@ -20,10 +20,13 @@ internal data class PerfettoTraceInspection(
     val tracingDisabled: Boolean,
     val ftraceEventSpanMs: Long? = null,
     val framePacketSpanMs: Long? = null,
+    val failedFlushes: Long? = null,
+    val finalFlushFailed: Boolean? = null,
 ) {
     fun valid(): Boolean = ftraceBundles >= 0L && frameTimelinePackets >= 0L &&
         (ftraceEventSpanMs == null || ftraceEventSpanMs >= 0L) &&
-        (framePacketSpanMs == null || framePacketSpanMs >= 0L)
+        (framePacketSpanMs == null || framePacketSpanMs >= 0L) &&
+        (failedFlushes == null || failedFlushes >= 0L)
 }
 
 /**
@@ -54,6 +57,7 @@ internal object PerfettoTraceInspector {
             signals.started, signals.disabled,
             if (complete) signals.ftraceSpan() else null,
             if (complete) signals.frameSpan() else null,
+            signals.failedFlushes, signals.finalFlushFailed,
         )
     }
 
@@ -65,6 +69,8 @@ internal object PerfettoTraceInspector {
         var started = false
         var disabled = false
         var skippedCompressed = false
+        var failedFlushes: Long? = null
+        var finalFlushFailed: Boolean? = null
         private val seenSequences = HashSet<Long>()
         private val ftraceRange = TimestampRange()
         private val frameRange = TimestampRange()
@@ -148,6 +154,11 @@ internal object PerfettoTraceInspector {
                         if (bufferField in BUFFER_LOSS_FIELDS && count != null && count != 0L) loss = true
                     }
                     field in SERVICE_LOSS_FIELDS && value != null && value != 0L -> loss = true
+                    field == 14 && value != null && value >= 0L -> {
+                        failedFlushes = maxOf(failedFlushes ?: 0L, value)
+                    }
+                    field == 15 && value == 2L -> finalFlushFailed = true
+                    field == 15 && value == 1L && finalFlushFailed != true -> finalFlushFailed = false
                 }
             }
         }

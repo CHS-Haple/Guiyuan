@@ -24,7 +24,7 @@ internal enum class TraceCaptureStatus {
 }
 
 @Serializable
-internal enum class TraceStopReason { SAMPLE_ENDED, NATIVE_ENDED }
+internal enum class TraceStopReason { SAMPLE_ENDED, NATIVE_ENDED, ATTACH_UNAVAILABLE, FLUSH_FAILED }
 
 /** The trace and its producer availability have not been verified by Trace Processor. */
 @Serializable

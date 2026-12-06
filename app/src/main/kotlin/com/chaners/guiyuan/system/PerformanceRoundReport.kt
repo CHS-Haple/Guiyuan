@@ -218,6 +218,8 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     val inspected = verified?.inspection
     appendLine("traceInspectionCompleted=${inspected?.scanComplete ?: "unavailable"}")
     appendLine("traceLossReported=${inspected?.lossReported ?: "unavailable"}")
+    appendLine("traceFailedFlushes=${inspected?.failedFlushes ?: "unavailable"}")
+    appendLine("traceFinalFlushFailed=${inspected?.finalFlushFailed ?: "unavailable"}")
     appendLine("traceServiceStatsObserved=${inspected?.serviceStatsSeen ?: "unavailable"}")
     appendLine("traceFtraceBundles=${inspected?.ftraceBundles ?: "unavailable"}")
     appendLine("traceFrameTimelinePackets=${inspected?.frameTimelinePackets ?: "unavailable"}")

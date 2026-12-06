@@ -60,7 +60,11 @@ internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRou
             round.trace?.let { receipt ->
                 receipt.valid() && receipt.status == TraceCaptureStatus.SAVED &&
                     receipt.stopReason == TraceStopReason.SAMPLE_ENDED &&
-                    receipt.inspection?.let { it.scanComplete && !it.lossReported && it.allSourcesStarted && it.tracingDisabled } == true
+                    receipt.inspection?.let {
+                        it.scanComplete && !it.lossReported && it.allSourcesStarted && it.tracingDisabled &&
+                            it.ftraceBundles > 0L && it.frameTimelinePackets > 0L &&
+                            it.finalFlushFailed != true && (it.failedFlushes ?: 0L) == 0L
+                    } == true
             } != true
         }) return null
     val baseline = rounds.first().before ?: return null

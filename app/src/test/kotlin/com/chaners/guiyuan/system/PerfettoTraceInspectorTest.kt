@@ -80,6 +80,19 @@ class PerfettoTraceInspectorTest {
     }
 
     @Test
+    fun flushFailuresAreSeparateFromObservedPacketLoss() {
+        val evidence = inspect(packet(message(35, number(14, 2) + number(15, 2))))
+        assertEquals(2L, evidence.failedFlushes)
+        assertEquals(true, evidence.finalFlushFailed)
+        assertFalse(evidence.lossReported)
+        val laterSuccess = packet(message(35, number(14, 0) + number(15, 1)))
+        val combined = inspect(packet(message(35, number(14, 2) + number(15, 2))) + laterSuccess)
+        assertEquals(2L, combined.failedFlushes)
+        assertEquals(true, combined.finalFlushFailed)
+        assertEquals(null, inspect(packet(message(35, number(15, 0)))).finalFlushFailed)
+    }
+
+    @Test
     fun malformedOrCompressedTraceCannotClaimCompletedInspection() {
         assertFalse(inspect(byteArrayOf(10, 100, 8)).scanComplete)
         assertFalse(inspect(packet(message(50, byteArrayOf(0)))).scanComplete)

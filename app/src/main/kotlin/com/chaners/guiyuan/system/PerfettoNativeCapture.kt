@@ -125,11 +125,9 @@ internal object PerfettoNativeCapture {
             ready.complete(true)
             stop.await()
             val result = RootShell.execute(context, owner.stopCommand(), COMMAND_TIMEOUT_SECONDS)
-            evidence = commandEvidence(evidence, result).copy(
-                stopReason = if (result.exitCode == 2 && !result.timedOut) TraceStopReason.NATIVE_ENDED
-                else TraceStopReason.SAMPLE_ENDED,
-            )
-            closed = nativeClosed(result)
+            val stopReason = nativeTraceStopReason(result)
+            evidence = commandEvidence(evidence, result).copy(stopReason = stopReason)
+            closed = stopReason != null
             if (!closed) {
                 return failed(if (result.timedOut) TraceCaptureStatus.TIMED_OUT else TraceCaptureStatus.PROCESS_FAILED)
             }
@@ -167,12 +165,8 @@ internal object PerfettoNativeCapture {
         result.output.contains("Service error:") ||
             PerfettoTraceCapture.invalidTraceStatus(result.output) == TraceCaptureStatus.START_REJECTED
 
-    private fun nativeClosed(result: RootShell.Result): Boolean =
-        !result.timedOut && result.error == null &&
-            ((result.exitCode == 0 && !serviceError(result)) || result.exitCode == 2)
-
     private suspend fun retire(context: Context, owner: PerfettoTraceOwner, closed: Boolean): Boolean {
-        if (!closed && !nativeClosed(RootShell.execute(context, owner.stopCommand(), COMMAND_TIMEOUT_SECONDS))) return false
+        if (!closed && nativeTraceStopReason(RootShell.execute(context, owner.stopCommand(), COMMAND_TIMEOUT_SECONDS)) == null) return false
         return RootShell.execute(context, owner.removeCommand(), 5L).isSuccess
     }
 
@@ -182,7 +176,7 @@ internal object PerfettoNativeCapture {
             endedBootNs = SystemClock.elapsedRealtimeNanos(),
             exitCode = result.exitCode,
             stderrExcerpt = message.take(ERROR_BYTES).takeIf { it.isNotEmpty() },
-            stderrTruncated = result.truncated || message.length > ERROR_BYTES,
+            stderrTruncated = result.truncated || result.output.length > ERROR_BYTES,
         )
     }
 
@@ -208,4 +202,16 @@ internal object PerfettoNativeCapture {
                 errors.delete()
             }
         }
+}
+
+/** Perfetto CLI exit 2 is meaningful only with its own re-attach failure diagnostic. */
+internal fun nativeTraceStopReason(result: RootShell.Result): TraceStopReason? {
+    if (result.timedOut || result.error != null) return null
+    if (result.exitCode == 2 && result.output.contains("Session re-attach failed")) {
+        return TraceStopReason.ATTACH_UNAVAILABLE
+    }
+    if (!result.isSuccess || result.output.contains("Service error:") ||
+        PerfettoTraceCapture.invalidTraceStatus(result.output) == TraceCaptureStatus.START_REJECTED) return null
+    return if (result.output.contains("Final flush unsuccessful")) TraceStopReason.FLUSH_FAILED
+        else TraceStopReason.SAMPLE_ENDED
 }

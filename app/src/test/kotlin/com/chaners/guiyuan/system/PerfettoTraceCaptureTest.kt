@@ -43,6 +43,17 @@ class PerfettoTraceCaptureTest {
     }
 
     @Test
+    fun nativeStopRequiresRecognizedCliEvidence() {
+        fun result(code: Int, output: String) = RootShell.Result(code, output, false, null)
+        assertEquals(TraceStopReason.SAMPLE_ENDED, nativeTraceStopReason(result(0, "")))
+        assertEquals(TraceStopReason.FLUSH_FAILED, nativeTraceStopReason(result(0, "Final flush unsuccessful.")))
+        assertEquals(TraceStopReason.ATTACH_UNAVAILABLE, nativeTraceStopReason(result(2, "Session re-attach failed. Check service logs for details")))
+        assertEquals(null, nativeTraceStopReason(result(2, "su failed")))
+        assertEquals(null, nativeTraceStopReason(result(0, "Service error: disconnected")))
+        assertEquals(null, nativeTraceStopReason(result(0, "").copy(timedOut = true)))
+    }
+
+    @Test
     fun rejectedServiceStartIsNotMisreportedAsInvalidFileFormat() {
         assertEquals(
             TraceCaptureStatus.START_REJECTED,
