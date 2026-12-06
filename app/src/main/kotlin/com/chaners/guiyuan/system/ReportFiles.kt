@@ -130,8 +130,12 @@ internal object ReportFiles {
         }
     }
 
-    private fun prune(context: Context, kind: ReportKind, current: Uri) {
-        val resolver = context.contentResolver
+    /** Query only possible managed shares; pruning never trusts a filename prefix alone. */
+    private fun queryManagedShares(
+        resolver: ContentResolver,
+        context: Context,
+        kind: ReportKind,
+    ): List<StoredShare> {
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
@@ -179,6 +183,12 @@ internal object ReportFiles {
             }
         }
 
+        return reports
+    }
+
+    private fun prune(context: Context, kind: ReportKind, current: Uri) {
+        val resolver = context.contentResolver
+        val reports = queryManagedShares(resolver, context, kind)
         val nowMillis = System.currentTimeMillis()
         val fresh = reports.filter { it.uri != current }.filter { report ->
             val addedMs = TimeUnit.SECONDS.toMillis(report.addedSec)
