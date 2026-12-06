@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
@@ -7,8 +10,6 @@ import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.StateReceiptEvidence
 import com.chaners.guiyuan.performance.StatePathTimingEvidence
-import com.chaners.guiyuan.performance.StateReceiptCount
-import com.chaners.guiyuan.performance.SlowPathEvidence
 import com.chaners.guiyuan.system.ModuleActivityFailure
 import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.activityRate
@@ -64,28 +65,24 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                     sample.summary.observedUntilElapsedMs - sample.summary.observedFromElapsedMs,
                 ),
             )
-            DetailSummaryRow(
+            DetailValueRow(
                 titleRes = R.string.performance_activity_evaluations,
-                summary = activityCount(summary.modelEvaluations, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+                value = activityCount(summary.modelEvaluations, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
-            DetailSummaryRow(
+            DetailValueRow(
                 titleRes = R.string.performance_activity_model_changes,
-                summary = activityCount(summary.modelChanges, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+                value = activityCount(summary.modelChanges, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
-            DetailSummaryRow(
+            DetailValueRow(
                 titleRes = R.string.performance_activity_redraws,
-                summary = activityCount(summary.redrawRequests, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+                value = activityCount(summary.redrawRequests, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
-            DetailSummaryRow(
+            DetailValueRow(
                 titleRes = R.string.performance_activity_draws,
-                summary = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
+                value = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             ActivityRelationshipRows(summary)
             RedrawEvidenceRows(summary)
-            StateReceiptRow(summary.stateReceipts, summary.statePathTiming, summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
-            ActivityPathTimingRows(summary)
-            SlowPathRow(summary)
-            LifecycleStageRow(sample.lifecycleStages?.size)
         }
     }
 }
@@ -93,20 +90,22 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
 @Composable
 private fun RedrawEvidenceRows(summary: ActivitySummary) {
     val evidence = summary.redrawEvidence ?: return
-    DetailSummaryRow(
-        titleRes = R.string.performance_redraw_sources,
-        summary = stringResource(
-            R.string.performance_redraw_sources_value,
-            evidence.model, evidence.tint, evidence.visual, evidence.viewport, evidence.other,
-        ),
-    )
-    DetailSummaryRow(
-        titleRes = R.string.performance_redraw_direct,
-        summary = stringResource(
-            R.string.performance_redraw_direct_value,
-            evidence.nativeTransition, evidence.visibilityRevealed, evidence.redundantVisible,
-        ),
-    )
+    MetricBlock(R.string.performance_redraw_sources) {
+        MetricPairs(listOf(
+            R.string.performance_metric_model to evidence.model.toString(),
+            R.string.performance_metric_tint to evidence.tint.toString(),
+            R.string.performance_metric_config to evidence.visual.toString(),
+            R.string.performance_metric_viewport to evidence.viewport.toString(),
+            R.string.performance_metric_other to evidence.other.toString(),
+        ))
+    }
+    MetricBlock(R.string.performance_redraw_direct) {
+        MetricPairs(listOf(
+            R.string.performance_metric_animation to evidence.nativeTransition.toString(),
+            R.string.performance_metric_shown to evidence.visibilityRevealed.toString(),
+            R.string.performance_metric_skipped to evidence.redundantVisible.toString(),
+        ))
+    }
 }
 
 @Composable
@@ -131,78 +130,91 @@ private fun ActivityRelationshipRows(summary: ActivitySummary) {
 }
 
 @Composable
-private fun ActivityPathTimingRows(summary: ActivitySummary) {
+internal fun ActivityPathTimingRows(summary: ActivitySummary) {
     ActivityPathTimingRow(R.string.performance_model_timing, summary.modelTiming)
     ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
     CheckNote(stringResource(R.string.performance_timing_scope_note))
+    SlowPathRow(summary)
 }
 
 @Composable
 private fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
-    val value = when {
-        timing == null -> stringResource(R.string.performance_unavailable)
-        timing.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
-        else -> timingSummary(timing)
+    if (timing == null || !timing.valid() || timing.samples == 0L) {
+        DetailSummaryRow(titleRes, stringResource(
+            if (timing?.valid() == true) R.string.performance_timing_no_samples else R.string.performance_unavailable,
+        ))
+        return
     }
-    DetailSummaryRow(
-        titleRes = titleRes,
-        summary = value,
-    )
-}
-
-@Composable
-private fun timingSummary(timing: ActivityPathTiming): String {
-    val aggregate = stringResource(
-        R.string.performance_timing_value,
-        timing.samples, timing.totalNs / 1_000_000.0, requireNotNull(timing.meanNs) / 1_000_000.0, timing.maxNs / 1_000_000.0,
-    )
-    val bands = timing.verifiedBands()
-    val distribution = if (bands == null) stringResource(R.string.performance_timing_bands_unavailable)
-        else stringResource(R.string.performance_timing_bands_value, bands[0], bands[1], bands[2], bands[3])
-    return "$aggregate\n$distribution"
-}
-
-@Composable
-private fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTimingEvidence?, windowMs: Long) {
-    val summary = if (evidence?.valid() != true) stringResource(R.string.performance_unavailable)
-        else listOf(
-            stateReceiptLine(R.string.section_battery, evidence.battery),
-            stateReceiptLine(R.string.performance_receipts_wifi, evidence.wifi),
-            stateReceiptLine(R.string.performance_receipts_mobile, evidence.mobileSignal),
-        ).joinToString("\n")
-    DetailSummaryRow(R.string.performance_state_receipts, summary)
-    val paths = timing?.takeIf { it.valid(evidence, windowMs) }?.paths
-    if (paths != null) {
-        val labels = listOf(R.string.section_battery, R.string.performance_receipts_wifi, R.string.performance_receipts_mobile)
-        val lines = labels.mapIndexed { index, label ->
-            stringResource(
-                R.string.performance_state_path_timing_value, stringResource(label),
-                paths[index * 2].timing.totalNs / 1_000_000.0,
-                paths[index * 2 + 1].timing.totalNs / 1_000_000.0,
-            )
+    MetricBlock(titleRes) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MetricGrid(listOf(
+                R.string.performance_metric_mean to timingMilliseconds(requireNotNull(timing.meanNs)),
+                R.string.performance_metric_max to timingMilliseconds(timing.maxNs.toDouble()),
+            ), prominent = true)
+            MetricGrid(listOf(
+                R.string.performance_metric_samples to timing.samples.toString(),
+                R.string.performance_metric_total to timingMilliseconds(timing.totalNs.toDouble()),
+            ))
+            TimingDistribution(timing)
         }
-        DetailSummaryRow(R.string.performance_state_path_timing, lines.joinToString("\n"))
+    }
+}
+
+private val stateLabels = listOf(R.string.section_battery, R.string.performance_receipts_wifi, R.string.performance_receipts_mobile)
+
+@Composable
+internal fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathTimingEvidence?, windowMs: Long) {
+    if (evidence?.valid() != true) {
+        DetailSummaryRow(R.string.performance_state_receipts, stringResource(R.string.performance_unavailable))
+        return
+    }
+    MetricBlock(R.string.performance_state_receipts) {
+        val counts = listOf(evidence.battery, evidence.wifi, evidence.mobileSignal)
+        MetricTable(
+            listOf(R.string.performance_metric_state, R.string.performance_metric_callbacks, R.string.performance_metric_published_count),
+            counts.mapIndexed { index, count ->
+                listOf(stringResource(stateLabels[index]), count.completed.toString(), count.published.toString())
+            },
+        )
     }
     CheckNote(stringResource(R.string.performance_state_receipts_note))
+    val paths = timing?.takeIf { it.valid(evidence, windowMs) }?.paths ?: return
+    MetricBlock(R.string.performance_state_path_timing) {
+        MetricTable(
+            listOf(R.string.performance_metric_state, R.string.performance_metric_published_ms, R.string.performance_metric_unpublished_ms),
+            stateLabels.mapIndexed { index, label ->
+                listOf(stringResource(label), stateTimingValue(paths[index * 2].timing), stateTimingValue(paths[index * 2 + 1].timing))
+            },
+        )
+    }
+    CheckNote(stringResource(R.string.performance_state_timing_note))
 }
 
 @Composable
-private fun stateReceiptLine(labelRes: Int, count: StateReceiptCount): String =
-    stringResource(R.string.performance_state_receipts_value, stringResource(labelRes), count.completed, count.published)
+private fun stateTimingValue(timing: ActivityPathTiming): String =
+    measuredTimingTotal(timing)?.let { stringResource(R.string.performance_metric_decimal, it / 1_000_000.0) }
+        ?: stringResource(R.string.performance_metric_no_call)
 
 @Composable
 private fun SlowPathRow(summary: ActivitySummary) {
     val evidence = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
-    DetailSummaryRow(
-        R.string.performance_slow_paths,
-        if (evidence == null) stringResource(R.string.performance_unavailable)
-        else stringResource(R.string.performance_slow_paths_value, evidence.events.size, evidence.eligibleCount),
-    )
-    if (evidence != null) CheckNote(stringResource(R.string.performance_slow_paths_note))
+    if (evidence == null) {
+        DetailSummaryRow(R.string.performance_slow_paths, stringResource(R.string.performance_unavailable))
+        return
+    }
+    MetricBlock(R.string.performance_slow_paths) {
+        MetricPairs(listOf(
+            R.string.performance_metric_threshold_count to evidence.eligibleCount.toString(),
+            R.string.performance_metric_retained_count to evidence.events.size.toString(),
+        ))
+    }
+    CheckNote(stringResource(R.string.performance_slow_paths_note))
 }
 
 @Composable
-private fun LifecycleStageRow(count: Int?) {
+internal fun LifecycleStageRow(count: Int?) {
     DetailSummaryRow(
         R.string.performance_lifecycle_stages,
         if (count == null) stringResource(R.string.performance_unavailable)

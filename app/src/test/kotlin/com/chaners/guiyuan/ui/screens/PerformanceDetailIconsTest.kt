@@ -76,4 +76,10 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_avoided_visibility))
     }
 
+    @Test
+    fun measuredZeroAndAbsentTimingRemainDistinct() {
+        assertEquals(null, measuredTimingTotal(com.chaners.guiyuan.performance.ActivityPathTiming(0L, 0L, 0L)))
+        assertEquals(0.0, measuredTimingTotal(com.chaners.guiyuan.performance.ActivityPathTiming(1L, 0L, 0L)))
+        assertEquals(4270.0, measuredTimingTotal(com.chaners.guiyuan.performance.ActivityPathTiming(1L, 4270L, 4270L)))
+    }
 }

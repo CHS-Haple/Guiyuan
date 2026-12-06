@@ -152,12 +152,23 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             summary = when (state) {
                 is PerformanceState.Interrupted -> stringResource(state.reason.summaryRes())
                 is PerformanceState.Cancelled -> stringResource(R.string.performance_cancelled)
+                is PerformanceState.Finished -> stringResource(R.string.performance_finished)
                 else -> null
             },
+            endActions = {
+                reportContext?.elapsedMs?.let {
+                    Text(stringResource(R.string.performance_metric_elapsed_seconds, it / 1000.0),
+                        style = MiuixTheme.textStyles.title4)
+                }
+            },
         )
-        PerformanceResultSummary(state)
     }
-    DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceResourceSummary(state) }
+    DetailGroup(stringResource(R.string.performance_activity_title)) { PerformanceModuleSummary(state) }
+    DetailGroup(stringResource(R.string.performance_cpu_title)) {
+        PerformanceResourceSummary(state)
+        OverviewResourceRows(state)
+    }
+    if (state.plan.requestsTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { PerformanceTraceSummary(state) }
     DetailGroup(stringResource(R.string.performance_details_information)) {
         DetailSummaryRow(
             titleRes = R.string.performance_details_started,
@@ -167,14 +178,6 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             titleRes = R.string.performance_details_ended,
             summary = performanceTimestamp(reportContext?.endedAt),
         )
-        reportContext?.elapsedMs?.let { elapsed ->
-            val seconds = elapsed / 1_000L
-            DetailSummaryRow(
-                titleRes = R.string.performance_details_elapsed,
-                summary = if (seconds >= 60) stringResource(R.string.performance_minutes_seconds, (seconds / 60).toInt(), (seconds % 60).toInt())
-                    else stringResource(R.string.performance_seconds, seconds.toInt()),
-            )
-        }
         state.plan.protocol?.let { protocol ->
             if (protocol.manual) {
                 DetailSummaryRow(R.string.performance_completion_mode, stringResource(R.string.performance_manual_end))
@@ -266,7 +269,20 @@ private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, 
     }
     DetailGroup(stringResource(R.string.performance_activity_title)) {
         ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild, installedBuild = installedBuild)
-        if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
+        val summary = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+        if (scenario == PerformanceScenario.CONTROL_CENTER || summary?.ccVisibility != null || summary?.ccExpansionEvidence != null) {
+            CcVisibilityRow(round.activity)
+        }
+    }
+    val sample = (round.activity as? ModuleActivityOutcome.Measured)?.value
+    if (sample != null) {
+        val summary = sample.summary
+        DetailGroup(stringResource(R.string.performance_group_state)) {
+            StateReceiptRow(summary.stateReceipts, summary.statePathTiming,
+                summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
+        }
+        DetailGroup(stringResource(R.string.performance_group_timing)) { ActivityPathTimingRows(summary) }
+        DetailGroup(stringResource(R.string.performance_group_lifecycle)) { LifecycleStageRow(sample.lifecycleStages?.size) }
     }
     DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }

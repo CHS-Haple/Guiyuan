@@ -95,28 +95,41 @@ private fun CpuResultRows(value: CpuMeasurement) {
         titleRes = R.string.performance_cpu_share,
         value = formatPercent(value.cpuSharePercent),
     )
-    DetailSummaryRow(
-        titleRes = R.string.performance_rss,
-        summary = memoryPair(value.rssBeforeBytes, value.rssAfterBytes, unavailable),
-    )
+    MemoryMetricBlock(value)
     DetailValueRow(
         titleRes = R.string.performance_threads,
         value = pair(value.threadsBefore?.toString() ?: unavailable, value.threadsAfter?.toString() ?: unavailable),
     )
-    DetailSummaryRow(
-        titleRes = R.string.performance_actual_window,
-        summary = stringResource(R.string.performance_window_value, value.elapsedMs, value.readUncertaintyMs),
-    )
+    MetricBlock(R.string.performance_actual_window) {
+        MetricPairs(listOf(
+            R.string.performance_metric_duration to stringResource(R.string.performance_milliseconds, value.elapsedMs),
+            R.string.performance_metric_endpoint_read to stringResource(R.string.performance_milliseconds, value.readUncertaintyMs),
+        ))
+    }
 }
 
 internal fun formatPercent(value: Double): String = String.format(Locale.getDefault(), "%.2f%%", value)
 
 @Composable
-private fun memoryPair(before: Long?, after: Long?, unavailable: String): String =
-    pair(
-        before?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable,
-        after?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable,
-    )
+internal fun MemoryMetricBlock(value: CpuMeasurement) {
+    val unavailable = stringResource(R.string.performance_unavailable)
+    val before = value.rssBeforeBytes
+    val after = value.rssAfterBytes
+    MetricBlock(R.string.performance_rss) {
+        MetricGrid(listOf(
+            R.string.performance_metric_before to memoryValue(before, unavailable),
+            R.string.performance_metric_after to memoryValue(after, unavailable),
+        ))
+        if (before != null && after != null) {
+            MetricPairs(listOf(R.string.performance_metric_delta to
+                stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_048_576.0)))
+        }
+    }
+}
+
+@Composable
+private fun memoryValue(bytes: Long?, unavailable: String): String =
+    bytes?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable
 
 @Composable
 private fun pair(before: String, after: String): String =

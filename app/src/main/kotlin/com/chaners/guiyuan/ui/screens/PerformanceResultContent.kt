@@ -36,16 +36,24 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
 /** Module-owned evidence first; the existing resource summary is retained in details. */
 @Composable
 internal fun PerformanceResultSummary(state: PerformanceState) {
-    val evidence = performanceFindings(state)
-    if (state.plan.requestsTrace) {
-        val rounds = state.recordedRounds()
-        if (state.plan.mode == PerformanceMode.QUICK) {
-            TraceResultRow(rounds.firstOrNull()?.trace)
-        } else {
-            val saved = rounds.count { it.trace?.takeIf { receipt -> receipt.valid() }?.status == TraceCaptureStatus.SAVED }
-            DetailSummaryRow(R.string.performance_trace_result, stringResource(R.string.performance_trace_saved_count, saved, rounds.size))
-        }
+    if (state.plan.requestsTrace) PerformanceTraceSummary(state)
+    PerformanceModuleSummary(state)
+}
+
+@Composable
+internal fun PerformanceTraceSummary(state: PerformanceState) {
+    val rounds = state.recordedRounds()
+    if (state.plan.mode == PerformanceMode.QUICK) {
+        TraceResultRow(rounds.firstOrNull()?.trace)
+    } else {
+        val saved = rounds.count { it.trace?.takeIf { receipt -> receipt.valid() }?.status == TraceCaptureStatus.SAVED }
+        DetailSummaryRow(R.string.performance_trace_result, stringResource(R.string.performance_trace_saved_count, saved, rounds.size))
     }
+}
+
+@Composable
+internal fun PerformanceModuleSummary(state: PerformanceState) {
+    val evidence = performanceFindings(state)
     if (evidence == null) {
         val failures = state.recordedRounds().mapNotNull { (it.activity as? ModuleActivityOutcome.Unavailable)?.reason }
         val sharedFailure = failures.distinct().singleOrNull()?.takeIf { failures.size == state.recordedRounds().size }
@@ -55,9 +63,9 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
         )
         return
     }
-    DetailSummaryRow(R.string.performance_model_timing, findingTiming(evidence.model))
-    DetailSummaryRow(R.string.performance_draw_timing, findingTiming(evidence.draw))
-    DetailSummaryRow(
+    FindingTimingRow(R.string.performance_model_timing, evidence.model)
+    FindingTimingRow(R.string.performance_draw_timing, evidence.draw)
+    DetailValueRow(
         R.string.performance_avoided_visibility,
         evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
             ?: stringResource(R.string.performance_unavailable),
@@ -66,13 +74,33 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
 }
 
 @Composable
-private fun findingTiming(finding: ModulePathFinding?): String = when {
-    finding == null -> stringResource(R.string.performance_unavailable)
-    finding.samples == 0L -> stringResource(R.string.performance_timing_no_samples)
-    else -> stringResource(
-        R.string.performance_findings_timing, finding.samples,
-        finding.totalNs / 1_000_000.0, finding.longestNs / 1_000_000.0,
-    )
+private fun FindingTimingRow(titleRes: Int, finding: ModulePathFinding?) {
+    if (finding == null || finding.samples == 0L) {
+        DetailSummaryRow(titleRes, stringResource(
+            if (finding == null) R.string.performance_unavailable else R.string.performance_timing_no_samples,
+        ))
+        return
+    }
+    MetricBlock(titleRes) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricGrid(listOf(
+                R.string.performance_metric_total to timingMilliseconds(finding.totalNs.toDouble()),
+                R.string.performance_metric_max to timingMilliseconds(finding.longestNs.toDouble()),
+            ), prominent = true)
+            MetricPairs(listOf(R.string.performance_metric_samples to finding.samples.toString()))
+        }
+    }
+}
+
+@Composable
+internal fun OverviewResourceRows(state: PerformanceState) {
+    // Endpoint snapshots belong to one round; do not mix them into a multi-round aggregate.
+    val round = state.recordedRounds().singleOrNull()?.takeIf { it.issue == null } ?: return
+    val value = (round.outcome as? CpuOutcome.Measured)?.value ?: return
+    MemoryMetricBlock(value)
+    DetailValueRow(R.string.performance_threads, stringResource(R.string.performance_before_after,
+        value.threadsBefore?.toString() ?: stringResource(R.string.performance_unavailable),
+        value.threadsAfter?.toString() ?: stringResource(R.string.performance_unavailable)))
 }
 
 /** Display only supported CPU aggregate evidence; incomplete series never imply repeatability. */
@@ -160,11 +188,12 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
     }
     BasicComponent(
         title = stringResource(R.string.performance_trace_result),
-        summary = if (failure == null) stringResource(R.string.performance_trace_saved, requireNotNull(accepted?.savedName))
+        summary = if (failure == null) stringResource(R.string.performance_trace_saved_size,
+            stringResource(R.string.performance_mebibytes, requireNotNull(accepted?.bytes) / 1_048_576.0))
             else stringResource(R.string.performance_trace_not_saved, stringResource(failure)),
         startAction = {
             SemanticLeadingIcon(
-                if (failure == null) R.drawable.ic_material_symbol_file_open
+                if (failure == null) performanceDetailIcon(R.string.performance_trace_result)
                 else R.drawable.ic_material_symbol_warning,
             )
         },
@@ -174,6 +203,7 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
     }
     if (accepted?.status == TraceCaptureStatus.SAVED) {
         CheckNote(stringResource(R.string.performance_trace_directory))
+        if (detailed) CheckNote(requireNotNull(accepted.savedName))
         val evidence = accepted.inspection
         when (accepted.stopReason) {
             TraceStopReason.NATIVE_ENDED -> CheckNote(stringResource(R.string.performance_trace_native_ended))
@@ -185,12 +215,19 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
         ) {
             CheckNote(stringResource(R.string.performance_trace_flush_failed))
         }
-        if (detailed) {
-            evidence?.ftraceEventSpanMs?.let {
-                CheckNote(stringResource(R.string.performance_trace_ftrace_span, it.toDouble() / 1_000.0))
-            }
-            evidence?.framePacketSpanMs?.let {
-                CheckNote(stringResource(R.string.performance_trace_frame_span, it.toDouble() / 1_000.0))
+        if (detailed && evidence != null) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                MetricPairs(listOf(
+                    R.string.performance_metric_ftrace_span to traceSpan(evidence.ftraceEventSpanMs),
+                    R.string.performance_metric_frame_span to traceSpan(evidence.framePacketSpanMs),
+                    R.string.performance_metric_trace_loss to stringResource(
+                        when {
+                            evidence.lossReported -> R.string.performance_metric_loss_detected
+                            evidence.scanComplete -> R.string.performance_metric_loss_not_detected
+                            else -> R.string.performance_unavailable
+                        },
+                    ),
+                ))
             }
         }
         if (evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
@@ -200,3 +237,8 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
         if (evidence?.scanComplete != true) CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
     }
 }
+
+@Composable
+private fun traceSpan(ms: Long?): String = ms?.let {
+    stringResource(R.string.performance_metric_span_seconds, it / 1000.0)
+} ?: stringResource(R.string.performance_unavailable)
