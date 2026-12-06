@@ -20,10 +20,11 @@ class GeneratedFileNamesTest {
 
     @Test
     fun managedFilesWithSameTimeGetDistinctNames() {
-        val first = GeneratedFileNames.create("Guiyuan-Trace-", ".perfetto-trace", time, unique = true)
-        val second = GeneratedFileNames.create("Guiyuan-Trace-", ".perfetto-trace", time, unique = true)
+        val suffix = ".perfetto-trace"
+        val first = GeneratedFileNames.create("Guiyuan-Trace-", suffix, time, unique = true)
+        val second = GeneratedFileNames.create("Guiyuan-Trace-", suffix, time, unique = true)
         assertNotEquals(first, second)
         assertTrue(first.startsWith("Guiyuan-Trace-${BuildConfig.BUILD_ID}-20261206-140325-"))
-        assertTrue(first.endsWith(".perfetto-trace"))
+        assertTrue(first.endsWith(suffix))
     }
 }

@@ -116,9 +116,12 @@ internal class PerformanceActivityClient(
         }
     }
 
-    private suspend fun replaceManual(previous: ActivityRequest, next: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
-        val remote = remotePreferences() ?: return@withContext false
-        runCatching {
+    private suspend fun replaceManual(previous: ActivityRequest, next: ActivityRequest): Boolean =
+        withContext(Dispatchers.IO) { replaceManualOnIo(previous, next) }
+
+    private fun replaceManualOnIo(previous: ActivityRequest, next: ActivityRequest): Boolean {
+        val remote = remotePreferences() ?: return false
+        return runCatching {
             if (remote.getString(PERFORMANCE_REQUEST_KEY, null) != previous.encode() ||
                 !next.isValid(SystemClock.elapsedRealtime())) false
             else remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, next.encode())?.commit() == true
@@ -128,15 +131,19 @@ internal class PerformanceActivityClient(
     private suspend fun clearManual(initial: ActivityRequest) = withContext(Dispatchers.IO) {
         runCatching {
             withTimeout<Unit>(2_000L) {
-                val remote = remotePreferences() ?: return@withTimeout
-                // Renewal may commit before a cancelled Binder result returns to the caller.
-                val prefix = "2|${initial.token}|${initial.createdElapsedMs}|"
-                if (remote.getString(PERFORMANCE_REQUEST_KEY, null)?.startsWith(prefix) == true) {
-                    remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
-                }
+                clearManualOnIo(initial)
             }
         }.onFailure(::rethrowPerformanceFatal)
         Unit
+    }
+
+    private fun clearManualOnIo(initial: ActivityRequest) {
+        val remote = remotePreferences() ?: return
+        // Renewal may commit before a cancelled Binder result returns to the caller.
+        val prefix = "2|${initial.token}|${initial.createdElapsedMs}|"
+        if (remote.getString(PERFORMANCE_REQUEST_KEY, null)?.startsWith(prefix) == true) {
+            remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+        }
     }
 
     suspend fun canRequest(): Boolean = withContext(Dispatchers.IO) { remotePreferences() != null }

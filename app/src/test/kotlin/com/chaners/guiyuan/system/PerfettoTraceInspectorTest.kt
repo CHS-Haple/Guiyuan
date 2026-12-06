@@ -9,24 +9,24 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+private fun varint(number: Long): ByteArray {
+    val bytes = ByteArrayOutputStream()
+    var value = number
+    while (value > 127L) {
+        bytes.write((value and 127L).toInt() or 128)
+        value = value ushr 7
+    }
+    bytes.write(value.toInt())
+    return bytes.toByteArray()
+}
+
+private fun number(field: Int, value: Long) = varint(field * 8L) + varint(value)
+private fun message(field: Int, payload: ByteArray) =
+    varint(field * 8L + 2L) + varint(payload.size.toLong()) + payload
+private fun packet(payload: ByteArray) = message(1, payload)
 class PerfettoTraceInspectorTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    private fun varint(number: Long): ByteArray {
-        val bytes = ByteArrayOutputStream()
-        var value = number
-        while (value > 127L) {
-            bytes.write((value and 127L).toInt() or 128)
-            value = value ushr 7
-        }
-        bytes.write(value.toInt())
-        return bytes.toByteArray()
-    }
-
-    private fun number(field: Int, value: Long) = varint(field * 8L) + varint(value)
-    private fun message(field: Int, payload: ByteArray) =
-        varint(field * 8L + 2L) + varint(payload.size.toLong()) + payload
-    private fun packet(payload: ByteArray) = message(1, payload)
     private fun inspect(bytes: ByteArray): PerfettoTraceInspection =
         PerfettoTraceInspector.inspect(File(temporary.root, "trace").apply { writeBytes(bytes) })
 

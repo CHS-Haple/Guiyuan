@@ -92,36 +92,20 @@ internal object PerfettoNativeCapture {
 
         fun failed(status: TraceCaptureStatus) = StagedPerfettoTrace(context, null, status, evidence)
         try {
-            val previous = withContext(Dispatchers.IO) { journal.read() }
-            if (previous != null) {
-                if (!retire(context, previous, false)) {
-                    evidence = evidence.copy(stderrExcerpt = "Previous trace cleanup failed")
-                    return failed(TraceCaptureStatus.START_FAILED)
-                }
-                withContext(Dispatchers.IO) { journal.clear() }
-            }
-            // Allow space for native staging plus readback. File publication has its own rollback.
-            if (withContext(Dispatchers.IO) { context.cacheDir.usableSpace } < 2L * PerfettoTraceCapture.MAX_BYTES) {
-                evidence = evidence.copy(stderrExcerpt = "Insufficient trace staging space")
+            val preparationFailure = prepareCapture(context, journal)
+            if (preparationFailure != null) {
+                evidence = evidence.copy(stderrExcerpt = preparationFailure)
                 return failed(TraceCaptureStatus.START_FAILED)
             }
-            // Single session owner: recover only Guiyuan private files from earlier captures.
             withContext(Dispatchers.IO) {
-                context.cacheDir.listFiles()?.forEach { file ->
-                    if (file.isFile && file.name.startsWith(PerfettoTraceCapture.STAGED_PREFIX) &&
-                        (file.name.endsWith(".partial") || file.name.endsWith(".stderr"))) file.delete()
-                }
-                raw = File.createTempFile(PerfettoTraceCapture.STAGED_PREFIX, ".partial", context.cacheDir)
+                raw = createStagedFile(context.cacheDir)
                 journal.claim(owner)
                 claimed = true
             }
             evidence = evidence.copy(startedBootNs = SystemClock.elapsedRealtimeNanos())
             val start = RootShell.execute(context, owner.startCommand(duration), COMMAND_TIMEOUT_SECONDS)
             evidence = commandEvidence(evidence, start)
-            if (!start.isSuccess || serviceError(start)) {
-                return failed(if (serviceError(start)) TraceCaptureStatus.START_REJECTED
-                    else if (start.timedOut) TraceCaptureStatus.TIMED_OUT else TraceCaptureStatus.START_FAILED)
-            }
+            startFailure(start)?.let { return failed(it) }
             // The native detach acknowledgement is not proof that all producers started.
             ready.complete(true)
             stop.await()
@@ -161,6 +145,33 @@ internal object PerfettoNativeCapture {
                 ready.complete(false)
             }
         }
+    }
+
+    private suspend fun prepareCapture(context: Context, journal: PerfettoOwnerJournal): String? {
+        val previous = withContext(Dispatchers.IO) { journal.read() }
+        if (previous != null) {
+            if (!retire(context, previous, false)) return "Previous trace cleanup failed"
+            withContext(Dispatchers.IO) { journal.clear() }
+        }
+        // Allow space for native staging plus readback.
+        return if (withContext(Dispatchers.IO) { context.cacheDir.usableSpace } < 2L * PerfettoTraceCapture.MAX_BYTES)
+            "Insufficient trace staging space" else null
+    }
+
+    private fun createStagedFile(cacheDir: File): File {
+        // Single session owner: recover only Guiyuan private files from earlier captures.
+        cacheDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.name.startsWith(PerfettoTraceCapture.STAGED_PREFIX) &&
+                (file.name.endsWith(".partial") || file.name.endsWith(".stderr"))) file.delete()
+        }
+        return File.createTempFile(PerfettoTraceCapture.STAGED_PREFIX, ".partial", cacheDir)
+    }
+
+    private fun startFailure(result: RootShell.Result): TraceCaptureStatus? = when {
+        serviceError(result) -> TraceCaptureStatus.START_REJECTED
+        result.timedOut -> TraceCaptureStatus.TIMED_OUT
+        !result.isSuccess -> TraceCaptureStatus.START_FAILED
+        else -> null
     }
 
     private fun serviceError(result: RootShell.Result): Boolean =
@@ -206,11 +217,10 @@ internal object PerfettoNativeCapture {
                 Readback(failure, readbackEvidence(errors, exitCode, !finished))
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (error: Exception) {
-                Readback(
-                    TraceCaptureStatus.PROCESS_FAILED,
-                    readbackEvidence(errors, null, false, error.javaClass.simpleName),
-                )
+            } catch (error: IOException) {
+                Readback(TraceCaptureStatus.PROCESS_FAILED, readbackEvidence(errors, null, false, error.javaClass.simpleName))
+            } catch (error: SecurityException) {
+                Readback(TraceCaptureStatus.PROCESS_FAILED, readbackEvidence(errors, null, false, error.javaClass.simpleName))
             } finally {
                 process?.let(::stopReadbackProcess)
                 errors.delete()

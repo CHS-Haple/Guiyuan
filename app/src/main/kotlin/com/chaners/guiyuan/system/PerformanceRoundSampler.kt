@@ -138,9 +138,11 @@ internal class PerformanceRoundSampler(
                 val round = sample {
                     if (started) onTracePhase(TraceExecutionPhase.FINALIZING)
                     stop.complete(Unit)
-                } ?: return@coroutineScope null
-                stop.complete(Unit)
-                round.copy(trace = capture.await().publish())
+                }
+                if (round == null) null else {
+                    stop.complete(Unit)
+                    round.copy(trace = capture.await().publish())
+                }
             } finally {
                 withContext(NonCancellable) {
                     capture.cancelAndJoin()

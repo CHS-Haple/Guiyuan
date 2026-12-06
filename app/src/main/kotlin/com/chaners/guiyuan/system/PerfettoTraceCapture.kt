@@ -216,20 +216,20 @@ internal object PerfettoTraceCapture {
         val bytes = file.length()
         if (!file.isFile || bytes !in MIN_BYTES..MAX_BYTES) return false
         return try {
-            file.inputStream().buffered().use { input ->
-                var remaining = bytes
-                var packets = 0
-                while (remaining > 0L) {
-                    val consumed = skipOuterPacket(input, remaining)
-                    if (consumed <= 0L) return false
-                    remaining -= consumed
-                    packets++
-                }
-                packets > 0
-            }
+            file.inputStream().buffered().use { input -> validPackets(input, bytes) }
         } catch (_: IOException) {
             false
         }
+    }
+
+    private fun validPackets(input: InputStream, bytes: Long): Boolean {
+        var remaining = bytes
+        while (remaining > 0L) {
+            val consumed = skipOuterPacket(input, remaining)
+            if (consumed <= 0L) return false
+            remaining -= consumed
+        }
+        return true
     }
 
     /** Validate packet framing, not packet contents or producer availability. */

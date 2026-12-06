@@ -27,7 +27,8 @@ charging-resource receipts now return before copying state.
 
 The companion app owns a single test session. The selectable protocol
 v5 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
-over the app (30 s, one round). Historical v4 protocol identities remain readable. Retired Home protocols remain readable in historical
+over the app (30 s, one round). Historical v4 protocol identities remain
+readable. Retired Home protocols remain readable in historical
 reports but are not selectable. The test page temporarily keeps its view awake;
 leaving the host interrupts observation. Cancellation keeps admission closed
 until RootShell completes cleanup. Process death loses an unfinished sample.
@@ -45,7 +46,8 @@ Both endpoint reads have independent three-second timeouts. Endpoint brackets
 use elapsed realtime and uptime; the combined read time may not exceed 5%
 of the requested duration. The actual midpoint interval must be within
 the requested duration plus two seconds. Manual windows instead validate the
-combined endpoint uncertainty against the actual elapsed interval. Observable suspend beyond 250 ms
+combined endpoint uncertainty against the actual elapsed interval. Observable
+suspend beyond 250 ms
 invalidates a normal screen-on result. These conservative initial timing
 budgets are engineering proposals pending target-device verification.
 
@@ -118,7 +120,8 @@ The existing VisualPrefsOwner remote-preference listener multiplexes one
 listener or hook. The command includes a random session token and absolute
 elapsed-realtime deadline. Manual V2 requests renew that same token within a
 45-second lease every 15 seconds, and send a token-scoped finish command.
-Renewals do not reset observations or allow a retired generation to restart. The transport technically persists its last value
+Renewals do not reset observations or allow a retired generation to restart.
+The transport technically persists its last value
 until cleared, so the receiver validates strict bounds and ignores expired
 requests; it never treats the value as a durable setting. The App-side
 candidate now issues a UUIDv4 request through the existing
@@ -190,7 +193,8 @@ A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
 interactive
 checks before preparation, before sampling and at the observation boundary.
-Protocol v5 retains the v4 observation boundary: it closes observation after the CPU endpoint and, when present,
+Protocol v5 retains the v4 observation boundary: it closes observation after
+the CPU endpoint and, when present,
 the entire admissible module completion grace. It records environment endpoints
 before diagnostic log reads and exposes a separate result-collection state.
 Interference or cancellation during final result collection does not discard
@@ -447,7 +451,8 @@ MediaStore to Download/Guiyuan with pending-write rollback, a byte cap, outer
 protobuf framing validation, SHA-256, and cancellation-aware copy. A published
 row remains operation-owned until its receipt returns from the IO dispatcher.
 Native readback exit status, timeout and bounded stderr are separate from the
-stop command. Historical trace receipts remain readable. Raw trace files are not uploaded or embedded
+stop command. Historical trace receipts remain readable. Raw trace files are
+not uploaded or embedded
 in history; deleting history does not delete the exported raw files.
 
 Cold and reload binding measurements distinguish diagnostic, feature, visual and
@@ -478,7 +483,6 @@ Perfetto Trace Processor and actual Root/SELinux/service compatibility,
 long-session release, trace coverage, and measurement overhead require target
 device validation before release. Do not infer module causation from temporal
 overlap alone.
-
 
 ## Probe overhead calibration (not yet measured)
 
@@ -570,7 +574,8 @@ device comparison protocol above for that claim.
   no-bounce, medium-low stiffness height spring. Immediate clear-history
   repositioning synchronizes the actual endpoint. Test manual takeover and
   another manual scroll after each command, including a short list.
-- Settings show the mode row only for app-idle. Single-round scenarios show their own sampling scope.
+- Settings show the mode row only for app-idle. Single-round scenarios show
+  their own sampling scope.
   Preparation uses the shared OOBE permission row and help anchor, with
   check-only success and explicit failure explanations in the help.
 - During sampling retain heading, progress card, two-column countdown and
