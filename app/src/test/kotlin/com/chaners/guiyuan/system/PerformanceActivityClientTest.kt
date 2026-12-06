@@ -115,7 +115,7 @@ class PerformanceActivityClientTest {
     fun modelLocationEvidenceIsOptionalAndMalformedCannotInvalidateBaseSummary() {
         val fields = MutableList(ModelSurface.entries.size * ModelField.entries.size) { 0L }
         fields[ModelField.NETWORK_ACTIVITY.ordinal] = 4L
-        val evidence = ModelLocationEvidence(listOf(4, 0, 0), fields)
+        val evidence = ModelLocationEvidence(List(ModelSurface.entries.size) { if (it == ModelSurface.HOME.ordinal) 4L else 0L }, fields)
         val encoded = requireNotNull(evidence.encode(6))
         fun parse(raw: String?) = requireNotNull(parseModuleActivitySummary(
             listOf(event(extra = raw?.let { mapOf(ModelLocationEvidence.FIELD to it) } ?: emptyMap())),
