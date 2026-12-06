@@ -44,7 +44,6 @@ internal fun PerformanceTerminalContent(
     }
     if (state.recordedRounds().isNotEmpty()) {
         Spacer(Modifier.height(12.dp))
-        SmallTitle(stringResource(R.string.performance_details), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             ArrowPreference(
                 title = stringResource(R.string.performance_details),

@@ -883,7 +883,6 @@
     <string name="performance_cc_visibility_value">可见/隐藏 %1$d 组 · 回调 %2$d 次，非完整操作次数</string>
     <string name="performance_scope_resources">整个 SystemUI 进程的 CPU、内存和线程</string>
     <string name="performance_scope_activity">状态回调、模型与绘制耗时，以及跳过的重复刷新</string>
-    <string name="performance_scope_limit">能耗需另行测量</string>
     <string name="performance_last_result">最近一次测试</string>
     <string name="performance_open_running">查看测试</string>
     <string name="performance_estimated_time">预计用时</string>
@@ -1060,13 +1059,12 @@
     <string name="performance_trace_loss_detected">追踪存在数据丢失</string>
     <string name="performance_trace_sources_missing">缺少调度事件或帧时间线数据</string>
     <string name="performance_trace_completeness_unverified">追踪文件检查未完成</string>
-    <string name="performance_trace_result_note">使用 Perfetto 查看系统追踪</string>
     <string name="performance_explain_free">自由复现问题并记录模块活动，手动结束测试</string>
     <string name="performance_mode_free_fixed">手动结束采集</string>
     <string name="performance_free_guide">保持亮屏，可切换应用复现问题</string>
     <string name="performance_free_active_title">现在复现问题</string>
     <string name="performance_free_active">保持亮屏，复现后返回归元结束测试</string>
-    <string name="performance_free_return">复现后返回归元，结束测试并查看报告</string>
+    <string name="performance_free_return">复现后返回归元并查看报告</string>
     <string name="performance_module_access">模块通信</string>
     <string name="performance_module_access_purpose">检查 LSPosed 服务及 SystemUI 作用域</string>
     <string name="performance_module_access_failed">检查 LSPosed 连接和 SystemUI 作用域后重试</string>

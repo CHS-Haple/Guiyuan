@@ -145,7 +145,7 @@ private fun ResultRangeValue(label: String, value: String, alignment: Alignment.
 }
 
 @Composable
-internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?) {
+internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceReceipt?, detailed: Boolean = false) {
     val accepted = receipt?.takeIf { it.valid() }
     val failure = when (accepted?.status) {
         TraceCaptureStatus.SAVED -> null
@@ -185,17 +185,18 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
         ) {
             CheckNote(stringResource(R.string.performance_trace_flush_failed))
         }
-        evidence?.ftraceEventSpanMs?.let {
-            CheckNote(stringResource(R.string.performance_trace_ftrace_span, it.toDouble() / 1_000.0))
-        }
-        evidence?.framePacketSpanMs?.let {
-            CheckNote(stringResource(R.string.performance_trace_frame_span, it.toDouble() / 1_000.0))
+        if (detailed) {
+            evidence?.ftraceEventSpanMs?.let {
+                CheckNote(stringResource(R.string.performance_trace_ftrace_span, it.toDouble() / 1_000.0))
+            }
+            evidence?.framePacketSpanMs?.let {
+                CheckNote(stringResource(R.string.performance_trace_frame_span, it.toDouble() / 1_000.0))
+            }
         }
         if (evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
         if (evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L)) {
             CheckNote(stringResource(R.string.performance_trace_sources_missing))
         }
         if (evidence?.scanComplete != true) CheckNote(stringResource(R.string.performance_trace_completeness_unverified))
-        CheckNote(stringResource(R.string.performance_trace_result_note))
     }
 }

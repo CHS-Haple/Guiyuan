@@ -270,7 +270,7 @@ private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, 
     }
     DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
     DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }
-    if (showTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { TraceResultRow(round.trace) }
+    if (showTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { TraceResultRow(round.trace, detailed = true) }
 }
 
 @Composable
