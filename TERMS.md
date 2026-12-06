@@ -26,11 +26,11 @@ effective scope authorization. A connected framework service alone does not
 establish feature compatibility. Enable Guiyuan and grant privileges only on
 devices you own or are authorized to administer.
 
-Root is optional for initial setup and indicator display. Diagnostic log
+Initial setup and indicator display do not require Root. Diagnostic log
 access, performance testing (including optional system tracing) and restarting
-selected scoped processes require the corresponding access. Permission checks
-may trigger authorization prompts. See the Privacy Policy for access and
-data-handling details.
+selected scoped processes require the corresponding authorization. Permission
+checks may trigger authorization prompts. See the Privacy Policy for access
+and data-handling details.
 
 ### Article 3 — Compatibility and risk
 
@@ -48,11 +48,12 @@ applicable law, unless otherwise agreed in a valid written agreement,
 maintainers and contributors make no express or implied warranties, including
 fitness for a particular purpose, continued availability or compatibility.
 
-Liability for losses arising from use or inability to use Guiyuan is limited
-only to the extent permitted by applicable law and valid written agreements.
-Nothing in these Terms excludes liability that cannot lawfully be excluded,
-including liability for personal injury or property loss caused intentionally
-or by gross negligence, or restricts statutory rights.
+To the extent permitted by applicable law and unless otherwise agreed in a
+valid written agreement, maintainers and contributors are not liable for
+losses arising from the use of or inability to use Guiyuan. This limitation
+does not exclude liability that cannot lawfully be excluded, including
+liability for personal injury and for property loss caused intentionally or by
+gross negligence, or restrict statutory rights.
 
 ### Article 5 — Open-source license and third-party components
 
@@ -105,7 +106,7 @@ Privacy Policy.
 
 归元依据 GPL-3.0-only 许可证按现状提供。在适用法律允许的范围内，除另有有效书面约定外，项目维护者及贡献者不作明示或默示担保，包括特定用途适用性、持续可用性及系统兼容性。
 
-因使用或无法使用归元产生的损失，其责任限制仅在适用法律及有效书面约定允许的范围内适用。本条款不免除依法不得免除的责任，包括造成人身损害的责任以及因故意或重大过失造成财产损失的责任，也不限制用户依法享有的权利。
+在适用法律允许的范围内，除另有有效书面约定外，项目维护者及贡献者不承担因使用或无法使用归元产生的损失赔偿责任。本条不免除依法不得免除的责任，包括造成人身损害的责任以及因故意或者重大过失造成财产损失的责任，也不限制用户依法享有的权利。
 
 ### 第五条 开源许可与第三方组件
 

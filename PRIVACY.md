@@ -25,10 +25,10 @@ user settings, runtime data, reports or traces to maintainers.
 
 SystemUI scope authorization is provided by the module framework. It is
 distinct from Android app permissions and Root authorization and can be
-managed in the module manager. Root is optional for initial setup and
-indicator display. Guiyuan uses Root to read diagnostic logs and system
-resource data, start and stop optional Perfetto tracing, and restart
-user-selected scoped processes.
+managed in the module manager. Initial setup and indicator display do not
+require Root. Guiyuan uses Root to read diagnostic logs and system resource
+data, start and stop optional Perfetto tracing, and restart user-selected
+scoped processes.
 
 Opening the first-run Permissions page checks Root status; opening performance
 test preparation checks resource access and module connectivity. These checks
@@ -41,16 +41,16 @@ backup and restore require user action.
 Runtime diagnostics use Root to read relevant LSPosed module logs or, if
 necessary, filter Android system logs. System log access may encounter other
 apps' records; the diagnostic view and report use the filtered records.
-Reports may contain device and software versions, system environment, runtime
-state and related logs.
+Reports may contain device model, software versions, system environment,
+runtime state and related logs.
 
-Performance tests use read-only Root commands for process identification and
-CPU, resident memory and thread measurements. During a user-initiated test,
-Guiyuan records available device and software versions, test times,
-environment observations (including charging, temperature, power mode,
-orientation and brightness), a configuration fingerprint and module activity
-counts and timings. Routine sampling does not continuously record gestures or
-screen contents.
+Performance tests use read-only Root commands to identify SystemUI and measure
+CPU, resident memory and thread counts. During a user-initiated test, Guiyuan
+records available device model, software versions, test times, environment
+observations (including charging, temperature, power mode, orientation and
+brightness), a configuration fingerprint and module activity counts and
+timings. Routine sampling does not continuously record gestures or screen
+contents.
 
 Free reproduction uses a foreground service during the active test so sampling
 can continue outside the app. When system tracing is enabled, Guiyuan starts
@@ -101,8 +101,9 @@ respective policies.
 
 You can change or restore settings, disable the module scope, revoke Root
 authorization in the Root manager, stop tests, and decide whether to export or
-share files. Revoking authorization may make the related features unavailable.
-You can clear app data or uninstall Guiyuan in Android settings.
+share files. Refusing optional diagnostic or tracing features does not prevent
+indicator display. Revoking authorization may make the corresponding features
+unavailable. You can clear app data or uninstall Guiyuan in Android settings.
 
 You can review or remove local history in Guiyuan and manage saved
 shared-storage files through your device's file manager. Revoking
@@ -112,9 +113,11 @@ controls for shared files.
 
 Where provided by applicable law, you may request access to, copies of,
 correction or deletion of relevant personal information, withdraw consent or
-exercise other applicable rights. Maintainers generally cannot directly access
-or delete information stored solely on your device. For information submitted
-to third-party platforms, contact the relevant recipient as appropriate.
+exercise other applicable rights through the contact channel below. Withdrawal
+does not affect the lawfulness of prior processing based on consent.
+Maintainers generally cannot directly access or delete information stored
+solely on your device. For information submitted to third-party platforms,
+contact the relevant recipient as appropriate.
 
 ### Article 7 — Updates and contact
 
@@ -147,9 +150,9 @@ SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授�
 
 ### 第三条 诊断、性能测试与报告
 
-运行诊断通过 Root 读取 LSPosed 模块相关日志，必要时读取并筛选 Android 系统日志。系统日志读取可能接触其他应用的记录，诊断页面及报告使用筛选后的记录。报告可能包含设备及软件版本、系统环境、运行状态和相关日志。
+运行诊断通过 Root 读取 LSPosed 模块相关日志，必要时读取并筛选 Android 系统日志。系统日志读取可能接触其他应用的记录，诊断页面及报告使用筛选后的记录。报告可能包含设备型号、软件版本、系统环境、运行状态和相关日志。
 
-性能测试通过只读 Root 命令识别进程并测量 CPU、驻留内存和线程数。测试期间，归元还会记录可获得的设备及软件版本、测试时间、环境状态（包括充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动次数和耗时。常规采样不会持续录制手势或屏幕内容。
+性能测试通过只读 Root 命令识别 SystemUI 进程，并测量 CPU、驻留内存及线程数。测试期间，归元还会记录可获得的设备型号、软件版本、测试时间、环境状态（包括充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动次数和耗时。常规采样不会持续录制手势或屏幕内容。
 
 自由复现期间使用前台服务，使采集在归元不可见时仍可继续，并在测试结束时停止。启用系统追踪后，归元会临时启动并停止 Perfetto 采集。原始追踪可能包含系统及其他应用的线程调度、帧活动和相关运行信息。系统追踪会增加采集开销。
 
@@ -171,11 +174,11 @@ Android、模块框架、Root 管理器、设备厂商及第三方服务的独�
 
 ### 第六条 您的选择与安全提示
 
-您可以修改或恢复设置、停用模块作用域、在 Root 管理器中撤销 Root 授权、停止测试，并自行决定是否导出或分享文件。撤销授权可能导致相关功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
+您可以修改或恢复设置、停用模块作用域、在 Root 管理器中撤销 Root 授权、停止测试，并自行决定是否导出或分享文件。不使用可选诊断或追踪功能不影响图标显示。撤销授权可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
 
 您可以在归元中查看或删除本地历史记录，并通过设备的文件管理器管理共享存储中的文件。撤销授权不会删除已保存的报告或追踪文件。归元使用应用私有存储保存设置和历史记录，共享文件受 Android 存储访问机制管理。
 
-在适用法律规定的范围内，您有权请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。
+在适用法律规定的范围内，您有权通过下述联系渠道请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。撤回同意不影响撤回前基于同意开展的个人信息处理活动的效力。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。
 
 ### 第七条 政策更新与联系
 

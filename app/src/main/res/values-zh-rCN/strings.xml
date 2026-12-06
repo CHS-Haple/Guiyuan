@@ -688,7 +688,7 @@
     <string name="guide_privacy_description">请阅读使用条款与隐私政策，了解使用风险、责任限制和数据处理方式。</string>
     <string name="guide_privacy_brief">归元在本机处理状态信息及用户设置，未申请联网权限，也不会自动上传。</string>
     <string name="guide_privacy_note_scope">状态图标需要兼容的模块框架及 SystemUI 作用域授权。</string>
-    <string name="guide_privacy_note_root">Root 为可选权限，用于读取诊断日志、性能测试及重启作用域进程，图标显示无需 Root</string>
+    <string name="guide_privacy_note_root">Root 为可选权限，用于读取诊断日志、性能测试及重启作用域进程</string>
     <string name="guide_privacy_note_diagnostics">诊断和性能测试结果在本机处理，系统追踪可能包含其他应用的活动信息</string>
     <string name="guide_privacy_note_sharing">导出和分享由您主动发起，分享前请检查文件中的敏感信息</string>
     <string name="guide_privacy_ack">我已阅读并同意《使用条款》和《隐私政策》</string>
@@ -719,7 +719,7 @@
     <string name="privacy_local_title">第一条 本地设置和运行数据</string>
     <string name="privacy_local_body">归元在本机处理电量、网络连接等 SystemUI 状态，用于显示状态图标。外观、语言、桌面图标及诊断偏好等设置均保存在本机。</string>
     <string name="privacy_diagnostics_title">第三条 诊断、性能测试与报告</string>
-    <string name="privacy_diagnostics_body">运行诊断通过 Root 读取 LSPosed 模块相关日志，必要时读取并筛选 Android 系统日志。系统日志读取可能接触其他应用的记录，诊断页面及报告使用筛选后的记录。报告可能包含设备及软件版本、系统环境、运行状态和相关日志。</string>
+    <string name="privacy_diagnostics_body">运行诊断通过 Root 读取 LSPosed 模块相关日志，必要时读取并筛选 Android 系统日志。系统日志读取可能接触其他应用的记录，诊断页面及报告使用筛选后的记录。报告可能包含设备型号、软件版本、系统环境、运行状态和相关日志。</string>
     <string name="guide_root_title">Root 权限</string>
     <string name="guide_root_checking">检测中…</string>
     <string name="guide_root_granted">已授权</string>
@@ -738,7 +738,7 @@
     <string name="privacy_scope_title">第二条 权限与系统访问</string>
     <string name="privacy_scope_body">SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授权相互独立，可在模块管理器中调整或停用。首次使用引导和图标显示无需 Root。归元使用 Root 读取诊断日志和系统资源数据、启停可选的 Perfetto 系统追踪，以及重启用户选定的作用域进程。</string>
     <string name="privacy_scope_body_2">进入首次使用引导的权限页面时，归元会检测 Root 状态；进入性能测试准备页时，会检查资源数据读取能力及模块连接状态。相关检测可能触发 Root 授权提示。进入运行诊断页面可能读取日志。性能测试及作用域进程重启由用户主动发起，报告导出、分享、备份和恢复均需用户操作。</string>
-    <string name="privacy_diagnostics_body_2">性能测试通过只读 Root 命令识别进程并测量 CPU、驻留内存和线程数。测试期间，归元还会记录可获得的设备及软件版本、测试时间、环境状态（包括充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动次数和耗时。常规采样不会持续录制手势或屏幕内容。</string>
+    <string name="privacy_diagnostics_body_2">性能测试通过只读 Root 命令识别 SystemUI 进程，并测量 CPU、驻留内存及线程数。测试期间，归元还会记录可获得的设备型号、软件版本、测试时间、环境状态（包括充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动次数和耗时。常规采样不会持续录制手势或屏幕内容。</string>
     <string name="privacy_performance_body">自由复现期间使用前台服务，使采集在归元不可见时仍可继续，并在测试结束时停止。启用系统追踪后，归元会临时启动并停止 Perfetto 采集。原始追踪可能包含系统及其他应用的线程调度、帧活动和相关运行信息。系统追踪会增加采集开销。</string>
     <string name="privacy_retention_title">第四条 保存、备份与清理</string>
     <string name="privacy_retention_body">设置保存在应用私有区域，通常保留至修改设置、清除应用数据或卸载应用。配置备份及恢复通过 Android 文件选择器选择文件或保存位置。临时工作文件在使用结束后清理，异常遗留文件在相关功能再次运行时按其管理规则清理。</string>
@@ -748,7 +748,7 @@
     <string name="privacy_sharing_body">您主动导出或分享文件，或通过 GitHub 等平台提交反馈时，相关信息将进入您选择的位置或服务。分享前请检查报告、配置文件及追踪文件中的敏感信息。接收方自行管理其保存的副本。</string>
     <string name="privacy_sharing_body_2">Android、模块框架、Root 管理器、设备厂商及第三方服务的独立数据处理行为适用各自的隐私说明。</string>
     <string name="privacy_choice_title">第六条 您的选择与安全提示</string>
-    <string name="privacy_choice_body">您可以修改或恢复设置、停用模块作用域、在 Root 管理器中撤销 Root 授权、停止测试，并自行决定是否导出或分享文件。撤销授权可能导致相关功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。</string>
+    <string name="privacy_choice_body">您可以修改或恢复设置、停用模块作用域、在 Root 管理器中撤销 Root 授权、停止测试，并自行决定是否导出或分享文件。不使用可选诊断或追踪功能不影响图标显示。撤销授权可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。</string>
     <string name="privacy_choice_body_2">您可以在归元中查看或删除本地历史记录，并通过设备的文件管理器管理共享存储中的文件。撤销授权不会删除已保存的报告或追踪文件。归元使用应用私有存储保存设置和历史记录，共享文件受 Android 存储访问机制管理。</string>
     <string name="privacy_contact_title">第七条 政策更新与联系</string>
     <string name="privacy_contact_body">隐私咨询、投诉及个人信息权利请求可通过项目 Issues（https://github.com/CHS-Haple/Guiyuan/issues）联系维护者。Issues 为公开渠道，请勿提交个人信息或私人日志。如需非公开核验，请先提出不含敏感信息的联系请求。安全漏洞请按 SECURITY.md 的说明通过私密渠道报告。本政策发生重要变更时，归元将在应用内提示；依法需要重新取得同意的，将另行请求确认。</string>
@@ -761,7 +761,7 @@
     <string name="terms_risk_body">归元通过模块框架调整系统界面行为。系统更新、环境不兼容、模块冲突或操作不当可能导致显示异常、功能失效、进程重启或系统运行不稳定，并可能造成数据丢失或损坏。启用、更新或调整配置前，请备份重要数据及配置，并了解如何停用模块。</string>
     <string name="terms_disclaimer_title">第四条 免责声明与责任限制</string>
     <string name="terms_disclaimer_body">归元依据 GPL-3.0-only 许可证按现状提供。在适用法律允许的范围内，除另有有效书面约定外，项目维护者及贡献者不作明示或默示担保，包括特定用途适用性、持续可用性及系统兼容性。</string>
-    <string name="terms_disclaimer_body_2">因使用或无法使用归元产生的损失，其责任限制仅在适用法律及有效书面约定允许的范围内适用。本条款不免除依法不得免除的责任，包括造成人身损害的责任以及因故意或重大过失造成财产损失的责任，也不限制用户依法享有的权利。</string>
+    <string name="terms_disclaimer_body_2">在适用法律允许的范围内，除另有有效书面约定外，项目维护者及贡献者不承担因使用或无法使用归元产生的损失赔偿责任。本条不免除依法不得免除的责任，包括造成人身损害的责任以及因故意或者重大过失造成财产损失的责任，也不限制用户依法享有的权利。</string>
     <string name="terms_license_title">第五条 开源许可与第三方组件</string>
     <string name="terms_license_body">归元项目源代码采用 GPL-3.0-only 许可证。复制、修改或分发源代码，应遵守仓库 LICENSE 及其他适用的许可证要求；第三方组件可能另有许可证和声明。本使用条款不对 GPL-3.0-only 已授予的权利施加额外限制。</string>
     <string name="terms_license_body_2">系统、框架及品牌名称仅用于兼容性说明，不表示其权利人认可或赞助归元。</string>
@@ -798,7 +798,7 @@
     <string name="guide_refresh_status">刷新权限状态</string>
     <string name="guide_permission_details">权限说明</string>
     <string name="guide_item_details">%1$s说明</string>
-    <string name="privacy_choice_body_3">在适用法律规定的范围内，您有权请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。</string>
+    <string name="privacy_choice_body_3">在适用法律规定的范围内，您有权通过下述联系渠道请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。撤回同意不影响撤回前基于同意开展的个人信息处理活动的效力。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。</string>
     <string name="privacy_last_updated">最后更新：2026-12-06</string>
     <string name="terms_last_updated">最后更新：2026-12-06</string>
     <string name="guide_read_both_first">请先查看使用条款和隐私政策</string>
