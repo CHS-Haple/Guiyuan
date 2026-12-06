@@ -134,9 +134,7 @@ internal object PerfettoNativeCapture {
             try {
                 withContext(NonCancellable) {
                     try {
-                        if (claimed && retire(context, owner, closed)) withContext(Dispatchers.IO) { journal.clear() }
-                    } catch (_: Exception) {
-                        // Keep the journal if cleanup cannot be confirmed.
+                        if (claimed) retireClaim(context, journal, owner, closed)
                     } finally {
                         if (!retained) withContext(Dispatchers.IO) { raw?.delete() }
                     }
@@ -144,6 +142,16 @@ internal object PerfettoNativeCapture {
             } finally {
                 ready.complete(false)
             }
+        }
+    }
+
+    private suspend fun retireClaim(
+        context: Context, journal: PerfettoOwnerJournal, owner: PerfettoTraceOwner, closed: Boolean,
+    ) {
+        try {
+            if (retire(context, owner, closed)) withContext(Dispatchers.IO) { journal.clear() }
+        } catch (_: Exception) {
+            // Keep the journal if cleanup cannot be confirmed.
         }
     }
 
