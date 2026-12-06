@@ -154,8 +154,8 @@ private fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
                 R.string.performance_metric_max to timingMilliseconds(timing.maxNs.toDouble()),
             ), prominent = true)
             MetricGrid(listOf(
-                R.string.performance_metric_samples to timing.samples.toString(),
                 R.string.performance_metric_total to timingMilliseconds(timing.totalNs.toDouble()),
+                R.string.performance_metric_samples to timing.samples.toString(),
             ))
             TimingDistribution(timing)
         }
@@ -213,8 +213,8 @@ private fun SlowPathRow(summary: ActivitySummary) {
             R.string.performance_metric_threshold_count to evidence.eligibleCount.toString(),
             R.string.performance_metric_retained_count to evidence.events.size.toString(),
         ))
+        MetricNote(R.string.performance_slow_paths_note)
     }
-    CheckNote(stringResource(R.string.performance_slow_paths_note))
 }
 
 @Composable

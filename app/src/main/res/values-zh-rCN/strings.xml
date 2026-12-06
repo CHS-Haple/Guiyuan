@@ -1127,4 +1127,6 @@
     <string name="performance_metric_loss_not_detected">未检测到</string>
     <string name="performance_metric_span_seconds">%1$.3f 秒</string>
     <string name="performance_trace_filename">文件名：%1$s</string>
+    <string name="performance_metric_sample_caption">完整样本：%1$d 次</string>
+    <string name="performance_metric_memory_change">变化量：%1$s</string>
 </resources>

@@ -2,12 +2,9 @@ package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,13 +28,6 @@ internal fun PerformanceState.recordedRounds(): List<PerformanceRound> = when (t
     is PerformanceState.Cancelled -> rounds
     is PerformanceState.Interrupted -> rounds
     else -> emptyList()
-}
-
-/** Module-owned evidence first; the existing resource summary is retained in details. */
-@Composable
-internal fun PerformanceResultSummary(state: PerformanceState) {
-    if (state.plan.requestsTrace) PerformanceTraceSummary(state)
-    PerformanceModuleSummary(state)
 }
 
 @Composable
@@ -94,7 +84,7 @@ private fun FindingTimingRow(titleRes: Int, finding: ModulePathFinding?) {
                 R.string.performance_metric_total to timingMilliseconds(finding.totalNs.toDouble()),
                 R.string.performance_metric_max to timingMilliseconds(finding.longestNs.toDouble()),
             ), prominent = true)
-            MetricPairs(listOf(R.string.performance_metric_samples to finding.samples.toString()))
+            MetricCaption(stringResource(R.string.performance_metric_sample_caption, finding.samples))
         }
     }
 }
@@ -118,64 +108,22 @@ internal fun PerformanceResourceSummary(state: PerformanceState) {
     val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
     val measured = if (state.plan.mode == PerformanceMode.QUICK) single?.value?.coreEquivalentPercent else null
     val value = stats?.median ?: measured
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SemanticLeadingIcon(performanceDetailIcon(R.string.performance_cpu_equivalent))
-                    Text(
-                        stringResource(R.string.performance_cpu_equivalent),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-                Text(
-                    value?.let(::formatPercent) ?: stringResource(R.string.performance_unavailable),
-                    style = if (value != null) MiuixTheme.textStyles.title1 else MiuixTheme.textStyles.headline1,
-                )
-                if (value != null) {
-                    Text(
-                        stringResource(if (stats != null) R.string.performance_result_median else R.string.performance_result_single),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
+    MetricBlock(R.string.performance_cpu_equivalent) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(value?.let(::formatPercent) ?: stringResource(R.string.performance_unavailable),
+                style = if (value != null) MiuixTheme.textStyles.title1 else MiuixTheme.textStyles.body1)
+            if (stats != null) {
+                MetricNote(R.string.performance_result_median)
+                MetricGrid(listOf(
+                    R.string.performance_result_min to formatPercent(stats.min),
+                    R.string.performance_result_max to formatPercent(stats.max),
+                ))
             }
             if (state.plan.protocol?.manual != true) {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.performance_recorded_rounds),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                    Text(
-                        stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds),
-                        style = MiuixTheme.textStyles.title3,
-                    )
-                }
+                MetricPairs(listOf(R.string.performance_recorded_rounds to
+                    stringResource(R.string.performance_round_count, rounds.size, state.plan.mode.rounds)))
             }
         }
-        if (stats != null) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                ResultRangeValue(stringResource(R.string.performance_result_min), formatPercent(stats.min))
-                ResultRangeValue(stringResource(R.string.performance_result_max), formatPercent(stats.max), Alignment.End)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResultRangeValue(label: String, value: String, alignment: Alignment.Horizontal = Alignment.Start) {
-    Column(horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-        Text(value, style = MiuixTheme.textStyles.headline1)
     }
 }
 
@@ -209,8 +157,11 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
         CheckNote(stringResource(R.string.performance_trace_start_rejected_note))
     }
     if (accepted?.status == TraceCaptureStatus.SAVED) {
-        CheckNote(stringResource(R.string.performance_trace_directory))
-        if (detailed) CheckNote(stringResource(R.string.performance_trace_filename, requireNotNull(accepted.savedName)))
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp + PerformanceMetricStart, end = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MetricNote(R.string.performance_trace_directory)
+            if (detailed) MetricCaption(stringResource(R.string.performance_trace_filename, requireNotNull(accepted.savedName)))
+        }
         val evidence = accepted.inspection
         when (accepted.stopReason) {
             TraceStopReason.NATIVE_ENDED -> CheckNote(stringResource(R.string.performance_trace_native_ended))
@@ -240,7 +191,7 @@ private fun traceSpan(ms: Long?): String = ms?.let {
 
 @Composable
 private fun TraceInspectionRows(evidence: com.chaners.guiyuan.system.PerfettoTraceInspection) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp + PerformanceMetricStart, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
         MetricPairs(listOf(
             R.string.performance_metric_ftrace_span to traceSpan(evidence.ftraceEventSpanMs),
             R.string.performance_metric_frame_span to traceSpan(evidence.framePacketSpanMs),

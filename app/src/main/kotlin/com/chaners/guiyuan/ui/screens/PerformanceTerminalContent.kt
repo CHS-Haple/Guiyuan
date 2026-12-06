@@ -40,7 +40,12 @@ internal fun PerformanceTerminalContent(
         modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp),
     )
     Card(modifier = Modifier.fillMaxWidth()) {
-        PerformanceResultSummary(state)
+        PerformanceModuleSummary(state)
+    }
+    if (state.plan.requestsTrace) {
+        SmallTitle(stringResource(R.string.performance_system_trace), modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(16.dp, 8.dp))
+        Card(modifier = Modifier.fillMaxWidth()) { PerformanceTraceSummary(state) }
     }
     if (state.recordedRounds().isNotEmpty()) {
         Spacer(Modifier.height(12.dp))

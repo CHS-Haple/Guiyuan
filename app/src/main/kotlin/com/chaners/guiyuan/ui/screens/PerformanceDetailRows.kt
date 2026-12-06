@@ -125,9 +125,9 @@ internal fun MemoryMetricBlock(value: CpuMeasurement) {
             MetricGrid(listOf(
                 R.string.performance_metric_before to memoryValue(before, unavailable),
                 R.string.performance_metric_after to memoryValue(after, unavailable),
-            ))
+            ), prominent = true)
             if (before != null && after != null) {
-                MetricPairs(listOf(R.string.performance_metric_delta to
+                MetricCaption(stringResource(R.string.performance_metric_memory_change,
                     stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_048_576.0)))
             }
         }

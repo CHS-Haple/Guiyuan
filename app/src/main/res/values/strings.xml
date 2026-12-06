@@ -1128,4 +1128,6 @@
     <string name="performance_metric_loss_not_detected">Not detected</string>
     <string name="performance_metric_span_seconds">%1$.3f s</string>
     <string name="performance_trace_filename">File: %1$s</string>
+    <string name="performance_metric_sample_caption">Completed samples: %1$d</string>
+    <string name="performance_metric_memory_change">Change: %1$s</string>
 </resources>

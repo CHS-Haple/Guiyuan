@@ -2,14 +2,17 @@ package com.chaners.guiyuan.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
@@ -20,13 +23,16 @@ import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** The upstream bottom slot gives statistics full width while the icon stays beside its title. */
+/** SemanticLeadingIcon (24dp) and upstream BasicComponent start gap (8dp). */
+internal val PerformanceMetricStart = 32.dp
+
+/** The native bottom slot shares its title's content column. */
 @Composable
 internal fun MetricBlock(@StringRes titleRes: Int, content: @Composable () -> Unit) {
     BasicComponent(
         title = stringResource(titleRes),
         startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) },
-        bottomAction = content,
+        bottomAction = { Column(Modifier.fillMaxWidth().padding(start = PerformanceMetricStart)) { content() } },
     )
 }
 
@@ -41,7 +47,7 @@ internal fun MetricPairs(values: List<Pair<Int, String>>) {
                 Text(stringResource(label), Modifier.weight(1f), style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Text(value, Modifier.weight(1f), style = MiuixTheme.textStyles.body1,
-                    textAlign = TextAlign.End, fontWeight = FontWeight.Medium)
+                    textAlign = TextAlign.End)
             }
         }
     }
@@ -49,15 +55,29 @@ internal fun MetricPairs(values: List<Pair<Int, String>>) {
 
 @Composable
 internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = false) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        values.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { (label, value) ->
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(label), style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                        Text(value, style = if (prominent) MiuixTheme.textStyles.title3 else MiuixTheme.textStyles.body1,
-                            fontWeight = FontWeight.Medium)
+    val valueStyle = if (prominent) MiuixTheme.textStyles.title3 else MiuixTheme.textStyles.body1
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val requiredWidth = with(density) {
+        values.maxOfOrNull { (_, value) ->
+            measurer.measure(value, style = valueStyle, softWrap = false, maxLines = 1).size.width
+        }?.toDp() ?: 0.dp
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if ((maxWidth - 12.dp) / 2 >= requiredWidth) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            values.chunked(columns).forEach { cells ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        cells.forEach { (label, _) ->
+                            Text(stringResource(label), Modifier.weight(1f), style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        cells.forEach { (_, value) ->
+                            Text(value, Modifier.weight(1f), style = valueStyle)
+                        }
                     }
                 }
             }
@@ -67,9 +87,28 @@ internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = fa
 
 @Composable
 internal fun MetricTable(headers: List<Int>, rows: List<List<String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetricTableRow(headers.map { stringResource(it) }, header = true)
-        rows.forEach { MetricTableRow(it, header = false) }
+    val style = MiuixTheme.textStyles.body2
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val required = with(density) {
+        rows.flatten().maxOfOrNull { value ->
+            measurer.measure(value, style = style, softWrap = false, maxLines = 1).size.width
+        }?.toDp() ?: 0.dp
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if ((maxWidth - 16.dp) / 3.2f >= required) {
+                MetricTableRow(headers.map { stringResource(it) }, header = true)
+                rows.forEach { MetricTableRow(it, header = false) }
+            } else {
+                rows.forEach { values ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        MetricCaption(values.first())
+                        MetricPairs(headers.drop(1).zip(values.drop(1)))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -87,8 +126,11 @@ private fun MetricTableRow(values: List<String>, header: Boolean) {
 }
 
 @Composable
-internal fun MetricNote(@StringRes textRes: Int) {
-    Text(stringResource(textRes), style = MiuixTheme.textStyles.footnote1,
+internal fun MetricNote(@StringRes textRes: Int) = MetricCaption(stringResource(textRes))
+
+@Composable
+internal fun MetricCaption(text: String) {
+    Text(text, style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
 }
 
