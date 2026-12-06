@@ -32,7 +32,7 @@ class PerfettoTraceCaptureTest {
     @Test
     fun traceOwnerOnlyAcceptsGeneratedVersionFourUuidAndScopesEveryCommand() {
         val owner = PerfettoTraceOwner.create()
-        assertEquals(owner, PerfettoTraceOwner.parse(owner.token))
+        assertEquals(owner.token, PerfettoTraceOwner.parse(owner.token)?.token)
         assertEquals(null, PerfettoTraceOwner.parse("../other"))
         assertEquals(null, PerfettoTraceOwner.parse("'; rm -rf /"))
         assertTrue(owner.startCommand(null).contains("--detach=${owner.key}"))

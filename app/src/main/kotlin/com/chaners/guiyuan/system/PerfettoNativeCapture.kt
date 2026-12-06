@@ -19,7 +19,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /** Only generated UUIDs can address a private, service-created trace or detached session. */
-internal data class PerfettoTraceOwner private constructor(val token: String) {
+internal class PerfettoTraceOwner private constructor(val token: String) {
     val key: String get() = "guiyuan-$token"
     val path: String get() = "/data/misc/perfetto-traces/guiyuan-$token.partial"
     fun startCommand(duration: PerformanceDuration?): String =
@@ -79,6 +79,7 @@ internal object PerfettoNativeCapture {
         stop: Deferred<Unit>,
         ready: CompletableDeferred<Boolean>,
         duration: PerformanceDuration?,
+        retainStaged: (StagedPerfettoTrace) -> Unit,
     ): StagedPerfettoTrace {
         val journal = PerfettoOwnerJournal(context)
         val owner = PerfettoTraceOwner.create()
@@ -92,7 +93,10 @@ internal object PerfettoNativeCapture {
         try {
             val previous = withContext(Dispatchers.IO) { journal.read() }
             if (previous != null) {
-                if (!retire(context, previous, false)) return failed(TraceCaptureStatus.START_FAILED)
+                if (!retire(context, previous, false)) {
+                    evidence = evidence.copy(stderrExcerpt = "Previous trace cleanup failed")
+                    return failed(TraceCaptureStatus.START_FAILED)
+                }
                 withContext(Dispatchers.IO) { journal.clear() }
             }
             // Allow space for native staging plus readback. File publication has its own rollback.
@@ -134,6 +138,8 @@ internal object PerfettoNativeCapture {
             if (read != null) return failed(read)
             currentCoroutineContext().ensureActive()
             val staged = StagedPerfettoTrace(context, source, null, evidence)
+            // Transfer ownership before the cancellable caller resumes from native cleanup.
+            retainStaged(staged)
             retained = true
             return staged
         } catch (cancelled: CancellationException) {
@@ -141,16 +147,25 @@ internal object PerfettoNativeCapture {
         } catch (_: Exception) {
             return failed(TraceCaptureStatus.PROCESS_FAILED)
         } finally {
-            ready.complete(false)
-            withContext(NonCancellable) {
-                if (claimed && retire(context, owner, closed)) withContext(Dispatchers.IO) { journal.clear() }
-                if (!retained) withContext(Dispatchers.IO) { raw?.delete() }
+            try {
+                withContext(NonCancellable) {
+                    try {
+                        if (claimed && retire(context, owner, closed)) withContext(Dispatchers.IO) { journal.clear() }
+                    } catch (_: Exception) {
+                        // Keep the journal if cleanup cannot be confirmed.
+                    } finally {
+                        if (!retained) withContext(Dispatchers.IO) { raw?.delete() }
+                    }
+                }
+            } finally {
+                ready.complete(false)
             }
         }
     }
 
     private fun serviceError(result: RootShell.Result): Boolean =
-        result.output.contains("Service error:") || result.output.contains("EnableTracing IPC request rejected")
+        result.output.contains("Service error:") ||
+            PerfettoTraceCapture.invalidTraceStatus(result.output) == TraceCaptureStatus.START_REJECTED
 
     private fun nativeClosed(result: RootShell.Result): Boolean =
         !result.timedOut && result.error == null &&

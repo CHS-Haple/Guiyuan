@@ -45,6 +45,17 @@ class PerformanceProtocolTest {
     }
 
     @Test
+    fun tracedFreeReproductionReportHasIndependentNativeBound() {
+        val plan = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L, systemTrace = true)
+        val report = PerformanceReport.build(PerformanceState.Finished(plan, emptyList()))
+        assertEquals(true, report.contains("completionPolicy=user"))
+        assertEquals(true, report.contains("requestedDurationSeconds=not-applicable"))
+        assertEquals(true, report.contains("traceCompletionPolicy=sample-boundary-or-native-limit"))
+        assertEquals(true, report.contains("traceNativeLimitMs=600000"))
+        assertEquals(true, report.contains("traceFileLimitBytes=268435456"))
+    }
+
+    @Test
     fun preparationDependsOnScenarioAndPreservesHistoricalProtocols() {
         assertEquals(5, PerformanceProtocol.APP_IDLE_60_V5.preparationSeconds)
         assertEquals(3, PerformanceProtocol.CC_APP_30_V5.preparationSeconds)

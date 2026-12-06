@@ -1050,7 +1050,6 @@
     <string name="performance_trace_save_failed">追踪文件保存失败</string>
     <string name="performance_trace_loss_detected">追踪存在数据丢失</string>
     <string name="performance_trace_sources_missing">缺少调度事件或帧时间线数据</string>
-    <string name="performance_trace_short_ftrace_span">调度事件跨度 %1$.1f 秒，计划追踪 20 秒</string>
     <string name="performance_trace_completeness_unverified">追踪文件检查未完成</string>
     <string name="performance_trace_result_note">使用 Perfetto 查看系统追踪</string>
     <string name="performance_explain_free">自由复现问题并记录模块活动，手动结束测试</string>

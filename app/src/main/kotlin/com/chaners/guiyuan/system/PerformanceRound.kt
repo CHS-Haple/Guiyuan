@@ -57,7 +57,11 @@ internal data class PerformanceRepeatability(val median: Double, val min: Double
 internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRound>): PerformanceRepeatability? {
     if (plan.mode.rounds != 3 || rounds.size != 3) return null
     if (plan.requestsTrace && rounds.any { round ->
-            round.trace?.let { it.valid() && it.status == TraceCaptureStatus.SAVED && it.stopReason == TraceStopReason.SAMPLE_ENDED } != true
+            round.trace?.let { receipt ->
+                receipt.valid() && receipt.status == TraceCaptureStatus.SAVED &&
+                    receipt.stopReason == TraceStopReason.SAMPLE_ENDED &&
+                    receipt.inspection?.let { it.scanComplete && !it.lossReported && it.allSourcesStarted && it.tracingDisabled } == true
+            } != true
         }) return null
     val baseline = rounds.first().before ?: return null
     val first = (rounds.first().outcome as? CpuOutcome.Measured)?.value ?: return null

@@ -1051,7 +1051,6 @@
     <string name="performance_trace_save_failed">Unable to save trace</string>
     <string name="performance_trace_loss_detected">Trace data loss detected</string>
     <string name="performance_trace_sources_missing">Scheduling events or FrameTimeline data missing</string>
-    <string name="performance_trace_short_ftrace_span">Scheduling event span: %1$.1f s of 20 s planned</string>
     <string name="performance_trace_completeness_unverified">Trace inspection incomplete</string>
     <string name="performance_trace_result_note">View the system trace in Perfetto</string>
     <string name="performance_explain_free">Reproduce an issue and record module activity until you end the test</string>

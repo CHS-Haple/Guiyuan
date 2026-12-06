@@ -122,7 +122,7 @@ internal class PerformanceRoundSampler(
             val ready = CompletableDeferred<Boolean>()
             var staged: StagedPerfettoTrace? = null
             val capture = async {
-                PerfettoNativeCapture.capture(context, stop, ready, duration).also { staged = it }
+                PerfettoNativeCapture.capture(context, stop, ready, duration) { staged = it }
             }
             try {
                 ready.await()
