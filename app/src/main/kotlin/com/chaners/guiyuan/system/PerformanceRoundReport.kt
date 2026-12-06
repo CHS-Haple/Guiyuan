@@ -228,6 +228,7 @@ private fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceCommandBootStartNs=${verified?.commandStartedBootNs ?: "unavailable"}")
     appendLine("traceCommandBootEndNs=${verified?.commandEndedBootNs ?: "unavailable"}")
     appendLine("traceStatus=${verified?.status?.name ?: if (receipt != null) "invalid-receipt" else "not-requested-or-not-started"}")
+    appendLine("traceStopReason=${verified?.stopReason?.name ?: "unavailable"}")
     appendLine("traceSavedName=${verified?.savedName ?: "unavailable"}")
     appendLine("traceSavedBytes=${verified?.bytes ?: "unavailable"}")
     appendLine("traceSavedSha256=${verified?.sha256 ?: "unavailable"}")

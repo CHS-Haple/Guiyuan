@@ -7,7 +7,7 @@ import org.junit.Test
 class PerformanceProtocolTest {
     @Test
     fun retiredHomeScenarioCannotBePlanned() {
-        assertEquals(listOf(PerformanceScenario.IDLE_APP, PerformanceScenario.CONTROL_CENTER, PerformanceScenario.FREE_REPRODUCTION, PerformanceScenario.JANK_TRACE), PerformanceScenario.selectable)
+        assertEquals(listOf(PerformanceScenario.IDLE_APP, PerformanceScenario.CONTROL_CENTER, PerformanceScenario.FREE_REPRODUCTION), PerformanceScenario.selectable)
         assertNull(planPerformance(PerformanceScenario.IDLE_HOME, 120_000L).protocol)
     }
 
@@ -20,7 +20,7 @@ class PerformanceProtocolTest {
     }
 
     @Test
-    fun tracingIsExplicitShortExploratoryWorkload() {
+    fun legacyTracingRemainsReadableButIsNotSelectable() {
         val trace = planPerformance(PerformanceScenario.JANK_TRACE, 120_000L)
         assertEquals(PerformanceProtocol.JANK_TRACE_30_V5, trace.protocol)
         assertEquals(PerformanceMode.QUICK, trace.mode)
@@ -29,6 +29,19 @@ class PerformanceProtocolTest {
         assertEquals(20_000, PerfettoTraceCapture.DURATION_MS)
         assertEquals(false, trace.scenario.requiresVisibleHost)
         assertEquals(true, trace.scenario.exploratory)
+        assertEquals(true, trace.requestsTrace)
+        assertEquals(false, trace.scenario in PerformanceScenario.selectable)
+    }
+
+    @Test
+    fun optionalTracingDoesNotChangeScenarioDurationOrMode() {
+        for (scenario in PerformanceScenario.selectable) {
+            val plain = planPerformance(scenario, 120_000L)
+            val traced = planPerformance(scenario, 120_000L, systemTrace = true)
+            assertEquals(plain.copy(systemTrace = true), traced)
+            assertEquals(false, plain.requestsTrace)
+            assertEquals(true, traced.requestsTrace)
+        }
     }
 
     @Test

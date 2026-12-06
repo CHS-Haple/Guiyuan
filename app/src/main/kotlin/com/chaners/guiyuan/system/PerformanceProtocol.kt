@@ -15,8 +15,9 @@ internal enum class PerformanceScenario {
     val exploratory: Boolean get() = this == FREE_REPRODUCTION || this == JANK_TRACE
 
     companion object {
-        // IDLE_HOME and its protocol identifiers remain readable in historical reports only.
-        val selectable = listOf(IDLE_APP, CONTROL_CENTER, FREE_REPRODUCTION, JANK_TRACE)
+        // Retired scenarios and protocol IDs remain readable in historical reports.
+        val selectable = listOf(IDLE_APP, CONTROL_CENTER, FREE_REPRODUCTION)
+        val historical = selectable + listOf(JANK_TRACE, IDLE_HOME)
     }
 }
 
@@ -63,12 +64,16 @@ internal data class PerformancePlan(
     val protocol: PerformanceProtocol?,
     val screenOffTimeoutMs: Long?,
     val mode: PerformanceMode,
-)
+    val systemTrace: Boolean = false,
+) {
+    val requestsTrace: Boolean get() = systemTrace || scenario == PerformanceScenario.JANK_TRACE
+}
 
 internal fun planPerformance(
     scenario: PerformanceScenario,
     timeoutMs: Long?,
     mode: PerformanceMode = if (scenario == PerformanceScenario.IDLE_APP) PerformanceMode.STANDARD else PerformanceMode.QUICK,
+    systemTrace: Boolean = false,
 ): PerformancePlan {
     val timeout = timeoutMs?.takeIf { it > 0L }
     val protocol = when (scenario) {
@@ -80,7 +85,7 @@ internal fun planPerformance(
             timeout != null && timeout >= it.minimumTimeoutMs
         }
     }
-    return PerformancePlan(scenario, protocol, timeout, if (scenario == PerformanceScenario.IDLE_APP) mode else PerformanceMode.QUICK)
+    return PerformancePlan(scenario, protocol, timeout, if (scenario == PerformanceScenario.IDLE_APP) mode else PerformanceMode.QUICK, systemTrace)
 }
 
 @Serializable

@@ -3,6 +3,7 @@ package com.chaners.guiyuan.system
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -23,6 +24,17 @@ internal class PerformanceRoundSampler(
         exploratory: Boolean = false,
         trace: Boolean = false,
         closeObservation: () -> Boolean,
+    ): PerformanceRound? = withSystemTrace(trace, duration) { finishTrace ->
+        sampleFixed(duration, onWindowStarted, exploratory) {
+            closeObservation().also { if (it) finishTrace() }
+        }
+    }
+
+    private suspend fun sampleFixed(
+        duration: PerformanceDuration,
+        onWindowStarted: () -> Unit,
+        exploratory: Boolean,
+        closeObservation: () -> Boolean,
     ): PerformanceRound? {
         val client = runtime?.activityClient
         val context = runtime?.context
@@ -30,12 +42,7 @@ internal class PerformanceRoundSampler(
             val outcome = measureSafely(duration, onWindowStarted)
             return if (closeObservation()) PerformanceRound(outcome) else null
         }
-        return client.withRequest(duration) { request -> coroutineScope {
-            var stagedTrace: StagedPerfettoTrace? = null
-            val traceCapture = if (trace && request != null) async {
-                PerfettoTraceCapture.capture(context).also { stagedTrace = it }
-            } else null
-            try {
+        return client.withRequest(duration) { request ->
             // In the exploratory case the module request, not successful CPU
             // endpoint acquisition, is the primary observation. It still expires
             // in SystemUI even when this app is temporarily cached/frozen.
@@ -44,7 +51,6 @@ internal class PerformanceRoundSampler(
             val outcome = measureSafely(duration, if (independent) ({}) else onWindowStarted)
             if (request != null && (outcome is CpuOutcome.Measured || independent)) client.awaitObservationEnd(request)
             val shouldRetain = closeObservation()
-            if (!shouldRetain) traceCapture?.cancel()
             if (shouldRetain) {
                 val pid = activityPid(context, outcome, independent)
                 val activity = when {
@@ -52,23 +58,24 @@ internal class PerformanceRoundSampler(
                     pid == null -> ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
                     else -> readActivitySafely(client, context, request, pid)
                 }
-                // Publish only after the round has been accepted. Otherwise a
-                // cancelled sample could leave an orphan in shared Downloads.
-                PerformanceRound(outcome, activity, trace = traceCapture?.await()?.publish())
+                PerformanceRound(outcome, activity)
             } else null
-            } finally {
-                if (traceCapture != null) {
-                    withContext(NonCancellable) {
-                        traceCapture.cancelAndJoin()
-                        withContext(Dispatchers.IO) { stagedTrace?.discard() }
-                    }
-                }
-            }
-        } }
+        }
     }
 
     /** User completion and a failed lease both release the CPU endpoint wait. */
     suspend fun sampleManual(
+        stop: Deferred<Unit>,
+        onWindowStarted: () -> Unit,
+        trace: Boolean = false,
+        closeObservation: () -> Boolean,
+    ): PerformanceRound? = withSystemTrace(trace, null) { finishTrace ->
+        sampleManualWindow(stop, onWindowStarted) {
+            closeObservation().also { if (it) finishTrace() }
+        }
+    }
+
+    private suspend fun sampleManualWindow(
         stop: Deferred<Unit>,
         onWindowStarted: () -> Unit,
         closeObservation: () -> Boolean,
@@ -98,6 +105,35 @@ internal class PerformanceRoundSampler(
                     outcome, activity,
                     issue = if (final == null) PerformanceInterruption.MODULE_CONNECTION_LOST else null,
                 )
+            }
+        }
+    }
+
+    /** Trace failure is evidence, not a reason to end the base test. Start before publishing the module request. */
+    private suspend fun withSystemTrace(
+        enabled: Boolean,
+        duration: PerformanceDuration?,
+        sample: suspend (() -> Unit) -> PerformanceRound?,
+    ): PerformanceRound? {
+        val context = runtime?.context
+        if (!enabled || context == null) return sample {}
+        return coroutineScope {
+            val stop = CompletableDeferred<Unit>()
+            val ready = CompletableDeferred<Boolean>()
+            var staged: StagedPerfettoTrace? = null
+            val capture = async {
+                PerfettoNativeCapture.capture(context, stop, ready, duration).also { staged = it }
+            }
+            try {
+                ready.await()
+                val round = sample { stop.complete(Unit) } ?: return@coroutineScope null
+                stop.complete(Unit)
+                round.copy(trace = capture.await().publish())
+            } finally {
+                withContext(NonCancellable) {
+                    capture.cancelAndJoin()
+                    withContext(Dispatchers.IO) { staged?.discard() }
+                }
             }
         }
     }

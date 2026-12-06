@@ -131,7 +131,7 @@ internal object PerformanceReport {
         val protocol = requireNotNull(plan.protocol)
         val legacyExternal = plan.scenario == PerformanceScenario.IDLE_HOME || protocol == PerformanceProtocol.CC_30
         val exploratory = plan.scenario.exploratory
-        appendLine("requestedDurationSeconds=${protocol.duration?.seconds ?: "unavailable"}")
+        appendLine("requestedDurationSeconds=${protocol.duration?.seconds ?: "not-applicable"}")
         if (protocol.manual) appendLine("completionPolicy=user")
         appendLine("scenario=${plan.scenario.name}")
         appendLine("protocolId=${protocol.id}")
@@ -153,12 +153,18 @@ internal object PerformanceReport {
             appendLine("backgroundProcessSurvivalGuaranteed=false")
             appendLine("moduleEvidenceMayBeIndependentOfCpuWindow=true")
             appendLine("exploratoryWorkloadComparable=false")
+        }
+        appendLine("requestedPerfettoTrace=${plan.requestsTrace}")
+        if (plan.requestsTrace) {
             if (plan.scenario == PerformanceScenario.JANK_TRACE) {
-                appendLine("requestedPerfettoTrace=true")
                 appendLine("requestedPerfettoDurationMs=${PerfettoTraceCapture.DURATION_MS}")
-                appendLine("traceRawFileExportIsSeparateFromTextReport=true")
-                appendLine("traceSamplingMayAffectSystemPerformance=true")
+            } else {
+                appendLine("traceCompletionPolicy=sample-boundary-or-native-limit")
+                appendLine("traceNativeLimitMs=${PerfettoTraceCapture.nativeLimitMs(protocol.duration)}")
+                appendLine("traceFileLimitBytes=${PerfettoTraceCapture.MAX_BYTES}")
             }
+            appendLine("traceRawFileExportIsSeparateFromTextReport=true")
+            appendLine("traceSamplingMayAffectSystemPerformance=true")
         }
         appendLine("scenarioVerified=false")
         appendLine("homeNavigationPolicy=$legacyExternal")

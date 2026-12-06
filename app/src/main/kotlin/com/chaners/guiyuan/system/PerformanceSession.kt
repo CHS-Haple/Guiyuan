@@ -64,19 +64,28 @@ internal class PerformanceSession(
     @MainThread
     fun select(scenario: PerformanceScenario) {
         if (job != null || scenario !in PerformanceScenario.selectable || scenario == mutableState.value.scenario) return
-        mutableState.value = PerformanceState.Idle(planPerformance(scenario, environment.readTimeout()))
+        mutableState.value = PerformanceState.Idle(planPerformance(scenario, environment.readTimeout(), systemTrace = mutableState.value.plan.systemTrace))
     }
 
     @MainThread
     fun selectMode(mode: PerformanceMode) {
         val current = mutableState.value
         if (job != null || current.scenario != PerformanceScenario.IDLE_APP || current.plan.mode == mode) return
-        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, environment.readTimeout(), mode))
+        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, environment.readTimeout(), mode, current.plan.systemTrace))
+    }
+
+    @MainThread
+    fun selectSystemTrace(enabled: Boolean) {
+        val current = mutableState.value.plan
+        if (job != null || current.systemTrace == enabled) return
+        mutableState.value = PerformanceState.Idle(planPerformance(current.scenario, environment.readTimeout(), current.mode, enabled))
     }
 
     /** Refresh only on an explicit preparation action; never rewrite a completed result. */
     @MainThread
-    fun proposedPlan(): PerformancePlan = planPerformance(mutableState.value.scenario, environment.readTimeout(), mutableState.value.plan.mode)
+    fun proposedPlan(): PerformancePlan = mutableState.value.plan.let { plan ->
+        planPerformance(plan.scenario, environment.readTimeout(), plan.mode, plan.systemTrace)
+    }
 
     /** Cheap, read-only checks shared by the preparation page and execution boundaries. */
     @MainThread
@@ -282,12 +291,12 @@ internal class PerformanceSession(
             val duration = protocol.duration
             val started = { beginTimedPhase(index, PerformanceTimedPhase.SAMPLING, duration?.seconds) }
             val sample = if (duration == null) {
-                sampler.sampleManual(requireNotNull(manualStop), started, ::closeObservation)
+                sampler.sampleManual(requireNotNull(manualStop), started, trace = plan.requestsTrace, closeObservation = ::closeObservation)
             } else {
                 sampler.sample(
                     duration,
                     exploratory = plan.scenario.exploratory,
-                    trace = plan.scenario == PerformanceScenario.JANK_TRACE,
+                    trace = plan.requestsTrace,
                     onWindowStarted = started,
                     closeObservation = ::closeObservation,
                 )
