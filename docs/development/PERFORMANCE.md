@@ -126,11 +126,18 @@ until cleared, so the receiver validates strict bounds and ignores expired
 requests; it never treats the value as a durable setting. The App-side
 candidate now issues a UUIDv4 request through the existing
 XposedService remote-preference writer, waits for the absolute expiry boundary,
-and reads an existing bounded diagnostic snapshot **after** the CPU sample.
-A result is accepted only when its request token, current SystemUI PID,
-module runtime session marker, expiry bounds and nonnegative counters match.
-Missing, truncated, delayed, mismatched or retired summaries remain unavailable,
-not zero. The request token is owned before the remote write, so cancellation
+and reads token-scoped diagnostic evidence **after** the CPU sample. The
+performance reader filters source lines before RootShell's 2 MiB retained-output
+limit. It searches the latest eight LSPosed module files in chronological
+order, keeping current-PID generation markers, returned lifecycle stages and
+the requested token's activity summary. The existing bounded logcat fallback
+is scoped to the PID and diagnostic tags when no relevant LSPosed evidence is
+available. Clearing the diagnostic page's visible history cannot exclude a
+performance request. A result is accepted only when its request token, current
+SystemUI PID, module runtime session marker, expiry bounds and nonnegative
+counters match. Missing, truncated scoped output, delayed, mismatched or
+retired summaries remain unavailable, not zero. Missing lifecycle stages do
+not reject a matched summary. The request token is owned before the remote write, so cancellation
 during
 publication also enters the same non-cancellable, token-matched cleanup.
 Uncertain publication is cleared before CPU-only fallback. The request is
@@ -163,8 +170,10 @@ A newly bound runtime loader also rejects any outstanding request issued
 before the current generation began. This prevents a live remote preference
 from resurrecting old collection activity after Hot Reload; an interrupted
 test is therefore unavailable rather than partly sampled by a new loader.
-The App rejects failed or truncated log captures explicitly and preserves
-distinct missing-evidence reasons in both the result UI and the report.
+The App rejects failed or truncated **performance-scoped** log captures
+explicitly and preserves distinct missing-evidence reasons in both the
+result UI and the report. General diagnostic capture and export limits remain
+independent.
 Android Handler expiry callbacks are uptime-based, while requests use
 elapsed realtime. If a device sleeps or the main Looper stalls past the
 2-second completion grace, module-side counters are discarded and the App

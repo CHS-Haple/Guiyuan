@@ -171,7 +171,7 @@
     <string name="performance_activity_unavailable">Module activity unavailable</string>
     <string name="performance_activity_service_unavailable">Xposed service or SystemUI scope unavailable</string>
     <string name="performance_activity_log_failed">Unable to read diagnostic logs for this test</string>
-    <string name="performance_activity_log_truncated">Logs incomplete · Activity data discarded</string>
+    <string name="performance_activity_log_truncated">Test log exceeded the read limit</string>
     <string name="performance_activity_no_evidence">No module activity data matched this test</string>
     <string name="performance_activity_runtime">Loaded module build</string>
     <string name="performance_activity_window">Module activity duration</string>

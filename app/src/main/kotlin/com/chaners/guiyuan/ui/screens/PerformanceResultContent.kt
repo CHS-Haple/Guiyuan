@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.CpuOutcome
+import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
@@ -46,7 +47,12 @@ internal fun PerformanceResultSummary(state: PerformanceState) {
         }
     }
     if (evidence == null) {
-        DetailSummaryRow(R.string.performance_findings_unavailable, stringResource(R.string.performance_findings_unavailable_note))
+        val failures = state.recordedRounds().mapNotNull { (it.activity as? ModuleActivityOutcome.Unavailable)?.reason }
+        val sharedFailure = failures.distinct().singleOrNull()?.takeIf { failures.size == state.recordedRounds().size }
+        DetailSummaryRow(
+            R.string.performance_findings_unavailable,
+            stringResource(sharedFailure?.summaryRes() ?: R.string.performance_findings_unavailable_note),
+        )
         return
     }
     DetailSummaryRow(R.string.performance_model_timing, findingTiming(evidence.model))

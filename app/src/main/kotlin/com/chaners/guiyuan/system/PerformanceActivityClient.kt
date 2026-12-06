@@ -171,7 +171,7 @@ internal class PerformanceActivityClient(
         request: ActivityRequest,
         currentPid: Int,
     ): ModuleActivityOutcome {
-        val log = DiagLogReader.read(context)
+        val log = PerformanceLogReader.read(context, request, currentPid)
         return interpretModuleActivityLog(log, request, currentPid)
     }
 

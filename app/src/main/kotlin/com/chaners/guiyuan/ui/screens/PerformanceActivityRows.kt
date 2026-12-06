@@ -34,19 +34,19 @@ internal fun CcVisibilityRow(activity: ModuleActivityOutcome) {
     if (fractions != null) CheckNote(stringResource(R.string.performance_cc_native_fraction_note))
 }
 
+internal fun ModuleActivityFailure.summaryRes(): Int = when (this) {
+    ModuleActivityFailure.SERVICE_UNAVAILABLE -> R.string.performance_activity_service_unavailable
+    ModuleActivityFailure.LOG_CAPTURE_FAILED -> R.string.performance_activity_log_failed
+    ModuleActivityFailure.LOG_OUTPUT_TRUNCATED -> R.string.performance_activity_log_truncated
+    ModuleActivityFailure.RESULT_NOT_OBSERVED -> R.string.performance_activity_no_evidence
+}
+
 @Composable
 internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild: Boolean = true, installedBuild: String? = null) {
     when (outcome) {
         is ModuleActivityOutcome.Unavailable -> DetailSummaryRow(
             titleRes = R.string.performance_activity_unavailable,
-            summary = stringResource(
-                when (outcome.reason) {
-                    ModuleActivityFailure.SERVICE_UNAVAILABLE -> R.string.performance_activity_service_unavailable
-                    ModuleActivityFailure.LOG_CAPTURE_FAILED -> R.string.performance_activity_log_failed
-                    ModuleActivityFailure.LOG_OUTPUT_TRUNCATED -> R.string.performance_activity_log_truncated
-                    ModuleActivityFailure.RESULT_NOT_OBSERVED -> R.string.performance_activity_no_evidence
-                },
-            ),
+            summary = stringResource(outcome.reason.summaryRes()),
         )
         is ModuleActivityOutcome.Measured -> {
             val sample = outcome.value

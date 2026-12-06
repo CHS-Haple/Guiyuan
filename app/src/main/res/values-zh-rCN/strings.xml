@@ -170,7 +170,7 @@
     <string name="performance_activity_unavailable">模块活动数据不可用</string>
     <string name="performance_activity_service_unavailable">Xposed 服务或 SystemUI 作用域不可用</string>
     <string name="performance_activity_log_failed">无法读取本次诊断日志</string>
-    <string name="performance_activity_log_truncated">日志不完整，活动数据已舍弃</string>
+    <string name="performance_activity_log_truncated">本次测试日志超出读取上限</string>
     <string name="performance_activity_no_evidence">未取得与本次测试匹配的模块活动数据</string>
     <string name="performance_activity_runtime">运行模块构建编号</string>
     <string name="performance_activity_window">模块活动时长</string>
