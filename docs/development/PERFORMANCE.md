@@ -137,9 +137,9 @@ performance request. A result is accepted only when its request token, current
 SystemUI PID, module runtime session marker, expiry bounds and nonnegative
 counters match. Missing, truncated scoped output, delayed, mismatched or
 retired summaries remain unavailable, not zero. Missing lifecycle stages do
-not reject a matched summary. The request token is owned before the remote write, so cancellation
-during
-publication also enters the same non-cancellable, token-matched cleanup.
+not reject a matched summary. The request token is owned before the remote
+write, so cancellation during publication also enters the same non-cancellable,
+token-matched cleanup.
 Uncertain publication is cleared before CPU-only fallback. The request is
 cleared in the test job's cleanup; the module's
 absolute deadline independently stops counting after an App crash.

@@ -16,6 +16,9 @@ class PerformanceLogReaderTest {
     @get:Rule val temp = TemporaryFolder()
     private val request = ActivityRequest("123e4567-e89b-42d3-a456-426614174000", 10_000L, 42_000L)
     private val session = "20261206-2055-4321-abc"
+    private val moduleComponent = "module"
+    private val loadedEvent = "module.loaded"
+    private val logName = "modules.log"
     private val prefix = "[ 2026-12-06T18:55:54.554 1000: 4321: 4321 I/LSPosedFramework ] (com.android.systemui) [com.chaners.guiyuan,CombinedStatus,1,0,1] "
     private fun line(event: String, component: String, id: String = session, fields: Map<String, String> = emptyMap()) =
         prefix + DiagProtocol.format(event, component, "complete", fields + mapOf("sessionId" to id)) + "\n"
@@ -30,8 +33,8 @@ class PerformanceLogReaderTest {
     @Test
     fun sourceFilteringKeepsCurrentTokenDespiteLargeUnrelatedHistory() = runBlocking {
         val dir = temp.newFolder()
-        val log = File(dir, "modules.log")
-        val marker = line("module.loaded", "module")
+        val log = File(dir, logName)
+        val marker = line(loadedEvent, moduleComponent)
         val wanted = summary()
         val unrelated = line("network.state", "network", fields = mapOf("message" to "x".repeat(1024)))
         log.bufferedWriter().use { writer ->
@@ -59,9 +62,9 @@ class PerformanceLogReaderTest {
     @Test
     fun generationMarkersRetainExistingRejectionBoundary() = runBlocking {
         val dir = temp.newFolder()
-        val log = File(dir, "modules.log").apply {
-            writeText(line("module.loaded", "module") + summary() +
-                line("module.reloaded", "module", "20261206-2055-4321-new"))
+        val log = File(dir, logName).apply {
+            writeText(line(loadedEvent, moduleComponent) + summary() +
+                line("module.reloaded", moduleComponent, "20261206-2055-4321-new"))
         }
         val result = RootShell.execute(
             ProcessBuilder("grep", "-E", PerformanceLogReader.evidencePattern(request.token, 4321), log.absolutePath),
