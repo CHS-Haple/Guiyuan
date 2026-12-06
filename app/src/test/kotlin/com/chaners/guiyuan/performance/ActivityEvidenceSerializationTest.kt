@@ -46,7 +46,7 @@ class ActivityEvidenceSerializationTest {
             ccVisibility = CcVisibilityEvidence(12, 5),
             redrawEvidence = RedrawOriginEvidence(1, 0, 0, 1, 0, 3, 2, 6),
             modelLocations = ModelLocationEvidence(
-                listOf(1L, 0L, 0L),
+                List(ModelSurface.entries.size) { if (it == ModelSurface.HOME.ordinal) 1L else 0L },
                 List(ModelSurface.entries.size * ModelField.entries.size) {
                     if (it == ModelField.BATTERY.ordinal) 1L else 0L
                 },
@@ -60,6 +60,7 @@ class ActivityEvidenceSerializationTest {
             )),
             slowPaths = SlowPathEvidence(1, 1_000_000_000L, listOf(SlowPathEvent(SlowPath.MODEL, 500L, 8_000_000L, 42))),
         )
+        assertEquals(true, current.modelLocations?.valid(current.modelChanges))
         assertEquals(current, Json.decodeFromString<ActivitySummary>(Json.encodeToString(current)))
     }
 }
