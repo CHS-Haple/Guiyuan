@@ -52,15 +52,17 @@ environment, runtime state, relevant logs or performance measurements. Guiyuan
 does not submit reports automatically. Review them for device identifiers or
 other sensitive details before exporting or sharing.
 
-Performance tests use read-only Root commands to identify the SystemUI process
-and read process and system CPU counters, resident memory and thread counts.
-During a user-initiated test, Guiyuan also collects available device and app
-versions, test timing, environment observations (such as charging,
-temperature, power saving, orientation and brightness), a configuration
-fingerprint and aggregate module activity counters or timings. The test does
-not continuously record gestures or screen contents. Measurements and reports
-are processed locally; process-wide CPU measurements do not establish
-Guiyuan-exclusive resource use or energy consumption.
+Performance tests use read-only Root commands to identify SystemUI and read
+process and system CPU counters, memory and thread counts. User-initiated
+tests also collect device and app versions, timing, environment observations,
+configuration fingerprints and aggregate module activity. Routine sampling
+does not continuously record gestures or screen contents. Process-wide
+CPU data does not measure Guiyuan-exclusive resource use or energy.
+
+An explicitly selected jank trace starts a temporary Perfetto system capture.
+Raw traces may include thread scheduling, frame and activity information from
+the system and other apps. Guiyuan processes this locally and never uploads
+traces automatically.
 
 ### Article 4 — Storage, backup, and deletion
 
@@ -71,21 +73,21 @@ Android document picker and a file or location you select. Clearing app data or
 uninstalling normally removes app-private data, but not copies you saved or
 shared elsewhere.
 
-Clearing logs records a time boundary and excludes earlier records from the
-diagnostics view and subsequent reports; it does not delete original logs
-retained by the module framework or Android. Report attachments created through
-sharing may remain in Download/Guiyuan. Before the next share, Guiyuan attempts
-to remove managed attachments older than 24 hours and keep no more than three;
-cleanup may fail because of system restrictions or file-operation errors, and
-does not run automatically when the age limit is reached. Copies saved
-separately, already shared, or retained by third parties are outside this
-cleanup process.
+Clearing logs excludes pre-clear records from diagnostics and later reports.
+It does not delete original framework or Android logs. Report sharing may
+create managed attachments in Download/Guiyuan. Following a successful new
+share, Guiyuan attempts to remove its same-kind managed attachments older than
+24 hours and retain at most three per kind. Cleanup is best-effort and runs only
+after another successful share. Legacy ordinary report names, documents saved
+through the file picker and third-party copies are not automatically pruned.
 
-Exportable performance test results are saved automatically in app-private
-history. History retains at most 100 records and has a 4 MiB storage limit;
-when a write exceeds the size limit it may fail. You can delete individual
-records or clear history. Clearing app data or uninstalling normally removes
-private history; exported or shared copies remain outside that deletion.
+Performance history is app-private and holds at most 100 records within 4 MiB.
+When a new record exceeds the capacity, the oldest records are retired until
+it fits. A new record larger than the limit on its own cannot be saved. Users
+can delete records or clear history. Successful Perfetto traces are saved
+separately to Download/Guiyuan and are not removed by deleting history. Clearing
+app data or uninstalling ordinarily removes app-private history but not
+exported reports, saved traces or third-party copies.
 
 ### Article 5 — Sharing and third-party platforms
 
@@ -165,20 +167,26 @@ Android、模块框架、Root 管理器及第三方应用的独立数据处理�
 
 您主动生成的报告可能包含版本、设备型号、系统环境、运行状态、相关日志或性能测量结果。归元不会自动提交报告；导出或分享前，请检查是否含有设备标识或其他敏感信息。
 
-性能测试通过只读 Root 命令识别 SystemUI 进程，读取进程及系统 CPU 计数、驻留内存和线程数。您主动开始测试后，
-归元还会采集可获得的设备及应用版本、测试时间、环境状态（如充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动的汇总次数或耗时。
-测试不持续记录手势或屏幕内容。测量及报告均在本机处理；进程整体 CPU 测量不能直接认定归元独占的资源占用或能耗。
+性能测试通过只读 Root 命令识别 SystemUI 进程，读取 CPU、内存和线程数据。用户主动开始测试后，
+归元还会记录设备及应用版本、测试时间、环境状态、配置指纹和模块活动汇总数据。
+常规采样不会持续录制手势或屏幕内容。进程整体 CPU 数据不能衡量归元独占资源占用或能耗。
+
+主动选择卡顿追踪时，归元会临时启动 Perfetto 系统追踪。原始数据可能包含系统及其他应用的线程调度、帧活动和相关运行信息。
+追踪在本机处理，不会自动上传。
 
 ### 第四条 保存、备份与清理
 
 外观、功能及诊断偏好等设置保存在应用私有区域，通常保留至您修改设置、清除应用数据或卸载应用。配置备份及恢复需由您通过 Android
 文件选择器主动发起，并选择文件或存储位置。清除应用数据或卸载应用通常会移除应用私有数据，但不会删除您自行保存或已分享的副本。
 
-使用“清空日志”后，归元仅以清空时间作为界限，在诊断页面和后续报告中排除此前记录；模块框架或系统保存的原始日志不会因此被删除。通过分享功能生成的报告附件可能保存在
-Download/Guiyuan。归元会在下次准备分享时尝试清理超过 24
-小时的同类附件，并将其管理的附件数量限制在三份以内；清理可能因系统限制或文件操作失败而未完成，且不会在期限届满时自动执行。通过文件选择器另存、已分享或由第三方保留的副本，不属于上述清理范围。
+清空日志只会在诊断页面和后续报告中排除清空前的记录，不会删除框架或 Android 保存的原始日志。
+主动分享可能在 Download/Guiyuan 生成归元管理的报告附件。
+下次成功生成同类分享附件后，归元会尝试删除其中超过 24 小时的文件，并将每类保留数量限制在三份以内。
+清理只在后续成功分享时触发，也可能因系统限制失败。旧版普通报告文件、文件选择器主动导出的文件及第三方副本不参与自动清理。
 
-可导出的性能测试结果会自动保存在应用私有测试记录中。记录最多保存 100 条，存储上限为 4 MiB；超出容量时写入可能失败。您可以删除单条记录或清空记录。清除应用数据或卸载应用通常会删除私有记录，但不会删除已导出或分享的副本。
+性能测试历史保存在应用私有目录，最多 100 条，总容量上限为 4 MiB。新记录导致超限时，归元会优先淘汰最旧记录。
+单条新记录超过容量上限时无法保存。用户可以删除记录或清空历史。成功生成的 Perfetto 追踪文件另存至
+Download/Guiyuan，不随测试历史删除。清除应用数据或卸载应用通常会删除私有记录，不会删除已导出的报告、追踪文件或第三方副本。
 
 ### 第五条 分享与第三方平台
 
