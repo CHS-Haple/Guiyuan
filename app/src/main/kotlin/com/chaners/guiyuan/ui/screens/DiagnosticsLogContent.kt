@@ -121,14 +121,7 @@ private fun LazyListScope.diagnosticsHistoryItems(
     }
     item(key = "diagnostics-history-end") {
         Text(
-            text = stringResource(
-                when {
-                    view.captureStatus.captureTruncated && view.filteredLog.filterActive -> R.string.diagnostics_events_end_truncated_filtered
-                    view.captureStatus.captureTruncated -> R.string.diagnostics_events_end_truncated
-                    view.filteredLog.filterActive -> R.string.diagnostics_events_end_filtered
-                    else -> R.string.diagnostics_events_end
-                },
-            ),
+            text = stringResource(R.string.diagnostics_events_end),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
             style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
