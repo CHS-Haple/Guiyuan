@@ -223,19 +223,7 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
             CheckNote(stringResource(R.string.performance_trace_flush_failed))
         }
         if (detailed && evidence != null) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                MetricPairs(listOf(
-                    R.string.performance_metric_ftrace_span to traceSpan(evidence.ftraceEventSpanMs),
-                    R.string.performance_metric_frame_span to traceSpan(evidence.framePacketSpanMs),
-                    R.string.performance_metric_trace_loss to stringResource(
-                        when {
-                            evidence.lossReported -> R.string.performance_metric_loss_detected
-                            evidence.scanComplete -> R.string.performance_metric_loss_not_detected
-                            else -> R.string.performance_unavailable
-                        },
-                    ),
-                ))
-            }
+            TraceInspectionRows(evidence)
         }
         if (!detailed && evidence?.lossReported == true) CheckNote(stringResource(R.string.performance_trace_loss_detected))
         if (evidence?.scanComplete == true && (evidence.ftraceBundles == 0L || evidence.frameTimelinePackets == 0L)) {
@@ -249,3 +237,20 @@ internal fun TraceResultRow(receipt: com.chaners.guiyuan.system.PerfettoTraceRec
 private fun traceSpan(ms: Long?): String = ms?.let {
     stringResource(R.string.performance_metric_span_seconds, it / 1000.0)
 } ?: stringResource(R.string.performance_unavailable)
+
+@Composable
+private fun TraceInspectionRows(evidence: com.chaners.guiyuan.system.PerfettoTraceInspection) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        MetricPairs(listOf(
+            R.string.performance_metric_ftrace_span to traceSpan(evidence.ftraceEventSpanMs),
+            R.string.performance_metric_frame_span to traceSpan(evidence.framePacketSpanMs),
+            R.string.performance_metric_trace_loss to stringResource(
+                when {
+                    evidence.lossReported -> R.string.performance_metric_loss_detected
+                    evidence.scanComplete -> R.string.performance_metric_loss_not_detected
+                    else -> R.string.performance_unavailable
+                },
+            ),
+        ))
+    }
+}
