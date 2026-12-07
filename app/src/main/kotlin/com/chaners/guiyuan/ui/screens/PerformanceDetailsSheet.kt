@@ -126,7 +126,9 @@ internal fun PerformanceDetailsSheet(
         } else {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
                 DetailPage(scrolls[page], padding) {
-                    if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild)
+                    if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild) { category ->
+                        selection = DetailSelection(0, category)
+                    }
                     else DetailRoundMenu(rounds[page - 1], state.plan.requestsTrace) { category ->
                         selection = DetailSelection(page - 1, category)
                     }
@@ -161,7 +163,12 @@ private fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Co
 }
 
 @Composable
-private fun DetailOverview(state: PerformanceState, reportContext: PerformanceReportContext?, sharedModuleBuild: String?) {
+private fun DetailOverview(
+    state: PerformanceState,
+    reportContext: PerformanceReportContext?,
+    sharedModuleBuild: String?,
+    onOpen: (RoundCategory) -> Unit,
+) {
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
             title = state.plan.taskSummary(),
@@ -184,10 +191,21 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             },
         )
     }
-    DetailGroup(stringResource(R.string.performance_activity_title)) { PerformanceModuleSummary(state) }
+    val single = state.recordedRounds().singleOrNull()?.takeIf { it.issue == null }
+    val summary = (single?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+    DetailGroup(stringResource(R.string.performance_activity_title)) {
+        if (summary != null) {
+            OverviewActivityRows(summary)
+            CategoryEntry(RoundCategory.TIMING, onOpen)
+            CategoryEntry(RoundCategory.SLOW, onOpen)
+        } else {
+            PerformanceModuleSummary(state)
+        }
+    }
     DetailGroup(stringResource(R.string.performance_cpu_title)) {
         PerformanceResourceSummary(state)
         OverviewResourceRows(state)
+        if (single != null) CategoryEntry(RoundCategory.RESOURCES, onOpen)
     }
     if (state.plan.requestsTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { PerformanceTraceSummary(state) }
     DetailGroup(stringResource(R.string.performance_details_information)) {
@@ -199,6 +217,9 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
             titleRes = R.string.performance_details_ended,
             summary = performanceTimestamp(reportContext?.endedAt),
         )
+        (single?.outcome as? com.chaners.guiyuan.system.CpuOutcome.Measured)?.value?.let { value ->
+            DetailValueRow(R.string.performance_actual_window, stringResource(R.string.performance_milliseconds, value.elapsedMs))
+        }
         state.plan.protocol?.let { protocol ->
             if (protocol.manual) {
                 DetailSummaryRow(R.string.performance_completion_mode, stringResource(R.string.performance_manual_end))

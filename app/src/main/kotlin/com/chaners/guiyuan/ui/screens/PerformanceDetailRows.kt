@@ -59,6 +59,25 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
             after?.displayModeRefreshMilliHz?.let { stringResource(R.string.performance_refresh_value, it / 1000.0) } ?: unavailable,
         ),
     )
+    DetailSummaryRow(R.string.performance_env_charging, pair(
+        environmentValue(before?.plugged?.let { if (it == 0) R.string.performance_env_not_charging else R.string.performance_env_external_power }),
+        environmentValue(after?.plugged?.let { if (it == 0) R.string.performance_env_not_charging else R.string.performance_env_external_power }),
+    ))
+    DetailSummaryRow(R.string.performance_env_thermal, pair(
+        thermalStatus(before?.thermalStatus), thermalStatus(after?.thermalStatus),
+    ))
+    DetailSummaryRow(R.string.performance_env_power_save, pair(
+        booleanEnvironment(before?.powerSave), booleanEnvironment(after?.powerSave),
+    ))
+    DetailSummaryRow(R.string.performance_env_orientation, pair(
+        orientation(before?.orientation), orientation(after?.orientation),
+    ))
+    DetailSummaryRow(R.string.performance_env_brightness_mode, pair(
+        brightnessMode(before?.brightnessMode), brightnessMode(after?.brightnessMode),
+    ))
+    DetailSummaryRow(R.string.performance_env_brightness, pair(
+        before?.brightness?.toString() ?: unavailable, after?.brightness?.toString() ?: unavailable,
+    ))
     DetailValueRow(
         titleRes = R.string.performance_window_overlap,
         value = measuredWindowOverlap(
@@ -67,6 +86,42 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
         )?.let { stringResource(R.string.performance_milliseconds, it) } ?: unavailable,
     )
 }
+
+@Composable
+private fun environmentValue(@StringRes value: Int?): String = stringResource(value ?: R.string.performance_unavailable)
+
+@Composable
+private fun thermalStatus(value: Int?): String = environmentValue(when (value) {
+    0 -> R.string.performance_env_thermal_none
+    1 -> R.string.performance_env_thermal_light
+    2 -> R.string.performance_env_thermal_moderate
+    3 -> R.string.performance_env_thermal_severe
+    4 -> R.string.performance_env_thermal_critical
+    5 -> R.string.performance_env_thermal_emergency
+    6 -> R.string.performance_env_thermal_shutdown
+    else -> null
+})
+
+@Composable
+private fun booleanEnvironment(value: Boolean?): String = environmentValue(when (value) {
+    true -> R.string.performance_env_on
+    false -> R.string.performance_env_off
+    null -> null
+})
+
+@Composable
+private fun orientation(value: Int?): String = environmentValue(when (value) {
+    1 -> R.string.performance_env_portrait
+    2 -> R.string.performance_env_landscape
+    else -> null
+})
+
+@Composable
+private fun brightnessMode(value: Int?): String = environmentValue(when (value) {
+    0 -> R.string.performance_env_manual_brightness
+    1 -> R.string.performance_env_auto_brightness
+    else -> null
+})
 
 @Composable
 internal fun PerformanceFinishedOutcome(outcome: CpuOutcome) {

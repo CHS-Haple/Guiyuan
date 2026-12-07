@@ -10,6 +10,12 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 
 /** The same measurement keeps its Material symbol in results, rounds and comparisons. */
 private val detailIcons = mapOf(
+    R.string.performance_env_charging to R.drawable.ic_material_symbol_battery_5_bar,
+    R.string.performance_env_thermal to R.drawable.ic_material_symbol_device_thermostat,
+    R.string.performance_env_power_save to R.drawable.ic_material_symbol_battery_5_bar,
+    R.string.performance_env_orientation to R.drawable.ic_material_symbol_smartphone,
+    R.string.performance_env_brightness_mode to R.drawable.ic_material_symbol_light_mode,
+    R.string.performance_env_brightness to R.drawable.ic_material_symbol_light_mode,
     R.string.performance_category_model to R.drawable.ic_material_symbol_calculate,
     R.string.performance_group_timing to R.drawable.ic_material_symbol_timer,
     R.string.performance_group_state to R.drawable.ic_material_symbol_account_tree,

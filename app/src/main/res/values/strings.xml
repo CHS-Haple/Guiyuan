@@ -1237,4 +1237,25 @@
     <string name="performance_stage_bind_features">Bind feature settings</string>
     <string name="performance_stage_bind_visuals">Bind visual settings</string>
     <string name="performance_stage_sandbox_bind_request">Request sandbox binding</string>
+    <string name="performance_env_charging">Power connection</string>
+    <string name="performance_env_thermal">Thermal status</string>
+    <string name="performance_env_power_save">Power saver</string>
+    <string name="performance_env_orientation">Screen orientation</string>
+    <string name="performance_env_brightness_mode">Brightness mode</string>
+    <string name="performance_env_brightness">Brightness setting</string>
+    <string name="performance_env_not_charging">Unplugged</string>
+    <string name="performance_env_external_power">External power connected</string>
+    <string name="performance_env_thermal_none">None</string>
+    <string name="performance_env_thermal_light">Light</string>
+    <string name="performance_env_thermal_moderate">Moderate</string>
+    <string name="performance_env_thermal_severe">Severe</string>
+    <string name="performance_env_thermal_critical">Critical</string>
+    <string name="performance_env_thermal_emergency">Emergency</string>
+    <string name="performance_env_thermal_shutdown">Shutdown</string>
+    <string name="performance_env_on">On</string>
+    <string name="performance_env_off">Off</string>
+    <string name="performance_env_portrait">Portrait</string>
+    <string name="performance_env_landscape">Landscape</string>
+    <string name="performance_env_manual_brightness">Manual</string>
+    <string name="performance_env_auto_brightness">Automatic</string>
 </resources>

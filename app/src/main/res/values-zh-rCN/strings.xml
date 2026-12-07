@@ -1236,4 +1236,25 @@
     <string name="performance_stage_bind_features">绑定功能配置</string>
     <string name="performance_stage_bind_visuals">绑定视觉配置</string>
     <string name="performance_stage_sandbox_bind_request">请求绑定预览沙盒</string>
+    <string name="performance_env_charging">供电状态</string>
+    <string name="performance_env_thermal">温控状态</string>
+    <string name="performance_env_power_save">省电模式</string>
+    <string name="performance_env_orientation">屏幕方向</string>
+    <string name="performance_env_brightness_mode">亮度模式</string>
+    <string name="performance_env_brightness">亮度设定值</string>
+    <string name="performance_env_not_charging">未接入外部电源</string>
+    <string name="performance_env_external_power">已接入外部电源</string>
+    <string name="performance_env_thermal_none">无热限制</string>
+    <string name="performance_env_thermal_light">轻度</string>
+    <string name="performance_env_thermal_moderate">中度</string>
+    <string name="performance_env_thermal_severe">重度</string>
+    <string name="performance_env_thermal_critical">临界</string>
+    <string name="performance_env_thermal_emergency">紧急</string>
+    <string name="performance_env_thermal_shutdown">关机</string>
+    <string name="performance_env_on">开启</string>
+    <string name="performance_env_off">关闭</string>
+    <string name="performance_env_portrait">纵向</string>
+    <string name="performance_env_landscape">横向</string>
+    <string name="performance_env_manual_brightness">手动</string>
+    <string name="performance_env_auto_brightness">自动</string>
 </resources>

@@ -3,6 +3,7 @@ package com.chaners.guiyuan.ui.screens
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,7 @@ internal fun DetailRoundMenu(round: PerformanceRound, showTrace: Boolean, onOpen
 }
 
 @Composable
-private fun CategoryEntry(category: RoundCategory, onOpen: (RoundCategory) -> Unit) {
+internal fun CategoryEntry(category: RoundCategory, onOpen: (RoundCategory) -> Unit) {
     ArrowPreference(
         title = stringResource(category.titleRes),
         summary = stringResource(category.summaryRes),
@@ -69,7 +70,7 @@ internal fun RoundCategoryContent(
 ) {
     val sample = (round.activity as? ModuleActivityOutcome.Measured)?.value
     val summary = sample?.summary
-    DetailGroup(stringResource(category.titleRes)) {
+    top.yukonga.miuix.kmp.glass.GlassCard(modifier = androidx.compose.ui.Modifier.fillMaxWidth()) {
         when (category) {
             RoundCategory.MODEL -> {
                 ModuleActivityRows(round.activity, showModuleBuild, installedBuild)
@@ -87,7 +88,7 @@ internal fun RoundCategoryContent(
                     DetailSummaryRow(R.string.performance_activity_unavailable,
                         stringResource(unavailable?.reason?.summaryRes() ?: R.string.performance_unavailable))
                 } else {
-                    ModuleCategoryContent(category, summary, sample.lifecycleStages)
+                    ModuleCategoryContent(category, summary, sample?.lifecycleStages)
                 }
             }
         }
@@ -112,6 +113,32 @@ private fun ModuleCategoryContent(
         }
         else -> Unit
     }
+}
+
+@Composable
+internal fun OverviewActivityRows(summary: ActivitySummary) {
+    DetailValueRow(R.string.performance_activity_evaluations,
+        stringResource(R.string.performance_findings_count, summary.modelEvaluations))
+    DetailValueRow(R.string.performance_activity_model_changes,
+        stringResource(R.string.performance_findings_count, summary.modelChanges))
+    DetailValueRow(R.string.performance_activity_redraws,
+        stringResource(R.string.performance_findings_count, summary.redrawRequests))
+    DetailValueRow(R.string.performance_activity_draws,
+        stringResource(R.string.performance_findings_count, summary.completedDraws))
+    val paths = summary.ownedWorkTiming?.takeIf { it.valid() }?.paths
+    MetricBlock(R.string.performance_render_boundaries) {
+        MetricPairs(listOf(OwnedWorkPath.HOME_LAYOUT, OwnedWorkPath.CC_LAYOUT).map { path ->
+            ownedPathLabels.getValue(path) to (paths?.getOrNull(path.ordinal)?.samples?.let {
+                stringResource(R.string.performance_findings_count, it)
+            } ?: stringResource(R.string.performance_unavailable))
+        })
+    }
+    val slow = summary.slowPaths?.takeIf {
+        it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
+    }
+    DetailValueRow(R.string.performance_slow_paths,
+        slow?.let { stringResource(R.string.performance_findings_count, it.eligibleCount) }
+            ?: stringResource(R.string.performance_unavailable))
 }
 
 @Composable

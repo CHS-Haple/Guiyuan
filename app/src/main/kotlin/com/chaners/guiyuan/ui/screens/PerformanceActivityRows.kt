@@ -279,4 +279,3 @@ internal fun StateReceiptRow(evidence: StateReceiptEvidence?, timing: StatePathT
 private fun stateTimingValue(timing: ActivityPathTiming): String =
     measuredTimingTotal(timing)?.let { stringResource(R.string.performance_metric_decimal, it / 1_000_000.0) }
         ?: stringResource(R.string.performance_metric_no_call)
-
