@@ -38,7 +38,6 @@ internal fun PerformanceCategorySheet(
             .then(if (detailBackdrop != null) Modifier.layerBackdrop(detailBackdrop) else Modifier),
         title = selected?.let { stringResource(it.category.titleRes) },
         backgroundColor = MiuixTheme.colorScheme.surface,
-        enableWindowDim = false,
         progressiveBlur = true,
         scrollOffset = { scroll.value.toFloat() },
         startAction = { progressive -> PerformanceDetailClose(progressive, onDismiss, back = true) },

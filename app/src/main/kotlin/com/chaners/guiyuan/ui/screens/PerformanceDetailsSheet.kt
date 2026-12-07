@@ -14,7 +14,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,23 +141,22 @@ internal fun PerformanceDetailsSheet(
         }
     }
 
-    // Same native nested-sheet/backdrop ownership as BatteryColorBottomSheet.
+    // Both sibling sheets sample the original page, not an already tinted sheet.
+    // Each sheet still records its own local backdrop for its report menu.
     val selected = selection
-    CompositionLocalProvider(LocalGlassBackdrop provides sheetBackdrop) {
-        PerformanceCategorySheet(
-            selected = selected?.let { request ->
-                rounds.getOrNull(request.roundIndex)?.let { round ->
-                    PerformanceCategoryData(request.category, round, sharedModuleBuild == null, show && showCategory)
-                }
-            },
-            data = data,
-            detailBackdrop = detailBackdrop,
-            onDismiss = { showCategory = false },
-            onDismissFinished = {
-                if (!showCategory && selection == selected) selection = null
-            },
-        )
-    }
+    PerformanceCategorySheet(
+        selected = selected?.let { request ->
+            rounds.getOrNull(request.roundIndex)?.let { round ->
+                PerformanceCategoryData(request.category, round, sharedModuleBuild == null, show && showCategory)
+            }
+        },
+        data = data,
+        detailBackdrop = detailBackdrop,
+        onDismiss = { showCategory = false },
+        onDismissFinished = {
+            if (!showCategory && selection == selected) selection = null
+        },
+    )
 }
 
 @Composable
