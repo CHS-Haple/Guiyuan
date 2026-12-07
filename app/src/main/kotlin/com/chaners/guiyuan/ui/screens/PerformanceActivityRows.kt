@@ -189,10 +189,13 @@ internal fun ActivityPathTimingRows(summary: ActivitySummary) {
     ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
     RenderBoundaryRows(summary)
     CheckNote(stringResource(R.string.performance_timing_scope_note))
-    SlowPathRow(summary)
 }
 
-private val renderBoundaryLabels = mapOf(
+internal val ownedPathLabels = mapOf(
+    OwnedWorkPath.VISUAL_CONFIG to R.string.performance_owned_visual,
+    OwnedWorkPath.FEATURE_CONFIG to R.string.performance_owned_feature,
+    OwnedWorkPath.FONT_REFRESH to R.string.performance_owned_font,
+    OwnedWorkPath.NATIVE_INVENTORY to R.string.performance_owned_inventory,
     OwnedWorkPath.HOME_LAYOUT to R.string.performance_path_home_layout,
     OwnedWorkPath.KEYGUARD_LAYOUT to R.string.performance_path_keyguard_layout,
     OwnedWorkPath.CC_LAYOUT to R.string.performance_path_cc_layout,
@@ -203,28 +206,14 @@ private val renderBoundaryLabels = mapOf(
 @Composable
 private fun RenderBoundaryRows(summary: ActivitySummary) {
     val timing = summary.ownedWorkTiming?.takeIf { it.valid() }
-    if (timing == null || timing.paths.size != OwnedWorkPath.entries.size) {
-        DetailSummaryRow(R.string.performance_render_boundaries, stringResource(R.string.performance_unavailable))
-        return
+    ownedPathLabels.forEach { (path, label) ->
+        ActivityPathTimingRow(label, timing?.paths?.getOrNull(path.ordinal))
     }
-    MetricBlock(R.string.performance_render_boundaries) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricTable(
-                listOf(R.string.performance_model_location_surface, R.string.performance_metric_samples, R.string.performance_metric_max),
-                renderBoundaryLabels.map { (path, label) ->
-                    val value = timing.paths[path.ordinal]
-                    listOf(stringResource(label), value.samples.toString(),
-                        if (value.samples == 0L) stringResource(R.string.performance_metric_no_call)
-                        else timingMilliseconds(value.maxNs.toDouble()))
-                },
-            )
-            MetricNote(R.string.performance_render_boundaries_note)
-        }
-    }
+    CheckNote(stringResource(R.string.performance_render_boundaries_note))
 }
 
 @Composable
-private fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
+internal fun ActivityPathTimingRow(titleRes: Int, timing: ActivityPathTiming?) {
     if (timing == null || !timing.valid() || timing.samples == 0L) {
         DetailSummaryRow(titleRes, stringResource(
             if (timing?.valid() == true) R.string.performance_timing_no_samples else R.string.performance_unavailable,
@@ -291,30 +280,3 @@ private fun stateTimingValue(timing: ActivityPathTiming): String =
     measuredTimingTotal(timing)?.let { stringResource(R.string.performance_metric_decimal, it / 1_000_000.0) }
         ?: stringResource(R.string.performance_metric_no_call)
 
-@Composable
-private fun SlowPathRow(summary: ActivitySummary) {
-    val evidence = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
-    if (evidence == null) {
-        DetailSummaryRow(R.string.performance_slow_paths, stringResource(R.string.performance_unavailable))
-        return
-    }
-    MetricBlock(R.string.performance_slow_paths) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricPairs(listOf(
-                R.string.performance_metric_threshold_count to evidence.eligibleCount.toString(),
-                R.string.performance_metric_retained_count to evidence.events.size.toString(),
-            ))
-            MetricNote(R.string.performance_slow_paths_note)
-        }
-    }
-}
-
-@Composable
-internal fun LifecycleStageRow(count: Int?) {
-    DetailSummaryRow(
-        R.string.performance_lifecycle_stages,
-        if (count == null) stringResource(R.string.performance_unavailable)
-        else stringResource(R.string.performance_lifecycle_stage_count, count),
-    )
-    if (count != null) CheckNote(stringResource(R.string.performance_lifecycle_stage_note))
-}

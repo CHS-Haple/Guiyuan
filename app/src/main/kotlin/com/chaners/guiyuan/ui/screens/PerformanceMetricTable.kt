@@ -20,7 +20,7 @@ internal fun MetricTable(headers: List<Int>, rows: List<List<String>>) {
         metricValueWidth(headers.map { stringResource(it) }, MiuixTheme.textStyles.footnote1),
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val useTable = (maxWidth - 16.dp) / 3.2f >= required
+        val useTable = (maxWidth - (8.dp * (headers.size - 1))) / (headers.size + 0.2f) >= required
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (useTable) {
                 MetricTableRow(headers.map { stringResource(it) }, header = true)

@@ -15,6 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -26,7 +30,6 @@ import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceRound
-import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
@@ -72,9 +75,13 @@ internal fun PerformanceDetailsSheet(
     val pager = rememberPagerState { titles.size }
     val scrolls = titles.indices.map { index -> key(index) { rememberScrollState() } }
     val scope = rememberCoroutineScope()
+    var selection by remember(state) { mutableStateOf<DetailSelection?>(null) }
+    val detailScroll = key(selection) { rememberScrollState() }
+    val closeDetail = { if (selection != null) selection = null else onDismiss() }
     val sheetBackdrop = if (isRuntimeShaderSupported()) rememberLayerBackdrop() else null
     LaunchedEffect(show, state) {
         if (show) {
+            selection = null
             pager.scrollToPage(0)
             scrolls.forEach { it.scrollTo(0) }
         }
@@ -83,37 +90,47 @@ internal fun PerformanceDetailsSheet(
         show = show,
         modifier = Modifier.fillMaxHeight(0.85f)
             .then(if (sheetBackdrop != null) Modifier.layerBackdrop(sheetBackdrop) else Modifier),
-        title = stringResource(R.string.performance_details),
+        title = stringResource(selection?.category?.titleRes ?: R.string.performance_details),
         backgroundColor = MiuixTheme.colorScheme.surface,
         progressiveBlur = true,
-        scrollOffset = { scrolls[pager.currentPage.coerceIn(scrolls.indices)].value.toFloat() },
-        onDismissRequest = onDismiss,
+        scrollOffset = {
+            (if (selection != null) detailScroll else scrolls[pager.currentPage.coerceIn(scrolls.indices)])
+                .value.toFloat()
+        },
+        onDismissRequest = closeDetail,
         onDismissFinished = onDismissFinished,
-        startAction = { progressive -> PerformanceDetailClose(progressive, onDismiss) },
+        startAction = { progressive -> PerformanceDetailClose(progressive, closeDetail, selection != null) },
         endAction = { progressive ->
             PerformanceDetailMore(
                 progressive, report, sheetBackdrop,
-                scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0,
+                (if (selection != null) detailScroll else scrolls[pager.currentPage.coerceIn(scrolls.indices)]).value > 0,
                 deletion,
             )
         },
         headerBottomContent = {
-            if (titles.size > 1) {
+            if (titles.size > 1 && selection == null) {
                 DetailTabs(titles, pager.targetPage.coerceIn(titles.indices), scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0) { index ->
                     scope.launch { pager.animateScrollToPage(index) }
                 }
             }
         },
     ) { padding ->
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
-            DetailPage(scrolls[page], padding) {
-                if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild)
-                else DetailRound(
-                    rounds[page - 1], state.scenario,
-                    showModuleBuild = sharedModuleBuild == null,
-                    installedBuild = installedBuild,
-                    showTrace = state.plan.requestsTrace,
+        val selected = selection
+        if (selected != null) {
+            DetailPage(detailScroll, padding) {
+                RoundCategoryContent(
+                    selected.category, rounds[selected.roundIndex], state.scenario,
+                    showModuleBuild = sharedModuleBuild == null, installedBuild = installedBuild,
                 )
+            }
+        } else {
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
+                DetailPage(scrolls[page], padding) {
+                    if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild)
+                    else DetailRoundMenu(rounds[page - 1], state.plan.requestsTrace) { category ->
+                        selection = DetailSelection(page - 1, category)
+                    }
+                }
             }
         }
     }
@@ -187,7 +204,7 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
                 DetailSummaryRow(R.string.performance_completion_mode, stringResource(R.string.performance_manual_end))
             } else {
                 DetailSummaryRow(
-                    titleRes = R.string.performance_duration,
+                    titleRes = R.string.performance_sampling_plan,
                     summary = stringResource(R.string.performance_round_duration, protocol.preparationSeconds, requireNotNull(protocol.duration).seconds, state.plan.mode.rounds),
                 )
             }
@@ -261,40 +278,10 @@ internal fun performanceTimestamp(raw: String?): String {
     } ?: stringResource(R.string.performance_unavailable)
 }
 
-@Composable
-private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean, installedBuild: String?, showTrace: Boolean) {
-    round.issue?.let { issue ->
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            DetailSummaryRow(
-                titleRes = R.string.performance_round_status,
-                summary = stringResource(issue.summaryRes()),
-            )
-        }
-    }
-    DetailGroup(stringResource(R.string.performance_activity_title)) {
-        ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild, installedBuild = installedBuild)
-        val summary = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
-        if (scenario == PerformanceScenario.CONTROL_CENTER || summary?.ccVisibility != null || summary?.ccExpansionEvidence != null) {
-            CcVisibilityRow(round.activity)
-        }
-    }
-    val sample = (round.activity as? ModuleActivityOutcome.Measured)?.value
-    if (sample != null) {
-        val summary = sample.summary
-        DetailGroup(stringResource(R.string.performance_group_state)) {
-            StateReceiptRow(summary.stateReceipts, summary.statePathTiming,
-                summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
-        }
-        DetailGroup(stringResource(R.string.performance_group_timing)) { ActivityPathTimingRows(summary) }
-        DetailGroup(stringResource(R.string.performance_group_lifecycle)) { LifecycleStageRow(sample.lifecycleStages?.size) }
-    }
-    DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
-    DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }
-    if (showTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { TraceResultRow(round.trace, detailed = true) }
-}
+private data class DetailSelection(val roundIndex: Int, val category: RoundCategory)
 
 @Composable
-private fun DetailGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun DetailGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     // The page already supplies the sheet's 12dp outer gutter; align to the card's content.
     Column {
         SmallTitle(title, modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
