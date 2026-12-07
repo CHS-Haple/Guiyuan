@@ -258,9 +258,9 @@ changes additionally require the completed timing sample count to equal
 the corresponding operation count in every round of both reports. Valid
 partial timing means remain descriptive; invalid counts are unavailable.
 Guided Control Center CPU relative changes also require this overlap because
-visibility receipts support workload comparison. App-idle CPU-only comparisons retain
-their existing condition gates. Matching recorded conditions do not establish
-identical workloads or measured energy savings.
+visibility receipts support workload comparison. App-idle CPU-only
+comparisons retain their existing condition gates. Matching recorded
+conditions do not establish identical workloads or measured energy savings.
 History comparison additionally requires the nominal default-display mode refresh
 rate and battery temperature at all endpoints across both records. A refresh
 mode difference or battery-temperature span above 2 °C withholds relative

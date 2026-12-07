@@ -59,17 +59,25 @@ class PerformanceHistoryComparisonTest {
         assertEquals(-50.0, requireNotNull(short.values.first().relativeChange()), 0.0)
     }
 
-    private fun timedRecord(samples: Long, operations: Long = 120L): PerformanceResultSnapshot {
-        val source = record(2.0)
+    private fun timedRecord(
+        samples: Long,
+        drawSamples: Long = 12L,
+        mode: PerformanceMode = PerformanceMode.QUICK,
+    ): PerformanceResultSnapshot {
+        val source = record(2.0, mode = mode)
         val state = source.state as PerformanceState.Finished
-        return source.copy(state = state.copy(rounds = state.rounds.map { round ->
-            val activity = (round.activity as ModuleActivityOutcome.Measured).value
-            round.copy(activity = ModuleActivityOutcome.Measured(activity.copy(summary = activity.summary.copy(
-                modelEvaluations = operations,
-                modelTiming = ActivityPathTiming(samples, samples * 1_000_000L, 1_000_000L),
-                drawTiming = ActivityPathTiming(12, 24_000_000L, 2_000_000L),
-            ))))
-        }))
+        val round = state.rounds.last()
+        val activity = (round.activity as ModuleActivityOutcome.Measured).value
+        val summary = activity.summary.copy(
+            modelTiming = ActivityPathTiming(samples, samples * 1_000_000L, 1_000_000L),
+            drawTiming = ActivityPathTiming(drawSamples, drawSamples * 2_000_000L, 2_000_000L),
+        )
+        val timed = round.copy(activity = ModuleActivityOutcome.Measured(activity.copy(summary = summary)))
+        val complete = timed.copy(activity = ModuleActivityOutcome.Measured(activity.copy(summary = summary.copy(
+            modelTiming = ActivityPathTiming(120, 120_000_000L, 1_000_000L),
+            drawTiming = ActivityPathTiming(12, 24_000_000L, 2_000_000L),
+        ))))
+        return source.copy(state = state.copy(rounds = List(mode.rounds - 1) { complete } + timed))
     }
 
     @Test
@@ -91,6 +99,18 @@ class PerformanceHistoryComparisonTest {
         assertNull(model(timedRecord(121)).later)
         assertNull(model(record(2.0)).later)
         assertNull(model(timedRecord(121)).relativeChange())
+    }
+
+    @Test
+    fun onePartialRoundWithholdsOnlyTheAffectedTimingComparison() {
+        val earlier = timedRecord(120, mode = PerformanceMode.STANDARD)
+        val later = timedRecord(120, drawSamples = 6, mode = PerformanceMode.STANDARD)
+        val comparison = comparePerformanceHistory(earlier, later)
+        val draw = comparison.values.first { it.metric == ComparisonMetric.DRAW_MEAN_MS }
+        assertEquals(2.0, requireNotNull(draw.later), 0.0)
+        assertNull(draw.relativeChange())
+        val model = comparison.values.first { it.metric == ComparisonMetric.MODEL_MEAN_MS }
+        assertEquals(0.0, requireNotNull(model.relativeChange()), 0.0)
     }
 
     @Test
