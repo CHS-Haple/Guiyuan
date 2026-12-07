@@ -12,8 +12,9 @@ module CPU time, or a causal explanation of jank.
 
 1. Export the immutable Guiyuan performance text report.
 2. Locate the separately saved `Guiyuan-Trace-*.perfetto-trace` file in
-   `Download/Guiyuan`, as recorded in `traceSavedDirectory`. Deleting
-   performance history does not delete it. Managed traces may expire.
+   `Download/Guiyuan`, as recorded in `traceSavedDirectory`. Removing
+   a test record also cleans up its unreferenced managed traces; explicit
+   file-picker exports remain. Linked traces do not expire by age.
 3. Match the `traceSavedName` and `traceSavedBytes` in the report; for newly
    exported traces also verify `traceSavedSha256`. If absent in older
    reports, mark hash verification unavailable rather than substituting one.

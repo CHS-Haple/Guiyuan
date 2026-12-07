@@ -506,13 +506,17 @@ protobuf framing validation, SHA-256, and cancellation-aware copy. A published
 row remains operation-owned until its receipt returns from the IO dispatcher.
 Native readback exit status, timeout and bounded stderr are separate from the
 stop command. Historical trace receipts remain readable. Raw trace files are
-not uploaded or embedded in history. After privacy acknowledgment, owned
-automatic traces are pruned at app startup and successful publication: up to
-7 days, 20 files and 1 GiB total, newest first. Publication and cleanup share
-one mutex; the current trace is protected. Exact owner, directory, generated
-name and metadata are required; explicit SAF copies and unknown files are
-excluded. History receipts are immutable; UI checks current file presence on
-entry, resume and cleanup. History deletion does not directly delete traces.
+not uploaded or embedded in history. App-private history owns trace retention;
+the published file is linked only after the terminal result is committed.
+History load, deletion and successful result publication reconcile the files
+with retained record references. At most 20 owned traces and 1 GiB are retained,
+without calendar expiration; older records are evicted together with their
+traces when capacity requires it. Failed history reads never authorize cleanup.
+History deletion removes only unreferenced managed traces. Publication,
+reconciliation and user copies share one mutex. Exact owner, directory,
+generated name and metadata are required; explicit SAF copies and unknown
+files are excluded. History receipts are immutable; UI checks current file
+presence on entry, resume and cleanup.
 
 Cold and reload binding measurements distinguish diagnostic, feature, visual and
 sandbox bind requests. Reload source installation records its existing source

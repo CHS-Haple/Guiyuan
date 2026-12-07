@@ -74,17 +74,19 @@ and explicit exports are excluded.
 
 Performance results are automatically stored in app-private history, up to 100
 records with a total size limit of 4 MiB. Oldest records are removed as needed;
-an individual record exceeding capacity cannot be saved. You can delete records
-or clear history. Clearing app data or uninstalling normally removes private
-history, not files in shared storage.
+an individual record exceeding capacity cannot be saved. Deleting a record or
+clearing history also attempts to remove its unreferenced automatic traces.
 
-Automatic Perfetto traces are saved in Download/Guiyuan. After acknowledgment
-of the retention policy, Guiyuan attempts cleanup at startup and after
-successful publication, keeping up to 7 days, 20 files and 1 GiB total, oldest
-files first. Cleanup is limited to identifiable Guiyuan-owned
-automatic captures and may be affected by system restrictions. Deleting test
-history does not directly delete traces. Explicit document-picker copies are
-not automatically pruned.
+Automatic Perfetto traces are saved in Download/Guiyuan and linked to retained
+test records, without an age-based expiry. On history access, completed test
+publication and record deletion, Guiyuan reconciles the files against committed
+history. At most 20 owned traces and 1 GiB are retained; older test records
+and their traces may be evicted together to meet capacity. Cleanup verifies
+the exact file namespace, MediaStore owner, path and metadata. Uncertain files
+are left untouched; failed deletion can be retried. Document-picker exports
+and other user copies are not automatically removed. Clearing app data or
+uninstalling may leave shared-storage files because the app cannot subsequently
+reconcile its history.
 
 ### Article 5 — Sharing and third-party platforms
 
