@@ -7,9 +7,26 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The pinned graph targets `0.9.5-fd606f8c-SNAPSHOT` at
+- The candidate graph targets `0.9.5-2ff508c5-SNAPSHOT` at
+  `2ff508c5c4bd435fb2c41dae0a4c986136b192cf`.
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47755686431),
+  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/47755686423)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/47755686357)
+  succeeded at this exact revision. The graph prevents ancestor and active
+  backdrop self-sampling, removes the custom `rememberLayerBackdrop(onDraw)`
+  parameter, and uses smooth corners for native Glass dialog and popup actions.
+  Retain sibling capture/consumer ownership and existing capture-only underlays;
+  do not bypass the new guard. Reviewed Guiyuan capture constructors use the
+  default or named `onDrawUnderlay` API, which remains supported. Guiyuan's
+  custom search composition uses public defaults rather than the complete
+  upstream GlassSearchOverlay, so its short-scroll fade is not automatically
+  replaced. Source and published-package CI and focused device regression of
+  Glass/Liquid navigation, Sheet/menu/dialog layering, search, OOBE and resume
+  are required before accepting this graph. Do not change the active app
+  Build or promote a candidate without that evidence.
+- The previous published graph was `0.9.5-fd606f8c-SNAPSHOT` at
   `fd606f8c7c09b0b2c0b3162d79d7192b053ace80`.
-  The upstream [snapshot publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017515),
+  Its [snapshot publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017515),
   [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017456)
   and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017435)
   all succeeded at that exact revision. Relative to `02da3840`, the published
