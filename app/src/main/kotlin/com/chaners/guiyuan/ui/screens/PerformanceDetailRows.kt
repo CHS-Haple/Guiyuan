@@ -186,7 +186,7 @@ internal fun MemoryMetricBlock(value: CpuMeasurement) {
             ), prominent = true)
             if (before != null && after != null) {
                 MetricCaption(stringResource(R.string.performance_metric_memory_change,
-                    stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_000_000.0)))
+                    stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_048_576.0)))
             }
         }
     }
@@ -194,7 +194,7 @@ internal fun MemoryMetricBlock(value: CpuMeasurement) {
 
 @Composable
 private fun memoryValue(bytes: Long?, unavailable: String): String =
-    bytes?.let { stringResource(R.string.performance_mebibytes, it / 1_000_000.0) } ?: unavailable
+    bytes?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable
 
 @Composable
 private fun pair(before: String, after: String): String =

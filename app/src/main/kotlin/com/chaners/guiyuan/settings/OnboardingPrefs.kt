@@ -17,7 +17,7 @@ internal object OnboardingPrefs {
     private const val PRIVACY_ACK_KEY = "privacy_ack_version"
     private const val TERMS_ACK_KEY = "terms_ack_version"
     // Increment only when a substantive agreement revision requires fresh acknowledgment.
-    private const val PRIVACY_ACK_VERSION = 6
+    private const val PRIVACY_ACK_VERSION = 7
     private const val TERMS_ACK_VERSION = 4
 
     internal fun hasCurrentAgreementAcknowledgment(privacy: Int, terms: Int): Boolean =
