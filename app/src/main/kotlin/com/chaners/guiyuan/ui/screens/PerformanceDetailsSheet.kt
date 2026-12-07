@@ -68,7 +68,6 @@ internal fun PerformanceDetailsSheet(
     val (state, reportContext, report, deletion) = data
     val rounds = state.recordedRounds()
     val sharedModuleBuild = commonRuntimeBuild(rounds)
-    val installedBuild = reportContext?.appIdentity?.build
     val titles = listOf(stringResource(R.string.performance_details_overview)) + rounds.mapIndexed { index, _ ->
         if (state.plan.mode == PerformanceMode.QUICK) stringResource(R.string.performance_details_data)
         else stringResource(R.string.performance_round_number, index + 1)
@@ -148,14 +147,13 @@ internal fun PerformanceDetailsSheet(
     CompositionLocalProvider(LocalGlassBackdrop provides sheetBackdrop) {
         PerformanceCategorySheet(
             show = show && showCategory && selected != null,
-            category = selected?.category,
-            round = selected?.let { rounds.getOrNull(it.roundIndex) },
-            scenario = state.scenario,
-            showModuleBuild = sharedModuleBuild == null,
-            installedBuild = installedBuild,
+            selected = selected?.let { request ->
+                rounds.getOrNull(request.roundIndex)?.let { round ->
+                    PerformanceCategoryData(request.category, round, sharedModuleBuild == null)
+                }
+            },
+            data = data,
             detailBackdrop = detailBackdrop,
-            report = report,
-            deletion = deletion,
             onDismiss = { showCategory = false },
             onDismissFinished = {
                 if (!showCategory && selection == selected) selection = null
