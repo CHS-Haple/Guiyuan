@@ -26,7 +26,7 @@ charging-resource receipts now return before copying state.
 ## On-demand SystemUI resource measurement
 
 The companion app owns a single test session. The selectable protocol
-v5 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
+v8 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
 over the app (30 s, one round). Historical v4 protocol identities remain
 readable. Retired Home protocols remain readable in historical
 reports but are not selectable. The test page temporarily keeps its view awake;
@@ -189,9 +189,9 @@ unverified; the combined integration source is not an accepted release.
 The full-screen preparation page displays an immutable protocol before confirmation.
 A separate bounded read of the existing SystemUI endpoint checks access before
 the timed workload; a failed check disables confirmation. It is not a sample.
-APP-IDLE-60-V5 uses 5 s preparation and 60 s sampling, with a view-owned native
+APP-IDLE-60-V8 uses 5 s preparation and 60 s sampling, with a view-owned native
 keep-screen-on flag restored on disposal. No system setting is changed.
-Control Center uses CC-APP-30-V5: 3 s preparation and 30 s
+Control Center uses CC-APP-30-V8: 3 s preparation and 30 s
 sampling, with a conservative minimum configured screen timeout of 60 s.
 Both active scenarios keep the test page on screen with a view-owned native
 keep-screen-on flag. The old HOME-IDLE and CC-30 protocol identifiers remain
@@ -202,7 +202,7 @@ A dynamic receiver observes screen-off, charging connect/disconnect, power-save
 changes and detectable orientation changes during the bounded job, with
 interactive
 checks before preparation, before sampling and at the observation boundary.
-Protocol v5 retains the v4 observation boundary: it closes observation after
+Protocol v8 retains the existing observation boundary: it closes observation after
 the CPU endpoint and, when present,
 the entire admissible module completion grace. It records environment endpoints
 before diagnostic log reads and exposes a separate result-collection state.
@@ -212,10 +212,15 @@ Detected noninteractive state during observation interrupts and discards the
 current sample. App-idle also
 interrupts on page disposal, Activity pause or observed window focus loss.
 The existing app runtime preference listener reports runtime-setting changes
-without initializing a session outside the test page. Controlled workloads
-interrupt on charging, power-mode, orientation and configuration changes in
-both quick and standard modes. FREE-MANUAL-V7 retains these event types instead.
-Standard tests stop under severe thermal status at round entry. The receiver is
+without initializing a session outside the test page. Both controlled modes
+interrupt on orientation or runtime configuration changes during observation.
+Quick v8 records charging and power-mode events instead of interrupting;
+standard mode retains its controlled power inputs. FREE-MANUAL-V7 retains
+all four event types. Ordinary thermal, brightness, temperature and refresh
+mode changes are recorded at existing endpoints and do not terminate sampling.
+Standard tests retain their severe thermal guard at round entry. Missing
+endpoint evidence after a completed observation limits statistics; it does not
+invalidate that observation. The receiver is
 removed in
 finally; no permanent listener, wake lock or system setting write. This
 is not continuous physical-display, foreground-window or touch validation.
@@ -238,7 +243,12 @@ App-idle supports one or
 three fixed rounds with a fresh preparation period before each one. Endpoint
 settings, app runtime configuration equality, process and observed module
 generation are checked; completed rounds survive cancellation/interruption.
-CPU median/range is available only for a complete matched three-round series.
+A final completed observation is not marked interrupted solely because of an
+endpoint or between-round identity mismatch. Single returned observations remain
+visible independently of series admission, CPU availability or optional timing
+fields. CPU median/range requires a complete matched three-round series;
+v8 additionally requires the existing display-mode and temperature comparison
+gate. Historical protocols and captured reports retain their original identities.
 The dedicated task route retains interrupted/cancelled results and permits a
 fresh preflight before retry. Native cumulative progress represents planned
 preparation and sample windows, not IO or evidence validity. The countdown
@@ -272,8 +282,8 @@ engineering proposal, not a calibrated thermal equivalence guarantee.
 Display.Mode.refreshRate describes the reported mode, not actual frame cadence.
 Read it only at existing condition snapshots, with no display listener,
 polling or new permissions. Adaptive changes between endpoints are not
-observed. Standard round acceptance and descriptive per-series aggregation
-retain the existing criteria. Real-device timing and display-mode validation
+observed. Descriptive observations remain readable when these conditions
+differ; controlled round admission does not require thermal or display equality. Real-device timing and display-mode validation
 remain outstanding.
 
 ## Selected layout and transition call boundaries
@@ -619,7 +629,8 @@ the report for any failure; a screenshot alone is not sampling evidence.
 | App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; bounded one-second progress updates, no continuous animation |
 | Retired Home protocols | Not selectable; historical protocol identifiers and reports remain readable |
 | CC-APP-30 guided, timeout at least 60 s | No launcher transition; five planned cycles over the test page, optional paired native visibility receipts; leaving the host interrupts |
-| Screen off, focus loss, app departure, power or runtime setting change during observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
+| Screen off, required focus loss, app departure, orientation or runtime setting change in a controlled observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
+| Natural endpoint changes; quick-mode power changes | Observation continues; recorded changes restrict comparison rather than hiding measured values |
 | Return during final result collection | Completed observation retained; no new measurement or unexpected screen wake |
 | Cancel and immediate retry | One session at a time; request cleanup or bounded expiry; no stale activity accepted |
 | Free reproduction | No planned duration; continue across renewal windows; positive timer; End test records actual endpoints; cancel discards; service and notification retire |
@@ -663,7 +674,7 @@ device comparison protocol above for that claim.
   Preparation uses the shared OOBE permission row and help anchor, with
   check-only success and explicit failure explanations in the help.
 - During sampling retain heading, progress card, two-column countdown and
-  status region. CC protocol v5 provides five consecutive six-second action
+  status region. CC protocol v8 provides five consecutive six-second action
   slots from the actual sampling clock after the user starts the test. No
   additional confirmation pauses or per-slot CPU samples are introduced.
   Slot numbers are instructions, not verified gesture counts. Test preparation

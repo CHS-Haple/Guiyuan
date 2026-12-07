@@ -32,7 +32,7 @@ class PerformanceSessionTest {
         gate.complete(outcome)
         yield()
         yield()
-        assertEquals(PerformanceState.Finished(plan(PerformanceScenario.CONTROL_CENTER), listOf(PerformanceRound(outcome))), owner.state.value)
+        assertEquals(PerformanceState.Finished(plan(PerformanceScenario.CONTROL_CENTER), listOf(PerformanceRound(outcome, observedEnvironmentChanges = emptyList()))), owner.state.value)
     }
 
     @Test
@@ -128,6 +128,36 @@ class PerformanceSessionTest {
     }
 
     @Test
+    fun quickPowerEventsAreRecordedWithoutInterrupting() = runBlocking {
+        val gate = CompletableDeferred<CpuOutcome>()
+        var signal: ((PerformanceInterruption) -> Unit)? = null
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); gate.await() },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions }
+                this.readConfig = { stablePerformanceConfig }
+                this.observation = { callback ->
+                    signal = callback
+                    AutoCloseable {}
+                }
+            },
+        )
+        owner.selectMode(PerformanceMode.QUICK)
+        owner.start()
+        yield()
+        requireNotNull(signal).invoke(PerformanceInterruption.CHARGING_CHANGED)
+        requireNotNull(signal).invoke(PerformanceInterruption.POWER_MODE_CHANGED)
+        assertTrue(owner.state.value is PerformanceState.Running)
+        gate.complete(measuredPerformanceFixture(1.0))
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Finished
+        assertEquals(listOf(PerformanceInterruption.CHARGING_CHANGED, PerformanceInterruption.POWER_MODE_CHANGED),
+            result.rounds.single().observedEnvironmentChanges)
+    }
+
+    @Test
     fun guidedInteractionFinishesWithoutHomeNavigation() = runBlocking {
         val owner = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE) },
@@ -139,7 +169,7 @@ class PerformanceSessionTest {
         owner.start()
         repeat(4) { yield() }
         assertTrue(owner.state.value is PerformanceState.Finished)
-        assertEquals(PerformanceProtocol.CC_APP_30_V5, owner.state.value.plan.protocol)
+        assertEquals(PerformanceProtocol.CC_APP_30_V8, owner.state.value.plan.protocol)
     }
 
     @Test

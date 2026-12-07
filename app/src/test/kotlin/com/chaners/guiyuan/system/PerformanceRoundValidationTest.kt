@@ -14,11 +14,24 @@ class PerformanceRoundValidationTest {
     )
 
     @Test
-    fun knownChangeRejectsQuickAndStandard() {
+    fun powerChangeIsRecordedInQuickButStopsFurtherControlledStandardRounds() {
         val changed = round.copy(after = conditions.copy(plugged = 1))
+        assertNull(roundValidationIssue(PerformanceMode.QUICK, changed))
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, roundValidationIssue(PerformanceMode.STANDARD, changed))
         for (mode in PerformanceMode.entries) {
-            assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, roundValidationIssue(mode, changed))
             assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, roundValidationIssue(mode, round.copy(configMatched = false)))
+        }
+    }
+
+    @Test
+    fun naturalChangesDoNotInvalidateCompletedSampling() {
+        val before = conditions.copy(thermalStatus = 1, temperatureTenths = 471, displayModeRefreshMilliHz = 60_000)
+        val after = before.copy(thermalStatus = 0, temperatureTenths = 481, displayModeRefreshMilliHz = 120_000, brightness = 212)
+        val changed = round.copy(before = before, after = after)
+        assertEquals(false, changed.endpointConditionsMatched)
+        assertEquals(true, changed.hasEnvironmentVariation)
+        for (mode in PerformanceMode.entries) {
+            assertNull(roundValidationIssue(mode, changed))
         }
     }
 
@@ -32,12 +45,13 @@ class PerformanceRoundValidationTest {
     }
 
     @Test
-    fun missingEvidenceBlocksOnlyStandardAggregation() {
+    fun missingEndpointEvidenceDoesNotInterruptCompletedSampling() {
         val unknown = round.copy(after = conditions.copy(brightness = null))
-        assertNull(roundValidationIssue(PerformanceMode.QUICK, unknown))
-        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, roundValidationIssue(PerformanceMode.STANDARD, unknown))
-        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, roundValidationIssue(PerformanceMode.STANDARD, round.copy(configMatched = null)))
-        assertNull(roundValidationIssue(PerformanceMode.STANDARD, round))
+        for (mode in PerformanceMode.entries) {
+            assertNull(roundValidationIssue(mode, unknown))
+            assertNull(roundValidationIssue(mode, round.copy(configMatched = null)))
+        }
+        assertNull(unknown.endpointConditionsMatched)
     }
 
     @Test

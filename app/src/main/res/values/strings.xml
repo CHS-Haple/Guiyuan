@@ -138,8 +138,13 @@
     <string name="performance_cancelling">Cancelling…</string>
     <string name="performance_cancelled">Test cancelled</string>
     <string name="performance_results">Module observations</string>
-    <string name="performance_findings_unavailable">Insufficient module data</string>
-    <string name="performance_findings_unavailable_note">View available data in test details</string>
+    <string name="performance_findings_unavailable">No module data collected</string>
+    <string name="performance_findings_unavailable_note">No module observation was returned</string>
+    <string name="performance_findings_single_observation">Data from one recorded round</string>
+    <string name="performance_findings_partial">Module data collected in %1$d/%2$d rounds. View each round in test details</string>
+    <string name="performance_cpu_series_not_combined">Conditions for combined statistics not met. View individual rounds</string>
+    <string name="performance_environment_recorded_note">Environment changes recorded. Comparability is assessed separately</string>
+    <string name="performance_guide_quick_environment">Keep the screen on and follow the test instructions. Power changes are recorded</string>
     <string name="performance_avoided_visibility">Skipped redundant visibility updates</string>
     <string name="performance_findings_count">%1$d calls</string>
     <string name="performance_findings_timing">%1$d completed samples · Total %2$.3f ms\nLongest %3$.3f ms</string>

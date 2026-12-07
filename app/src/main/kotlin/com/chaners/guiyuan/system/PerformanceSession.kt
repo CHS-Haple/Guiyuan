@@ -111,7 +111,7 @@ internal class PerformanceSession(
             return
         }
         manualStop = if (protocol.manual) CompletableDeferred() else null
-        observedEnvironmentChanges = if (protocol.allowsEnvironmentChanges) linkedSetOf() else null
+        observedEnvironmentChanges = if (expected.recordsPowerChanges) linkedSetOf() else null
         results.begin(protocol)
         mutableTracePhase.value = TraceExecutionPhase.WAITING
         mutableBusy.value = true
@@ -190,7 +190,7 @@ internal class PerformanceSession(
     @MainThread
     fun interrupt(reason: PerformanceInterruption) {
         val changes = observedEnvironmentChanges
-        if (changes != null && reason.isObservableEnvironmentChange) {
+        if (changes != null && mutableState.value.plan.recordsEnvironmentChange(reason)) {
             // Record from session start to the endpoint boundary, including transient changes.
             val current = mutableState.value
             if (current is PerformanceState.Preparing || current is PerformanceState.Running) changes.add(reason)
@@ -332,7 +332,9 @@ internal class PerformanceSession(
             val issue = observed.issue ?: roundValidationIssue(plan.mode, observed, protocol.allowsEnvironmentChanges)
                 ?: rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
             rounds += observed.copy(issue = issue)
-            if (issue != null) {
+            // A completed final observation is not an early termination merely because
+            // its endpoints or identity cannot be combined with other rounds.
+            if (issue != null && (observed.issue != null || rounds.size < plan.mode.rounds)) {
                 interruptSeries(issue)
                 return false
             }

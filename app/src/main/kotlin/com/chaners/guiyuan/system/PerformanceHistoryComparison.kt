@@ -82,6 +82,9 @@ private fun comparisonStatus(
     val oldConfig = old.appConfigFingerprint ?: return ComparisonStatus.CONFIG_UNVERIFIED
     val newConfig = new.appConfigFingerprint ?: return ComparisonStatus.CONFIG_UNVERIFIED
     if (oldConfig != newConfig) return ComparisonStatus.CONFIG_DIFFERS
+    if ((before.rounds + after.rounds).any { it.endpointConditionsMatched == false || !it.observedEnvironmentChanges.isNullOrEmpty() }) {
+        return ComparisonStatus.ENVIRONMENT_DIFFERS
+    }
     val oldConditions = matchingEndpoints(before) ?: return ComparisonStatus.ENVIRONMENT_UNVERIFIED
     val newConditions = matchingEndpoints(after) ?: return ComparisonStatus.ENVIRONMENT_UNVERIFIED
     if (!oldConditions.matches(newConditions)) return ComparisonStatus.ENVIRONMENT_DIFFERS
@@ -115,7 +118,7 @@ private fun matchingEndpoints(state: PerformanceState.Finished): PerformanceCond
 private const val COMPARISON_TEMPERATURE_SPAN_TENTHS = 20L
 
 /** Conservative endpoint comparison, not proof of continuous temperature or refresh cadence. */
-private fun comparisonDisplayAndTemperature(rounds: List<PerformanceRound>): ComparisonStatus {
+internal fun comparisonDisplayAndTemperature(rounds: List<PerformanceRound>): ComparisonStatus {
     val endpoints = rounds.flatMap { listOf(it.before, it.after) }
     val rates = endpoints.map { it?.displayModeRefreshMilliHz?.takeIf { rate -> rate > 0 } }
     val temperatures = endpoints.map { it?.temperatureTenths }

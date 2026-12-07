@@ -45,11 +45,14 @@ internal enum class PerformanceProtocol(
     JANK_TRACE_30_V5("JANK-TRACE-30-V5", PerformanceDuration.STANDARD, 0, 0L),
     FREE_MANUAL_V6("FREE-MANUAL-V6", null, 0, 0L),
     FREE_MANUAL_V7("FREE-MANUAL-V7", null, 0, 0L),
+    APP_IDLE_60_V8("APP-IDLE-60-V8", PerformanceDuration.EXTENDED, 5, 0L),
+    CC_APP_30_V8("CC-APP-30-V8", PerformanceDuration.STANDARD, 3, 60_000L, guidedCycles = 5),
     ;
 
     val manual: Boolean get() = duration == null
     val allowsEnvironmentChanges: Boolean get() = this == FREE_MANUAL_V7
     val version: Int get() = when (this) {
+        APP_IDLE_60_V8, CC_APP_30_V8 -> 8
         FREE_MANUAL_V7 -> 7
         FREE_MANUAL_V6 -> 6
         else -> VERSION
@@ -73,6 +76,12 @@ internal data class PerformancePlan(
     val systemTrace: Boolean = false,
 ) {
     val requestsTrace: Boolean get() = systemTrace || scenario == PerformanceScenario.JANK_TRACE
+    val recordsPowerChanges: Boolean get() = protocol?.allowsEnvironmentChanges == true ||
+        (protocol?.version == 8 && mode == PerformanceMode.QUICK)
+
+    fun recordsEnvironmentChange(reason: PerformanceInterruption): Boolean =
+        (protocol?.allowsEnvironmentChanges == true && reason.isObservableEnvironmentChange) ||
+            (recordsPowerChanges && (reason == PerformanceInterruption.CHARGING_CHANGED || reason == PerformanceInterruption.POWER_MODE_CHANGED))
 }
 
 internal fun planPerformance(
@@ -83,11 +92,11 @@ internal fun planPerformance(
 ): PerformancePlan {
     val timeout = timeoutMs?.takeIf { it > 0L }
     val protocol = when (scenario) {
-        PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60_V5
+        PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60_V8
         PerformanceScenario.IDLE_HOME -> null
         PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_MANUAL_V7
         PerformanceScenario.JANK_TRACE -> PerformanceProtocol.JANK_TRACE_30_V5
-        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30_V5.takeIf {
+        PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30_V8.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
         }
     }

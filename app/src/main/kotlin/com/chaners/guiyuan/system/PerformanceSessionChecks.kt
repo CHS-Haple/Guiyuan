@@ -41,10 +41,12 @@ internal class PerformanceSessionChecks(private val environment: PerformanceSess
         initialConfig: RuntimeSnapshot?,
         configBefore: RuntimeSnapshot?,
     ): PerformanceInterruption? = when {
-        plan.mode == PerformanceMode.STANDARD && (before?.complete != true || configBefore == null) ->
+        first == null && plan.mode == PerformanceMode.STANDARD && (before?.complete != true || configBefore == null) ->
             PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
-        first != null && (before == null || first.before?.matches(before) != true || initialConfig != configBefore) ->
-            PerformanceInterruption.ENVIRONMENT_CHANGED
+        first != null && (
+            (before != null && first.before?.controlledInputsChangedFrom(before) == true) ||
+                (initialConfig != null && configBefore != null && initialConfig != configBefore)
+            ) -> PerformanceInterruption.ENVIRONMENT_CHANGED
         else -> null
     }
 

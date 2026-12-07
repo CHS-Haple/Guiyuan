@@ -24,13 +24,23 @@ internal fun performanceFindings(state: PerformanceState): PerformanceFindings? 
         exploratoryWindowsComplete(finished.plan, summaries)
     } else activityWindowsComparable(finished)
     if (!admitted) return null
-    return PerformanceFindings(
+    return summarizeModuleObservations(summaries)
+}
+
+/** One valid returned observation remains descriptive even if the series cannot be combined. */
+internal fun singleRoundFindings(round: PerformanceRound): PerformanceFindings? {
+    val summary = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary ?: return null
+    if (summary.observedFromElapsedMs < 0L || summary.observedUntilElapsedMs <= summary.observedFromElapsedMs) return null
+    return summarizeModuleObservations(listOf(summary))
+}
+
+private fun summarizeModuleObservations(summaries: List<ActivitySummary>): PerformanceFindings =
+    PerformanceFindings(
         observedRounds = summaries.size,
         model = pathFinding(summaries, ActivitySummary::modelTiming, ActivitySummary::modelEvaluations),
         draw = pathFinding(summaries, ActivitySummary::drawTiming, ActivitySummary::completedDraws),
         avoidedVisibilityInvalidations = sumNonnegative(summaries.map { it.redrawEvidence?.redundantVisible }),
     )
-}
 
 private fun pathFinding(
     summaries: List<ActivitySummary>,

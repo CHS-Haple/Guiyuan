@@ -137,8 +137,13 @@
     <string name="performance_cancelling">正在取消…</string>
     <string name="performance_cancelled">测试已取消</string>
     <string name="performance_results">模块观测结果</string>
-    <string name="performance_findings_unavailable">模块数据不足</string>
-    <string name="performance_findings_unavailable_note">已有数据可在测试详情中查看</string>
+    <string name="performance_findings_unavailable">未采集到模块数据</string>
+    <string name="performance_findings_unavailable_note">未返回模块观测记录</string>
+    <string name="performance_findings_single_observation">已记录的单轮数据</string>
+    <string name="performance_findings_partial">已采集 %1$d/%2$d 轮模块数据，可在测试详情中查看各轮记录</string>
+    <string name="performance_cpu_series_not_combined">未满足合并统计条件，可查看各轮数据</string>
+    <string name="performance_environment_recorded_note">已记录环境变化，可比性单独评估</string>
+    <string name="performance_guide_quick_environment">保持亮屏并按指引测试，电源状态变化将被记录</string>
     <string name="performance_avoided_visibility">跳过的重复可见性刷新</string>
     <string name="performance_findings_count">%1$d 次</string>
     <string name="performance_findings_timing">%1$d 个完整样本 · 累计 %2$.3f ms\n最长 %3$.3f ms</string>

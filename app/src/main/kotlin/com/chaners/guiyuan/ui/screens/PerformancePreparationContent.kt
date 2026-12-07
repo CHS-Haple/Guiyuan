@@ -171,8 +171,11 @@ private fun PreparationInstructions(plan: PerformancePlan) {
         }
     }
     CheckNote(stringResource(
-        if (plan.protocol?.allowsEnvironmentChanges == true) R.string.performance_guide_free_environment
-        else R.string.performance_guide_common_summary,
+        when {
+            plan.protocol?.allowsEnvironmentChanges == true -> R.string.performance_guide_free_environment
+            plan.recordsPowerChanges -> R.string.performance_guide_quick_environment
+            else -> R.string.performance_guide_common_summary
+        },
     ))
     if (plan.requestsTrace) {
         if (plan.systemTrace) {

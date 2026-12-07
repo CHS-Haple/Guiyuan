@@ -48,6 +48,23 @@ class PerformanceFindingsTest {
     }
 
     @Test
+    fun completedRoundEvidenceSurvivesRejectedSeriesAndIndependentCpuFailure() {
+        val recorded = round().copy(issue = PerformanceInterruption.ENVIRONMENT_CHANGED)
+        val interrupted = PerformanceState.Interrupted(plan, PerformanceInterruption.ENVIRONMENT_CHANGED, listOf(recorded))
+        assertNull(performanceFindings(interrupted))
+        val observation = requireNotNull(singleRoundFindings(recorded))
+        assertEquals(ModulePathFinding(5, 8_000_000L, 4_000_000L), observation.model)
+        assertEquals(ModulePathFinding(3, 6_000_000L, 3_000_000L), observation.draw)
+        assertEquals(observation, singleRoundFindings(recorded.copy(outcome = CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE))))
+        val measured = (recorded.activity as ModuleActivityOutcome.Measured).value
+        val missing = recorded.copy(activity = ModuleActivityOutcome.Measured(measured.copy(
+            summary = measured.summary.copy(modelTiming = null),
+        )))
+        assertNull(requireNotNull(singleRoundFindings(missing)).model)
+        assertEquals(observation.draw, requireNotNull(singleRoundFindings(missing)).draw)
+    }
+
+    @Test
     fun completeSeriesUsesTotalsAndPeakNotSumOfPeaks() {
         val round = round()
         val standard = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, PerformanceMode.STANDARD)

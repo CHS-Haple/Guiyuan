@@ -35,6 +35,9 @@ internal fun PerformanceTerminalContent(
     } else title
     TaskStageHeading(stringResource(displayTitle), icon, state.plan.taskSummary())
     if (state is PerformanceState.Interrupted) CheckNote(stringResource(state.reason.summaryRes()))
+    if (state.recordedRounds().any { it.hasEnvironmentVariation }) {
+        CheckNote(stringResource(R.string.performance_environment_recorded_note))
+    }
     SmallTitle(
         stringResource(if (isTrace) R.string.performance_capture_results else R.string.performance_results),
         modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp),

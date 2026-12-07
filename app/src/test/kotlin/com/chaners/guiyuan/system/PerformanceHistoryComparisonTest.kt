@@ -34,7 +34,7 @@ class PerformanceHistoryComparisonTest {
             PerformanceReportContext(
                 startedAt = "2026-12-05T00:00:00Z",
                 device = RuntimeEnv("maker", "name", "model", "code", "17", 37, "OS4", "SystemUI", 10L),
-                protocolVersion = PerformanceProtocol.VERSION,
+                protocolVersion = requireNotNull(plan.protocol).version,
                 appConfigFingerprint = config,
             ),
         )
@@ -193,6 +193,18 @@ class PerformanceHistoryComparisonTest {
         assertEquals(ComparisonStatus.ENVIRONMENT_UNVERIFIED, legacy.status)
         assertEquals(1.0, requireNotNull(legacy.values.first().later), 0.0)
         assertNull(legacy.values.first().relativeChange())
+    }
+
+    @Test
+    fun observedPowerEventWithMatchingEndpointsRetainsValuesButWithholdsRelativeChange() {
+        val earlier = record(2.0)
+        val later = record(1.0)
+        val state = later.state as PerformanceState.Finished
+        val changed = state.rounds.single().copy(observedEnvironmentChanges = listOf(PerformanceInterruption.CHARGING_CHANGED))
+        val comparison = comparePerformanceHistory(earlier, later.copy(state = state.copy(rounds = listOf(changed))))
+        assertEquals(ComparisonStatus.ENVIRONMENT_DIFFERS, comparison.status)
+        assertEquals(1.0, requireNotNull(comparison.values.first().later), 0.0)
+        assertTrue(comparison.values.all { it.relativeChange() == null })
     }
 
     @Test

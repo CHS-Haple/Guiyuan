@@ -16,6 +16,7 @@ import com.chaners.guiyuan.system.PerformanceRound
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.system.cpuRepeatability
 import com.chaners.guiyuan.system.performanceFindings
+import com.chaners.guiyuan.system.singleRoundFindings
 import com.chaners.guiyuan.system.ModulePathFinding
 import com.chaners.guiyuan.system.TraceCaptureStatus
 import com.chaners.guiyuan.system.TraceFileStatus
@@ -54,14 +55,12 @@ internal fun PerformanceTraceSummary(state: PerformanceState) {
 
 @Composable
 internal fun PerformanceModuleSummary(state: PerformanceState) {
-    val evidence = performanceFindings(state)
+    val rounds = state.recordedRounds()
+    val summary = (rounds.singleOrNull()?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+    val combined = performanceFindings(state)
+    val evidence = combined ?: rounds.singleOrNull()?.let(::singleRoundFindings)
     if (evidence == null) {
-        val failures = state.recordedRounds().mapNotNull { (it.activity as? ModuleActivityOutcome.Unavailable)?.reason }
-        val sharedFailure = failures.distinct().singleOrNull()?.takeIf { failures.size == state.recordedRounds().size }
-        DetailSummaryRow(
-            R.string.performance_findings_unavailable,
-            stringResource(sharedFailure?.summaryRes() ?: R.string.performance_findings_unavailable_note),
-        )
+        ModuleObservationAvailability(state, rounds)
         return
     }
     FindingTimingRow(R.string.performance_model_timing, evidence.model)
@@ -71,14 +70,34 @@ internal fun PerformanceModuleSummary(state: PerformanceState) {
         evidence.avoidedVisibilityInvalidations?.let { stringResource(R.string.performance_findings_count, it) }
             ?: stringResource(R.string.performance_unavailable),
     )
-    val summary = (state.recordedRounds().singleOrNull()?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
-    if (summary != null) {
-        val slow = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
-        DetailValueRow(R.string.performance_slow_paths,
-            slow?.let { stringResource(R.string.performance_findings_count, it.eligibleCount) }
-                ?: stringResource(R.string.performance_unavailable))
+    if (summary != null) SlowPathSummary(summary)
+    if (combined == null) {
+        CheckNote(stringResource(R.string.performance_findings_single_observation))
+    } else if (state.plan.protocol?.manual != true) {
+        CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
     }
-    if (state.plan.protocol?.manual != true) CheckNote(stringResource(R.string.performance_findings_scope, evidence.observedRounds))
+}
+
+@Composable
+private fun ModuleObservationAvailability(state: PerformanceState, rounds: List<PerformanceRound>) {
+    val measured = rounds.count { it.activity is ModuleActivityOutcome.Measured }
+    if (measured > 0) {
+        DetailSummaryRow(R.string.performance_activity_title,
+            stringResource(R.string.performance_findings_partial, measured, state.plan.mode.rounds))
+    } else {
+        val failures = rounds.mapNotNull { (it.activity as? ModuleActivityOutcome.Unavailable)?.reason }
+        val sharedFailure = failures.distinct().singleOrNull()?.takeIf { failures.size == rounds.size }
+        DetailSummaryRow(R.string.performance_findings_unavailable,
+            stringResource(sharedFailure?.summaryRes() ?: R.string.performance_findings_unavailable_note))
+    }
+}
+
+@Composable
+private fun SlowPathSummary(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+    val slow = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
+    DetailValueRow(R.string.performance_slow_paths,
+        slow?.let { stringResource(R.string.performance_findings_count, it.eligibleCount) }
+            ?: stringResource(R.string.performance_unavailable))
 }
 
 @Composable
@@ -103,7 +122,7 @@ private fun FindingTimingRow(titleRes: Int, finding: ModulePathFinding?) {
 @Composable
 internal fun OverviewResourceRows(state: PerformanceState) {
     // Endpoint snapshots belong to one round; do not mix them into a multi-round aggregate.
-    val round = state.recordedRounds().singleOrNull()?.takeIf { it.issue == null } ?: return
+    val round = state.recordedRounds().singleOrNull() ?: return
     val value = (round.outcome as? CpuOutcome.Measured)?.value ?: return
     MemoryMetricBlock(value)
     DetailValueRow(R.string.performance_threads, stringResource(R.string.performance_before_after,
@@ -116,8 +135,8 @@ internal fun OverviewResourceRows(state: PerformanceState) {
 internal fun PerformanceResourceSummary(state: PerformanceState) {
     val rounds = state.recordedRounds()
     val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
-    val single = rounds.singleOrNull()?.takeIf { it.issue == null }?.outcome as? CpuOutcome.Measured
-    val measured = if (state.plan.mode == PerformanceMode.QUICK) single?.value?.coreEquivalentPercent else null
+    val single = rounds.singleOrNull()?.outcome as? CpuOutcome.Measured
+    val measured = single?.value?.coreEquivalentPercent
     val value = stats?.median ?: measured
     MetricBlock(R.string.performance_cpu_equivalent) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -129,6 +148,9 @@ internal fun PerformanceResourceSummary(state: PerformanceState) {
                     R.string.performance_result_min to formatPercent(stats.min),
                     R.string.performance_result_max to formatPercent(stats.max),
                 ))
+            }
+            if (stats == null && state.plan.mode == PerformanceMode.STANDARD && rounds.any { it.outcome is CpuOutcome.Measured }) {
+                MetricNote(R.string.performance_cpu_series_not_combined)
             }
             if (state.plan.protocol?.manual != true) {
                 MetricPairs(listOf(R.string.performance_recorded_rounds to

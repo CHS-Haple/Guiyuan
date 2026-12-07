@@ -14,9 +14,21 @@ class PerformanceProtocolTest {
     @Test
     fun shortTimeoutNeverSilentlyChangesScenario() {
         assertNull(planPerformance(PerformanceScenario.CONTROL_CENTER, 30_000L).protocol)
-        assertEquals(PerformanceProtocol.CC_APP_30_V5, planPerformance(PerformanceScenario.CONTROL_CENTER, 60_000L).protocol)
-        assertEquals(PerformanceProtocol.APP_IDLE_60_V5, planPerformance(PerformanceScenario.IDLE_APP, 15_000L).protocol)
-        assertEquals(PerformanceProtocol.APP_IDLE_60_V5, planPerformance(PerformanceScenario.IDLE_APP, null).protocol)
+        assertEquals(PerformanceProtocol.CC_APP_30_V8, planPerformance(PerformanceScenario.CONTROL_CENTER, 60_000L).protocol)
+        assertEquals(PerformanceProtocol.APP_IDLE_60_V8, planPerformance(PerformanceScenario.IDLE_APP, 15_000L).protocol)
+        assertEquals(PerformanceProtocol.APP_IDLE_60_V8, planPerformance(PerformanceScenario.IDLE_APP, null).protocol)
+    }
+
+    @Test
+    fun controlledProtocolV8RecordsPowerEventsOnlyInQuickMode() {
+        val quick = planPerformance(PerformanceScenario.IDLE_APP, 60_000L, PerformanceMode.QUICK)
+        val standard = quick.copy(mode = PerformanceMode.STANDARD)
+        assertEquals(8, quick.protocol?.version)
+        assertEquals(5, quick.protocol?.preparationSeconds)
+        assertEquals(true, quick.recordsEnvironmentChange(PerformanceInterruption.CHARGING_CHANGED))
+        assertEquals(false, quick.recordsEnvironmentChange(PerformanceInterruption.ORIENTATION_CHANGED))
+        assertEquals(false, standard.recordsEnvironmentChange(PerformanceInterruption.CHARGING_CHANGED))
+        assertEquals(false, quick.copy(protocol = PerformanceProtocol.APP_IDLE_60_V5).recordsPowerChanges)
     }
 
     @Test

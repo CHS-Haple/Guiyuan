@@ -143,6 +143,10 @@ internal object PerformanceReport {
             appendLine("interruptionPolicy=screenOff,captureAvailability")
             appendLine("allowedEnvironmentChanges=charging,powerSave,orientation,appConfig")
             appendLine("environmentChangeEvidence=distinct-observed-event-types-before-collection")
+        } else if (plan.recordsPowerChanges) {
+            appendLine("interruptionPolicy=screenOff,orientation,appConfig")
+            appendLine("allowedEnvironmentChanges=charging,powerSave")
+            appendLine("environmentChangeEvidence=distinct-observed-event-types-before-collection")
         } else {
             appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
         }

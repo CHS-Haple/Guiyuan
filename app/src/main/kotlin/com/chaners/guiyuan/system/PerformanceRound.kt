@@ -26,6 +26,11 @@ internal data class PerformanceConditions(
             differs(brightness, other.brightness) ||
             differs(brightnessMode, other.brightnessMode)
 
+    /** Natural thermal, temperature, display and brightness fluctuations are descriptive. */
+    fun controlledInputsChangedFrom(other: PerformanceConditions, recordPowerChanges: Boolean = false): Boolean =
+        differs(orientation, other.orientation) || (!recordPowerChanges &&
+            (differs(plugged, other.plugged) || differs(powerSave, other.powerSave)))
+
     fun matches(other: PerformanceConditions): Boolean =
         complete && other.complete && !changedFrom(other)
 
@@ -44,6 +49,13 @@ internal data class PerformanceRound(
     /** Null for older records; bounded distinct event types, not a complete event timeline. */
     val observedEnvironmentChanges: List<PerformanceInterruption>? = null,
 ) {
+    val hasEnvironmentVariation: Boolean
+        get() = configMatched == false || endpointConditionsMatched == false ||
+            !observedEnvironmentChanges.isNullOrEmpty() ||
+            (before?.temperatureTenths != null && after?.temperatureTenths != null && before.temperatureTenths != after.temperatureTenths) ||
+            (before?.displayModeRefreshMilliHz != null && after?.displayModeRefreshMilliHz != null &&
+                before.displayModeRefreshMilliHz != after.displayModeRefreshMilliHz)
+
     /** False means an observed difference, not missing endpoint evidence. */
     val endpointConditionsMatched: Boolean?
         get() {
@@ -58,6 +70,8 @@ internal data class PerformanceRepeatability(val median: Double, val min: Double
 
 internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRound>): PerformanceRepeatability? {
     if (plan.mode.rounds != 3 || rounds.size != 3) return null
+    // V8 records natural endpoint drift without aborting; do not aggregate unlike conditions.
+    if (plan.protocol?.version == 8 && comparisonDisplayAndTemperature(rounds) != ComparisonStatus.RECORDED_CONDITIONS_MATCH) return null
     if (plan.requestsTrace && rounds.any { round ->
             round.trace?.let { receipt ->
                 receipt.valid() && receipt.status == TraceCaptureStatus.SAVED &&
@@ -74,7 +88,7 @@ internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRou
     val observedGenerations = rounds.mapNotNull { (it.activity as? ModuleActivityOutcome.Measured)?.value?.runtimeSessionId }
     if (observedGenerations.distinct().size > 1) return null
     val values = rounds.map { round ->
-        if (round.issue != null || !round.hasCompleteEndpointEvidence()) return null
+        if (round.issue != null || !round.hasCompleteEndpointEvidence() || !round.observedEnvironmentChanges.isNullOrEmpty()) return null
         if (round.before?.let(baseline::matches) != true || round.after?.let(baseline::matches) != true) return null
         val sample = (round.outcome as? CpuOutcome.Measured)?.value ?: return null
         if (sample.pid != first.pid || sample.startTicks != first.startTicks) return null
@@ -92,12 +106,12 @@ internal fun roundValidationIssue(
     // Exploratory evidence is descriptive; a changed endpoint does not invalidate collection.
     if (mode == PerformanceMode.QUICK && allowEnvironmentChanges) return null
     if (round.configMatched == false) return PerformanceInterruption.ENVIRONMENT_CHANGED
-    if (round.endpointConditionsMatched == false) {
+    val before = round.before
+    val after = round.after
+    if (before != null && after != null && before.controlledInputsChangedFrom(after, recordPowerChanges = mode == PerformanceMode.QUICK)) {
         return PerformanceInterruption.ENVIRONMENT_CHANGED
     }
-    if (mode == PerformanceMode.STANDARD && !round.hasCompleteEndpointEvidence()) {
-        return PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
-    }
+    // Missing or changed observational endpoints restrict comparison, not a completed capture.
     return null
 }
 

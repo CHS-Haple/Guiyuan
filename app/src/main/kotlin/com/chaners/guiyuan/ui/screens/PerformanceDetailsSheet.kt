@@ -212,7 +212,7 @@ private fun DetailOverview(
             },
         )
     }
-    val single = state.recordedRounds().singleOrNull()?.takeIf { it.issue == null }
+    val single = state.recordedRounds().singleOrNull()
     val summary = (single?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
     DetailGroup(stringResource(R.string.performance_activity_title)) {
         if (summary != null) {
@@ -235,6 +235,12 @@ private fun DetailOverview(
     }
     if (state.plan.requestsTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { PerformanceTraceSummary(state) }
     OverviewTestInformation(state, reportContext, single)
+    if (single != null) DetailGroup {
+        CategoryEntry(RoundCategory.ENVIRONMENT, onOpen)
+    }
+    if (state.recordedRounds().any { it.hasEnvironmentVariation }) {
+        CheckNote(stringResource(R.string.performance_environment_recorded_note))
+    }
     DetailGroup(stringResource(R.string.section_device_system)) {
         DetailIdentityRows(reportContext, sharedModuleBuild)
     }
