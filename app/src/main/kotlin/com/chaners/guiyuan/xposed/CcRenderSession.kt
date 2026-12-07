@@ -529,7 +529,7 @@ internal object CcRenderSession {
         private val statusIcons = WeakReference(native.statusIcons)
         private val battery = WeakReference(native.battery)
         private val carrier = WeakReference(native.carrier)
-        private val renderView = RenderView(native.host.context)
+        private val renderView = RenderView(native.host.context, initialDiagnosticSurface = ModelSurface.CONTROL_CENTER)
         private val renderController = RenderController(renderView)
         private val anchorRect = Rect()
         private val hostLocationScratch = IntArray(2)

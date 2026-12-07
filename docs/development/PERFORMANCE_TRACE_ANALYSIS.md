@@ -1,7 +1,8 @@
 # Guiyuan Perfetto trace analysis
 
-Use this guide **after** a JANK-TRACE-30 capture. This is an offline developer
-workflow, not a performance score calculated in the app. A successful file
+Use this guide after a performance test with system tracing enabled,
+including free reproduction. Historical JANK-TRACE-30 reports are also
+supported. This is an offline developer workflow, not an in-app score. A successful file
 export only proves that a bounded, structurally framed binary trace was saved;
 it does **not** establish frame coverage, sensor availability, exclusive
 module CPU time, or a causal explanation of jank.
@@ -10,7 +11,8 @@ module CPU time, or a causal explanation of jank.
 
 1. Export the immutable Guiyuan performance text report.
 2. Locate the separately saved `Guiyuan-Trace-*.perfetto-trace` file in
-   `Downloads/Guiyuan`. Deleting performance history does not delete it.
+   `Download/Guiyuan`, as recorded in `traceSavedDirectory`. Deleting
+   performance history does not delete it. Managed traces may expire.
 3. Match the `traceSavedName` and `traceSavedBytes` in the report; for newly
    exported traces also verify `traceSavedSha256`. If absent in older
    reports, mark hash verification unavailable rather than substituting one.
@@ -74,9 +76,10 @@ WHERE p.pid = 12345 AND t.tid = 12346
 ORDER BY s.ts;
 ```
 
-Correlate the scheduling interval with the event's
-`slowPathBootTimeAnchorNs + slowPath.startOffsetNs` and
-`slowPath.durationNs`. Check the trace's timestamp clock normalization
+Correlate the scheduling interval with the event's `startBootTimeNs`
+(the fifth field in `slowPath`), or calculate it from
+`slowPathBootTimeAnchorNs + startOffsetNs`. Use the event's `durationNs`
+for the interval length. Check the trace's timestamp clock normalization
 and clock-snapshot metadata first; **do not assume** the imported `ts`
 clock equals the raw Android BOOTTIME nanoseconds without checking.
 Multiple threads or process generations can reuse numeric TIDs.
@@ -84,8 +87,9 @@ Multiple threads or process generations can reuse numeric TIDs.
 Inspect `[Selected queued callback timing]`, `[Selected owned work]`,
 `[Recent module lifecycle]` and `[Selected listener and dispatch receipts]`
 for concrete module execution or ownership evidence. The eight slow-event
-rows are the longest retained samples globally, **not** a complete event
-timeline; counts and discarded sample totals must be read alongside them.
+rows are the longest retained samples within each round, not a complete
+event timeline. Read the eligible, retained and not-retained counts for
+that round alongside the events.
 
 ## Limits on attribution
 

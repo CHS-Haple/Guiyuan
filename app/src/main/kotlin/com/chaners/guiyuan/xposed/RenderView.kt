@@ -21,6 +21,7 @@ internal class RenderView(
     context: Context,
     private val callbacks: Callbacks? = null,
     private val preview: Boolean = false,
+    initialDiagnosticSurface: ModelSurface? = null,
 ) : View(context) {
     // One immutable callback route per rendering generation; no retained global observer.
     internal class Callbacks(
@@ -51,7 +52,7 @@ internal class RenderView(
     private var model: RenderModel? = null
 
     @Volatile
-    private var diagnosticSurface: ModelSurface? = null
+    private var diagnosticSurface: ModelSurface? = initialDiagnosticSurface
 
     internal fun setDiagnosticSurface(surface: ModelSurface) {
         diagnosticSurface = surface

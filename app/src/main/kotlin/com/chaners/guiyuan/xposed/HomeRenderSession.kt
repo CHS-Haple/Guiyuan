@@ -260,6 +260,7 @@ internal object HomeRenderSession {
         private val probeView =
             RenderView(
                 context = native.host.context,
+                initialDiagnosticSurface = ModelSurface.HOME,
                 callbacks = RenderView.Callbacks(
                     onNativeConfigurationChanged = {
                         if (HomeRenderSession.current === this) {

@@ -22,7 +22,6 @@ internal class RenderController(
     ): ModelUpdate {
         val defaultDataSubscriptionId =
             SysUiDefaultDataSubSource.currentSubscriptionId()
-        view.setDiagnosticSurface(surface)
         val real = PerformanceActivityCounters.measureModel(surface) {
             RenderModel.from(
                 snapshot = snapshot,

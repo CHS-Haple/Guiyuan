@@ -243,6 +243,7 @@ internal object KeyguardRenderSession {
         private val renderView =
             RenderView(
                 resolved.host.context,
+                initialDiagnosticSurface = if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD,
                 callbacks = RenderView.Callbacks(
                     onShownChanged = ::observeAodVisibility,
                     onDrawn = { view ->
@@ -301,10 +302,10 @@ internal object KeyguardRenderSession {
         ) {
             val changedScene = this.scene != scene
             this.scene = scene
-            renderView.setDiagnosticSurface(if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD)
             this.featureEnabled = featureEnabled
             this.onPresentationReadinessChanged = onPresentationReadinessChanged
             if (changedScene) {
+                renderView.setDiagnosticSurface(if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD)
                 stopFollowingIconAlpha()
                 readyLogged = false
                 rejectedTintLogged = false
