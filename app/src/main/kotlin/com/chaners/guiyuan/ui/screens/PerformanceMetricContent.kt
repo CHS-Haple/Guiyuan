@@ -35,9 +35,11 @@ internal fun MetricBlock(@StringRes titleRes: Int, content: @Composable () -> Un
 
 @Composable
 internal fun MetricPairs(values: List<Pair<Int, String>>) {
-    val required = metricValueWidth(values.map { it.second }, MiuixTheme.textStyles.body1)
+    val labels = values.map { stringResource(it.first) }
+    val labelWidth = metricValueWidth(labels, MiuixTheme.textStyles.body2)
+    val valueWidth = metricValueWidth(values.map { it.second }, MiuixTheme.textStyles.body1)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val inline = (maxWidth - 12.dp) / 2 >= required
+        val inline = (maxWidth - 12.dp) / 2 >= maxOf(labelWidth, valueWidth)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             values.forEach { (label, value) -> MetricPair(label, value, inline) }
         }
@@ -76,7 +78,11 @@ internal fun metricValueWidth(values: List<String>, style: androidx.compose.ui.t
 @Composable
 internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = false) {
     val valueStyle = if (prominent) MiuixTheme.textStyles.title3 else MiuixTheme.textStyles.body1
-    val requiredWidth = metricValueWidth(values.map { it.second }, valueStyle)
+    val labels = values.map { stringResource(it.first) }
+    val requiredWidth = maxOf(
+        metricValueWidth(values.map { it.second }, valueStyle),
+        metricValueWidth(labels, MiuixTheme.textStyles.body2),
+    )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if ((maxWidth - 12.dp) / 2 >= requiredWidth) 2 else 1
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

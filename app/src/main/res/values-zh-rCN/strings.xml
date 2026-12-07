@@ -160,7 +160,7 @@
     <string name="performance_actual_window">实际采样时长</string>
     <string name="performance_window_value">%1$d ms · 起止读取耗时 %2$d ms</string>
     <string name="performance_milliseconds">%1$d ms</string>
-    <string name="performance_mebibytes">%1$.1f MiB</string>
+    <string name="performance_mebibytes">%1$.1f MB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
     <string name="performance_export">导出报告</string>
     <string name="performance_exported">报告已导出</string>
@@ -172,14 +172,14 @@
     <string name="performance_activity_log_failed">无法读取本次诊断日志</string>
     <string name="performance_activity_log_truncated">本次测试日志超出读取上限</string>
     <string name="performance_activity_no_evidence">未取得与本次测试匹配的模块活动数据</string>
-    <string name="performance_activity_runtime">运行模块构建编号</string>
+    <string name="performance_activity_runtime">模块构建编号</string>
     <string name="performance_activity_window">模块活动时长</string>
     <string name="performance_activity_evaluations">模型评估次数</string>
     <string name="performance_activity_model_changes">模型变化次数</string>
     <string name="performance_activity_redraws">重绘请求次数</string>
     <string name="performance_activity_draws">完成绘制次数</string>
     <string name="performance_cpu_scope_title">采集范围</string>
-    <string name="performance_cpu_scope_summary">系统资源：整个 SystemUI 进程的 CPU、内存和线程\n模块活动：归元指定路径的操作次数及耗时\nRSS：采样时点的驻留内存，以 MiB（1,048,576 字节）计</string>
+    <string name="performance_cpu_scope_summary">系统资源：SystemUI 进程的 CPU、驻留内存及线程数\n模块活动：归元指定路径的调用次数及耗时\nRSS：采样时点的驻留内存，以 MB（1,000,000 字节）计</string>
     <string name="debug_onboarding_title">首次使用引导（OOBE）</string>
     <string name="debug_onboarding_summary">查看首次使用引导，不重置完成状态</string>
     <string name="restart_scope">重启作用域</string>
@@ -874,7 +874,7 @@
     <string name="performance_redraw_direct">动画与显示状态</string>
     <string name="performance_redraw_direct_value">动画 %1$d · 恢复显示 %2$d · 已略过的重复显示 %3$d</string>
     <string name="performance_redraw_evidence_note">重复可见性更新已跳过重绘请求</string>
-    <string name="performance_cc_native_fraction">原生展开比例</string>
+    <string name="performance_cc_native_fraction">控制中心展开与收起</string>
     <string name="performance_cc_native_fraction_unavailable">未记录原生展开比例</string>
     <string name="performance_cc_native_fraction_value">展开→收起序列 %1$d 组 · 比例回调 %2$d 次</string>
     <string name="performance_cc_native_fraction_note">按接近完全展开、回到零并隐藏的序列统计</string>
@@ -922,8 +922,8 @@
     <string name="performance_details_overview">概览</string>
     <string name="performance_details_data">详细数据</string>
     <string name="performance_details_information">测试信息</string>
-    <string name="performance_details_started">测试开始</string>
-    <string name="performance_details_ended">测试结束</string>
+    <string name="performance_details_started">开始时间</string>
+    <string name="performance_details_ended">结束时间</string>
     <string name="performance_history_title">测试记录</string>
     <string name="performance_history_empty">暂无测试记录</string>
     <string name="performance_history_status">%1$s · %2$s</string>
@@ -977,8 +977,8 @@
     <string name="performance_receipts_mobile">移动信号</string>
     <string name="performance_state_receipts_value">%1$s：回调 %2$d 次 · 提交 %3$d 次</string>
     <string name="performance_state_path_timing">状态处理耗时</string>
-    <string name="performance_slow_paths">高耗时调用</string>
-    <string name="performance_lifecycle_stages">启动与重载阶段</string>
+    <string name="performance_slow_paths">慢调用</string>
+    <string name="performance_lifecycle_stages">启动与重载</string>
     <string name="performance_lifecycle_stage_count">已记录 %1$d 个阶段</string>
     <string name="performance_lifecycle_stage_note">当前模块实例保留的阶段耗时，可能早于本次测试</string>
     <string name="performance_slow_paths_value">保留 %1$d 条 · 达到采集阈值 %2$d 次</string>
@@ -990,7 +990,7 @@
     <string name="performance_model_timing">模型构建耗时</string>
     <string name="performance_draw_timing">绘制逻辑耗时</string>
     <string name="performance_timing_scope_note">耗时为操作开始至完成的经过时间</string>
-    <string name="performance_timing_no_samples">无完整耗时样本</string>
+    <string name="performance_timing_no_samples">无调用样本</string>
     <string name="performance_timing_value">%1$d 次 · 累计 %2$.3f ms\n平均 %3$.3f ms · 最长 %4$.3f ms</string>
     <string name="performance_timing_bands_value">不足 1 ms：%1$d · 1–&lt;4 ms：%2$d\n4–&lt;8 ms：%3$d · 8 ms 及以上：%4$d</string>
     <string name="performance_timing_bands_unavailable">耗时分布不可用</string>
@@ -1094,7 +1094,7 @@
     <string name="performance_metric_skipped">跳过重复显示更新</string>
     <string name="performance_metric_mean">平均耗时</string>
     <string name="performance_metric_max">最长耗时</string>
-    <string name="performance_metric_samples">完整样本数</string>
+    <string name="performance_metric_samples">调用次数</string>
     <string name="performance_metric_total">累计耗时</string>
     <string name="performance_metric_ms">%1$.3f ms</string>
     <string name="performance_metric_decimal">%1$.3f</string>
@@ -1115,9 +1115,9 @@
     <string name="performance_metric_before">测试前</string>
     <string name="performance_metric_after">测试后</string>
     <string name="performance_metric_delta">变化量</string>
-    <string name="performance_metric_memory_delta">%1$+.1f MiB</string>
+    <string name="performance_metric_memory_delta">%1$+.1f MB</string>
     <string name="performance_metric_duration">采样时长</string>
-    <string name="performance_metric_endpoint_read">起止读取耗时</string>
+    <string name="performance_metric_endpoint_read">采样时间不确定度</string>
     <string name="performance_metric_elapsed_seconds">%1$.1f 秒</string>
     <string name="performance_trace_saved_size">已保存 · %1$s</string>
     <string name="performance_metric_ftrace_span">调度事件跨度</string>
@@ -1143,10 +1143,10 @@
     <string name="performance_metric_trace_missing_count">原文件未找到</string>
     <string name="performance_metric_trace_unknown_count">状态未确认</string>
     <string name="privacy_trace_retention">自动生成的 Perfetto 追踪文件保存在 Download/Guiyuan，并关联对应测试记录，不按时间过期。在读取历史、完成测试或删除记录时，归元尝试统一管理自动追踪文件，最多保留 20 份、总计 1 GiB；超限时淘汰较早的记录及追踪。清理仅针对已核对归属、目录、生成名称和当前元数据的文件，失败后可在下次访问历史时重试。通过文件选择器主动导出的副本不参与自动清理。</string>
-    <string name="performance_model_locations">按位置查看模型变化</string>
+    <string name="performance_model_locations">模型变化位置</string>
     <string name="performance_model_location_surface">位置</string>
     <string name="performance_model_location_count">变化次数</string>
-    <string name="performance_model_location_no_changes">未观察到模型变化</string>
+    <string name="performance_model_location_no_changes">未观察到变化</string>
     <string name="performance_model_location_coverage">已定位 %1$d/%2$d 次模型变化</string>
     <string name="performance_model_location_fields">变化字段</string>
     <string name="performance_model_surface_home">状态栏</string>
@@ -1160,12 +1160,12 @@
     <string name="performance_model_field_vpn">VPN</string>
     <string name="performance_model_field_preview">预览沙盒</string>
     <string name="performance_model_field_other">其他</string>
-    <string name="performance_model_location_note">一次模型变化可能涉及多个字段。这里只定位发生变化的显示模型，不代表触发回调或实际显示帧数。</string>
+    <string name="performance_model_location_note">一次模型变化可能涉及多个显示字段</string>
     <string name="performance_render_boundaries">布局与过渡耗时</string>
     <string name="performance_path_home_layout">状态栏布局</string>
     <string name="performance_path_keyguard_layout">锁屏与熄屏显示布局</string>
     <string name="performance_path_cc_layout">控制中心投影布局</string>
     <string name="performance_path_cc_pre_draw">控制中心绘制前协调</string>
     <string name="performance_path_cc_transition_draw">控制中心过渡绘制</string>
-    <string name="performance_render_boundaries_note">记录已完成的模块调用，包含提前返回和嵌套工作\n耗时不可相加作为独占 CPU 时间或帧耗时</string>
+    <string name="performance_render_boundaries_note">调用耗时包含提前返回与嵌套工作，不等同于独占 CPU 时间或帧耗时</string>
 </resources>

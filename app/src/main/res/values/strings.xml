@@ -161,7 +161,7 @@
     <string name="performance_actual_window">Actual sampling duration</string>
     <string name="performance_window_value">%1$d ms · total endpoint read time %2$d ms</string>
     <string name="performance_milliseconds">%1$d ms</string>
-    <string name="performance_mebibytes">%1$.1f MiB</string>
+    <string name="performance_mebibytes">%1$.1f MB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
     <string name="performance_export">Export report</string>
     <string name="performance_exported">Report exported</string>
@@ -173,14 +173,14 @@
     <string name="performance_activity_log_failed">Unable to read diagnostic logs for this test</string>
     <string name="performance_activity_log_truncated">Test log exceeded the read limit</string>
     <string name="performance_activity_no_evidence">No module activity data matched this test</string>
-    <string name="performance_activity_runtime">Loaded module build</string>
+    <string name="performance_activity_runtime">Module build</string>
     <string name="performance_activity_window">Module activity duration</string>
     <string name="performance_activity_evaluations">Model evaluations</string>
     <string name="performance_activity_model_changes">Model changes</string>
     <string name="performance_activity_redraws">Redraw requests</string>
     <string name="performance_activity_draws">Completed draws</string>
     <string name="performance_cpu_scope_title">Data collected</string>
-    <string name="performance_cpu_scope_summary">System resources: CPU, memory and threads of the entire SystemUI process\nModule activity: operation counts and elapsed time of selected Guiyuan paths\nRSS: resident memory at sampling endpoints, in MiB (1,048,576 bytes)</string>
+    <string name="performance_cpu_scope_summary">System resources: CPU, resident memory and threads of the SystemUI process\nModule activity: counts and elapsed time of selected Guiyuan paths\nRSS: resident memory at sampling endpoints, in MB (1,000,000 bytes)</string>
     <string name="debug_onboarding_title">Initial setup guide (OOBE)</string>
     <string name="debug_onboarding_summary">View the initial setup guide without resetting completion status</string>
     <string name="restart_scope">Restart scopes</string>
@@ -875,7 +875,7 @@
     <string name="performance_redraw_direct">Animation and visibility</string>
     <string name="performance_redraw_direct_value">Animation %1$d · Shown %2$d · Skipped repeated show %3$d</string>
     <string name="performance_redraw_evidence_note">Repeated visibility updates skipped redraw requests</string>
-    <string name="performance_cc_native_fraction">Native expansion fraction</string>
+    <string name="performance_cc_native_fraction">Control Center expansion</string>
     <string name="performance_cc_native_fraction_unavailable">Native expansion fraction unavailable</string>
     <string name="performance_cc_native_fraction_value">%1$d expansion-to-collapse sequences · %2$d fraction callbacks</string>
     <string name="performance_cc_native_fraction_note">Counts sequences of near-full expansion, return to zero and hiding</string>
@@ -923,8 +923,8 @@
     <string name="performance_details_overview">Overview</string>
     <string name="performance_details_data">Detailed data</string>
     <string name="performance_details_information">Test information</string>
-    <string name="performance_details_started">Started</string>
-    <string name="performance_details_ended">Ended</string>
+    <string name="performance_details_started">Start time</string>
+    <string name="performance_details_ended">End time</string>
     <string name="performance_history_title">Test records</string>
     <string name="performance_history_empty">No test records</string>
     <string name="performance_history_status">%1$s · %2$s</string>
@@ -978,8 +978,8 @@
     <string name="performance_receipts_mobile">Mobile signal</string>
     <string name="performance_state_receipts_value">%1$s: %2$d callbacks · %3$d published</string>
     <string name="performance_state_path_timing">State handling elapsed time</string>
-    <string name="performance_slow_paths">Long-running calls</string>
-    <string name="performance_lifecycle_stages">Startup and reload stages</string>
+    <string name="performance_slow_paths">Slow calls</string>
+    <string name="performance_lifecycle_stages">Startup and reload</string>
     <string name="performance_lifecycle_stage_count">%1$d recorded stages</string>
     <string name="performance_lifecycle_stage_note">Retained stage timings for the current module instance, possibly before this test</string>
     <string name="performance_slow_paths_value">%1$d retained calls · %2$d met the threshold</string>
@@ -991,7 +991,7 @@
     <string name="performance_model_timing">Model construction time</string>
     <string name="performance_draw_timing">Drawing logic time</string>
     <string name="performance_timing_scope_note">Elapsed time from operation start to completion</string>
-    <string name="performance_timing_no_samples">No completed timing samples</string>
+    <string name="performance_timing_no_samples">No completed calls</string>
     <string name="performance_timing_value">%1$d samples · Total %2$.3f ms\nMean %3$.3f ms · Max %4$.3f ms</string>
     <string name="performance_timing_bands_value">Under 1 ms: %1$d · 1–&lt;4 ms: %2$d\n4–&lt;8 ms: %3$d · 8 ms and above: %4$d</string>
     <string name="performance_timing_bands_unavailable">Timing distribution unavailable</string>
@@ -1095,7 +1095,7 @@
     <string name="performance_metric_skipped">Repeated visibility updates skipped</string>
     <string name="performance_metric_mean">Mean</string>
     <string name="performance_metric_max">Longest</string>
-    <string name="performance_metric_samples">Completed samples</string>
+    <string name="performance_metric_samples">Calls</string>
     <string name="performance_metric_total">Total elapsed</string>
     <string name="performance_metric_ms">%1$.3f ms</string>
     <string name="performance_metric_decimal">%1$.3f</string>
@@ -1116,9 +1116,9 @@
     <string name="performance_metric_before">Before</string>
     <string name="performance_metric_after">After</string>
     <string name="performance_metric_delta">Change</string>
-    <string name="performance_metric_memory_delta">%1$+.1f MiB</string>
+    <string name="performance_metric_memory_delta">%1$+.1f MB</string>
     <string name="performance_metric_duration">Sampling duration</string>
-    <string name="performance_metric_endpoint_read">Endpoint read time</string>
+    <string name="performance_metric_endpoint_read">Endpoint read uncertainty</string>
     <string name="performance_metric_elapsed_seconds">%1$.1f s</string>
     <string name="performance_trace_saved_size">Saved · %1$s</string>
     <string name="performance_metric_ftrace_span">Scheduling event span</string>
@@ -1144,7 +1144,7 @@
     <string name="performance_metric_trace_missing_count">Original file not found</string>
     <string name="performance_metric_trace_unknown_count">Unverified</string>
     <string name="privacy_trace_retention">Automatic Perfetto traces are stored in Download/Guiyuan and linked to their test records. There is no age-based expiry. History access, test completion and record deletion attempt to reconcile app-owned traces: at most 20 files and 1 GiB total, evicting older records with their traces if needed. Deleting records also removes unreferenced managed traces. Cleanup checks owner, directory, exact generated name and current metadata. Failed cleanup can be retried on the next history access. Files exported with the document picker are not automatically deleted.</string>
-    <string name="performance_model_locations">Model changes by location</string>
+    <string name="performance_model_locations">Model change locations</string>
     <string name="performance_model_location_surface">Location</string>
     <string name="performance_model_location_count">Changes</string>
     <string name="performance_model_location_no_changes">No model changes observed</string>
@@ -1161,12 +1161,12 @@
     <string name="performance_model_field_vpn">VPN</string>
     <string name="performance_model_field_preview">Preview</string>
     <string name="performance_model_field_other">Other</string>
-    <string name="performance_model_location_note">A model can change multiple fields. These counts locate changed display models, not the triggering callback or rendered frames.</string>
+    <string name="performance_model_location_note">One model change can affect multiple display fields</string>
     <string name="performance_render_boundaries">Layout and transition timing</string>
     <string name="performance_path_home_layout">Status bar layout</string>
     <string name="performance_path_keyguard_layout">Lock screen / AOD layout</string>
     <string name="performance_path_cc_layout">Control center projection</string>
     <string name="performance_path_cc_pre_draw">Control center pre-draw</string>
     <string name="performance_path_cc_transition_draw">Control center transition drawing</string>
-    <string name="performance_render_boundaries_note">Completed module calls, including early returns and nested work. Durations cannot be summed as exclusive CPU or frame time.</string>
+    <string name="performance_render_boundaries_note">Elapsed time includes nested work and early returns and is not exclusive CPU or frame time</string>
 </resources>

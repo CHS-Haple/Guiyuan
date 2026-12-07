@@ -15,7 +15,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun MetricTable(headers: List<Int>, rows: List<List<String>>) {
-    val required = metricValueWidth(rows.flatten(), MiuixTheme.textStyles.body2)
+    val required = maxOf(
+        metricValueWidth(rows.flatten(), MiuixTheme.textStyles.body2),
+        metricValueWidth(headers.map { stringResource(it) }, MiuixTheme.textStyles.footnote1),
+    )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val useTable = (maxWidth - 16.dp) / 3.2f >= required
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

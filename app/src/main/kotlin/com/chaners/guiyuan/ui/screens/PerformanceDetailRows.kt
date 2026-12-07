@@ -3,6 +3,9 @@ package com.chaners.guiyuan.ui.screens
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
@@ -128,7 +131,7 @@ internal fun MemoryMetricBlock(value: CpuMeasurement) {
             ), prominent = true)
             if (before != null && after != null) {
                 MetricCaption(stringResource(R.string.performance_metric_memory_change,
-                    stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_048_576.0)))
+                    stringResource(R.string.performance_metric_memory_delta, (after.toDouble() - before) / 1_000_000.0)))
             }
         }
     }
@@ -136,7 +139,7 @@ internal fun MemoryMetricBlock(value: CpuMeasurement) {
 
 @Composable
 private fun memoryValue(bytes: Long?, unavailable: String): String =
-    bytes?.let { stringResource(R.string.performance_mebibytes, it / 1_048_576.0) } ?: unavailable
+    bytes?.let { stringResource(R.string.performance_mebibytes, it / 1_000_000.0) } ?: unavailable
 
 @Composable
 private fun pair(before: String, after: String): String =
@@ -145,12 +148,22 @@ private fun pair(before: String, after: String): String =
 /** Short values use the native end slot; longer evidence remains a wrapping summary. */
 @Composable
 internal fun DetailValueRow(@StringRes titleRes: Int, value: String) {
-    BasicComponent(
-        title = stringResource(titleRes),
-        startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) },
-        endActions = {
-            Text(value, style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.End)
-        },
-    )
+    val title = stringResource(titleRes)
+    val titleWidth = metricValueWidth(listOf(title), MiuixTheme.textStyles.headline1)
+    val valueWidth = metricValueWidth(listOf(value), MiuixTheme.textStyles.body1)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // BasicComponent: 16dp side margins, 24dp icon and two 8dp gaps.
+        val available = maxWidth - 72.dp
+        if (titleWidth + valueWidth <= available && valueWidth <= available * 0.6f) {
+            BasicComponent(
+                title = title,
+                startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) },
+                endActions = {
+                    Text(value, style = MiuixTheme.textStyles.body1, textAlign = TextAlign.End)
+                },
+            )
+        } else {
+            DetailSummaryRow(titleRes, value)
+        }
+    }
 }

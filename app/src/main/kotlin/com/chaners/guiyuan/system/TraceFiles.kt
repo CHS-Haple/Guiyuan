@@ -53,13 +53,8 @@ internal object TraceFiles {
     suspend fun overBudgetRecordIds(context: Context, records: List<PerformanceResultSnapshot>): Set<String> =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                runCatching {
-                    if (OnboardingPrefs.readingRequirements(context).privacy) return@runCatching emptySet()
-                    val rows = query(context, null) ?: return@runCatching emptySet()
-                    TraceRetentionPolicy.overBudget(records.map {
-                        TraceRetentionPolicy.Record(it.id, linkedNames(it))
-                    }, rows)
-                }.onFailure(::rethrowUserOperationFatal).getOrDefault(emptySet())
+                runCatching { overBudget(context, records) }
+                    .onFailure(::rethrowUserOperationFatal).getOrDefault(emptySet())
             }
         }
 
@@ -67,23 +62,34 @@ internal object TraceFiles {
     suspend fun pruneUnreferenced(context: Context, records: List<PerformanceResultSnapshot>) =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                runCatching {
-                    if (OnboardingPrefs.readingRequirements(context).privacy) return@runCatching
-                    val names = records.flatMap(::linkedNames).toSet()
-                    val rows = query(context, null) ?: return@runCatching
-                    val resolver = context.contentResolver
-                    TraceRetentionPolicy.unreferenced(rows, names).forEach { row ->
-                        runCatching {
-                            resolver.delete(ContentUris.withAppendedId(collection, row.id),
-                                "$owned AND _display_name=? AND date_added=? AND _size=?",
-                                ownedArgs(context) +
-                                    arrayOf(row.name, row.addedSeconds.toString(), row.bytes.toString()))
-                        }.onFailure(::rethrowUserOperationFatal)
-                    }
-                }.onFailure(::rethrowUserOperationFatal)
+                runCatching { prune(context, records) }.onFailure(::rethrowUserOperationFatal)
                 changes.value += 1L
             }
         }
+
+    private fun overBudget(context: Context, records: List<PerformanceResultSnapshot>): Set<String> {
+        if (OnboardingPrefs.readingRequirements(context).privacy) return emptySet()
+        val rows = query(context, null) ?: return emptySet()
+        val references = records.map { TraceRetentionPolicy.Record(it.id, linkedNames(it)) }
+        return TraceRetentionPolicy.overBudget(references, rows)
+    }
+
+    private fun prune(context: Context, records: List<PerformanceResultSnapshot>) {
+        if (OnboardingPrefs.readingRequirements(context).privacy) return
+        val rows = query(context, null) ?: return
+        val names = records.flatMap(::linkedNames).toSet()
+        TraceRetentionPolicy.unreferenced(rows, names).forEach { row ->
+            runCatching { deleteOwnedRow(context, row) }.onFailure(::rethrowUserOperationFatal)
+        }
+    }
+
+    private fun deleteOwnedRow(context: Context, row: TraceRetentionPolicy.Entry) {
+        context.contentResolver.delete(
+            ContentUris.withAppendedId(collection, row.id),
+            "$owned AND _display_name=? AND date_added=? AND _size=?",
+            ownedArgs(context) + arrayOf(row.name, row.addedSeconds.toString(), row.bytes.toString()),
+        )
+    }
 
     private fun query(context: Context, name: String?): List<TraceRetentionPolicy.Entry>? {
         val selection = if (name == null) "$owned AND _display_name LIKE ?" else "$owned AND _display_name=?"

@@ -26,7 +26,7 @@ class PerformanceDetailIconsTest {
     fun extendedEvidenceRowsReuseExistingSemanticSymbols() {
         assertEquals(R.drawable.ic_material_symbol_swipe,
             performanceDetailIcon(R.string.performance_cc_visibility))
-        assertEquals(performanceDetailIcon(R.string.performance_activity_model_changes),
+        assertEquals(R.drawable.ic_material_symbol_target,
             performanceDetailIcon(R.string.performance_model_locations))
         assertEquals(R.drawable.ic_material_symbol_open_in_full,
             performanceDetailIcon(R.string.performance_cc_native_fraction))
@@ -36,7 +36,7 @@ class PerformanceDetailIconsTest {
             performanceDetailIcon(R.string.performance_redraw_direct))
         assertEquals(R.drawable.ic_material_symbol_display_settings,
             performanceDetailIcon(R.string.performance_display_mode_refresh))
-        assertEquals(R.drawable.ic_material_symbol_swap_horiz,
+        assertEquals(R.drawable.ic_material_symbol_account_tree,
             performanceDetailIcon(R.string.performance_state_receipts))
         assertEquals(R.drawable.ic_material_symbol_timer,
             performanceDetailIcon(R.string.performance_state_path_timing))
