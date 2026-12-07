@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.system.ModuleActivityOutcome
@@ -104,5 +108,14 @@ private fun ModuleCategoryContent(
             ListenerRows(summary)
         }
         else -> Unit
+    }
+}
+
+/** Keep category Back inside the active sheet; its host owns all real dismissals. */
+@Composable
+internal fun CategoryBackHandler(show: Boolean, onBack: () -> Unit) {
+    if (LocalNavigationEventDispatcherOwner.current != null) {
+        val state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+        NavigationBackHandler(state = state, isBackEnabled = show, onBackCompleted = onBack)
     }
 }

@@ -97,7 +97,9 @@ internal fun PerformanceDetailsSheet(
             (if (selection != null) detailScroll else scrolls[pager.currentPage.coerceIn(scrolls.indices)])
                 .value.toFloat()
         },
-        onDismissRequest = closeDetail,
+        // Category navigation must not complete the outer sheet's dismiss animation.
+        allowDismiss = selection == null,
+        onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         startAction = { progressive -> PerformanceDetailClose(progressive, closeDetail, selection != null) },
         endAction = { progressive ->
@@ -117,6 +119,7 @@ internal fun PerformanceDetailsSheet(
     ) { padding ->
         val selected = selection
         if (selected != null) {
+            CategoryBackHandler(show) { selection = null }
             DetailPage(detailScroll, padding) {
                 RoundCategoryContent(
                     selected.category, rounds[selected.roundIndex], state.scenario,
