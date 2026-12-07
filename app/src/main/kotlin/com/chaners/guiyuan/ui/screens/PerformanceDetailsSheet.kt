@@ -146,10 +146,9 @@ internal fun PerformanceDetailsSheet(
     val selected = selection
     CompositionLocalProvider(LocalGlassBackdrop provides sheetBackdrop) {
         PerformanceCategorySheet(
-            show = show && showCategory && selected != null,
             selected = selected?.let { request ->
                 rounds.getOrNull(request.roundIndex)?.let { round ->
-                    PerformanceCategoryData(request.category, round, sharedModuleBuild == null)
+                    PerformanceCategoryData(request.category, round, sharedModuleBuild == null, show && showCategory)
                 }
             },
             data = data,

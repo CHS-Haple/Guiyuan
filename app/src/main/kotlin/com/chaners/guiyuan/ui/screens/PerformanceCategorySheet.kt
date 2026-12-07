@@ -18,21 +18,22 @@ internal data class PerformanceCategoryData(
     val category: RoundCategory,
     val round: PerformanceRound,
     val showModuleBuild: Boolean,
+    val visible: Boolean,
 )
 
 /** Native secondary sheet: parent scroll and pager stay mounted until dismissal completes. */
 @Composable
 internal fun PerformanceCategorySheet(
-    show: Boolean,
     selected: PerformanceCategoryData?,
     data: PerformanceDetailsData,
     detailBackdrop: LayerBackdrop?,
     onDismiss: () -> Unit,
     onDismissFinished: () -> Unit,
 ) {
-    val scroll = key(selected) { rememberScrollState() }
+    // Visibility changes must not reset the outgoing sheet's scroll during its exit animation.
+    val scroll = key(selected?.category, selected?.round) { rememberScrollState() }
     UiOverlayBottomSheet(
-        show = show && selected != null,
+        show = selected?.visible == true,
         modifier = Modifier.fillMaxHeight(0.85f)
             .then(if (detailBackdrop != null) Modifier.layerBackdrop(detailBackdrop) else Modifier),
         title = selected?.let { stringResource(it.category.titleRes) },
