@@ -139,17 +139,7 @@ internal object PerformanceReport {
         appendLine("screenOffTimeoutMs=${plan.screenOffTimeoutMs ?: "unknown"}")
         appendLine("keepScreenOnPolicy=${if (legacyExternal || exploratory) "system" else "view"}")
         appendLine("screenStateObservation=interactive-and-screen-off-event")
-        if (protocol.allowsEnvironmentChanges) {
-            appendLine("interruptionPolicy=screenOff,captureAvailability")
-            appendLine("allowedEnvironmentChanges=charging,powerSave,orientation,appConfig")
-            appendLine("environmentChangeEvidence=distinct-observed-event-types-before-collection")
-        } else if (plan.recordsPowerChanges) {
-            appendLine("interruptionPolicy=screenOff,orientation,appConfig")
-            appendLine("allowedEnvironmentChanges=charging,powerSave")
-            appendLine("environmentChangeEvidence=distinct-observed-event-types-before-collection")
-        } else {
-            appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
-        }
+        appendEnvironmentPolicy(plan, protocol)
         appendLine("appIdleWindowFocusPolicy=${plan.scenario == PerformanceScenario.IDLE_APP}")
         appendLine("automationMode=${when {
             plan.scenario == PerformanceScenario.JANK_TRACE -> "user-trace-reproduction"
@@ -164,6 +154,34 @@ internal object PerformanceReport {
             appendLine("moduleEvidenceMayBeIndependentOfCpuWindow=true")
             appendLine("exploratoryWorkloadComparable=false")
         }
+        appendTracePolicy(plan, protocol)
+        appendLine("scenarioVerified=false")
+        appendLine("homeNavigationPolicy=$legacyExternal")
+        appendLine("externalHostHiddenRequired=$legacyExternal")
+        appendLine("externalHostVisibilityIsNotSceneVerification=true")
+        appendLine("preparationSeconds=${protocol.preparationSeconds}")
+        if (protocol.guidedCycles > 0) {
+            appendLine("plannedGuidedCycles=${protocol.guidedCycles}")
+            appendLine("plannedGuidedCycleSeconds=${protocol.guidedCycleSeconds}")
+            appendLine("guidedCyclesObserved=unavailable")
+        }
+    }
+
+    private fun StringBuilder.appendEnvironmentPolicy(plan: PerformancePlan, protocol: PerformanceProtocol) {
+        if (protocol.allowsEnvironmentChanges) {
+            appendLine("interruptionPolicy=screenOff,captureAvailability")
+            appendLine("allowedEnvironmentChanges=charging,powerSave,orientation,appConfig")
+            appendLine("environmentChangeEvidence=distinct-observed-event-types-before-collection")
+        } else if (plan.recordsPowerChanges) {
+            appendLine("interruptionPolicy=screenOff,orientation,appConfig")
+            appendLine("allowedEnvironmentChanges=charging,powerSave")
+            appendLine("environmentChangeEvidence=distinct-observed-event-types-before-collection")
+        } else {
+            appendLine("interruptionPolicy=screenOff,charging,powerSave,orientation,appConfig")
+        }
+    }
+
+    private fun StringBuilder.appendTracePolicy(plan: PerformancePlan, protocol: PerformanceProtocol) {
         appendLine("requestedPerfettoTrace=${plan.requestsTrace}")
         if (plan.requestsTrace) {
             if (plan.scenario == PerformanceScenario.JANK_TRACE) {
@@ -175,16 +193,6 @@ internal object PerformanceReport {
             }
             appendLine("traceRawFileExportIsSeparateFromTextReport=true")
             appendLine("traceSamplingMayAffectSystemPerformance=true")
-        }
-        appendLine("scenarioVerified=false")
-        appendLine("homeNavigationPolicy=$legacyExternal")
-        appendLine("externalHostHiddenRequired=$legacyExternal")
-        appendLine("externalHostVisibilityIsNotSceneVerification=true")
-        appendLine("preparationSeconds=${protocol.preparationSeconds}")
-        if (protocol.guidedCycles > 0) {
-            appendLine("plannedGuidedCycles=${protocol.guidedCycles}")
-            appendLine("plannedGuidedCycleSeconds=${protocol.guidedCycleSeconds}")
-            appendLine("guidedCyclesObserved=unavailable")
         }
     }
 

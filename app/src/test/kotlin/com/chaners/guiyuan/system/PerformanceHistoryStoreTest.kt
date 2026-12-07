@@ -12,6 +12,8 @@ import org.junit.rules.TemporaryFolder
 class PerformanceHistoryStoreTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    private fun historyFile() = File(temporary.root, "history.json")
+
     private fun record() = PerformanceResultSnapshot(
         PerformanceState.Finished(
             planPerformance(PerformanceScenario.IDLE_APP, 120_000L, PerformanceMode.QUICK),
@@ -34,7 +36,7 @@ class PerformanceHistoryStoreTest {
 
     @Test
     fun roundTripAndDeleteRetainOriginalEvidence() = runBlocking {
-        val file = File(temporary.root, "history.json")
+        val file = historyFile()
         val first = record()
         val second = record()
         val writer = PerformanceHistoryStore(file)
@@ -55,7 +57,7 @@ class PerformanceHistoryStoreTest {
 
     @Test
     fun capacityEvictsOldestWithoutOverwritingOnOversizedNewRecord() = runBlocking {
-        val file = File(temporary.root, "history.json")
+        val file = historyFile()
         val store = PerformanceHistoryStore(file)
         val first = record().let { it.copy(reportContext = it.reportContext?.copy(capturedReport = "x".repeat(2_200_000))) }
         val second = record().let { it.copy(reportContext = it.reportContext?.copy(capturedReport = "y".repeat(2_200_000))) }
@@ -72,7 +74,7 @@ class PerformanceHistoryStoreTest {
 
     @Test
     fun abandonedReplacementIsRemovedAfterReadingCommittedHistory() = runBlocking {
-        val file = File(temporary.root, "history.json")
+        val file = historyFile()
         val saved = record()
         assertTrue(PerformanceHistoryStore(file).append(saved))
         val abandoned = File(temporary.root, "history.json.tmp").apply { writeText("uncommitted") }
@@ -84,7 +86,7 @@ class PerformanceHistoryStoreTest {
 
     @Test
     fun corruptHistoryIsNeverOverwrittenByNewRecord() = runBlocking {
-        val file = File(temporary.root, "history.json").apply { writeText("broken") }
+        val file = historyFile().apply { writeText("broken") }
         val store = PerformanceHistoryStore(file)
         assertFalse(store.append(record()))
         assertTrue(store.state.value.failed)
