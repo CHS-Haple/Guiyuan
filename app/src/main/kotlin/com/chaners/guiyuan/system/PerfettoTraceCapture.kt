@@ -299,7 +299,7 @@ private suspend fun publishTrace(context: Context, source: File, name: String): 
         if (resolver.update(uri, publish, null, null) <= 0) return null
         // Cancellation during the publish call must still remove the file.
         currentCoroutineContext().ensureActive()
-        TraceFiles.pruneOwned(context, uri)
+        TraceFiles.notePublished()
         currentCoroutineContext().ensureActive()
         saved = true
         return PerfettoTraceCapture.SavedTrace(uri, hash)

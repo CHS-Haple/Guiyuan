@@ -37,7 +37,6 @@ import com.chaners.guiyuan.settings.AppLang
 import com.chaners.guiyuan.settings.Appearance
 import com.chaners.guiyuan.settings.ThemeMode
 import com.chaners.guiyuan.system.DiagSnapshot
-import com.chaners.guiyuan.system.TraceFiles
 import com.chaners.guiyuan.ui.navigation.AppRoute
 import com.chaners.guiyuan.ui.navigation.appSwipeDismissDirection
 import com.chaners.guiyuan.ui.screens.AboutScreen
@@ -112,7 +111,6 @@ internal fun GyApp(
         val context = LocalContext.current.applicationContext
         val agreementReviewOnly = remember(context) { OnboardingPrefs.needsAgreementReview(context) }
         var guideDone by remember(context) { mutableStateOf(!OnboardingPrefs.needsOnboarding(context)) }
-        LaunchedEffect(context, guideDone) { if (guideDone) TraceFiles.maintain(context) }
         // Replacing a MIUIX root entry at the same index discards the old layer immediately.
         // AnimatedContent owns this one-way handoff; the two navigation hosts keep their own stacks.
         val handoff = updateTransition(guideDone, label = "onboardingHandoff")

@@ -28,33 +28,62 @@ internal object TraceFiles {
 
     private fun ownedArgs(context: Context) = arrayOf("${PerfettoTraceCapture.outputDirectory}/", context.packageName)
 
-    /** Run only at explicit app startup or successful publication, not during sampling. */
-    suspend fun maintain(context: Context) = withContext(Dispatchers.IO) {
-        mutex.withLock { pruneOwned(context, null) }
-    }
-
-    /** Serialize the publication transaction with startup cleanup and user copies. */
+    /** Publication and record-linked maintenance share one storage owner. */
     suspend fun <T> publication(block: suspend () -> T): T = mutex.withLock { block() }
 
-    // Caller owns the publication mutex. Failed cleanup never rejects a saved trace.
-    fun pruneOwned(context: Context, current: Uri?) {
-        runCatching {
-            if (OnboardingPrefs.readingRequirements(context).privacy) return
-            val rows = query(context, null) ?: return
-            val expired = TraceRetentionPolicy.expired(rows, System.currentTimeMillis() / 1000L,
-                current?.let(ContentUris::parseId))
-            val resolver = context.contentResolver
-            expired.forEach { row ->
-                // Recheck the selected row's ownership, location, name and metadata at deletion.
-                runCatching {
-                    resolver.delete(ContentUris.withAppendedId(collection, row.id),
-                        "$owned AND _display_name=? AND date_added=? AND _size=?",
-                        ownedArgs(context) + arrayOf(row.name, row.addedSeconds.toString(), row.bytes.toString()))
-                }.onFailure(::rethrowUserOperationFatal)
-            }
-        }.onFailure(::rethrowUserOperationFatal)
+    // Called inside publication; cleanup follows the committed history record.
+    fun notePublished() {
         changes.value += 1L
     }
+
+    private fun linkedNames(record: PerformanceResultSnapshot): Set<String> {
+        val rounds = when (val state = record.state) {
+            is PerformanceState.Finished -> state.rounds
+            is PerformanceState.Interrupted -> state.rounds
+            is PerformanceState.Cancelled -> state.rounds
+            else -> emptyList()
+        }
+        return rounds.mapNotNull { round ->
+            round.trace?.takeIf { it.status == TraceCaptureStatus.SAVED }?.savedName
+                ?.takeIf(TraceRetentionPolicy::isManagedName)
+        }.toSet()
+    }
+
+    /** Identify whole records to evict before removing their files. */
+    suspend fun overBudgetRecordIds(context: Context, records: List<PerformanceResultSnapshot>): Set<String> =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                runCatching {
+                    if (OnboardingPrefs.readingRequirements(context).privacy) return@runCatching emptySet()
+                    val rows = query(context, null) ?: return@runCatching emptySet()
+                    TraceRetentionPolicy.overBudget(records.map {
+                        TraceRetentionPolicy.Record(it.id, linkedNames(it))
+                    }, rows)
+                }.onFailure(::rethrowUserOperationFatal).getOrDefault(emptySet())
+            }
+        }
+
+    /** Only delete an exact automatic MediaStore row after the history commit. */
+    suspend fun pruneUnreferenced(context: Context, records: List<PerformanceResultSnapshot>) =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                runCatching {
+                    if (OnboardingPrefs.readingRequirements(context).privacy) return@runCatching
+                    val names = records.flatMap(::linkedNames).toSet()
+                    val rows = query(context, null) ?: return@runCatching
+                    val resolver = context.contentResolver
+                    TraceRetentionPolicy.unreferenced(rows, names).forEach { row ->
+                        runCatching {
+                            resolver.delete(ContentUris.withAppendedId(collection, row.id),
+                                "$owned AND _display_name=? AND date_added=? AND _size=?",
+                                ownedArgs(context) +
+                                    arrayOf(row.name, row.addedSeconds.toString(), row.bytes.toString()))
+                        }.onFailure(::rethrowUserOperationFatal)
+                    }
+                }.onFailure(::rethrowUserOperationFatal)
+                changes.value += 1L
+            }
+        }
 
     private fun query(context: Context, name: String?): List<TraceRetentionPolicy.Entry>? {
         val selection = if (name == null) "$owned AND _display_name LIKE ?" else "$owned AND _display_name=?"

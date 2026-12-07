@@ -56,7 +56,7 @@ internal class PerformanceSession(
     private class ForegroundRequest(val token: String, val ready: CompletableDeferred<Boolean>)
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
-    private val results = PerformanceSessionResults(historyStore) { busy.value }
+    private val results = PerformanceSessionResults(historyStore, { busy.value }, runtime?.context)
     val lastResult = results.lastResult
     val historyAccess: PerformanceHistoryAccess = results
 
