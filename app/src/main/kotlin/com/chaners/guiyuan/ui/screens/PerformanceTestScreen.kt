@@ -67,30 +67,35 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
             PerformancePlanRow(plan)
         }
         Section(titleRes = R.string.performance_cpu_scope_title, key = "performance-scope") {
-            BasicComponent(
-                title = stringResource(R.string.performance_activity_title),
-                summary = stringResource(R.string.performance_scope_activity),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_extension) },
-            )
-            BasicComponent(
-                title = stringResource(R.string.performance_cpu_title),
-                summary = stringResource(R.string.performance_scope_resources),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_memory) },
-            )
-            AnimatedVisibility(
-                visible = plan.requestsTrace,
-                enter = expandVertically(GlassMotion.barExpand(), expandFrom = Alignment.Top, clip = false) +
-                    fadeIn(GlassMotion.fadeIn()),
-                exit = shrinkVertically(GlassMotion.barCollapse(), shrinkTowards = Alignment.Top, clip = false) +
-                    fadeOut(GlassMotion.fadeOut()),
-            ) {
-                BasicComponent(
-                    title = stringResource(R.string.performance_system_events),
-                    summary = stringResource(R.string.performance_scope_trace),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_troubleshoot_outlined) },
-                )
-            }
+            PerformanceScopeRows(plan.requestsTrace)
         }
+    }
+}
+
+@Composable
+private fun PerformanceScopeRows(requestsTrace: Boolean) {
+    BasicComponent(
+        title = stringResource(R.string.performance_activity_title),
+        summary = stringResource(R.string.performance_scope_activity),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_extension) },
+    )
+    BasicComponent(
+        title = stringResource(R.string.performance_cpu_title),
+        summary = stringResource(R.string.performance_scope_resources),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_memory) },
+    )
+    AnimatedVisibility(
+        visible = requestsTrace,
+        enter = expandVertically(GlassMotion.barExpand(), expandFrom = Alignment.Top, clip = false) +
+            fadeIn(GlassMotion.fadeIn()),
+        exit = shrinkVertically(GlassMotion.barCollapse(), shrinkTowards = Alignment.Top, clip = false) +
+            fadeOut(GlassMotion.fadeOut()),
+    ) {
+        BasicComponent(
+            title = stringResource(R.string.performance_system_events),
+            summary = stringResource(R.string.performance_scope_trace),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_troubleshoot_outlined) },
+        )
     }
 }
 
