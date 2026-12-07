@@ -1160,4 +1160,11 @@
     <string name="performance_model_field_preview">Preview</string>
     <string name="performance_model_field_other">Other</string>
     <string name="performance_model_location_note">A model can change multiple fields. These counts locate changed display models, not the triggering callback or rendered frames.</string>
+    <string name="performance_render_boundaries">Layout and transition timing</string>
+    <string name="performance_path_home_layout">Status bar layout</string>
+    <string name="performance_path_keyguard_layout">Lock screen / AOD layout</string>
+    <string name="performance_path_cc_layout">Control center projection</string>
+    <string name="performance_path_cc_pre_draw">Control center pre-draw</string>
+    <string name="performance_path_cc_transition_draw">Control center transition drawing</string>
+    <string name="performance_render_boundaries_note">Completed module calls, including early returns and nested work. Durations cannot be summed as exclusive CPU or frame time.</string>
 </resources>

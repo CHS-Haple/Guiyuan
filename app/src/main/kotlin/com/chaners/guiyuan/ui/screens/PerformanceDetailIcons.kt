@@ -56,6 +56,7 @@ private val detailIcons = mapOf(
     R.string.performance_activity_draw_request_ratio to R.drawable.ic_material_symbol_draw,
     R.string.performance_model_timing to R.drawable.ic_material_symbol_calculate,
     R.string.performance_draw_timing to R.drawable.ic_material_symbol_draw,
+    R.string.performance_render_boundaries to R.drawable.ic_material_symbol_display_settings,
     R.string.performance_compare_earlier to R.drawable.ic_material_symbol_history,
     R.string.performance_compare_later to R.drawable.ic_material_symbol_history,
 )

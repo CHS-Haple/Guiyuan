@@ -1159,4 +1159,11 @@
     <string name="performance_model_field_preview">预览沙盒</string>
     <string name="performance_model_field_other">其他</string>
     <string name="performance_model_location_note">一次模型变化可能涉及多个字段。这里只定位发生变化的显示模型，不代表触发回调或实际显示帧数。</string>
+    <string name="performance_render_boundaries">布局与过渡耗时</string>
+    <string name="performance_path_home_layout">状态栏布局</string>
+    <string name="performance_path_keyguard_layout">锁屏与熄屏显示布局</string>
+    <string name="performance_path_cc_layout">控制中心投影布局</string>
+    <string name="performance_path_cc_pre_draw">控制中心绘制前协调</string>
+    <string name="performance_path_cc_transition_draw">控制中心过渡绘制</string>
+    <string name="performance_render_boundaries_note">记录已完成的模块调用，包含提前返回和嵌套工作\n耗时不可相加作为独占 CPU 时间或帧耗时</string>
 </resources>

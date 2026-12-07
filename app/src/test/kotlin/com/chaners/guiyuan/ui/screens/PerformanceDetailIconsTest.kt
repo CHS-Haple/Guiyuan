@@ -56,6 +56,8 @@ class PerformanceDetailIconsTest {
 
     @Test
     fun timingAndCountOfEachModulePathKeepTheirSemanticFamily() {
+        assertEquals(R.drawable.ic_material_symbol_display_settings,
+            performanceDetailIcon(R.string.performance_render_boundaries))
         assertEquals(
             performanceDetailIcon(R.string.performance_activity_evaluations),
             performanceDetailIcon(R.string.performance_model_timing),

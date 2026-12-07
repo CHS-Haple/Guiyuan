@@ -10,6 +10,7 @@ import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.performance.ModelField
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.performance.StateReceiptEvidence
 import com.chaners.guiyuan.performance.StatePathTimingEvidence
 import com.chaners.guiyuan.system.ModuleActivityFailure
@@ -171,8 +172,40 @@ private fun ActivityRelationshipRows(summary: ActivitySummary) {
 internal fun ActivityPathTimingRows(summary: ActivitySummary) {
     ActivityPathTimingRow(R.string.performance_model_timing, summary.modelTiming)
     ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
+    RenderBoundaryRows(summary)
     CheckNote(stringResource(R.string.performance_timing_scope_note))
     SlowPathRow(summary)
+}
+
+private val renderBoundaryLabels = mapOf(
+    OwnedWorkPath.HOME_LAYOUT to R.string.performance_path_home_layout,
+    OwnedWorkPath.KEYGUARD_LAYOUT to R.string.performance_path_keyguard_layout,
+    OwnedWorkPath.CC_LAYOUT to R.string.performance_path_cc_layout,
+    OwnedWorkPath.CC_PRE_DRAW to R.string.performance_path_cc_pre_draw,
+    OwnedWorkPath.CC_TRANSITION_DRAW to R.string.performance_path_cc_transition_draw,
+)
+
+@Composable
+private fun RenderBoundaryRows(summary: ActivitySummary) {
+    val timing = summary.ownedWorkTiming?.takeIf { it.valid() }
+    if (timing == null || timing.paths.size != OwnedWorkPath.entries.size) {
+        DetailSummaryRow(R.string.performance_render_boundaries, stringResource(R.string.performance_unavailable))
+        return
+    }
+    MetricBlock(R.string.performance_render_boundaries) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTable(
+                listOf(R.string.performance_model_location_surface, R.string.performance_metric_samples, R.string.performance_metric_max),
+                renderBoundaryLabels.map { (path, label) ->
+                    val value = timing.paths[path.ordinal]
+                    listOf(stringResource(label), value.samples.toString(),
+                        if (value.samples == 0L) stringResource(R.string.performance_metric_no_call)
+                        else timingMilliseconds(value.maxNs.toDouble()))
+                },
+            )
+            MetricNote(R.string.performance_render_boundaries_note)
+        }
+    }
 }
 
 @Composable

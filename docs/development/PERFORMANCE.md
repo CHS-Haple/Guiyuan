@@ -271,6 +271,23 @@ observed. Standard round acceptance and descriptive per-series aggregation
 retain the existing criteria. Real-device timing and display-mode validation
 remain outstanding.
 
+## Selected layout and transition call boundaries
+
+The existing owned-work lease now also times the Home anchor layout, shared
+Keyguard/AOD anchor layout, CC projection layout, the active CC pre-draw
+coordination callback, and CC transition drawable session calls. Completion
+includes ordinary early returns. The pre-draw callback remains the existing
+listener and the transition drawable keeps its canvas save/restore boundary.
+No new Hook, listener, timer, renderer, or state writer is installed. The
+inactive path uses the existing nullable session branch. The V2 owned-work
+field extends the fixed V1 config/font/inventory groups; old V1 records still
+decode without inventing samples for the new paths. Slow-path IDs are appended,
+not renumbered. Elapsed durations can include nested work, callback execution
+and scheduling; they are not exclusive CPU time, frame durations, or proof of
+jank. The detail sheet reuses existing MetricBlock and adaptive MetricTable
+with the current MIUIX typography and semantic icons. Exact-head build,
+on-device call coverage, and active-probe overhead remain acceptance gates.
+
 ## On-demand model change locations
 
 The model-change count can be narrowed to the actual Home, Control Center, Keyguard or AOD
