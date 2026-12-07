@@ -50,7 +50,7 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
         DetailSummaryRow(
             titleRes = R.string.performance_observed_environment_changes,
             summary = if (changes.isEmpty()) stringResource(R.string.performance_no_observed_environment_changes)
-            else changes.joinToString("\n") { change -> stringResource(change.summaryRes()) },
+            else changes.map { change -> stringResource(change.summaryRes()) }.joinToString("\n"),
         )
     }
     DetailSummaryRow(
