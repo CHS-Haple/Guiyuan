@@ -1,0 +1,188 @@
+name: Codacy PR annotation snapshot
+
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open same-repository PR number
+        required: true
+        type: string
+      head_sha:
+        description: Full expected PR head SHA
+        required: true
+        type: string
+
+permissions:
+  checks: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: codacy-pr-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  snapshot:
+    if: >-
+      github.repository == 'CHS-Haple/Guiyuan' &&
+      ((github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft) ||
+      (github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Read source-matched Codacy check annotations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+          AUDIT_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import time
+          from pathlib import Path
+
+          REPO = "CHS-Haple/Guiyuan"
+          CHECK_NAME = "Codacy Static Code Analysis"
+          PAGE_SIZE = 100
+          MAX_PAGES = 20
+          RULES = (
+              "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
+              "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
+              "ComplexMethod", "CognitiveComplexMethod", "NestedBlockDepth",
+              "ComplexCondition", "ReturnCount", "MagicNumber", "UnusedPrivateMember",
+              "UnusedPrivateProperty", "UnusedPrivateFunction", "UnusedParameter",
+              "UnusedImports", "MatchingDeclarationName", "MaxLineLength",
+              "NewLineAtEndOfFile", "TrailingWhitespace",
+              "Lizard_parameter-count-medium", "Lizard_file-nloc-medium",
+              "Agentlinter_consistency_referenced-files-exist",
+          )
+          PHRASES = {
+              "long-method": r"\b(?:function|method)\b[^\n]{0,120}\b(?:too long|length|too many lines)\b",
+              "long-parameter-list": r"\btoo many (?:parameters|arguments)\b|\bparameter count\b",
+              "too-many-functions": r"\btoo many (?:functions|methods)\b|\bnumber of (?:functions|methods)\b",
+              "file-length": r"\bfile (?:length|size)\b|\btoo many lines\b|\blarge class\b",
+              "complexity": r"\b(?:cyclomatic|cognitive) complexity\b|\bcomplex condition\b",
+              "labeled-expression": r"\blabel(?:ed|led) (?:expression|return)\b|\breturn with (?:a )?label\b",
+              "string-duplication": r"\bduplicate(?:d)? string literal\b|\bstring literal duplication\b",
+              "line-length": r"\bline (?:is )?too long\b|\bline length\b|\bcharacters per line\b|\bmaximum line\b",
+              "unused": r"\bunused (?:import|parameter|property|function|variable)\b",
+              "whitespace": r"\btrailing whitespace\b|\bnewline at end of file\b|\bincorrect indentation\b",
+          }
+
+          def require(condition, message):
+              if not condition:
+                  raise ValueError(message)
+
+          def api(endpoint):
+              result = subprocess.run(
+                  ["gh", "api", "repos/" + REPO + "/" + endpoint],
+                  capture_output=True, text=True, timeout=20,
+              )
+              require(result.returncode == 0, "GitHub API request failed")
+              return json.loads(result.stdout)
+
+          def pages(endpoint, expected):
+              require(type(expected) is int and 0 <= expected <= PAGE_SIZE * MAX_PAGES,
+                      "Unsupported annotation or file count")
+              rows = []
+              for page in range(1, MAX_PAGES + 1):
+                  data = api(f"{endpoint}?per_page={PAGE_SIZE}&page={page}")
+                  require(isinstance(data, list) and len(data) <= PAGE_SIZE,
+                          "Unexpected page response")
+                  rows.extend(data)
+                  require(len(rows) <= expected, "Page count exceeds expected total")
+                  if len(rows) == expected:
+                      return rows
+                  require(len(data) == PAGE_SIZE, "Incomplete page sequence")
+              raise ValueError("Pagination limit exceeded")
+
+          def pr_identity(number, sha):
+              pr = api(f"pulls/{number}")
+              require(pr["state"] == "open" and not pr["draft"] and
+                      pr["head"]["repo"]["full_name"] == REPO and
+                      pr["head"]["sha"] == sha and
+                      pr["base"]["repo"]["full_name"] == REPO and
+                      pr["base"]["ref"] in ("main", "dev"), "PR identity changed")
+              return (pr["head"]["sha"], pr["base"]["sha"], pr["changed_files"])
+
+          def check_identity(sha):
+              response = api(f"commits/{sha}/check-runs?filter=latest&per_page=100")
+              rows = response["check_runs"]
+              require(len(rows) == response["total_count"], "Check list incomplete")
+              matches = [c for c in rows if c["name"] == CHECK_NAME and
+                         c["app"]["slug"] == "codacy-production" and c["head_sha"] == sha]
+              require(len(matches) <= 1, "Ambiguous Codacy check")
+              if not matches or matches[0]["status"] != "completed":
+                  return None
+              c = matches[0]
+              count = c["output"]["annotations_count"]
+              require(type(count) is int and count >= 0 and c["completed_at"] and
+                      c["conclusion"] in ("success", "action_required", "failure"),
+                      "Unexpected completed check metadata")
+              return (c["id"], count, c["completed_at"], c["conclusion"])
+
+          def safe_annotation(item, paths):
+              path, line, level = item.get("path"), item.get("start_line"), item.get("annotation_level")
+              if (path not in paths or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or
+                      type(line) is not int or line < 1 or level not in ("notice", "warning", "failure")):
+                  return None
+              content = str(item.get("title") or "") + " " + str(item.get("message") or "")
+              # Only fixed benign vocabulary; never publish raw messages, titles, snippets or unknown locations.
+              if re.search(r"\b(?:security|vulnerability|secret|credential|password|injection|exploit)\b", content, re.I):
+                  return None
+              rules = [rule for rule in RULES if re.search(
+                  r"(?<![A-Za-z0-9_])" + re.escape(rule) + r"(?![A-Za-z0-9_])", content, re.I)]
+              kinds = [kind for kind, phrase in PHRASES.items() if re.search(phrase, content, re.I)]
+              if not rules and not kinds:
+                  return None
+              return {"path": path, "line": line, "level": level, "rules": rules, "classifications": kinds}
+
+          def main():
+              number, sha = os.environ["AUDIT_PR"], os.environ["AUDIT_SHA"]
+              require(re.fullmatch(r"[1-9][0-9]{0,8}", number) and
+                      re.fullmatch(r"[a-f0-9]{40}", sha), "Invalid PR number or SHA")
+              before_pr = pr_identity(number, sha)
+              deadline = time.monotonic() + 270
+              while True:
+                  before_check = check_identity(sha)
+                  if before_check is not None:
+                      break
+                  require(time.monotonic() < deadline, "Codacy analysis not complete")
+                  time.sleep(10)
+                  require(pr_identity(number, sha) == before_pr, "PR changed while awaiting analysis")
+              check_id, count, completed_at, conclusion = before_check
+              changed = pages(f"pulls/{number}/files", before_pr[2]) if count else []
+              paths = {f["filename"] for f in changed if f["status"] != "removed"}
+              annotations = pages(f"check-runs/{check_id}/annotations", count)
+              require(pr_identity(number, sha) == before_pr and check_identity(sha) == before_check,
+                      "PR or analysis changed during export")
+              safe = [row for item in annotations if (row := safe_annotation(item, paths)) is not None]
+              report = {"repository": REPO, "pr": int(number), "sha": sha, "baseSha": before_pr[1],
+                        "checkId": check_id, "completedAt": completed_at, "conclusion": conclusion,
+                        "total": count, "exported": len(safe), "withheld": count - len(safe),
+                        "annotations": safe}
+              Path("codacy-pr-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+              print(f"Codacy PR snapshot: {count} total; {len(safe)} exported; {count - len(safe)} withheld.")
+
+          try:
+              main()
+          except Exception:
+              raise SystemExit("Codacy PR snapshot failed; no raw remote data emitted") from None
+          PY
+      - name: Store sanitized annotation snapshot
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codacy-pr-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: codacy-pr-audit.json
+          if-no-files-found: error
+          retention-days: 3
