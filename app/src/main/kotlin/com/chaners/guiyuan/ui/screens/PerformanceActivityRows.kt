@@ -85,8 +85,6 @@ internal fun ModuleActivityRows(outcome: ModuleActivityOutcome, showRuntimeBuild
                 value = activityCount(summary.completedDraws, summary.observedFromElapsedMs, summary.observedUntilElapsedMs),
             )
             ActivityRelationshipRows(summary)
-            ModelLocationRows(summary)
-            RedrawEvidenceRows(summary)
         }
     }
 }
@@ -104,7 +102,7 @@ private val modelFieldLabels = listOf(
 )
 
 @Composable
-private fun ModelLocationRows(summary: ActivitySummary) {
+internal fun ModelLocationRows(summary: ActivitySummary) {
     val evidence = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) }
     if (evidence == null) {
         DetailSummaryRow(R.string.performance_model_locations, stringResource(R.string.performance_unavailable))
@@ -142,7 +140,7 @@ private fun ModelLocationRows(summary: ActivitySummary) {
 }
 
 @Composable
-private fun RedrawEvidenceRows(summary: ActivitySummary) {
+internal fun RedrawEvidenceRows(summary: ActivitySummary) {
     val evidence = summary.redrawEvidence ?: return
     MetricBlock(R.string.performance_redraw_sources) {
         MetricPairs(listOf(
@@ -187,7 +185,6 @@ private fun ActivityRelationshipRows(summary: ActivitySummary) {
 internal fun ActivityPathTimingRows(summary: ActivitySummary) {
     ActivityPathTimingRow(R.string.performance_model_timing, summary.modelTiming)
     ActivityPathTimingRow(R.string.performance_draw_timing, summary.drawTiming)
-    RenderBoundaryRows(summary)
     CheckNote(stringResource(R.string.performance_timing_scope_note))
 }
 
@@ -204,7 +201,7 @@ internal val ownedPathLabels = mapOf(
 )
 
 @Composable
-private fun RenderBoundaryRows(summary: ActivitySummary) {
+internal fun RenderBoundaryRows(summary: ActivitySummary) {
     val timing = summary.ownedWorkTiming?.takeIf { it.valid() }
     ownedPathLabels.forEach { (path, label) ->
         ActivityPathTimingRow(label, timing?.paths?.getOrNull(path.ordinal))

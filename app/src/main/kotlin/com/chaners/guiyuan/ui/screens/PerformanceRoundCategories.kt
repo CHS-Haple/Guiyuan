@@ -62,26 +62,30 @@ internal fun RoundCategoryContent(
 ) {
     val sample = (round.activity as? ModuleActivityOutcome.Measured)?.value
     val summary = sample?.summary
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        when (category) {
-            RoundCategory.MODEL -> {
-                ModuleActivityRows(round.activity, showModuleBuild, installedBuild)
-                if (scenario == PerformanceScenario.CONTROL_CENTER ||
-                    summary?.ccVisibility != null || summary?.ccExpansionEvidence != null) {
-                    CcVisibilityRow(round.activity)
-                }
+    when (category) {
+        RoundCategory.MODEL -> {
+            DetailGroup { ModuleActivityRows(round.activity, showModuleBuild, installedBuild) }
+            if (summary != null) {
+                DetailGroup { ModelLocationRows(summary) }
+                if (summary.redrawEvidence != null) DetailGroup { RedrawEvidenceRows(summary) }
             }
-            RoundCategory.RESOURCES -> PerformanceFinishedOutcome(round.outcome)
-            RoundCategory.ENVIRONMENT -> RoundEnvironmentRows(round)
-            RoundCategory.TRACE -> TraceResultRow(round.trace, detailed = true)
-            else -> {
-                if (summary == null) {
-                    val unavailable = round.activity as? ModuleActivityOutcome.Unavailable
+            if (scenario == PerformanceScenario.CONTROL_CENTER ||
+                summary?.ccVisibility != null || summary?.ccExpansionEvidence != null) {
+                DetailGroup { CcVisibilityRow(round.activity) }
+            }
+        }
+        RoundCategory.RESOURCES -> DetailGroup { PerformanceFinishedOutcome(round.outcome) }
+        RoundCategory.ENVIRONMENT -> DetailGroup { RoundEnvironmentRows(round) }
+        RoundCategory.TRACE -> DetailGroup { TraceResultRow(round.trace, detailed = true) }
+        else -> {
+            if (summary == null) {
+                val unavailable = round.activity as? ModuleActivityOutcome.Unavailable
+                DetailGroup {
                     DetailSummaryRow(R.string.performance_activity_unavailable,
                         stringResource(unavailable?.reason?.summaryRes() ?: R.string.performance_unavailable))
-                } else {
-                    ModuleCategoryContent(category, summary, sample.lifecycleStages)
                 }
+            } else {
+                ModuleCategoryContent(category, summary, sample.lifecycleStages)
             }
         }
     }
@@ -94,14 +98,19 @@ private fun ModuleCategoryContent(
     stages: List<PerformanceLifecycleStage>?,
 ) {
     when (category) {
-        RoundCategory.TIMING -> ActivityPathTimingRows(summary)
-        RoundCategory.SLOW -> SlowCallRows(summary)
-        RoundCategory.STATE -> StateReceiptRow(summary.stateReceipts, summary.statePathTiming,
-            summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
-        RoundCategory.DISPATCH -> DispatchRows(summary)
+        RoundCategory.TIMING -> {
+            DetailGroup { ActivityPathTimingRows(summary) }
+            DetailGroup { RenderBoundaryRows(summary) }
+        }
+        RoundCategory.SLOW -> DetailGroup { SlowCallRows(summary) }
+        RoundCategory.STATE -> DetailGroup {
+            StateReceiptRow(summary.stateReceipts, summary.statePathTiming,
+                summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
+        }
+        RoundCategory.DISPATCH -> DetailGroup { DispatchRows(summary) }
         RoundCategory.LIFECYCLE -> {
-            LifecycleRows(stages)
-            ListenerRows(summary)
+            DetailGroup { LifecycleRows(stages) }
+            DetailGroup { ListenerRows(summary) }
         }
         else -> Unit
     }

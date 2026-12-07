@@ -223,7 +223,8 @@ internal fun DetailValueRow(@StringRes titleRes: Int, value: String) {
                 title = title,
                 startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) },
                 endActions = {
-                    Text(value, style = MiuixTheme.textStyles.body1, textAlign = TextAlign.End)
+                    Text(value, style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.onBackground, textAlign = TextAlign.End)
                 },
             )
         } else {

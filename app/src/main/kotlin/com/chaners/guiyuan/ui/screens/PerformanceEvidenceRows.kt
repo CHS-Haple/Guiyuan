@@ -54,7 +54,7 @@ internal fun SlowCallRows(summary: ActivitySummary) {
             evidence.events.sortedByDescending { it.durationNs }.forEach { event ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     EvidenceTitle(slowPathLabel(event.path))
-                    Text(timingMilliseconds(event.durationNs.toDouble()), style = MiuixTheme.textStyles.title3)
+                    Text(timingMilliseconds(event.durationNs.toDouble()), style = MiuixTheme.textStyles.body1)
                     MetricCaption(stringResource(R.string.performance_slow_offset, event.startOffsetNs / 1_000_000_000.0))
                     event.linuxTid?.let { MetricCaption(stringResource(R.string.performance_linux_tid, it)) }
                 }

@@ -339,10 +339,11 @@ internal fun performanceTimestamp(raw: String?): String {
 private data class DetailSelection(val roundIndex: Int, val category: RoundCategory)
 
 @Composable
-internal fun DetailGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    // The page already supplies the sheet's 12dp outer gutter; align to the card's content.
+internal fun DetailGroup(title: String? = null, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column {
-        SmallTitle(title, modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+        if (title != null) {
+            SmallTitle(title, modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+        }
         GlassCard(modifier = Modifier.fillMaxWidth(), content = content)
     }
 }

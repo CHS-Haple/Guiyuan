@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -34,8 +33,8 @@ internal fun MetricTable(headers: List<Int>, rows: List<List<String>>) {
             } else {
                 rows.forEach { values ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(values.first(), style = MiuixTheme.textStyles.body1,
-                            fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onBackground)
+                        Text(values.first(), style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onBackground)
                         MetricPairs(headers.drop(1).zip(values.drop(1)))
                     }
                 }
@@ -54,7 +53,7 @@ private fun MetricTableRow(values: List<String>, header: Boolean) {
                     index == 0 -> MiuixTheme.textStyles.body2
                     else -> MiuixTheme.textStyles.body1
                 },
-                color = if (header || index == 0) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.onBackground,
+                color = if (header) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.onBackground,
                 textAlign = if (index == 0) TextAlign.Start else TextAlign.End)
         }
     }
