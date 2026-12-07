@@ -24,9 +24,9 @@ jobs:
           import subprocess
           import time
           repo = "CHS-Haple/Guiyuan"
-          sha = "19ed0861b176bba29a8ab00c7f9e64b9271b6eab"
+          sha = "35dbfa169d6224e342cfc136b31fea9df982152c"
           pr = 2152
-          check_id = 146355804917
+          check_id = 146488185963
           rules = (
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
@@ -57,20 +57,23 @@ jobs:
               check = api("check-runs/" + str(check_id))
               if check["head_sha"] != sha or check["name"] != "Codacy Static Code Analysis" or check["app"]["slug"] != "codacy-production":
                   raise ValueError("Unexpected check identity")
-              return check["output"]["annotations_count"] if check["status"] == "completed" else None
+              return (check["output"]["annotations_count"], check["completed_at"], check["conclusion"]) if check["status"] == "completed" else None
           try:
-              count = current()
+              observed = current()
               for _ in range(12):
-                  if count is not None:
+                  if observed is not None:
                       break
                   time.sleep(5)
-                  count = current()
-              if count is None:
+                  observed = current()
+              if observed is None:
                   raise ValueError("Check not complete within bounded audit window")
+              count, completed_at, conclusion = observed
+              if type(count) is not int or count < 0 or not completed_at or conclusion not in ("success", "action_required", "failure"):
+                  raise ValueError("Unexpected completed check metadata")
               files = api("pulls/" + str(pr) + "/files?per_page=100", True)
               allowed = {f["filename"] for f in files}
               annotations = api("check-runs/" + str(check_id) + "/annotations?per_page=100", True)
-              if len(annotations) != count or current() != count:
+              if len(annotations) != count or current() != observed:
                   raise ValueError("Annotation snapshot incomplete")
               # Emit only fixed descriptions of recognized benign rules, never raw messages.
               phrases = {
@@ -108,18 +111,15 @@ jobs:
                   path = item.get("path", "")
                   start = item.get("start_line")
                   level = item.get("annotation_level")
-                  if path not in allowed or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or not isinstance(start, int) or start < 1 or level not in ("notice", "warning", "failure"):
+                  if path not in allowed or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or type(start) is not int or start < 1 or level not in ("notice", "warning", "failure"):
                       continue
                   # No arbitrary annotation messages, snippets, or titles are emitted.
                   content = str(item.get("title") or "") + " " + str(item.get("message") or "")
                   matched = [r for r in rules if re.search(r"(?<![A-Za-z0-9_])" + re.escape(r) + r"(?![A-Za-z0-9_])", content, re.I)]
                   classifications = [name for name, pattern in phrases.items() if re.search(pattern, content, re.I)]
                   member_kinds = [name for name, pattern in member_patterns.items() if re.search(pattern, content, re.I)]
-                  # Preserve only a fixed diagnostic vocabulary and bounded small counts.
-                  # Never expose arbitrary words, identifiers, snippets or raw messages.
-                  vocabulary = r"\b(?:class|object|interface|function|functions|method|methods|member|members|property|properties|constructor|parameter|parameters|field|fields|threshold|allowed|limit|detected|has|contains|with|too|many|number|maximum|exceed|exceeds|should|more|than|less|at|most|is|of|in|set|to|defined|public|private|total|count|counts|actual|expected|configured|per|but|only|must|not|may|have|declared|declares|declaration|declarations|nested|including|excluding|complexity|complex|consider|refactoring)\b"
-                  shape = [token.group(0).lower() for token in re.finditer(vocabulary + r"|(?<![A-Za-z0-9])(?:[1-9][0-9]?|0)(?![A-Za-z0-9])", content, re.I)][:40]
-                  safe.append({"path": path, "line": start, "level": level, "rules": matched, "classifications": classifications, "memberKinds": member_kinds, "diagnosticShape": shape})
+                  # Only fixed classifications are emitted; no raw annotation fragments or numeric extracts.
+                  safe.append({"path": path, "line": start, "level": level, "rules": matched, "classifications": classifications, "memberKinds": member_kinds})
               print("CODACY_ANNOTATION_SNAPSHOT " + json.dumps({"sha": sha, "checkId": check_id, "total": count, "exported": len(safe), "withheld": count-len(safe), "annotations": safe}, separators=(",", ":")))
           except Exception:
               raise SystemExit("Annotation snapshot failed; no raw remote data emitted") from None
