@@ -79,9 +79,12 @@ jobs:
               "whitespace": r"\btrailing whitespace\b|\bnewline at end of file\b|\bincorrect indentation\b",
           }
 
+          class AuditError(Exception):
+              pass
+
           def require(condition, message):
               if not condition:
-                  raise ValueError(message)
+                  raise AuditError(message)
 
           def api(endpoint):
               result = subprocess.run(
@@ -95,16 +98,21 @@ jobs:
               require(type(expected) is int and 0 <= expected <= PAGE_SIZE * MAX_PAGES,
                       "Unsupported annotation or file count")
               rows = []
+              seen = set()
               for page in range(1, MAX_PAGES + 1):
                   data = api(f"{endpoint}?per_page={PAGE_SIZE}&page={page}")
                   require(isinstance(data, list) and len(data) <= PAGE_SIZE,
                           "Unexpected page response")
-                  rows.extend(data)
+                  for item in data:
+                      key = json.dumps(item, sort_keys=True)
+                      require(key not in seen, "Duplicate page entry")
+                      seen.add(key)
+                      rows.append(item)
                   require(len(rows) <= expected, "Page count exceeds expected total")
                   if len(rows) == expected:
                       return rows
                   require(len(data) == PAGE_SIZE, "Incomplete page sequence")
-              raise ValueError("Pagination limit exceeded")
+              raise AuditError("Pagination limit exceeded")
 
           def pr_identity(number, sha):
               pr = api(f"pulls/{number}")
@@ -115,18 +123,23 @@ jobs:
                       pr["base"]["ref"] in ("main", "dev"), "PR identity changed")
               return (pr["head"]["sha"], pr["base"]["sha"], pr["changed_files"])
 
-          def check_identity(sha):
+          def check_identity(number, sha):
               response = api(f"commits/{sha}/check-runs?filter=latest&per_page=100")
               rows = response["check_runs"]
               require(len(rows) == response["total_count"], "Check list incomplete")
               matches = [c for c in rows if c["name"] == CHECK_NAME and
                          c["app"]["slug"] == "codacy-production" and c["head_sha"] == sha]
               require(len(matches) <= 1, "Ambiguous Codacy check")
+              if matches:
+                  expected_url = f"https://app.codacy.com/gh/{REPO}/pull-requests/{number}"
+                  require(matches[0]["details_url"] == expected_url, "Codacy check belongs to another PR")
               if not matches or matches[0]["status"] != "completed":
                   return None
               c = matches[0]
               count = c["output"]["annotations_count"]
-              require(type(count) is int and count >= 0 and c["completed_at"] and
+              require(type(c["id"]) is int and c["id"] > 0 and
+                      type(count) is int and count >= 0 and
+                      re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z", c["completed_at"] or "") and
                       c["conclusion"] in ("success", "action_required", "failure"),
                       "Unexpected completed check metadata")
               return (c["id"], count, c["completed_at"], c["conclusion"])
@@ -154,7 +167,7 @@ jobs:
               before_pr = pr_identity(number, sha)
               deadline = time.monotonic() + 270
               while True:
-                  before_check = check_identity(sha)
+                  before_check = check_identity(number, sha)
                   if before_check is not None:
                       break
                   require(time.monotonic() < deadline, "Codacy analysis not complete")
@@ -164,7 +177,7 @@ jobs:
               changed = pages(f"pulls/{number}/files", before_pr[2]) if count else []
               paths = {f["filename"] for f in changed if f["status"] != "removed"}
               annotations = pages(f"check-runs/{check_id}/annotations", count)
-              require(pr_identity(number, sha) == before_pr and check_identity(sha) == before_check,
+              require(pr_identity(number, sha) == before_pr and check_identity(number, sha) == before_check,
                       "PR or analysis changed during export")
               safe = [row for item in annotations if (row := safe_annotation(item, paths)) is not None]
               report = {"repository": REPO, "pr": int(number), "sha": sha, "baseSha": before_pr[1],
@@ -176,6 +189,8 @@ jobs:
 
           try:
               main()
+          except AuditError as error:
+              raise SystemExit(str(error)) from None
           except Exception:
               raise SystemExit("Codacy PR snapshot failed; no raw remote data emitted") from None
           PY
