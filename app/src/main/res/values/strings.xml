@@ -1147,6 +1147,8 @@
     <string name="performance_model_locations">Model changes by location</string>
     <string name="performance_model_location_surface">Location</string>
     <string name="performance_model_location_count">Changes</string>
+    <string name="performance_model_location_no_changes">No model changes observed</string>
+    <string name="performance_model_location_coverage">Located %1$d of %2$d model changes</string>
     <string name="performance_model_location_fields">Changed fields</string>
     <string name="performance_model_surface_home">Status bar</string>
     <string name="performance_model_surface_cc">Control center</string>

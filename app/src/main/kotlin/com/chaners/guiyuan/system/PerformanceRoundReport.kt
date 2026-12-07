@@ -45,7 +45,9 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("modelChanges=${summary.modelChanges}")
             appendLine("modelLocationSurfacesV1=HOME,CONTROL_CENTER,KEYGUARD,AOD")
             appendLine("modelLocationFieldsV1=INITIAL,BATTERY,CENTER,NETWORK_ACTIVITY,MOBILE_SIGNAL,SUBSCRIPTION,VPN,PREVIEW,OTHER")
-            appendLine("${com.chaners.guiyuan.performance.ModelLocationEvidence.FIELD}=${summary.modelLocations?.encode(summary.modelChanges) ?: "unavailable"}")
+            val locations = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) }
+            appendLine("${com.chaners.guiyuan.performance.ModelLocationEvidence.FIELD}=${locations?.encode(summary.modelChanges) ?: "unavailable"}")
+            appendLine("modelLocationLocatedChanges=${locations?.surfaceCounts?.sum() ?: "unavailable"}")
             appendLine("modelLocationScope=changed-Home-CC-Keyguard-AOD-render-models-not-callback-causes")
             appendLine("redrawRequests=${summary.redrawRequests}")
             appendLine("completedDraws=${summary.completedDraws}")

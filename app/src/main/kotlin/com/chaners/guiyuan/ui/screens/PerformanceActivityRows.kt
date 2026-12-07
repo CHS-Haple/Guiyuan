@@ -105,8 +105,20 @@ private val modelFieldLabels = listOf(
 
 @Composable
 private fun ModelLocationRows(summary: ActivitySummary) {
-    val evidence = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) } ?: return
-    if (evidence.surfaceCounts.none { it > 0L }) return
+    val evidence = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) }
+    if (evidence == null) {
+        DetailSummaryRow(R.string.performance_model_locations, stringResource(R.string.performance_unavailable))
+        return
+    }
+    val located = evidence.surfaceCounts.sum()
+    if (located == 0L) {
+        DetailSummaryRow(
+            R.string.performance_model_locations,
+            if (summary.modelChanges == 0L) stringResource(R.string.performance_model_location_no_changes)
+            else stringResource(R.string.performance_model_location_coverage, located, summary.modelChanges),
+        )
+        return
+    }
     val surfaces = ModelSurface.entries.filter { evidence.surfaceCount(it) > 0L }
     val rows = surfaces.map { surface ->
         val fields = ModelField.entries.filter { evidence.fieldCount(surface, it) > 0L }
@@ -121,6 +133,9 @@ private fun ModelLocationRows(summary: ActivitySummary) {
                 R.string.performance_model_location_count,
                 R.string.performance_model_location_fields,
             ), rows)
+            if (located < summary.modelChanges) {
+                MetricCaption(stringResource(R.string.performance_model_location_coverage, located, summary.modelChanges))
+            }
             MetricNote(R.string.performance_model_location_note)
         }
     }

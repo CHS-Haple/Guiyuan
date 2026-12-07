@@ -28,13 +28,13 @@ internal data class ModelLocationEvidence(
             val count = surfaceCount(surface)
             if (count < 0L || count > remaining) return false
             remaining -= count
-            var hasField = false
+            var uncovered = count
             for (field in ModelField.entries) {
                 val value = fieldCount(surface, field)
                 if (value < 0L || value > count) return false
-                if (value > 0L) hasField = true
+                uncovered -= minOf(uncovered, value)
             }
-            if (count > 0L && !hasField) return false
+            if (uncovered != 0L) return false
         }
         return true
     }

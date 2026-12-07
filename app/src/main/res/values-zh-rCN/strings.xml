@@ -1146,6 +1146,8 @@
     <string name="performance_model_locations">按位置查看模型变化</string>
     <string name="performance_model_location_surface">位置</string>
     <string name="performance_model_location_count">变化次数</string>
+    <string name="performance_model_location_no_changes">未观察到模型变化</string>
+    <string name="performance_model_location_coverage">已定位 %1$d/%2$d 次模型变化</string>
     <string name="performance_model_location_fields">变化字段</string>
     <string name="performance_model_surface_home">状态栏</string>
     <string name="performance_model_surface_cc">控制中心</string>
