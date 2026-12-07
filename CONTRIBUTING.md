@@ -72,6 +72,18 @@ for withheld details. PRs execute offline exporter tests without secrets;
 main/dev pushes or manual runs query Codacy. Delayed analysis may require
 rerunning the independent workflow. No audit failure blocks APK signing.
 
+The separate Codacy PR annotation snapshot uses the read-only GitHub Checks
+API, not the Codacy project token. It runs for ready same-repository PRs
+targeting main or dev, checks the exact head SHA and base identity before and
+after collecting completed Codacy annotations, and publishes only allowlisted
+benign classifications, changed file paths and line numbers. Unclassified
+annotations are counted but withheld; the snapshot is not a full Codacy API
+issue export. It never checks out the target PR or executes its source, and
+does not request repository, signing or Codacy project secrets. A bounded
+timeout or a changed PR fails the snapshot rather than claiming a clean scan.
+Manual dispatch by PR number and SHA is available once the workflow is on
+the default branch. No new app Build is needed for the audit.
+
 ## Engineering principles
 
 **Standardized.** Prefer Android, HyperOS, MIUIX and Modern Xposed contracts
