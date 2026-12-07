@@ -76,32 +76,7 @@ class PerformanceReportTest {
 
     @Test
     fun matchedModuleActivityIsReportedButNotConfusedWithCpuAttribution() {
-        val sample = ModuleActivitySample(
-            summary = com.chaners.guiyuan.performance.ActivitySummary(
-                token = "123e4567-e89b-42d3-a456-426614174000",
-                observedFromElapsedMs = 1500L,
-                observedUntilElapsedMs = 31500L,
-                modelEvaluations = 40L,
-                modelChanges = 8L,
-                redrawRequests = 9L,
-                completedDraws = 11L,
-                ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(12L, 5L),
-                modelTiming = com.chaners.guiyuan.performance.ActivityPathTiming(4L, 13_500_000L, 8_000_000L, listOf(1L, 1L, 1L, 1L)),
-                stateReceipts = com.chaners.guiyuan.performance.StateReceiptEvidence(
-                    com.chaners.guiyuan.performance.StateReceiptCount(4L, 1L),
-                    com.chaners.guiyuan.performance.StateReceiptCount(2L, 2L),
-                    com.chaners.guiyuan.performance.StateReceiptCount(0L, 0L),
-                ),
-                statePathTiming = com.chaners.guiyuan.performance.StatePathTimingEvidence(
-                    listOf(1L, 3L, 2L, 0L, 0L, 0L).map(::statePathFixture),
-                ),
-                slowPaths = com.chaners.guiyuan.performance.SlowPathEvidence(1, 1_500_000_000L, listOf(
-                    com.chaners.guiyuan.performance.SlowPathEvent(com.chaners.guiyuan.performance.SlowPath.MODEL, 500L, 8_000_000L, 42),
-                )),
-            ),
-            runtimeBuild = "LOADED-BUILD",
-            runtimeSessionId = "LOADED-BUILD-4321-abc",
-        )
+        val sample = matchedModuleSample()
         val report = PerformanceReport.build(
             PerformanceState.Finished(
                 planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
@@ -136,6 +111,33 @@ class PerformanceReportTest {
         assertTrue(report.contains("guiyuanExclusiveAttribution=false"))
         assertTrue(report.contains("moduleActivityCountsNotCpuEnergyOrFrameTime"))
     }
+
+    private fun matchedModuleSample() = ModuleActivitySample(
+        summary = com.chaners.guiyuan.performance.ActivitySummary(
+            token = "123e4567-e89b-42d3-a456-426614174000",
+            observedFromElapsedMs = 1500L,
+            observedUntilElapsedMs = 31500L,
+            modelEvaluations = 40L,
+            modelChanges = 8L,
+            redrawRequests = 9L,
+            completedDraws = 11L,
+            ccVisibility = com.chaners.guiyuan.performance.CcVisibilityEvidence(12L, 5L),
+            modelTiming = com.chaners.guiyuan.performance.ActivityPathTiming(4L, 13_500_000L, 8_000_000L, listOf(1L, 1L, 1L, 1L)),
+            stateReceipts = com.chaners.guiyuan.performance.StateReceiptEvidence(
+                com.chaners.guiyuan.performance.StateReceiptCount(4L, 1L),
+                com.chaners.guiyuan.performance.StateReceiptCount(2L, 2L),
+                com.chaners.guiyuan.performance.StateReceiptCount(0L, 0L),
+            ),
+            statePathTiming = com.chaners.guiyuan.performance.StatePathTimingEvidence(
+                listOf(1L, 3L, 2L, 0L, 0L, 0L).map(::statePathFixture),
+            ),
+            slowPaths = com.chaners.guiyuan.performance.SlowPathEvidence(1, 1_500_000_000L, listOf(
+                com.chaners.guiyuan.performance.SlowPathEvent(com.chaners.guiyuan.performance.SlowPath.MODEL, 500L, 8_000_000L, 42),
+            )),
+        ),
+        runtimeBuild = "LOADED-BUILD",
+        runtimeSessionId = "LOADED-BUILD-4321-abc",
+    )
 
     @Test
     fun exportedEndpointEvidenceDistinguishesUnknownAndChanged() {

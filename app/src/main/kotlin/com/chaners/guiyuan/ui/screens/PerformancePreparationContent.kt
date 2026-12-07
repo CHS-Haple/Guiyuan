@@ -82,18 +82,40 @@ internal fun PerformancePreparationFooter(check: PreparationCheck, onRefresh: ()
 
 @Composable
 private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp, standard: Boolean) {
-    val accessStatus = when {
-        check.access == true -> R.string.performance_preflight_ready
-        check.checking -> R.string.guide_root_checking
-        check.access == false -> R.string.performance_access_failed_short
-        else -> R.string.guide_root_not_checked
-    }
     val conditionStatus = when {
         check.issue != null -> R.string.performance_conditions_failed_short
         check.checking -> R.string.performance_preflight_checking
         else -> R.string.performance_preflight_conditions_ready
     }
     SmallTitle(stringResource(R.string.performance_environment_check), modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+    PreparationRootAccess(check, help)
+    Spacer(Modifier.height(12.dp))
+    PreparationModuleAccess(check, help)
+    Spacer(Modifier.height(12.dp))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        GuidePermissionItem(
+            display = GuidePermissionDisplay(
+                iconRes = R.drawable.ic_material_symbol_fact_check,
+                title = stringResource(R.string.performance_preflight_conditions),
+                status = stringResource(conditionStatus),
+                purpose = stringResource(if (standard) R.string.performance_conditions_standard_purpose else R.string.performance_conditions_purpose),
+                checked = !check.checking && check.issue == null,
+                guidance = check.issue?.let { stringResource(it.summaryRes()) },
+            ),
+            help = help,
+        )
+    }
+    Spacer(Modifier.height(12.dp))
+}
+
+@Composable
+private fun PreparationRootAccess(check: PreparationCheck, help: GuidePermissionHelp) {
+    val accessStatus = when {
+        check.access == true -> R.string.performance_preflight_ready
+        check.checking -> R.string.guide_root_checking
+        check.access == false -> R.string.performance_access_failed_short
+        else -> R.string.guide_root_not_checked
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
         GuidePermissionItem(
             display = GuidePermissionDisplay(
@@ -107,7 +129,10 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
             help = help,
         )
     }
-    Spacer(Modifier.height(12.dp))
+}
+
+@Composable
+private fun PreparationModuleAccess(check: PreparationCheck, help: GuidePermissionHelp) {
     Card(modifier = Modifier.fillMaxWidth()) {
         GuidePermissionItem(
             display = GuidePermissionDisplay(
@@ -126,21 +151,6 @@ private fun PreparationChecks(check: PreparationCheck, help: GuidePermissionHelp
             help = help,
         )
     }
-    Spacer(Modifier.height(12.dp))
-    Card(modifier = Modifier.fillMaxWidth()) {
-        GuidePermissionItem(
-            display = GuidePermissionDisplay(
-                iconRes = R.drawable.ic_material_symbol_fact_check,
-                title = stringResource(R.string.performance_preflight_conditions),
-                status = stringResource(conditionStatus),
-                purpose = stringResource(if (standard) R.string.performance_conditions_standard_purpose else R.string.performance_conditions_purpose),
-                checked = !check.checking && check.issue == null,
-                guidance = check.issue?.let { stringResource(it.summaryRes()) },
-            ),
-            help = help,
-        )
-    }
-    Spacer(Modifier.height(12.dp))
 }
 
 @Composable
