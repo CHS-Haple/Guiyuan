@@ -33,7 +33,7 @@ class PerformanceExploratoryTest {
     @Test
     fun freeReproductionKeepsSingleManualWindowWithoutForcedVisibleHost() {
         assertEquals(PerformanceMode.QUICK, free.mode)
-        assertEquals(PerformanceProtocol.FREE_MANUAL_V6, free.protocol)
+        assertEquals(PerformanceProtocol.FREE_MANUAL_V7, free.protocol)
         assertNull(free.protocol?.duration)
         assertEquals(0, free.protocol?.preparationSeconds)
         assertNull(free.protocol?.guidedCycleSeconds)
@@ -75,7 +75,8 @@ class PerformanceExploratoryTest {
         assertTrue(report.contains("automationMode=user-reproduction"))
         assertTrue(report.contains("requestedDurationSeconds=not-applicable"))
         assertTrue(report.contains("completionPolicy=user"))
-        assertTrue(report.contains("protocolVersion=6"))
+        assertTrue(report.contains("protocolVersion=7"))
+        assertTrue(report.contains("allowedEnvironmentChanges=charging,powerSave,orientation,appConfig"))
         assertTrue(report.contains("externalScreenOnAllowed=true"))
         assertTrue(report.contains("homeNavigationPolicy=false"))
         assertTrue(report.contains("exploratoryWorkloadComparable=false"))
@@ -146,6 +147,44 @@ class PerformanceExploratoryTest {
         repeat(4) { yield() }
         assertEquals(PerformanceState.Cancelled(free), session.state.value)
         assertTrue(closed)
+    }
+
+    @Test
+    fun freeReproductionKeepsTransientChangesAndChangedEndpoints() = runBlocking {
+        var signal: ((PerformanceInterruption) -> Unit)? = null
+        var plugged = 0
+        var timeout = 120_000L
+        val environment = TestPerformanceEnvironment().apply {
+            observation = { callback -> signal = callback; AutoCloseable {} }
+            readConditions = { stablePerformanceConditions.copy(plugged = plugged) }
+            readConfig = { stablePerformanceConfig }
+            this.timeout = { timeout }
+        }
+        val session = PerformanceSession(
+            { _, _ -> error("fixed sampler must not run") }, this,
+            environment = environment, prepare = {},
+            measureManual = { started, end -> started(); end(); measuredPerformanceFixture(2.0) },
+        )
+        session.select(PerformanceScenario.FREE_REPRODUCTION)
+        session.start()
+        yield()
+        val events = listOf(
+            PerformanceInterruption.CHARGING_CHANGED, PerformanceInterruption.POWER_MODE_CHANGED,
+            PerformanceInterruption.ORIENTATION_CHANGED, PerformanceInterruption.CONFIGURATION_CHANGED,
+        )
+        events.forEach { requireNotNull(signal).invoke(it) }
+        requireNotNull(signal).invoke(PerformanceInterruption.CHARGING_CHANGED)
+        plugged = 1
+        timeout = 30_000L
+        assertTrue(session.state.value is PerformanceState.Running)
+        session.finishManual()
+        repeat(6) { yield() }
+        val result = session.state.value as PerformanceState.Finished
+        assertEquals(events, result.rounds.single().observedEnvironmentChanges)
+        assertEquals(false, result.rounds.single().endpointConditionsMatched)
+        assertNull(result.rounds.single().issue)
+        assertTrue(PerformanceReport.build(result, generatedAt = captureTime)
+            .contains("observedEnvironmentChanges=CHARGING_CHANGED,POWER_MODE_CHANGED,ORIENTATION_CHANGED,CONFIGURATION_CHANGED"))
     }
 
     @Test

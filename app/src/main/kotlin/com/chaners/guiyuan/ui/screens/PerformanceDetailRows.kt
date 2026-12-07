@@ -30,7 +30,7 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
     val after = round.after
     val config = when (round.configMatched) {
         true -> R.string.performance_endpoints_match
-        false -> R.string.performance_environment_changed
+        false -> R.string.performance_config_changed
         null -> R.string.performance_unavailable
     }
     DetailSummaryRow(
@@ -46,6 +46,13 @@ internal fun RoundEnvironmentRows(round: PerformanceRound) {
         titleRes = R.string.performance_environment_title,
         summary = stringResource(endpointStatus),
     )
+    round.observedEnvironmentChanges?.let { changes ->
+        DetailSummaryRow(
+            titleRes = R.string.performance_observed_environment_changes,
+            summary = if (changes.isEmpty()) stringResource(R.string.performance_no_observed_environment_changes)
+            else changes.joinToString("\n") { change -> stringResource(change.summaryRes()) },
+        )
+    }
     DetailSummaryRow(
         titleRes = R.string.performance_battery_temperature,
         summary = pair(

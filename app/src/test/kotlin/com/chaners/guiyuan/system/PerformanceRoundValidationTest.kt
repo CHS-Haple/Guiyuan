@@ -23,6 +23,15 @@ class PerformanceRoundValidationTest {
     }
 
     @Test
+    fun exploratoryQuickAcceptsKnownEndpointChangesWithoutChangingControlledPolicy() {
+        val changed = round.copy(after = conditions.copy(plugged = 1), configMatched = false)
+        assertNull(roundValidationIssue(PerformanceMode.QUICK, changed, allowEnvironmentChanges = true))
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, roundValidationIssue(PerformanceMode.QUICK, changed))
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED,
+            roundValidationIssue(PerformanceMode.STANDARD, changed, allowEnvironmentChanges = true))
+    }
+
+    @Test
     fun missingEvidenceBlocksOnlyStandardAggregation() {
         val unknown = round.copy(after = conditions.copy(brightness = null))
         assertNull(roundValidationIssue(PerformanceMode.QUICK, unknown))

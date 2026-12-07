@@ -170,7 +170,10 @@ private fun PreparationInstructions(plan: PerformancePlan) {
             PerformanceScenario.IDLE_HOME -> BasicComponent(title = stringResource(R.string.performance_protocol_unavailable))
         }
     }
-    CheckNote(stringResource(R.string.performance_guide_common_summary))
+    CheckNote(stringResource(
+        if (plan.protocol?.allowsEnvironmentChanges == true) R.string.performance_guide_free_environment
+        else R.string.performance_guide_common_summary,
+    ))
     if (plan.requestsTrace) {
         if (plan.systemTrace) {
             CheckNote(stringResource(

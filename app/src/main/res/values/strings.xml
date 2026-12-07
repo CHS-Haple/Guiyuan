@@ -117,7 +117,7 @@
     <string name="performance_guide_interaction_title">Control Center interaction</string>
     <string name="performance_guide_interaction_summary">Stay on the test page. After about %1$d seconds, follow %3$d action stages of %2$d seconds each</string>
     <string name="performance_guide_common_title">Before you start</string>
-    <string name="performance_guide_common_summary">Keep the same charging state and Guiyuan settings during testing, and do not restart SystemUI</string>
+    <string name="performance_guide_common_summary">Keep the power connection and Guiyuan settings unchanged, and do not restart SystemUI</string>
     <string name="performance_guide_running_title">Instructions</string>
     <string name="performance_guide_running_summary">Keep still during idle tests, follow prompts during interaction tests</string>
     <string name="performance_guide_running_finish_title">Automatic completion</string>
@@ -837,7 +837,7 @@
     <string name="performance_recorded_rounds">Recorded rounds</string>
     <string name="performance_round_count">%1$d of %2$d</string>
     <string name="performance_round_measured">CPU measurement recorded · Scene validation limited</string>
-    <string name="performance_charging_changed">Charging state changed</string>
+    <string name="performance_charging_changed">Power connection changed</string>
     <string name="performance_power_mode_changed">Power saving mode changed</string>
     <string name="performance_orientation_changed">Screen orientation changed</string>
     <string name="performance_config_changed">Guiyuan settings changed</string>
@@ -1259,4 +1259,7 @@
     <string name="performance_env_manual_brightness">Manual</string>
     <string name="performance_env_auto_brightness">Automatic</string>
     <string name="performance_layout_activity">Layout activity</string>
+    <string name="performance_guide_free_environment">Keep the screen on and reproduce the issue as needed. Do not restart SystemUI or disconnect the module</string>
+    <string name="performance_observed_environment_changes">Observed environment changes</string>
+    <string name="performance_no_observed_environment_changes">No changes detected by the event observer</string>
 </resources>

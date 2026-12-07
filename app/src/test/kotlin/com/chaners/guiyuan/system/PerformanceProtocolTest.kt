@@ -81,7 +81,7 @@ class PerformanceProtocolTest {
     @Test
     fun freeReproductionHasNoPlannedDurationAndKeepsLegacyProtocols() {
         val free = planPerformance(PerformanceScenario.FREE_REPRODUCTION, 120_000L)
-        assertEquals(PerformanceProtocol.FREE_MANUAL_V6, free.protocol)
+        assertEquals(PerformanceProtocol.FREE_MANUAL_V7, free.protocol)
         assertEquals(true, free.protocol?.manual)
         assertEquals(6, free.protocol?.version)
         assertNull(free.protocol?.duration)

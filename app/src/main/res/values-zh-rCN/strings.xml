@@ -116,7 +116,7 @@
     <string name="performance_guide_interaction_title">控制中心交互</string>
     <string name="performance_guide_interaction_summary">停留在测试页面，准备约 %1$d 秒后按指引完成 %3$d 个操作阶段，每阶段 %2$d 秒</string>
     <string name="performance_guide_common_title">开始前须知</string>
-    <string name="performance_guide_common_summary">测试期间保持充电状态和归元设置不变，避免重启 SystemUI</string>
+    <string name="performance_guide_common_summary">测试期间保持供电状态和归元设置不变，避免重启 SystemUI</string>
     <string name="performance_guide_running_title">操作指引</string>
     <string name="performance_guide_running_summary">静置时勿触摸屏幕，交互时按提示操作</string>
     <string name="performance_guide_running_finish_title">自动结束</string>
@@ -836,7 +836,7 @@
     <string name="performance_recorded_rounds">已记录轮次</string>
     <string name="performance_round_count">%1$d / %2$d</string>
     <string name="performance_round_measured">已采集 CPU 数据，场景校验有限</string>
-    <string name="performance_charging_changed">充电状态发生变化</string>
+    <string name="performance_charging_changed">供电状态发生变化</string>
     <string name="performance_power_mode_changed">省电模式发生变化</string>
     <string name="performance_orientation_changed">屏幕方向发生变化</string>
     <string name="performance_config_changed">归元设置发生变化</string>
@@ -1258,4 +1258,7 @@
     <string name="performance_env_manual_brightness">手动</string>
     <string name="performance_env_auto_brightness">自动</string>
     <string name="performance_layout_activity">布局调用</string>
+    <string name="performance_guide_free_environment">保持亮屏，按实际需求复现问题，避免重启 SystemUI 或断开模块连接</string>
+    <string name="performance_observed_environment_changes">测试期间检测到的变化</string>
+    <string name="performance_no_observed_environment_changes">未检测到相关变化事件</string>
 </resources>

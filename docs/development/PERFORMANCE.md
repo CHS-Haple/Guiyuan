@@ -211,8 +211,10 @@ the completed round; during intermediate collection it stops future rounds.
 Detected noninteractive state during observation interrupts and discards the
 current sample. App-idle also
 interrupts on page disposal, Activity pause or observed window focus loss.
-The existing app runtime preference listener interrupts an active session on
-runtime-setting changes without initializing a session outside the test page.
+The existing app runtime preference listener reports runtime-setting changes
+without initializing a session outside the test page. Controlled workloads
+interrupt on charging, power-mode, orientation and configuration changes in
+both quick and standard modes. FREE-MANUAL-V7 retains these event types instead.
 Standard tests stop under severe thermal status at round entry. The receiver is
 removed in
 finally; no permanent listener, wake lock or system setting write. This
@@ -374,10 +376,16 @@ overhead and correlation against a matching Perfetto trace remain unverified.
 
 ## Exploratory screen-on reproduction
 
-FREE-MANUAL-V6 has no planned duration. The user starts recording, reproduces
+FREE-MANUAL-V7 has no planned duration. The user starts recording, reproduces
 the issue with the screen on, and returns to Guiyuan to end the test. It does
-not require a visible app host. The existing screen-off, charging, power-mode,
-orientation and configuration interruption policy remains. The elapsed timer
+not require a visible app host. Charging connection, power-mode, orientation
+and configuration changes are permitted. The existing bounded observer retains
+distinct detected event types through the endpoint boundary, including changes
+that revert before the endpoint. Endpoint differences are descriptive, not
+capture failures. Screen timeout changes do not invalidate a running free
+session while the screen remains interactive. Screen-off and loss of the
+capture channel still interrupt observation. Historical FREE-MANUAL-V6 retains
+its original interruption policy. The elapsed timer
 updates only while the page is resumed and freezes at user completion.
 There is no percentage progress, countdown or automatic time limit.
 
