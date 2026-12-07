@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PerformanceRoundTest {
-    private val conditions = PerformanceConditions(0, 300, 0, false, 1, 100, 0)
+    private val conditions = stablePerformanceConditions
     private val plan = planPerformance(PerformanceScenario.IDLE_APP, 30_000L)
 
     private fun round(percent: Double, pid: Int = 20) = PerformanceRound(
@@ -28,6 +28,11 @@ class PerformanceRoundTest {
         val third = round(3.0)
         assertNull(cpuRepeatability(plan, listOf(first, second)))
         assertNull(cpuRepeatability(plan, listOf(first, second, third.copy(configMatched = null))))
+        assertNull(cpuRepeatability(plan, listOf(first, second, third.copy(after = conditions.copy(displayModeRefreshMilliHz = 60_000)))))
+        assertNull(cpuRepeatability(plan, listOf(first, second, third.copy(after = conditions.copy(temperatureTenths = 321)))))
+        assertNull(cpuRepeatability(plan, listOf(first, second, third.copy(after = conditions.copy(displayModeRefreshMilliHz = null)))))
+        assertEquals(PerformanceRepeatability(2.0, 1.0, 3.0),
+            cpuRepeatability(plan, listOf(first, second, third.copy(after = conditions.copy(temperatureTenths = 320)))))
         assertNull(cpuRepeatability(plan, listOf(first, second, third.copy(after = conditions.copy(plugged = 1)))))
         assertNull(cpuRepeatability(plan, listOf(first, second, third.copy(issue = PerformanceInterruption.ENVIRONMENT_CHANGED))))
         assertNull(cpuRepeatability(plan, listOf(first, second, round(3.0, pid = 21))))

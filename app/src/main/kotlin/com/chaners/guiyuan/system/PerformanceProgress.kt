@@ -7,10 +7,14 @@ internal data class PerformancePhaseTiming(
     val round: Int,
     val phase: PerformanceTimedPhase,
     val startedMs: Long,
-    val durationSeconds: Int,
+    val durationSeconds: Int?,
+    val endedMs: Long? = null,
 ) {
-    val deadlineMs: Long get() = startedMs + durationSeconds * 1_000L
-    fun elapsedMs(nowMs: Long): Long = (nowMs - startedMs).coerceIn(0L, durationSeconds * 1_000L)
+    val deadlineMs: Long? get() = durationSeconds?.let { startedMs + it * 1_000L }
+    fun elapsedMs(nowMs: Long): Long {
+        val elapsed = ((endedMs ?: nowMs) - startedMs).coerceAtLeast(0L)
+        return durationSeconds?.let { minOf(elapsed, it * 1_000L) } ?: elapsed
+    }
 }
 
 internal fun performanceMonotonicMs(): Long = System.nanoTime() / 1_000_000L
@@ -31,7 +35,7 @@ internal fun performanceProgress(
 ): PerformanceProgress {
     val protocol = state.plan.protocol ?: return PerformanceProgress(0f, 0, false)
     val prepareMs = protocol.preparationSeconds * 1_000L
-    val sampleMs = protocol.duration.seconds * 1_000L
+    val sampleMs = (protocol.duration ?: return PerformanceProgress(0f, 0, false)).seconds * 1_000L
     val perRound = prepareMs + sampleMs
     val total = perRound * state.plan.mode.rounds
     val phase = when (state) {
@@ -51,8 +55,8 @@ internal fun performanceProgress(
     return PerformanceProgress(
         fraction = (done.toDouble() / total).toFloat(),
         remainingSeconds = ((total - done + 999L) / 1_000L).toInt(),
-        awaitingBoundary = current != null && nowMs >= current.deadlineMs,
-        phaseRemainingSeconds = current?.let { ((it.durationSeconds * 1_000L - elapsed + 999L) / 1_000L).toInt() },
+        awaitingBoundary = current?.deadlineMs?.let { nowMs >= it } == true,
+        phaseRemainingSeconds = current?.durationSeconds?.let { ((it * 1_000L - elapsed + 999L) / 1_000L).toInt() },
     )
 }
 
@@ -65,7 +69,8 @@ internal fun guidedCcStage(state: PerformanceState, timing: PerformancePhaseTimi
     val seconds = protocol.guidedCycleSeconds ?: return null
     if (seconds <= 0 || timing == null) return null
     if (timing.round != state.round || timing.phase != PerformanceTimedPhase.SAMPLING) return null
-    if (timing.durationSeconds != protocol.duration.seconds || nowMs !in timing.startedMs until timing.deadlineMs) return null
+    val deadline = timing.deadlineMs ?: return null
+    if (timing.durationSeconds != protocol.duration?.seconds || nowMs !in timing.startedMs until deadline) return null
     val slotMs = seconds * 1_000L
     val elapsed = nowMs - timing.startedMs
     val index = (elapsed / slotMs).toInt()

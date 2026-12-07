@@ -15,6 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -26,7 +30,6 @@ import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceMode
 import com.chaners.guiyuan.system.PerformanceReportContext
 import com.chaners.guiyuan.system.PerformanceRound
-import com.chaners.guiyuan.system.PerformanceScenario
 import com.chaners.guiyuan.system.PerformanceState
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
@@ -64,7 +67,6 @@ internal fun PerformanceDetailsSheet(
     val (state, reportContext, report, deletion) = data
     val rounds = state.recordedRounds()
     val sharedModuleBuild = commonRuntimeBuild(rounds)
-    val installedBuild = reportContext?.appIdentity?.build
     val titles = listOf(stringResource(R.string.performance_details_overview)) + rounds.mapIndexed { index, _ ->
         if (state.plan.mode == PerformanceMode.QUICK) stringResource(R.string.performance_details_data)
         else stringResource(R.string.performance_round_number, index + 1)
@@ -72,11 +74,29 @@ internal fun PerformanceDetailsSheet(
     val pager = rememberPagerState { titles.size }
     val scrolls = titles.indices.map { index -> key(index) { rememberScrollState() } }
     val scope = rememberCoroutineScope()
-    val sheetBackdrop = if (isRuntimeShaderSupported()) rememberLayerBackdrop() else null
+    var selection by remember(state) { mutableStateOf<DetailSelection?>(null) }
+    var showCategory by remember(state) { mutableStateOf(false) }
+    val sheetColor = MiuixTheme.colorScheme.surface
+    val sheetBackdrop = if (isRuntimeShaderSupported()) {
+        rememberLayerBackdrop(onDrawUnderlay = { drawRect(sheetColor) })
+    } else null
+    val detailBackdrop = if (sheetBackdrop != null) {
+        rememberLayerBackdrop(onDrawUnderlay = { drawRect(sheetColor) })
+    } else null
+    val openCategory: (DetailSelection) -> Unit = { request ->
+        if (selection == null) {
+            selection = request
+            showCategory = true
+        }
+    }
     LaunchedEffect(show, state) {
         if (show) {
+            selection = null
+            showCategory = false
             pager.scrollToPage(0)
             scrolls.forEach { it.scrollTo(0) }
+        } else {
+            showCategory = false
         }
     }
     UiOverlayBottomSheet(
@@ -86,7 +106,11 @@ internal fun PerformanceDetailsSheet(
         title = stringResource(R.string.performance_details),
         backgroundColor = MiuixTheme.colorScheme.surface,
         progressiveBlur = true,
-        scrollOffset = { scrolls[pager.currentPage.coerceIn(scrolls.indices)].value.toFloat() },
+        scrollOffset = {
+            scrolls[pager.currentPage.coerceIn(scrolls.indices)].value.toFloat()
+        },
+        // Keep the parent mounted and protected until the native child sheet finishes hiding.
+        allowDismiss = selection == null,
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         startAction = { progressive -> PerformanceDetailClose(progressive, onDismiss) },
@@ -107,15 +131,32 @@ internal fun PerformanceDetailsSheet(
     ) { padding ->
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
             DetailPage(scrolls[page], padding) {
-                if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild)
-                else DetailRound(
-                    rounds[page - 1], state.scenario,
-                    showModuleBuild = sharedModuleBuild == null,
-                    installedBuild = installedBuild,
-                )
+                if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild) { category ->
+                    openCategory(DetailSelection(0, category))
+                }
+                else DetailRoundMenu(rounds[page - 1], state.plan.requestsTrace) { category ->
+                    openCategory(DetailSelection(page - 1, category))
+                }
             }
         }
     }
+
+    // Both sibling sheets sample the original page, not an already tinted sheet.
+    // Each sheet still records its own local backdrop for its report menu.
+    val selected = selection
+    PerformanceCategorySheet(
+        selected = selected?.let { request ->
+            rounds.getOrNull(request.roundIndex)?.let { round ->
+                PerformanceCategoryData(request.category, round, sharedModuleBuild == null, show && showCategory)
+            }
+        },
+        data = data,
+        detailBackdrop = detailBackdrop,
+        onDismiss = { showCategory = false },
+        onDismissFinished = {
+            if (!showCategory && selection == selected) selection = null
+        },
+    )
 }
 
 @Composable
@@ -134,7 +175,7 @@ private fun DetailTabs(titles: List<String>, selected: Int, scrolled: Boolean, o
 }
 
 @Composable
-private fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Composable () -> Unit) {
+internal fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(scroll).padding(padding)
             .padding(horizontal = BottomSheetDefaults.insideMargin.width).navigationBarsPadding().padding(bottom = 16.dp),
@@ -143,42 +184,27 @@ private fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Co
 }
 
 @Composable
-private fun DetailOverview(state: PerformanceState, reportContext: PerformanceReportContext?, sharedModuleBuild: String?) {
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        BasicComponent(
-            title = state.plan.taskSummary(),
-            startAction = { SemanticLeadingIcon(performanceTerminalIcon(state)) },
-            summary = when (state) {
-                is PerformanceState.Interrupted -> stringResource(state.reason.summaryRes())
-                is PerformanceState.Cancelled -> stringResource(R.string.performance_cancelled)
-                else -> null
-            },
-        )
-        PerformanceResultSummary(state)
+private fun DetailOverview(
+    state: PerformanceState,
+    reportContext: PerformanceReportContext?,
+    sharedModuleBuild: String?,
+    onOpen: (RoundCategory) -> Unit,
+) {
+    OverviewStatus(state, reportContext)
+    val single = state.recordedRounds().singleOrNull()
+    OverviewModuleActivity(state, single, onOpen)
+    DetailGroup(stringResource(R.string.performance_cpu_title)) {
+        PerformanceResourceSummary(state)
+        OverviewResourceRows(state)
+        if (single != null) CategoryEntry(RoundCategory.RESOURCES, onOpen)
     }
-    DetailGroup(stringResource(R.string.performance_details_information)) {
-        DetailSummaryRow(
-            titleRes = R.string.performance_details_started,
-            summary = performanceTimestamp(reportContext?.startedAt),
-        )
-        DetailSummaryRow(
-            titleRes = R.string.performance_details_ended,
-            summary = performanceTimestamp(reportContext?.endedAt),
-        )
-        reportContext?.elapsedMs?.let { elapsed ->
-            val seconds = elapsed / 1_000L
-            DetailSummaryRow(
-                titleRes = R.string.performance_details_elapsed,
-                summary = if (seconds >= 60) stringResource(R.string.performance_minutes_seconds, (seconds / 60).toInt(), (seconds % 60).toInt())
-                    else stringResource(R.string.performance_seconds, seconds.toInt()),
-            )
-        }
-        state.plan.protocol?.let { protocol ->
-            DetailSummaryRow(
-                titleRes = R.string.performance_duration,
-                summary = stringResource(R.string.performance_round_duration, protocol.preparationSeconds, protocol.duration.seconds, state.plan.mode.rounds),
-            )
-        }
+    if (state.plan.requestsTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { PerformanceTraceSummary(state) }
+    OverviewTestInformation(state, reportContext, single)
+    if (single != null) DetailGroup {
+        CategoryEntry(RoundCategory.ENVIRONMENT, onOpen)
+    }
+    if (state.recordedRounds().any { it.hasEnvironmentVariation }) {
+        CheckNote(stringResource(R.string.performance_environment_recorded_note))
     }
     DetailGroup(stringResource(R.string.section_device_system)) {
         DetailIdentityRows(reportContext, sharedModuleBuild)
@@ -189,6 +215,86 @@ private fun DetailOverview(state: PerformanceState, reportContext: PerformanceRe
         style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
+}
+
+@Composable
+private fun OverviewStatus(state: PerformanceState, reportContext: PerformanceReportContext?) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        BasicComponent(
+            title = state.plan.taskSummary(),
+            startAction = { SemanticLeadingIcon(performanceTerminalIcon(state)) },
+            summary = when (state) {
+                is PerformanceState.Interrupted -> stringResource(state.reason.summaryRes())
+                is PerformanceState.Cancelled -> stringResource(R.string.performance_cancelled)
+                is PerformanceState.Finished -> stringResource(R.string.performance_finished)
+                else -> null
+            },
+            endActions = {
+                reportContext?.elapsedMs?.let {
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                        Text(stringResource(R.string.performance_details_elapsed), style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(stringResource(R.string.performance_metric_elapsed_seconds, it / 1000.0),
+                            style = MiuixTheme.textStyles.title4)
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun OverviewModuleActivity(
+    state: PerformanceState,
+    single: PerformanceRound?,
+    onOpen: (RoundCategory) -> Unit,
+) {
+    val summary = (single?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+    DetailGroup(stringResource(R.string.performance_activity_title)) {
+        if (summary != null) {
+            OverviewActivityRows(summary)
+            CategoryEntry(RoundCategory.TIMING, onOpen)
+            val slow = summary.slowPaths?.takeIf {
+                it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
+            }
+            CategoryEntry(RoundCategory.SLOW, onOpen, slow?.let {
+                stringResource(R.string.performance_findings_count, it.eligibleCount)
+            } ?: stringResource(R.string.performance_unavailable))
+        } else {
+            PerformanceModuleSummary(state)
+        }
+    }
+}
+
+@Composable
+private fun OverviewTestInformation(
+    state: PerformanceState,
+    reportContext: PerformanceReportContext?,
+    single: PerformanceRound?,
+) {
+    DetailGroup(stringResource(R.string.performance_details_information)) {
+        DetailSummaryRow(
+            titleRes = R.string.performance_details_started,
+            summary = performanceTimestamp(reportContext?.startedAt),
+        )
+        DetailSummaryRow(
+            titleRes = R.string.performance_details_ended,
+            summary = performanceTimestamp(reportContext?.endedAt),
+        )
+        (single?.outcome as? com.chaners.guiyuan.system.CpuOutcome.Measured)?.value?.let { value ->
+            DetailValueRow(R.string.performance_actual_window, stringResource(R.string.performance_milliseconds, value.elapsedMs))
+        }
+        state.plan.protocol?.let { protocol ->
+            if (protocol.manual) {
+                DetailSummaryRow(R.string.performance_completion_mode, stringResource(R.string.performance_manual_end))
+            } else {
+                DetailSummaryRow(
+                    titleRes = R.string.performance_sampling_plan,
+                    summary = stringResource(R.string.performance_round_duration, protocol.preparationSeconds, requireNotNull(protocol.duration).seconds, state.plan.mode.rounds),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -248,29 +354,14 @@ internal fun performanceTimestamp(raw: String?): String {
     } ?: stringResource(R.string.performance_unavailable)
 }
 
-@Composable
-private fun DetailRound(round: PerformanceRound, scenario: PerformanceScenario, showModuleBuild: Boolean, installedBuild: String?) {
-    round.issue?.let { issue ->
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            DetailSummaryRow(
-                titleRes = R.string.performance_round_status,
-                summary = stringResource(issue.summaryRes()),
-            )
-        }
-    }
-    DetailGroup(stringResource(R.string.performance_cpu_title)) { PerformanceFinishedOutcome(round.outcome) }
-    DetailGroup(stringResource(R.string.performance_activity_title)) {
-        ModuleActivityRows(round.activity, showRuntimeBuild = showModuleBuild, installedBuild = installedBuild)
-        if (scenario == PerformanceScenario.CONTROL_CENTER) CcVisibilityRow(round.activity)
-    }
-    DetailGroup(stringResource(R.string.performance_environment_title)) { RoundEnvironmentRows(round) }
-}
+private data class DetailSelection(val roundIndex: Int, val category: RoundCategory)
 
 @Composable
-private fun DetailGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    // The page already supplies the sheet's 12dp outer gutter; align to the card's content.
+internal fun DetailGroup(title: String? = null, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column {
-        SmallTitle(title, modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+        if (title != null) {
+            SmallTitle(title, modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp, 8.dp))
+        }
         GlassCard(modifier = Modifier.fillMaxWidth(), content = content)
     }
 }

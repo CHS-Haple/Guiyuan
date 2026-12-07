@@ -122,7 +122,7 @@ private fun readSystemTicks(line: String): Long? {
 internal fun calculateCpuMeasurement(
     first: TimedCpuSnapshot,
     second: TimedCpuSnapshot,
-    duration: PerformanceDuration,
+    duration: PerformanceDuration?,
     hertz: Long?,
     pageSize: Long?,
 ): CpuOutcome {
@@ -172,15 +172,15 @@ private fun safeScale(value: Long?, factor: Long?): Long? {
 private fun validSampleTiming(
     first: TimedCpuSnapshot,
     second: TimedCpuSnapshot,
-    duration: PerformanceDuration,
+    duration: PerformanceDuration?,
 ): Boolean {
-    val requested = duration.seconds * 1_000L
-    val readBudget = requested / 20L // At most 5% combined endpoint brackets.
+    val elapsed = second.midpointMs - first.midpointMs
+    if (elapsed <= 0L) return false
+    val requested = duration?.seconds?.times(1_000L)
+    if (requested != null && elapsed !in requested..(requested + 2_000L)) return false
+    val readBudget = (requested ?: elapsed) / 20L
     if (first.uncertaintyMs < 0L || second.uncertaintyMs < 0L) return false
     if (first.uncertaintyMs + second.uncertaintyMs > readBudget) return false
-
-    val elapsed = second.midpointMs - first.midpointMs
-    if (elapsed !in requested..(requested + 2_000L)) return false
 
     val suspended = (second.afterMs - first.beforeMs) -
         (second.uptimeAfterMs - first.uptimeBeforeMs)

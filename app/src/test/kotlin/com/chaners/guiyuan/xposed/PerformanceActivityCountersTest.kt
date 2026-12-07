@@ -1,9 +1,13 @@
 package com.chaners.guiyuan.xposed
 
 import com.chaners.guiyuan.performance.ActivityRequest
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.ModelField
+import com.chaners.guiyuan.xposed.network.CenterIndicator
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class PerformanceActivityCountersTest {
@@ -20,7 +24,7 @@ class PerformanceActivityCountersTest {
         PerformanceActivityCounters.redrawRequested()
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
         repeat(4) { PerformanceActivityCounters.measureModel { Unit } }
-        repeat(2) { PerformanceActivityCounters.modelChanged() }
+        repeat(2) { PerformanceActivityCounters.modelChanged(ModelSurface.HOME, null, null, preview = false) }
         repeat(3) { PerformanceActivityCounters.redrawRequested() }
         PerformanceActivityCounters.measureDraw { Unit }
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
@@ -34,6 +38,32 @@ class PerformanceActivityCountersTest {
         assertEquals(1L, result.drawTiming?.samples)
         PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
+    }
+
+    @Test
+    fun modelChangesIdentifySceneAndDifferingFieldsWithoutNewListeners() {
+        val original = RenderModel(
+            batteryPercent = 70, charging = false, centerIndicator = CenterIndicator.Empty,
+            mobileLevel = 3, effectiveDataSubscriptionId = 1,
+        )
+        val updated = original.copy(batteryPercent = 69, networkActivityResId = 100)
+        PerformanceActivityCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
+        PerformanceActivityCounters.modelChanged(ModelSurface.AOD, original, original.copy(vpnVisible = true), preview = false)
+        PerformanceActivityCounters.modelChanged(ModelSurface.KEYGUARD, null, original, preview = false)
+        PerformanceActivityCounters.modelChanged(ModelSurface.CONTROL_CENTER, original, updated, preview = false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        val location = requireNotNull(result.modelLocations)
+        assertEquals(4L, result.modelChanges)
+        assertEquals(1L, location.surfaceCount(ModelSurface.HOME))
+        assertEquals(1L, location.surfaceCount(ModelSurface.AOD))
+        assertEquals(1L, location.surfaceCount(ModelSurface.CONTROL_CENTER))
+        assertEquals(1L, location.surfaceCount(ModelSurface.KEYGUARD))
+        assertEquals(1L, location.fieldCount(ModelSurface.HOME, ModelField.BATTERY))
+        assertEquals(1L, location.fieldCount(ModelSurface.HOME, ModelField.NETWORK_ACTIVITY))
+        assertEquals(1L, location.fieldCount(ModelSurface.AOD, ModelField.VPN))
+        assertEquals(1L, location.fieldCount(ModelSurface.KEYGUARD, ModelField.INITIAL))
     }
 
     @Test
@@ -90,9 +120,77 @@ class PerformanceActivityCountersTest {
     }
 
     @Test
+    fun redrawSourcesSeparateDirectAndSuppressedRequests() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.MODEL)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.TINT)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.VISUAL)
+        PerformanceActivityCounters.redrawRequested(RedrawOrigin.VIEWPORT)
+        PerformanceActivityCounters.directTransitionInvalidation()
+        PerformanceActivityCounters.visibilityRedraw(true)
+        repeat(4) { PerformanceActivityCounters.visibilityRedraw(false) }
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals(4L, result.redrawRequests)
+        val evidence = requireNotNull(result.redrawEvidence)
+        assertEquals(1L, evidence.model)
+        assertEquals(1L, evidence.tint)
+        assertEquals(1L, evidence.visual)
+        assertEquals(1L, evidence.viewport)
+        assertEquals(1L, evidence.nativeTransition)
+        assertEquals(1L, evidence.visibilityRevealed)
+        assertEquals(4L, evidence.redundantVisible)
+    }
+
+    @Test
+    fun nativeFractionPairNeedsFullThenReturnZeroThenNativeHidden() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.ccFractionReceived(0.99f) // no visible start
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.ccFractionReceived(0.5f)
+        PerformanceActivityCounters.ccFractionReceived(0.99f)
+        PerformanceActivityCounters.ccVisibilityReceived(false) // missing zero: not full range
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.ccFractionReceived(Float.NaN)
+        PerformanceActivityCounters.ccFractionReceived(0.99f)
+        PerformanceActivityCounters.ccFractionReceived(0.01f)
+        PerformanceActivityCounters.ccVisibilityReceived(false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals(2L, result.ccVisibility?.visibleHiddenPairs)
+        assertEquals(5L, result.ccExpansionEvidence?.fractionReceipts)
+        assertEquals(1L, result.ccExpansionEvidence?.fullRangeVisibleHiddenPairs)
+    }
+
+    @Test
+    fun missingNativeFractionIsUnavailableNotZeroFullRange() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceActivityCounters.ccVisibilityReceived(true)
+        PerformanceActivityCounters.ccVisibilityReceived(false)
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertNull(result.ccExpansionEvidence)
+        assertNotNull(result.ccVisibility)
+    }
+
+    @Test
     fun completionGraceDoesNotAcceptAnExpiredStart() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 31000L)
         PerformanceActivityCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
+    }
+
+    @Test
+    fun manualRenewalPreservesCountersAndExplicitFinishClosesExposure() {
+        val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
+        PerformanceActivityCounters.begin(initial, 10_100L)
+        PerformanceActivityCounters.measureModel { Unit }
+        val renewed = requireNotNull(initial.renew(40_000L))
+        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(renewed, 40_100L))
+        PerformanceActivityCounters.measureModel { Unit }
+        val end = requireNotNull(renewed.requestFinish(65_000L))
+        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(end, 65_100L))
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 65_100L))
+        assertEquals(2L, result.modelEvaluations)
+        assertEquals(10_100L, result.observedFromElapsedMs)
+        assertEquals(65_100L, result.observedUntilElapsedMs)
+        assertNull(PerformanceActivityCounters.finish(token, 65_200L))
     }
 }

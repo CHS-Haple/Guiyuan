@@ -9,6 +9,8 @@ import android.view.ViewTreeObserver
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -258,6 +260,7 @@ internal object HomeRenderSession {
         private val probeView =
             RenderView(
                 context = native.host.context,
+                initialDiagnosticSurface = ModelSurface.HOME,
                 callbacks = RenderView.Callbacks(
                     onNativeConfigurationChanged = {
                         if (HomeRenderSession.current === this) {
@@ -627,6 +630,7 @@ internal object HomeRenderSession {
                 renderController.update(
                     snapshot = snapshot,
                     trace = visibleTrace,
+                    surface = ModelSurface.HOME,
                     preview = if (
                         featureEnabled && controlCenterAllowsHome && !nativeHandoffActive
                     ) SandboxHost.model(probeView.context) else null,
@@ -677,7 +681,10 @@ internal object HomeRenderSession {
             }
         }
 
-        private fun layoutProbe(source: String = "native-layout") {
+        private fun layoutProbe(source: String = "native-layout") =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
+
+        private fun updateAnchorLayout(source: String) {
             if (!resolveNativeAnchor(observedAnchorRect)) {
                 handleUnresolvedAnchor(source)
                 return

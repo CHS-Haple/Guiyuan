@@ -21,17 +21,38 @@ internal object SystemUiCpuSampler {
             "[ \"\$(/system/bin/pidof com.android.systemui 2>/dev/null)\" = \"\$pid\" ] || exit 6"
 
     suspend fun measure(context: Context, duration: PerformanceDuration, onWindowStarted: () -> Unit = {}): CpuOutcome {
+        return measureWindow(context, duration, onWindowStarted) { delay(duration.seconds * 1_000L) }
+    }
+
+    /** The caller owns the explicit completion signal; only two CPU reads are performed. */
+    suspend fun measureManual(
+        context: Context,
+        onWindowStarted: () -> Unit,
+        awaitEnd: suspend () -> Unit,
+    ): CpuOutcome = measureWindow(context, null, onWindowStarted, awaitEnd)
+
+    private suspend fun measureWindow(
+        context: Context,
+        duration: PerformanceDuration?,
+        onWindowStarted: () -> Unit,
+        awaitEnd: suspend () -> Unit,
+    ): CpuOutcome {
         val hertz = positiveSysconf(OsConstants._SC_CLK_TCK)
         val pageSize = positiveSysconf(OsConstants._SC_PAGESIZE)
-        val first = read(context) ?: return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
+        val first = read(context)
+        if (first == null && duration != null) return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
         onWindowStarted()
-        delay(duration.seconds * 1_000L)
+        awaitEnd()
+        if (first == null) return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
         val second = read(context) ?: return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
         return calculateCpuMeasurement(first, second, duration, hertz, pageSize)
     }
 
     /** A permission prompt or failed read must occur before the timed workload. */
     suspend fun canRead(context: Context): Boolean = read(context, timeoutSeconds = 15L) != null
+
+    /** Separate endpoint identity witness when an exploratory CPU window is unusable. */
+    suspend fun currentIdentity(context: Context): CpuSnapshot? = read(context)?.counters
 
     private fun positiveSysconf(name: Int): Long? =
         runCatching { Os.sysconf(name) }.getOrNull()?.takeIf { it > 0L }

@@ -7,8 +7,20 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The pinned graph targets `0.9.5-02da3840-SNAPSHOT` at
-  `02da384033196e9e26cf1e2c663634e848383c5a`.
+- The pinned graph targets `0.9.5-fd606f8c-SNAPSHOT` at
+  `fd606f8c7c09b0b2c0b3162d79d7192b053ace80`.
+  The upstream [snapshot publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017515),
+  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017456)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017435)
+  all succeeded at that exact revision. Relative to `02da3840`, the published
+  source corrects short-scroll GlassBottomSheet header blur and its reset,
+  refines Monet role mapping, sheet/card/button colour hierarchy and wide
+  GlassDialog motion, and exposes optional overscroll layer unclipping.
+  `ProgressiveBlurRampDistance` and `AddWithCircleBottom` are removed upstream;
+  Guiyuan has no matching references in its public UI source. The factory
+  keeps clipping enabled by default; do not disable it globally or add
+  replacement scroll animation logic. Test light/dark/system/custom palette,
+  short Sheet scroll and re-open, wide-screen dialog, contrast and shadows.
   Upstream [Publish #47016464033](https://github.com/compose-miuix-ui/miuix/actions/runs/47016464033),
   [full tests #47016463991](https://github.com/compose-miuix-ui/miuix/actions/runs/47016463991)
   and [example app #47016464036](https://github.com/compose-miuix-ui/miuix/actions/runs/47016464036)

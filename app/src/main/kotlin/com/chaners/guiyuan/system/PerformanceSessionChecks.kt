@@ -22,9 +22,17 @@ internal class PerformanceSessionChecks(private val environment: PerformanceSess
         proposedPlan: () -> PerformancePlan,
     ): PerformanceInterruption? = when {
         !environment.interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
-        proposedPlan() != plan -> PerformanceInterruption.PLAN_CHANGED
+        !sameExecutionPlan(plan, proposedPlan()) -> PerformanceInterruption.PLAN_CHANGED
         else -> null
     }
+
+    // Screen timeout is not a free-reproduction admission condition while the screen stays on.
+    private fun sameExecutionPlan(plan: PerformancePlan, proposed: PerformancePlan): Boolean =
+        if (plan.protocol?.allowsEnvironmentChanges == true) {
+            proposed.copy(screenOffTimeoutMs = plan.screenOffTimeoutMs) == plan
+        } else {
+            proposed == plan
+        }
 
     fun checkRoundEnvironment(
         plan: PerformancePlan,
@@ -33,10 +41,12 @@ internal class PerformanceSessionChecks(private val environment: PerformanceSess
         initialConfig: RuntimeSnapshot?,
         configBefore: RuntimeSnapshot?,
     ): PerformanceInterruption? = when {
-        plan.mode == PerformanceMode.STANDARD && (before?.complete != true || configBefore == null) ->
+        first == null && plan.mode == PerformanceMode.STANDARD && (before?.complete != true || configBefore == null) ->
             PerformanceInterruption.ENVIRONMENT_UNAVAILABLE
-        first != null && (before == null || first.before?.matches(before) != true || initialConfig != configBefore) ->
-            PerformanceInterruption.ENVIRONMENT_CHANGED
+        first != null && (
+            (before != null && first.before?.controlledInputsChangedFrom(before) == true) ||
+                (initialConfig != null && configBefore != null && initialConfig != configBefore)
+            ) -> PerformanceInterruption.ENVIRONMENT_CHANGED
         else -> null
     }
 

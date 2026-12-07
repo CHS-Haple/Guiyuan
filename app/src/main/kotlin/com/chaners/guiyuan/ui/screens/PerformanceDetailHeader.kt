@@ -13,16 +13,17 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
-internal fun PerformanceDetailClose(progressive: Boolean, onDismiss: () -> Unit) {
-    val label = stringResource(R.string.performance_detail_close)
+internal fun PerformanceDetailClose(progressive: Boolean, onDismiss: () -> Unit, back: Boolean = false) {
+    val label = stringResource(if (back) R.string.back else R.string.performance_detail_close)
     Box(Modifier.padding(start = BottomSheetDefaults.insideMargin.width)) {
         TooltipBox(text = label) {
             val icon: @Composable () -> Unit = {
-                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1), contentDescription = label)
+                Icon(painter = rememberSymbolPainter(if (back) MiuixIcons.Symbol.ChevronBackward else MiuixIcons.Symbol.Close1), contentDescription = label)
             }
             if (progressive) GlassIconButton(onClick = onDismiss, content = icon)
             else IconButton(onClick = onDismiss, content = icon)

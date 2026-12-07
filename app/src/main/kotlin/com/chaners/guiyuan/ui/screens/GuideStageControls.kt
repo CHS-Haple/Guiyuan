@@ -168,6 +168,8 @@ internal fun PerformanceStageFooter(content: @Composable ColumnScope.() -> Unit)
 internal fun TaskStageActionPair(
     secondaryText: String,
     primaryText: String,
+    secondaryEnabled: Boolean = true,
+    primaryEnabled: Boolean = true,
     onSecondary: () -> Unit,
     onPrimary: () -> Unit,
 ) {
@@ -187,13 +189,13 @@ internal fun TaskStageActionPair(
         val halfWidth = (maxWidth - GuideActionDefaults.ActionGap) / 2
         if (halfWidth >= maxOf(requiredWidth, ButtonDefaults.MinWidth)) {
             Row(horizontalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap)) {
-                TaskStageButton(secondaryText, primary = false, modifier = Modifier.weight(1f), onClick = onSecondary)
-                TaskStageButton(primaryText, modifier = Modifier.weight(1f), onClick = onPrimary)
+                TaskStageButton(secondaryText, enabled = secondaryEnabled, primary = false, modifier = Modifier.weight(1f), onClick = onSecondary)
+                TaskStageButton(primaryText, enabled = primaryEnabled, modifier = Modifier.weight(1f), onClick = onPrimary)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap)) {
-                TaskStageButton(primaryText, onClick = onPrimary)
-                TaskStageButton(secondaryText, primary = false, onClick = onSecondary)
+                TaskStageButton(primaryText, enabled = primaryEnabled, onClick = onPrimary)
+                TaskStageButton(secondaryText, enabled = secondaryEnabled, primary = false, onClick = onSecondary)
             }
         }
     }

@@ -74,4 +74,19 @@ class SystemUiCpuSamplerTest {
 
     private fun timed(counters: CpuSnapshot, start: Long): TimedCpuSnapshot =
         TimedCpuSnapshot(counters, start, start + 100, start, start + 100)
+
+    @Test
+    fun manualWindowsUseObservedDurationWithoutFixedPlanOrLateBound() {
+        val first = timed(requireNotNull(parseCpuSnapshot(cpuSnapshotFixture())), 0)
+        val counters = first.counters.copy(processTicks = 250L, systemTicks = 34000L)
+        val second = timed(counters, 125_000L)
+        val sample = (calculateCpuMeasurement(first, second, null, 100L, 4096L) as CpuOutcome.Measured).value
+        assertEquals(125_000L, sample.elapsedMs)
+        assertEquals(1000L, sample.processCpuMs)
+        assertEquals(CpuOutcome.Unavailable(CpuFailure.TIMING_UNCERTAIN),
+            calculateCpuMeasurement(first, timed(counters, 100L), null, 100L, 4096L))
+        assertEquals(CpuOutcome.Unavailable(CpuFailure.TIMING_UNCERTAIN),
+            calculateCpuMeasurement(first, second.copy(uptimeAfterMs = 124_000L), null, 100L, 4096L))
+        assertEquals(CpuOutcome.Unavailable(CpuFailure.TIMING_UNCERTAIN), calculate(first, second))
+    }
 }

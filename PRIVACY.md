@@ -2,206 +2,208 @@
 
 [Terms of Use / 使用条款](TERMS.md)
 
-Last updated / 最后更新: **2026-12-05**
+Last updated / 最后更新: **2026-12-07**
 
 ## English
 
-This Privacy Policy applies to the Guiyuan app and module. It explains
-information handled during local operation, diagnostics, performance testing,
-file export, and sharing. It applies only to Guiyuan; Android, module
-frameworks, Root managers, and third-party apps may have their own
-data-handling practices.
+This policy explains how the Guiyuan app and module handle information during
+local operation, diagnostics, performance testing, storage and sharing.
+Guiyuan is an independent open-source project maintained by the maintainers
+listed in its GitHub repository.
 
 ### Article 1 — Local preferences and runtime data
 
-Guiyuan processes SystemUI information, including battery and connectivity
-states, locally to render its interface. It does not automatically upload this
-runtime information to maintainers. Appearance, language, launcher icon, and
-diagnostic preferences are also stored locally.
+Guiyuan processes battery, network and related SystemUI states on the device
+to display status indicators. Appearance, language, launcher icon and
+diagnostic preferences are stored locally.
 
-The Guiyuan app does not provide user accounts, does not declare the Android
-INTERNET permission, and has disabled Android automatic app backup.
+The app has no user accounts, declares no Android INTERNET permission and
+disables Android automatic app backup. Guiyuan does not automatically upload
+user settings, runtime data, reports or traces to maintainers.
 
 ### Article 2 — Permissions and system access
 
-Guiyuan uses the SystemUI scope granted by a compatible module framework to
-read local battery and connectivity states and adjust their display. Module
-scope, Android app permissions, and Root authorization are distinct. Scope
-authorization and its effective state depend on the framework service; you can
-enable, change, or disable the scope in the corresponding module manager. Root
-is optional and is used for diagnostic log access, performance testing and
-related process maintenance. Initial setup and indicator display do not
-require Root.
+SystemUI scope authorization is provided by the module framework. It is
+distinct from Android app permissions and Root authorization and can be
+managed in the module manager. Initial setup and indicator display do not
+require Root. Guiyuan uses Root to read diagnostic logs and system resource
+data, start and stop optional Perfetto tracing, and restart user-selected
+scoped processes.
 
-Opening the first-run Permissions page checks Root status and may trigger an
-authorization prompt from the Root manager. Opening performance test
-preparation checks whether SystemUI resource data can be read through Root;
-starting a test, reading diagnostic logs, exporting or sharing reports, and
-maintaining processes require your action or confirmation. Reading this policy
-or completing setup does not automatically start those operations.
+Opening the first-run Permissions page checks Root status; opening performance
+test preparation checks resource access and module connectivity. These checks
+may trigger Root authorization prompts. Opening diagnostics may read logs.
+Tests and scoped process restarts are user-initiated. Report export, sharing,
+backup and restore require user action.
 
 ### Article 3 — Diagnostics, performance testing and reports
 
-Diagnostics can currently use Root to read relevant entries from LSPosed module
-log paths. If that source is unavailable, Guiyuan may read system logs and
-filter entries related to the module. Reading system logs may encounter entries
-from other apps; the diagnostics view and reports use only filtered records.
+Runtime diagnostics use Root to read relevant LSPosed module logs or, if
+necessary, filter Android system logs. System log access may encounter other
+apps' records; the diagnostic view and report use the filtered records.
+Reports may contain device model, software versions, system environment,
+runtime state and related logs.
 
-Reports you choose to generate may contain version, device model, system
-environment, runtime state, relevant logs or performance measurements. Guiyuan
-does not submit reports automatically. Review them for device identifiers or
-other sensitive details before exporting or sharing.
+Performance tests use read-only Root commands to identify SystemUI and measure
+CPU, resident memory and thread counts. During a user-initiated test, Guiyuan
+records available device model, software versions, test times, environment
+observations (including charging, temperature, power mode, orientation and
+brightness), a configuration fingerprint and module activity counts and
+timings. Routine sampling does not continuously record gestures or screen
+contents.
 
-Performance tests use read-only Root commands to identify the SystemUI process
-and read process and system CPU counters, resident memory and thread counts.
-During a user-initiated test, Guiyuan also collects available device and app
-versions, test timing, environment observations (such as charging,
-temperature, power saving, orientation and brightness), a configuration
-fingerprint and aggregate module activity counters or timings. The test does
-not continuously record gestures or screen contents. Measurements and reports
-are processed locally; process-wide CPU measurements do not establish
-Guiyuan-exclusive resource use or energy consumption.
+Free reproduction uses a foreground service during the active test so sampling
+can continue outside the app. When system tracing is enabled, Guiyuan starts
+and stops a temporary Perfetto capture. Raw traces may contain thread
+scheduling, frame activity and related system or other-app information. System
+tracing adds collection overhead.
 
 ### Article 4 — Storage, backup, and deletion
 
-Appearance, feature, and diagnostic preferences are stored in the app-private
-area and generally remain until you change them, clear app data, or uninstall
-Guiyuan. Configuration backup and restore require your action through the
-Android document picker and a file or location you select. Clearing app data or
-uninstalling normally removes app-private data, but not copies you saved or
-shared elsewhere.
+Settings are kept in app-private storage until changed, app data is cleared or
+the app is uninstalled. Configuration backup and restore use the Android
+document picker and a location or file you select. Temporary working files are
+cleaned up after use or recovered when their owning operation next runs.
 
-Clearing logs records a time boundary and excludes earlier records from the
-diagnostics view and subsequent reports; it does not delete original logs
-retained by the module framework or Android. Report attachments created through
-sharing may remain in Download/Guiyuan. Before the next share, Guiyuan attempts
-to remove managed attachments older than 24 hours and keep no more than three;
-cleanup may fail because of system restrictions or file-operation errors, and
-does not run automatically when the age limit is reached. Copies saved
-separately, already shared, or retained by third parties are outside this
-cleanup process.
+Clearing runtime logs excludes earlier records from the diagnostic view and
+future reports without deleting original framework or Android logs. Report
+sharing may create managed attachments in Download/Guiyuan. On the next
+successful same-kind share, Guiyuan attempts to remove attachments older than
+24 hours and retain at most three of that kind. Legacy ordinary report files
+and explicit exports are excluded.
 
-Exportable performance test results are saved automatically in app-private
-history. History retains at most 100 records and has a 4 MiB storage limit;
-when a write exceeds the size limit it may fail. You can delete individual
-records or clear history. Clearing app data or uninstalling normally removes
-private history; exported or shared copies remain outside that deletion.
+Performance results are automatically stored in app-private history, up to 100
+records with a total size limit of 4 MiB. Oldest records are removed as needed;
+an individual record exceeding capacity cannot be saved. Deleting a record or
+clearing history also attempts to remove its unreferenced automatic traces.
+
+Automatic Perfetto traces are saved in Download/Guiyuan and linked to retained
+test records, without an age-based expiry. On history access, completed test
+publication and record deletion, Guiyuan reconciles the files against committed
+history. At most 20 owned traces and 1 GiB are retained; older test records
+and their traces may be evicted together to meet capacity. Cleanup verifies
+the exact file namespace, MediaStore owner, path and metadata. Uncertain files
+are left untouched; failed deletion can be retried. Document-picker exports
+and other user copies are not automatically removed. Clearing app data or
+uninstalling may leave shared-storage files because the app cannot subsequently
+reconcile its history.
 
 ### Article 5 — Sharing and third-party platforms
 
-Guiyuan does not automatically send preferences, system state, diagnostic
-reports or performance reports to maintainers. Information reaches a
-destination or service you choose only when you export a file, use system
-sharing, or submit feedback through a platform such as GitHub. Saved copies
-and third-party submissions are managed by their respective recipients.
+Information is transferred to a chosen location or recipient when you export
+or share a file, or submit feedback through a service such as GitHub. Review
+reports, configuration files and traces for sensitive information before
+sharing. Recipients manage their own copies.
 
-Independent data processing by Android, module frameworks, device manufacturers,
-and other apps is outside Guiyuan's control. This policy does not replace their
-privacy notices.
+Android, module frameworks, Root managers, device manufacturers and
+third-party services have their own data-handling practices, governed by their
+respective policies.
 
 ### Article 6 — Your choices and security considerations
 
-You can change or restore Guiyuan settings, modify or disable the SystemUI
-scope in the relevant module manager, and decide whether to grant optional
-Root access, run performance tests, generate reports, or share files. Revoking
-a permission may make related features unavailable. You can also clear Guiyuan
-app data or uninstall the app through Android system settings.
+You can change or restore settings, disable the module scope, revoke Root
+authorization in the Root manager, stop tests, and decide whether to export or
+share files. Refusing optional diagnostic or tracing features does not prevent
+indicator display. Revoking authorization may make the corresponding features
+unavailable. You can clear app data or uninstall Guiyuan in Android settings.
 
-Before exporting or sharing reports or configuration files, review them for
-personal information, device identifiers, or other sensitive content. Guiyuan
-cannot control data already received or retained by other software, or
-guarantee the absolute security of third-party storage.
+You can review or remove local history in Guiyuan and manage saved
+shared-storage files through your device's file manager. Revoking
+authorization does not delete existing reports or traces. Guiyuan uses
+app-private storage for settings and history and Android storage access
+controls for shared files.
 
 Where provided by applicable law, you may request access to, copies of,
-correction of, or deletion of relevant personal information, or exercise other
-applicable rights. Guiyuan has no user accounts or centralized server-side store
-of user profiles; maintainers generally cannot directly access or delete
-information stored only on your device. For information submitted to third-party
-platforms, you may need to contact the relevant recipient.
+correction or deletion of relevant personal information, withdraw consent or
+exercise other applicable rights through the contact channel below. Withdrawal
+does not affect the lawfulness of prior processing based on consent.
+Maintainers generally cannot directly access or delete information stored
+solely on your device. For information submitted to third-party platforms,
+contact the relevant recipient as appropriate.
 
 ### Article 7 — Updates and contact
 
-Guiyuan is an open-source project maintained by the maintainers listed in its
-GitHub repository. For privacy inquiries, data-handling questions, or relevant
-rights requests, first use the repository
-[Issues](https://github.com/CHS-Haple/Guiyuan/issues). Issues are public: do not
-submit personal information, private logs, or other sensitive material. For
-requests requiring private verification, first open an Issue without personal
-information so maintainers can establish whether a suitable non-public contact
-method is available. Do not send sensitive material until a secure route has
-been confirmed. Report security vulnerabilities privately as described in
-SECURITY.md; that channel is not a general private inbox for privacy inquiries.
-Changes to processing purposes, methods, categories of information, or other
-material disclosures will be reflected in this policy and notified in the app;
-where the law requires fresh consent, a separate confirmation will be requested.
+For privacy inquiries, complaints or rights requests, contact the project
+through <https://github.com/CHS-Haple/Guiyuan/issues>. Issues are public. Do not
+submit personal information or private logs; if private verification is
+necessary, first request a non-public contact method without disclosing
+sensitive information. Report security vulnerabilities through the private
+reporting channel in SECURITY.md. Material changes to this policy will be
+notified in the app. Renewed consent will be requested when required by
+applicable law.
 
 ---
 
 ## 简体中文
 
-本隐私政策适用于归元（Guiyuan）应用及模块，说明其在设备本地运行、诊断、性能测试、文件导出与分享过程中涉及的信息及处理方式。本政策仅适用于归元本身；
-Android、模块框架、Root 管理器及第三方应用的独立数据处理行为，应以各自的说明为准。
+本政策适用于归元（Guiyuan）应用及模块，说明本地运行、诊断、性能测试、文件保存和分享过程中涉及的信息及处理方式。归元是独立开源项目，
+由项目 GitHub 仓库所列维护者维护。
 
 ### 第一条 本地设置和运行数据
 
-归元在设备本地处理 SystemUI 的电量、网络等状态以呈现界面，不会自动向项目维护者上传这些运行信息。外观、语言、桌面图标与诊断偏好等设置也保存在本机。
+归元在本机处理电量、网络连接等 SystemUI 状态，用于显示状态图标。外观、语言、桌面图标及诊断偏好等设置均保存在本机。
 
-归元应用不提供用户账户，未声明 Android 的 INTERNET（网络访问）权限，并已关闭 Android 应用自动备份。
+归元不设用户账户，应用未声明 Android 的 INTERNET（网络访问）权限，并已关闭 Android 自动应用备份。
+归元不会自动向项目维护者上传用户设置、运行数据、报告或追踪文件。
 
 ### 第二条 权限与系统访问
 
-归元通过兼容模块框架授予的 SystemUI 作用域读取本机电量、网络连接等状态并调整其显示。模块作用域、Android 应用权限及 Root 授权彼此不同。
-作用域授权及实际生效情况由当前框架服务决定，您可在对应的模块管理器中启用、调整或停用。Root 为可选权限，用于诊断日志读取、性能测试及相关进程维护；
-首次引导和图标显示无需 Root。
+SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授权相互独立，可在模块管理器中调整或停用。
+首次使用引导和图标显示无需 Root。归元使用 Root 读取诊断日志和系统资源数据、启停可选的 Perfetto 系统追踪，以及重启用户选定的作用域进程。
 
-进入首次引导的权限页面时，归元会检测 Root 状态，并可能触发 Root 管理器的授权提示。进入性能测试准备页时，
-归元会通过 Root 检查 SystemUI 资源数据能否读取；开始测试、读取诊断日志、导出或分享报告及执行进程维护均需您主动发起或确认。
-阅读本政策或完成首次引导不会自动开始上述操作。
+进入首次使用引导的权限页面时，归元会检测 Root 状态；进入性能测试准备页时，会检查资源数据读取能力及模块连接状态。相关检测可能触发 Root 授权提示。
+进入运行诊断页面可能读取日志。性能测试及作用域进程重启由用户主动发起，报告导出、分享、备份和恢复均需用户操作。
 
 ### 第三条 诊断、性能测试与报告
 
-诊断功能当前可通过 Root 读取 LSPosed
-模块日志路径的相关记录；无法使用该来源时，可能读取系统日志并筛选归元的记录。读取系统日志时底层可能接触其他应用的日志；诊断页面及报告仅使用筛选后的记录。
+运行诊断通过 Root 读取 LSPosed 模块相关日志，必要时读取并筛选 Android 系统日志。系统日志读取可能接触其他应用的记录，
+诊断页面及报告使用筛选后的记录。报告可能包含设备型号、软件版本、系统环境、运行状态和相关日志。
 
-您主动生成的报告可能包含版本、设备型号、系统环境、运行状态、相关日志或性能测量结果。归元不会自动提交报告；导出或分享前，请检查是否含有设备标识或其他敏感信息。
+性能测试通过只读 Root 命令识别 SystemUI 进程，并测量 CPU、驻留内存及线程数。测试期间，归元还会记录可获得的设备型号、软件版本、测试时间、
+环境状态（包括充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动次数和耗时。常规采样不会持续录制手势或屏幕内容。
 
-性能测试通过只读 Root 命令识别 SystemUI 进程，读取进程及系统 CPU 计数、驻留内存和线程数。您主动开始测试后，
-归元还会采集可获得的设备及应用版本、测试时间、环境状态（如充电、温度、省电模式、屏幕方向和亮度）、配置指纹及模块活动的汇总次数或耗时。
-测试不持续记录手势或屏幕内容。测量及报告均在本机处理；进程整体 CPU 测量不能直接认定归元独占的资源占用或能耗。
+自由复现期间使用前台服务，使采集在归元不可见时仍可继续，并在测试结束时停止。启用系统追踪后，归元会临时启动并停止 Perfetto 采集。
+原始追踪可能包含系统及其他应用的线程调度、帧活动和相关运行信息。系统追踪会增加采集开销。
 
 ### 第四条 保存、备份与清理
 
-外观、功能及诊断偏好等设置保存在应用私有区域，通常保留至您修改设置、清除应用数据或卸载应用。配置备份及恢复需由您通过 Android
-文件选择器主动发起，并选择文件或存储位置。清除应用数据或卸载应用通常会移除应用私有数据，但不会删除您自行保存或已分享的副本。
+设置保存在应用私有区域，通常保留至修改设置、清除应用数据或卸载应用。配置备份及恢复通过 Android 文件选择器选择文件或保存位置。
+临时工作文件在使用结束后清理，异常遗留文件在相关功能再次运行时按其管理规则清理。
 
-使用“清空日志”后，归元仅以清空时间作为界限，在诊断页面和后续报告中排除此前记录；模块框架或系统保存的原始日志不会因此被删除。通过分享功能生成的报告附件可能保存在
-Download/Guiyuan。归元会在下次准备分享时尝试清理超过 24
-小时的同类附件，并将其管理的附件数量限制在三份以内；清理可能因系统限制或文件操作失败而未完成，且不会在期限届满时自动执行。通过文件选择器另存、已分享或由第三方保留的副本，不属于上述清理范围。
+清空运行日志仅在诊断页面及后续报告中排除清空前的记录，不删除框架或 Android 保存的原始日志。
+分享报告时可能在 Download/Guiyuan 生成受管理的附件。下次成功分享同类报告时，归元会尝试清理超过 24 小时的附件，并最多保留三份同类附件。
+旧版普通报告文件和主动导出的文件不参与自动清理。
 
-可导出的性能测试结果会自动保存在应用私有测试记录中。记录最多保存 100 条，存储上限为 4 MiB；超出容量时写入可能失败。您可以删除单条记录或清空记录。清除应用数据或卸载应用通常会删除私有记录，但不会删除已导出或分享的副本。
+性能测试结果自动保存在应用私有历史中，最多保留 100 条，总容量上限为 4 MiB。超限时优先淘汰最旧记录，单条记录超过容量上限时无法保存。
+您可以删除记录或清空历史。清除应用数据或卸载应用通常会移除私有记录，不会删除共享存储中的文件。
+
+自动生成的 Perfetto 追踪文件保存在 Download/Guiyuan，并关联保留的测试记录，不按时间过期。
+归元在读取历史、完成测试或删除记录时，根据已保存的历史记录核对并管理自动追踪文件。
+最多保留 20 份，总容量上限为 1 GiB。超限时可能淘汰较早的测试记录及关联追踪文件。
+清理仅针对已核对归属、目录、生成名称和当前元数据的文件。无法确认归属的文件不予清理，清理失败可重试。
+通过文件选择器主动导出的文件及其他用户副本不参与自动清理。清除应用数据或卸载应用后，归元可能无法继续清理共享存储文件。
 
 ### 第五条 分享与第三方平台
 
-归元不会自动向项目维护者发送设置、系统状态、诊断报告或性能测试报告。只有当您主动导出文件、使用系统分享功能，或者向 GitHub 等平台提交反馈时，相关信息才会进入您选择的位置或服务。保存后的文件和第三方平台上的内容由相应接收方管理。
+您主动导出或分享文件，或通过 GitHub 等平台提交反馈时，相关信息将进入您选择的位置或服务。分享前请检查报告、配置文件及追踪文件中的敏感信息。
+接收方自行管理其保存的副本。
 
-Android、模块框架、设备厂商及其他应用的独立数据处理行为不属于归元控制范围；本政策不替代它们各自的隐私说明。
+Android、模块框架、Root 管理器、设备厂商及第三方服务的独立数据处理行为适用各自的隐私说明。
 
 ### 第六条 您的选择与安全提示
 
-您可以在归元中修改或恢复设置，在对应的模块管理器中调整或停用 SystemUI 作用域，并自行决定是否授予可选 Root 权限、运行性能测试、
-生成报告或分享文件。撤销相关权限可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
+您可以修改或恢复设置、停用模块作用域、在 Root 管理器中撤销 Root 授权、停止测试，并自行决定是否导出或分享文件。
+不使用可选诊断或追踪功能不影响图标显示。撤销授权可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
 
-导出或分享报告、配置文件前，请检查其中是否包含个人信息、设备标识或其他敏感内容。归元无法控制其他软件已接收或保存的数据，也不保证第三方存储环境的绝对安全。
+您可以在归元中查看或删除本地历史记录，并通过设备的文件管理器管理共享存储中的文件。撤销授权不会删除已保存的报告或追踪文件。
+归元使用应用私有存储保存设置和历史记录，共享文件受 Android 存储访问机制管理。
 
-在适用法律规定的范围内，您可以就相关个人信息提出查阅、复制、更正、删除或其他权利请求。归元不设用户账户，也没有集中保存用户资料的服务端系统；维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可能需要向相应接收方提出请求。
+在适用法律规定的范围内，您有权通过下述联系渠道请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。
+撤回同意不影响撤回前基于同意开展的个人信息处理活动的效力。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，
+您可根据实际情况联系相应接收方。
 
 ### 第七条 政策更新与联系
 
-归元是由项目 GitHub 仓库所列维护者维护的开源项目。隐私咨询、数据处理疑问及相关权利请求可先通过该仓库的
-[Issues](https://github.com/CHS-Haple/Guiyuan/issues) 提出；Issues
-为公开渠道，请勿提交个人信息、私人日志或其他敏感材料。如需非公开核验，请先在公开 Issues
-中提出不包含个人信息的联系请求，由维护者确认是否有合适的非公开沟通方式。在确认安全渠道前，请勿发送敏感资料。安全漏洞请按 SECURITY.md 的说明使用
-GitHub
-私密漏洞报告渠道，该渠道不作为一般隐私咨询的私信入口。若处理目的、方式、信息种类或其他重要告知事项发生变化，项目将更新本政策并在应用内提示；依法需要重新取得同意的，将另行请求相应确认。
-
----
+隐私咨询、投诉及个人信息权利请求可通过项目 Issues（<https://github.com/CHS-Haple/Guiyuan/issues>）
+联系维护者。Issues 为公开渠道，请勿提交个人信息或私人日志。如需非公开核验，请先提出不含敏感信息的联系请求。
+安全漏洞请按 SECURITY.md 的说明通过私密渠道报告。本政策发生重要变更时，归元将在应用内提示；依法需要重新取得同意的，将另行请求确认。

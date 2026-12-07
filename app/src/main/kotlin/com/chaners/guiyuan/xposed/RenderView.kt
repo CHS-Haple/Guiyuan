@@ -13,6 +13,7 @@ import android.view.View
 import android.view.animation.AnimationUtils
 import android.view.animation.Interpolator
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.xposed.battery.BatteryColorPolicy
 import com.chaners.guiyuan.xposed.network.CenterIndicator
 
@@ -20,6 +21,7 @@ internal class RenderView(
     context: Context,
     private val callbacks: Callbacks? = null,
     private val preview: Boolean = false,
+    initialDiagnosticSurface: ModelSurface? = null,
 ) : View(context) {
     // One immutable callback route per rendering generation; no retained global observer.
     internal class Callbacks(
@@ -48,6 +50,13 @@ internal class RenderView(
 
     @Volatile
     private var model: RenderModel? = null
+
+    @Volatile
+    private var diagnosticSurface: ModelSurface? = initialDiagnosticSurface
+
+    internal fun setDiagnosticSurface(surface: ModelSurface) {
+        diagnosticSurface = surface
+    }
 
     private var previousCenterIndicator: CenterIndicator? = null
     private var centerTransitionFraction = 1f
@@ -139,7 +148,7 @@ internal class RenderView(
             }
         }
 
-        requestRedraw()
+        requestRedraw(RedrawOrigin.MODEL)
     }
 
     fun setTintState(state: TintState) {
@@ -147,7 +156,7 @@ internal class RenderView(
             return
         }
         tintState = state
-        requestRedraw()
+        requestRedraw(RedrawOrigin.TINT)
     }
 
     fun setVisualCfg(next: VisualCfg) {
@@ -156,7 +165,7 @@ internal class RenderView(
             return
         }
         visual = next
-        requestRedraw()
+        requestRedraw(RedrawOrigin.VISUAL)
     }
 
     fun setScaleMobileTypeWithCanvas(enabled: Boolean) {
@@ -164,14 +173,14 @@ internal class RenderView(
             return
         }
         scaleMobileTypeWithCanvas = enabled
-        requestRedraw()
+        requestRedraw(RedrawOrigin.VIEWPORT)
     }
 
     fun setPreviewSourceSize(size: Size?) {
         if (!preview || previewSourceSize == size) return
         previewSourceSize = size?.takeIf { it.width > 0 && it.height > 0 }
         syncPreviewViewport()
-        requestRedraw()
+        requestRedraw(RedrawOrigin.VIEWPORT)
     }
 
     fun syncPreviewViewport() {
@@ -204,7 +213,7 @@ internal class RenderView(
         logicalViewportWidthPx = resolvedWidth
         logicalViewportHeightPx = resolvedHeight
         logicalViewportTopInsetPx = resolvedTopInset
-        requestRedraw()
+        requestRedraw(RedrawOrigin.VIEWPORT)
     }
 
     fun currentLogicalViewportWidthPx(): Int =
@@ -270,8 +279,10 @@ internal class RenderView(
             CenterTransitionPolicy.Decision.START ->
                 startCenterTransition(checkNotNull(previous))
 
-            CenterTransitionPolicy.Decision.KEEP ->
+            CenterTransitionPolicy.Decision.KEEP -> {
+                if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
                 invalidate()
+            }
 
             CenterTransitionPolicy.Decision.SNAP ->
                 cancelCenterTransition()
@@ -292,6 +303,7 @@ internal class RenderView(
                         centerTransitionFraction =
                             (animator.animatedValue as Float)
                                 .coerceIn(0f, 1f)
+                        if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
                         invalidate()
                     }
                     addListener(
@@ -301,6 +313,7 @@ internal class RenderView(
                                     centerTransitionAnimator = null
                                     previousCenterIndicator = null
                                     centerTransitionFraction = 1f
+                                    if (!preview) PerformanceActivityCounters.directTransitionInvalidation()
                                     invalidate()
                                 }
                             }
@@ -333,7 +346,7 @@ internal class RenderView(
         painter.clearNativeResources()
         if (preview) painter.updatePreviewTypography(visual.typography)
         callbacks?.onNativeConfigurationChanged?.invoke()
-        requestRedraw()
+        requestRedraw(RedrawOrigin.VISUAL)
     }
 
     override fun onDetachedFromWindow() {
@@ -341,8 +354,12 @@ internal class RenderView(
         super.onDetachedFromWindow()
     }
 
-    private fun requestRedraw() {
-        if (!preview) PerformanceActivityCounters.redrawRequested()
+    internal fun recordVisibilityRedraw(revealed: Boolean) {
+        if (!preview) PerformanceActivityCounters.visibilityRedraw(revealed)
+    }
+
+    private fun requestRedraw(origin: RedrawOrigin) {
+        if (!preview) PerformanceActivityCounters.redrawRequested(origin)
         if (Looper.myLooper() === Looper.getMainLooper()) {
             invalidate()
         } else {
@@ -363,7 +380,7 @@ internal class RenderView(
         if (preview) {
             drawCurrentModel(canvas, current, tint, currentVisual)
         } else {
-            PerformanceActivityCounters.measureDraw { drawCurrentModel(canvas, current, tint, currentVisual) }
+            PerformanceActivityCounters.measureDraw(diagnosticSurface) { drawCurrentModel(canvas, current, tint, currentVisual) }
         }
         callbacks?.onModelDrawn?.invoke(current)
         callbacks?.onDrawn?.invoke(this)

@@ -117,6 +117,55 @@ class PerformanceSessionSeriesTest {
     }
 
     @Test
+    fun naturalChangesRetainAllStandardRoundsWithoutStrictAggregation() = runBlocking {
+        var samples = 0
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(2.0) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = {
+                    stablePerformanceConditions.copy(
+                        thermalStatus = if (samples == 0) 1 else 0,
+                        temperatureTenths = 471 + samples,
+                        brightness = 100 + samples,
+                        displayModeRefreshMilliHz = if (samples == 0) 60_000 else 120_000,
+                    )
+                }
+                this.readConfig = { stablePerformanceConfig }
+            },
+        )
+        owner.start()
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Finished
+        assertEquals(3, result.rounds.size)
+        assertTrue(result.rounds.all { it.issue == null })
+        assertTrue(result.rounds.first().hasEnvironmentVariation)
+        assertEquals(null, cpuRepeatability(result.plan, result.rounds))
+    }
+
+    @Test
+    fun completedFinalRoundIsNotInterruptedByEndpointMismatch() = runBlocking {
+        var samples = 0
+        val owner = PerformanceSession(
+            { _, onWindowStarted -> onWindowStarted(); samples++; measuredPerformanceFixture(2.0) },
+            this,
+            prepare = {},
+            environment = TestPerformanceEnvironment().apply {
+                this.readConditions = { stablePerformanceConditions.copy(orientation = if (samples == 0) 1 else 2) }
+                this.readConfig = { stablePerformanceConfig }
+            },
+        )
+        owner.selectMode(PerformanceMode.QUICK)
+        owner.start()
+        repeat(6) { yield() }
+        val result = owner.state.value as PerformanceState.Finished
+        assertEquals(1, result.rounds.size)
+        assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, result.rounds.single().issue)
+        assertTrue(result.rounds.single().outcome is CpuOutcome.Measured)
+    }
+
+    @Test
     fun unavailableCpuStopsSeriesWithoutFabricatingRemainingRounds() = runBlocking {
         var samples = 0
         val owner = PerformanceSession(

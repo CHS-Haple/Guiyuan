@@ -1,10 +1,12 @@
 package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
+import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.settings.DIAG_LEVEL_KEY
 import com.chaners.guiyuan.settings.DiagLevel
 import com.chaners.guiyuan.settings.isDiagKey
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
+import com.chaners.guiyuan.xposed.PerformanceActivityCounters
 
 internal object DiagPrefsOwner {
     private data class Binding(
@@ -14,7 +16,9 @@ internal object DiagPrefsOwner {
 
     @Volatile private var binding: Binding? = null
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-    private val listenerRetirement = PrefListenerRetirement()
+    private val listenerRetirement = PrefListenerRetirement(
+        OwnedActivityEvent.DIAG_LISTENER_REMOVED, OwnedActivityEvent.DIAG_LISTENER_REMOVE_FAILED,
+    )
 
     val isBound: Boolean
         get() = binding != null
@@ -57,6 +61,7 @@ internal object DiagPrefsOwner {
             }
 
         prefs.registerOnSharedPreferenceChangeListener(listener)
+        PerformanceActivityCounters.ownedActivity(OwnedActivityEvent.DIAG_LISTENER_REGISTERED)
         binding = Binding(prefs, token)
         this.listener = listener
 

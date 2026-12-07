@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.performance.OwnedWorkPath
 
 internal object NativeStatusInventory {
     const val MOBILE_NETWORK_VIEW_CLASS_NAME =
@@ -67,7 +68,7 @@ internal object NativeStatusInventory {
 
         if (hostView.isLaidOut) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                onSnapshot(inspect(hostView))
+                onSnapshot(measuredInspect(hostView))
             }
             return
         }
@@ -90,13 +91,16 @@ internal object NativeStatusInventory {
                     view.removeOnLayoutChangeListener(this)
                     if (pending?.second === this) pending = null
                     SysUiPresentationRuntime.emitPassiveDiagnostic {
-                        onSnapshot(inspect(hostView))
+                        onSnapshot(measuredInspect(hostView))
                     }
                 }
             }
         pending = hostView to listener
         hostView.addOnLayoutChangeListener(listener)
     }
+
+    private fun measuredInspect(host: View): Snapshot =
+        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.NATIVE_INVENTORY) { inspect(host) }
 
     private fun inspect(host: View): Snapshot {
         val scanRoot = host.rootView

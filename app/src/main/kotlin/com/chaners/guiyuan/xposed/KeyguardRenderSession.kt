@@ -8,6 +8,8 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -241,6 +243,7 @@ internal object KeyguardRenderSession {
         private val renderView =
             RenderView(
                 resolved.host.context,
+                initialDiagnosticSurface = if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD,
                 callbacks = RenderView.Callbacks(
                     onShownChanged = ::observeAodVisibility,
                     onDrawn = { view ->
@@ -302,6 +305,7 @@ internal object KeyguardRenderSession {
             this.featureEnabled = featureEnabled
             this.onPresentationReadinessChanged = onPresentationReadinessChanged
             if (changedScene) {
+                renderView.setDiagnosticSurface(if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD)
                 stopFollowingIconAlpha()
                 readyLogged = false
                 rejectedTintLogged = false
@@ -579,7 +583,9 @@ internal object KeyguardRenderSession {
         }
 
         fun update(snapshot: StatusStateStore.Snapshot) {
-            val update = renderController.update(snapshot)
+            val update = renderController.update(
+                snapshot, surface = if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD,
+            )
             if (!update.candidateComplete) return
             val model = update.model
             if (model != null) {
@@ -613,7 +619,10 @@ internal object KeyguardRenderSession {
             }
         }
 
-        private fun layoutProbe() {
+        private fun layoutProbe() =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
+
+        private fun updateAnchorLayout() {
             if (!resolveNativeAnchor(anchorRect)) {
                 if (layoutReady) {
                     layoutReady = false

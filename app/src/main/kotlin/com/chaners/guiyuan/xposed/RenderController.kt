@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
 import com.chaners.guiyuan.xposed.network.SysUiDefaultDataSubSource
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 
@@ -17,10 +18,11 @@ internal class RenderController(
         snapshot: StatusStateStore.Snapshot,
         trace: RuntimeRenderTrace? = null,
         preview: RenderModel? = null,
+        surface: ModelSurface,
     ): ModelUpdate {
         val defaultDataSubscriptionId =
             SysUiDefaultDataSubSource.currentSubscriptionId()
-        val real = PerformanceActivityCounters.measureModel {
+        val real = PerformanceActivityCounters.measureModel(surface) {
             RenderModel.from(
                 snapshot = snapshot,
                 presentation = PresentationStore.snapshot(),
@@ -36,7 +38,7 @@ internal class RenderController(
         val model = candidate?.let { preview ?: it }
 
         if (model != previous) {
-            PerformanceActivityCounters.modelChanged()
+            PerformanceActivityCounters.modelChanged(surface, previous, model, preview != null)
             stableModel = model
             if (model != null) view.setModel(model, trace)
         }

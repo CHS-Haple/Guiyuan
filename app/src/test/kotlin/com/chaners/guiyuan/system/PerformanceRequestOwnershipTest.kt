@@ -94,4 +94,37 @@ class PerformanceRequestOwnershipTest {
         assertEquals(7, result)
         assertEquals(listOf(publishEvent, sampleEvent, clearEvent), events)
     }
+
+    @Test
+    fun manualLeaseRenewsSameTokenUntilExplicitCompletion() = runBlocking {
+        val initial = requireNotNull(ActivityRequest.startManual(request.token, 10_000L))
+        val times = ArrayDeque(listOf(25_000L, 40_000L, 55_000L, 70_000L))
+        val commands = mutableListOf<ActivityRequest>()
+        val final = maintainManualActivityRequest(
+            initial,
+            awaitStop = { times.size == 1 },
+            now = { times.removeFirst() },
+            write = { previous, next ->
+                assertEquals(commands.lastOrNull() ?: initial, previous)
+                commands += next
+                true
+            },
+        )
+        assertEquals(4, commands.size)
+        assertEquals(70_000L, final?.finishElapsedMs)
+        assertEquals(initial.token, final?.token)
+        assertEquals(initial.createdElapsedMs, final?.createdElapsedMs)
+    }
+
+    @Test
+    fun failedManualRenewalDoesNotReplayOrStartAnotherToken() = runBlocking {
+        val initial = requireNotNull(ActivityRequest.startManual(request.token, 10_000L))
+        var writes = 0
+        val final = maintainManualActivityRequest(
+            initial, awaitStop = { false }, now = { 25_000L },
+            write = { _, _ -> writes++; false },
+        )
+        assertNull(final)
+        assertEquals(1, writes)
+    }
 }

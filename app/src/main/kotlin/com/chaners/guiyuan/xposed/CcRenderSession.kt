@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.NativeStatusObserver
@@ -527,7 +529,7 @@ internal object CcRenderSession {
         private val statusIcons = WeakReference(native.statusIcons)
         private val battery = WeakReference(native.battery)
         private val carrier = WeakReference(native.carrier)
-        private val renderView = RenderView(native.host.context)
+        private val renderView = RenderView(native.host.context, initialDiagnosticSurface = ModelSurface.CONTROL_CENTER)
         private val renderController = RenderController(renderView)
         private val anchorRect = Rect()
         private val hostLocationScratch = IntArray(2)
@@ -795,7 +797,7 @@ internal object CcRenderSession {
         }
 
         fun update(snapshot: StatusStateStore.Snapshot) {
-            val result = renderController.update(snapshot)
+            val result = renderController.update(snapshot, surface = ModelSurface.CONTROL_CENTER)
             if (currentModel != result.model) {
                 currentModel = result.model
                 transitionStateVersion += 1
@@ -885,7 +887,10 @@ internal object CcRenderSession {
             syncPresentation("tint:" + source)
         }
 
-        private fun layoutProjection() {
+        private fun layoutProjection() =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
+
+        private fun updateProjectionLayout() {
             if (retired) return
             val hostView = host.get() ?: return markLayoutUnavailable()
             val statusArea = statusBarArea.get() ?: return markLayoutUnavailable()

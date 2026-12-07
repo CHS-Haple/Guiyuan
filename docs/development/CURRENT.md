@@ -111,8 +111,13 @@ reference, not this public repository.
 
 The accepted MIUIX graph is specified in `gradle.properties`. It uses the
 published Symbol API, backdrop underlay and mask APIs, and native progressive
-blur and popup bounds. Focused acceptance evidence remains distinct from
-source-only integration changes.
+blur and popup bounds. The current candidate advances to the published
+`fd606f8c` snapshot for short-scroll Sheet blur, Monet palette mapping,
+surface hierarchy, wide-screen dialog motion and optional overscroll clipping.
+These are upstream-owned presentation changes; no new local renderer, extra
+blur ramp or global clipping override is introduced. Source/Maven CI and
+focused device checks are required before acceptance. Focused acceptance
+evidence remains distinct from source-only integration changes.
 
 - The pinned MIUIX graph retains the verified native and Glass
   sheet motion,

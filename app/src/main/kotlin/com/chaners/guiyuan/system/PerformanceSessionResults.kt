@@ -24,6 +24,7 @@ internal interface PerformanceHistoryAccess {
 internal class PerformanceSessionResults(
     private val historyStore: PerformanceHistoryStore,
     private val sessionBusy: () -> Boolean,
+    private val filesContext: Context? = null,
 ) : PerformanceHistoryAccess {
     private val mutableLastResult = MutableStateFlow<PerformanceResultSnapshot?>(null)
     val lastResult = mutableLastResult.asStateFlow()
@@ -35,12 +36,12 @@ internal class PerformanceSessionResults(
     private var sessionStartedMs: Long? = null
 
     @MainThread
-    fun begin() {
+    fun begin(protocol: PerformanceProtocol) {
         sessionStartedMs = performanceMonotonicMs()
         reportContext = PerformanceReportContext(
             startedAt = OffsetDateTime.now().toString(),
             appIdentity = PerformanceAppIdentity.current(),
-            protocolVersion = PerformanceProtocol.VERSION,
+            protocolVersion = protocol.version,
         )
     }
 
@@ -73,7 +74,7 @@ internal class PerformanceSessionResults(
         } else context
         val result = PerformanceResultSnapshot(terminal, frozenContext)
         mutableLastResult.value = result
-        if (exportable) historyStore.append(result)
+        if (exportable && historyStore.append(result)) maintainStoredTraces()
     }
 
     @MainThread
@@ -82,22 +83,43 @@ internal class PerformanceSessionResults(
         sessionStartedMs = null
     }
 
+    /** Commit the record set first, then reconcile only app-owned raw files. */
+    private suspend fun maintainStoredTraces() {
+        val context = filesContext ?: return
+        if (!history.value.loaded || history.value.failed) return
+        val evicted = TraceFiles.overBudgetRecordIds(context, history.value.records)
+        if (evicted.isNotEmpty() && !historyStore.remove(evicted)) return
+        TraceFiles.pruneUnreferenced(context, history.value.records)
+    }
+
     @MainThread
-    override suspend fun loadHistory(): Boolean = historyOperation { historyStore.load() }
+    override suspend fun loadHistory(): Boolean = historyOperation {
+        val loaded = historyStore.load()
+        if (loaded) maintainStoredTraces()
+        loaded
+    }
 
     @MainThread
     override suspend fun deleteHistory(ids: Set<String>): Boolean = historyOperation {
-        historyStore.remove(ids).also { success ->
-            if (success && mutableLastResult.value?.id?.let(ids::contains) == true) mutableLastResult.value = null
+        val deleted = historyStore.remove(ids)
+        if (deleted) {
+            if (mutableLastResult.value?.id?.let(ids::contains) == true) mutableLastResult.value = null
+            maintainStoredTraces()
         }
+        deleted
     }
 
     @MainThread
     override suspend fun clearHistory(): Boolean = historyOperation {
-        val latestStored = mutableLastResult.value?.let { latest -> history.value.records.any { it.id == latest.id } } == true
-        historyStore.clear().also { success ->
-            if (success && latestStored) mutableLastResult.value = null
+        val latestStored = mutableLastResult.value?.let { latest ->
+            history.value.records.any { it.id == latest.id }
+        } == true
+        val cleared = historyStore.clear()
+        if (cleared) {
+            if (latestStored) mutableLastResult.value = null
+            maintainStoredTraces()
         }
+        cleared
     }
 
     private suspend fun historyOperation(operation: suspend () -> Boolean): Boolean {

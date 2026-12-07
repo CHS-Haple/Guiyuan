@@ -59,7 +59,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         else if (terminal == null) retainedTerminal = null
     }
     val running = busy && state.isObservationActive()
-    if (running) {
+    if (running && state.scenario.requiresVisibleHost) {
         PerformanceScreenLease(session, state is PerformanceState.Running, state.scenario == PerformanceScenario.IDLE_APP)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -72,8 +72,13 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         if (session.busy.value) return
         val previous = terminal?.plan
         if (previous != null) {
-            session.select(previous.scenario.takeIf { it in PerformanceScenario.selectable } ?: PerformanceScenario.IDLE_APP)
+            session.select(when (previous.scenario) {
+                PerformanceScenario.JANK_TRACE -> PerformanceScenario.FREE_REPRODUCTION
+                PerformanceScenario.IDLE_HOME -> PerformanceScenario.IDLE_APP
+                else -> previous.scenario
+            })
             session.selectMode(previous.mode)
+            session.selectSystemTrace(previous.requestsTrace)
         }
         viewingLast = false
         started = false
@@ -154,7 +159,7 @@ private fun PerformanceTaskPage(
         actions = if (result != null && PerformanceReport.canExport(result.state)) {
             { TerminalReportMenu(result, report, deletion) }
         } else null,
-        bottomBar = { PerformanceTaskFooter(display, check, actions, session::cancel) },
+        bottomBar = { PerformanceTaskFooter(display, check, actions, session) },
         overlay = {
             if (!busy && terminal == null) GuidePermissionHelpPopups(help, LocalGlassBackdrop.current)
             if (terminal != null) {
@@ -194,11 +199,11 @@ private fun PerformanceTaskFooter(
     display: PerformanceTaskDisplay,
     check: PreparationCheck?,
     actions: PerformanceTaskActions,
-    onCancel: () -> Unit,
+    session: com.chaners.guiyuan.system.PerformanceSession,
 ) {
     PerformanceStageFooter {
         when {
-            display.busy -> PerformanceExecutionFooter(display.state, onCancel)
+            display.busy -> PerformanceExecutionFooter(display.state, session)
             display.terminal != null -> PerformanceTerminalFooter(display.terminal, actions.onRetry, actions.onBack)
             check != null -> PerformancePreparationFooter(check, actions.onRefresh, actions.onStart)
         }
@@ -245,11 +250,12 @@ private fun PerformanceState.isObservationActive(): Boolean =
 @Composable
 internal fun PerformancePlan.taskSummary(): String {
     val scenarioLabel = stringResource(scenario.titleRes())
-    return if (scenario == PerformanceScenario.IDLE_APP) {
+    val workload = if (scenario == PerformanceScenario.IDLE_APP) {
         stringResource(
             R.string.performance_task_summary,
             scenarioLabel,
             stringResource(if (mode == PerformanceMode.STANDARD) R.string.performance_mode_standard else R.string.performance_mode_quick),
         )
     } else scenarioLabel
+    return if (systemTrace) stringResource(R.string.performance_task_with_trace, workload) else workload
 }
