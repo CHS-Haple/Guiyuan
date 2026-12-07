@@ -3,7 +3,6 @@ package com.chaners.guiyuan.ui.screens
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -14,106 +13,9 @@ import com.chaners.guiyuan.performance.DispatchPath
 import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.performance.SlowPath
-import com.chaners.guiyuan.system.ModuleActivityOutcome
 import com.chaners.guiyuan.system.PerformanceLifecycleStage
-import com.chaners.guiyuan.system.PerformanceRound
-import com.chaners.guiyuan.system.PerformanceScenario
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-internal enum class RoundCategory(@StringRes val titleRes: Int, @StringRes val summaryRes: Int) {
-    MODEL(R.string.performance_category_model, R.string.performance_category_model_summary),
-    TIMING(R.string.performance_group_timing, R.string.performance_category_timing_summary),
-    SLOW(R.string.performance_slow_paths, R.string.performance_category_slow_summary),
-    STATE(R.string.performance_group_state, R.string.performance_category_state_summary),
-    DISPATCH(R.string.performance_category_dispatch, R.string.performance_category_dispatch_summary),
-    LIFECYCLE(R.string.performance_group_lifecycle, R.string.performance_category_lifecycle_summary),
-    RESOURCES(R.string.performance_cpu_title, R.string.performance_category_resource_summary),
-    ENVIRONMENT(R.string.performance_environment_title, R.string.performance_category_environment_summary),
-    TRACE(R.string.performance_system_trace, R.string.performance_category_trace_summary),
-}
-
-@Composable
-internal fun DetailRoundMenu(round: PerformanceRound, showTrace: Boolean, onOpen: (RoundCategory) -> Unit) {
-    round.issue?.let { issue ->
-        DetailGroup(stringResource(R.string.performance_round_status)) {
-            DetailSummaryRow(R.string.performance_round_status, stringResource(issue.summaryRes()))
-        }
-    }
-    DetailGroup(stringResource(R.string.performance_group_module_diagnostics)) {
-        RoundCategory.entries.take(6).forEach { CategoryEntry(it, onOpen) }
-    }
-    DetailGroup(stringResource(R.string.performance_group_system_diagnostics)) {
-        RoundCategory.entries.drop(6).filter { showTrace || it != RoundCategory.TRACE }
-            .forEach { CategoryEntry(it, onOpen) }
-    }
-}
-
-@Composable
-internal fun CategoryEntry(category: RoundCategory, onOpen: (RoundCategory) -> Unit) {
-    ArrowPreference(
-        title = stringResource(category.titleRes),
-        summary = stringResource(category.summaryRes),
-        startAction = { SemanticLeadingIcon(performanceDetailIcon(category.titleRes)) },
-        onClick = { onOpen(category) },
-    )
-}
-
-@Composable
-internal fun RoundCategoryContent(
-    category: RoundCategory,
-    round: PerformanceRound,
-    scenario: PerformanceScenario,
-    showModuleBuild: Boolean,
-    installedBuild: String?,
-) {
-    val sample = (round.activity as? ModuleActivityOutcome.Measured)?.value
-    val summary = sample?.summary
-    top.yukonga.miuix.kmp.glass.GlassCard(modifier = androidx.compose.ui.Modifier.fillMaxWidth()) {
-        when (category) {
-            RoundCategory.MODEL -> {
-                ModuleActivityRows(round.activity, showModuleBuild, installedBuild)
-                if (scenario == PerformanceScenario.CONTROL_CENTER ||
-                    summary?.ccVisibility != null || summary?.ccExpansionEvidence != null) {
-                    CcVisibilityRow(round.activity)
-                }
-            }
-            RoundCategory.RESOURCES -> PerformanceFinishedOutcome(round.outcome)
-            RoundCategory.ENVIRONMENT -> RoundEnvironmentRows(round)
-            RoundCategory.TRACE -> TraceResultRow(round.trace, detailed = true)
-            else -> {
-                if (summary == null) {
-                    val unavailable = round.activity as? ModuleActivityOutcome.Unavailable
-                    DetailSummaryRow(R.string.performance_activity_unavailable,
-                        stringResource(unavailable?.reason?.summaryRes() ?: R.string.performance_unavailable))
-                } else {
-                    ModuleCategoryContent(category, summary, sample?.lifecycleStages)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModuleCategoryContent(
-    category: RoundCategory,
-    summary: ActivitySummary,
-    stages: List<PerformanceLifecycleStage>?,
-) {
-    when (category) {
-        RoundCategory.TIMING -> ActivityPathTimingRows(summary)
-        RoundCategory.SLOW -> SlowCallRows(summary)
-        RoundCategory.STATE -> StateReceiptRow(summary.stateReceipts, summary.statePathTiming,
-            summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
-        RoundCategory.DISPATCH -> DispatchRows(summary)
-        RoundCategory.LIFECYCLE -> {
-            LifecycleRows(stages)
-            ListenerRows(summary)
-        }
-        else -> Unit
-    }
-}
 
 @Composable
 internal fun OverviewActivityRows(summary: ActivitySummary) {
@@ -133,16 +35,10 @@ internal fun OverviewActivityRows(summary: ActivitySummary) {
             } ?: stringResource(R.string.performance_unavailable))
         })
     }
-    val slow = summary.slowPaths?.takeIf {
-        it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
-    }
-    DetailValueRow(R.string.performance_slow_paths,
-        slow?.let { stringResource(R.string.performance_findings_count, it.eligibleCount) }
-            ?: stringResource(R.string.performance_unavailable))
-}
+ }
 
 @Composable
-private fun SlowCallRows(summary: ActivitySummary) {
+internal fun SlowCallRows(summary: ActivitySummary) {
     val evidence = summary.slowPaths?.takeIf { it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs) }
     if (evidence == null) {
         DetailSummaryRow(R.string.performance_slow_paths, stringResource(R.string.performance_unavailable))
@@ -206,7 +102,7 @@ private val dispatchLabels = mapOf(
 )
 
 @Composable
-private fun DispatchRows(summary: ActivitySummary) {
+internal fun DispatchRows(summary: ActivitySummary) {
     val paths = summary.dispatchTiming?.takeIf { it.valid() }?.paths
     dispatchLabels.forEach { (path, label) ->
         MetricBlock(label) {
@@ -275,7 +171,7 @@ private val stageLabels = mapOf(
 )
 
 @Composable
-private fun LifecycleRows(stages: List<PerformanceLifecycleStage>?) {
+internal fun LifecycleRows(stages: List<PerformanceLifecycleStage>?) {
     if (stages.isNullOrEmpty()) {
         DetailSummaryRow(R.string.performance_lifecycle_stages, stringResource(R.string.performance_unavailable))
         return
@@ -308,7 +204,7 @@ private val listenerRows = listOf(
 )
 
 @Composable
-private fun ListenerRows(summary: ActivitySummary) {
+internal fun ListenerRows(summary: ActivitySummary) {
     val counts = summary.ownedActivity?.takeIf { it.valid() }?.counts
     if (counts == null) {
         DetailSummaryRow(R.string.performance_listeners, stringResource(R.string.performance_unavailable))

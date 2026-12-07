@@ -197,7 +197,12 @@ private fun DetailOverview(
         if (summary != null) {
             OverviewActivityRows(summary)
             CategoryEntry(RoundCategory.TIMING, onOpen)
-            CategoryEntry(RoundCategory.SLOW, onOpen)
+            val slow = summary.slowPaths?.takeIf {
+                it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
+            }
+            CategoryEntry(RoundCategory.SLOW, onOpen, slow?.let {
+                stringResource(R.string.performance_findings_count, it.eligibleCount)
+            } ?: stringResource(R.string.performance_unavailable))
         } else {
             PerformanceModuleSummary(state)
         }
@@ -208,6 +213,24 @@ private fun DetailOverview(
         if (single != null) CategoryEntry(RoundCategory.RESOURCES, onOpen)
     }
     if (state.plan.requestsTrace) DetailGroup(stringResource(R.string.performance_system_trace)) { PerformanceTraceSummary(state) }
+    OverviewTestInformation(state, reportContext, single)
+    DetailGroup(stringResource(R.string.section_device_system)) {
+        DetailIdentityRows(reportContext, sharedModuleBuild)
+    }
+    Text(
+        text = stringResource(R.string.performance_details_scope_note),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    )
+}
+
+@Composable
+private fun OverviewTestInformation(
+    state: PerformanceState,
+    reportContext: PerformanceReportContext?,
+    single: PerformanceRound?,
+) {
     DetailGroup(stringResource(R.string.performance_details_information)) {
         DetailSummaryRow(
             titleRes = R.string.performance_details_started,
@@ -231,15 +254,6 @@ private fun DetailOverview(
             }
         }
     }
-    DetailGroup(stringResource(R.string.section_device_system)) {
-        DetailIdentityRows(reportContext, sharedModuleBuild)
-    }
-    Text(
-        text = stringResource(R.string.performance_details_scope_note),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-    )
 }
 
 @Composable
