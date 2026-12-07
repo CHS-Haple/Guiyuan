@@ -10,6 +10,7 @@ import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -679,45 +680,46 @@ internal object HomeRenderSession {
             }
         }
 
-        private fun layoutProbe(source: String = "native-layout") {
-            if (!resolveNativeAnchor(observedAnchorRect)) {
-                handleUnresolvedAnchor(source)
-                return
-            }
-            if (deferredNativeAnchor) {
-                deferredNativeAnchor = false
-                emitEvent { "homeRenderNativeAnchor state=recovered source=" + source }
-            }
-            val moved = observedAnchorRect != anchorRect
-            if (moved) {
-                anchorRect.set(observedAnchorRect)
-                if (layoutLogged) {
-                    emitEvent {
-                        "homeRenderNativeAnchor source=" + source +
-                            " carrierLeft=" + anchorRect.left +
-                            " carrierRight=" + anchorRect.right +
-                            " carrierWidth=" + anchorRect.width() +
-                            " hostWidth=" + (host.get()?.width ?: -1)
+        private fun layoutProbe(source: String = "native-layout"): Unit =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) {
+                if (!resolveNativeAnchor(observedAnchorRect)) {
+                    handleUnresolvedAnchor(source)
+                    return@measureOwnedWork
+                }
+                if (deferredNativeAnchor) {
+                    deferredNativeAnchor = false
+                    emitEvent { "homeRenderNativeAnchor state=recovered source=" + source }
+                }
+                val moved = observedAnchorRect != anchorRect
+                if (moved) {
+                    anchorRect.set(observedAnchorRect)
+                    if (layoutLogged) {
+                        emitEvent {
+                            "homeRenderNativeAnchor source=" + source +
+                                " carrierLeft=" + anchorRect.left +
+                                " carrierRight=" + anchorRect.right +
+                                " carrierWidth=" + anchorRect.width() +
+                                " hostWidth=" + (host.get()?.width ?: -1)
+                        }
                     }
                 }
-            }
-            probeView.layoutAtAnchor(anchorRect)
-            layoutReady = true
+                probeView.layoutAtAnchor(anchorRect)
+                layoutReady = true
 
-            if (!layoutLogged) {
-                layoutLogged = true
-                emitEvent {
-                    "homeRenderProbe attached " +
-                        "slot=homeSystemIconsOverlay anchor=system_icon_area.end " +
-                        "carrier=MiuiNotificationStatusContainer.overlay " +
-                        "widthAuthority=battery_icon_container " +
-                        "motion=system-ui-inherited " +
-                        RenderNativeEvidence.anchorSummary(anchorRect, probeView) +
-                        " opacity=" + RENDER_OPACITY
+                if (!layoutLogged) {
+                    layoutLogged = true
+                    emitEvent {
+                        "homeRenderProbe attached " +
+                            "slot=homeSystemIconsOverlay anchor=system_icon_area.end " +
+                            "carrier=MiuiNotificationStatusContainer.overlay " +
+                            "widthAuthority=battery_icon_container " +
+                            "motion=system-ui-inherited " +
+                            RenderNativeEvidence.anchorSummary(anchorRect, probeView) +
+                            " opacity=" + RENDER_OPACITY
+                    }
                 }
+                dispatchPresentationReadiness("layout")
             }
-            dispatchPresentationReadiness("layout")
-        }
 
         private fun handleUnresolvedAnchor(source: String) {
             val nativeLayoutPending =

@@ -182,11 +182,11 @@ private fun StringBuilder.appendLifecycleStages(stages: List<PerformanceLifecycl
 
 private fun StringBuilder.appendOwnedWorkTiming(evidence: com.chaners.guiyuan.performance.OwnedWorkTiming?) {
     appendLine("[Selected owned work]")
-    appendLine("ownedWorkScope=completed-config-reads-font-refresh-and-native-inventory-scan")
+    appendLine("ownedWorkScope=completed-config-reads-font-refresh-inventory-and-selected-render-boundaries")
     appendLine("ownedWorkIsNotAllBackgroundActivity=true")
     val valid = evidence?.takeIf { it.valid() }
     com.chaners.guiyuan.performance.OwnedWorkPath.entries.forEach { path ->
-        appendPathTiming(path.reportPrefix, valid?.paths?.get(path.ordinal))
+        appendPathTiming(path.reportPrefix, valid?.paths?.getOrNull(path.ordinal))
     }
 }
 

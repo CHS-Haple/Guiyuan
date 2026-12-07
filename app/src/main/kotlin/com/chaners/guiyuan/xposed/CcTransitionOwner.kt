@@ -14,6 +14,7 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.battery.BatteryColorPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -374,71 +375,73 @@ internal object CcTransitionOwner {
         private val preDrawListener =
             ViewTreeObserver.OnPreDrawListener {
                 if (!started) return@OnPreDrawListener true
-                val rootView = rootRef.get()
-                val fake = fakeRootRef.get()
-                val final = finalRootRef.get()
-                val source = sourceViewRef.get()
-                val sourceAnchor = sourceAnchorRef.get()
-                if (
-                    rootView == null ||
-                    fake == null ||
-                    final == null ||
-                    source == null ||
-                    sourceAnchor == null ||
-                    !rootView.isAttachedToWindow ||
-                    !fake.isAttachedToWindow ||
-                    !final.isAttachedToWindow ||
-                    !source.isAttachedToWindow ||
-                    !sourceAnchor.isAttachedToWindow
-                ) {
-                    CcTransitionOwner.detach("pre-draw-detached")
-                    return@OnPreDrawListener true
-                }
-
-                if (mobileTargetsDirty.getAndSet(false)) {
-                    targetCache.keys.removeAll { key ->
-                        (key.target as? StatusPainter.TransitionTarget.Slots)
-                            ?.preferredSlots
-                            ?.any { it == MOBILE_SLOT || it == STACKED_MOBILE_SLOT } == true
+                PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
+                    val rootView = rootRef.get()
+                    val fake = fakeRootRef.get()
+                    val final = finalRootRef.get()
+                    val source = sourceViewRef.get()
+                    val sourceAnchor = sourceAnchorRef.get()
+                    if (
+                        rootView == null ||
+                        fake == null ||
+                        final == null ||
+                        source == null ||
+                        sourceAnchor == null ||
+                        !rootView.isAttachedToWindow ||
+                        !fake.isAttachedToWindow ||
+                        !final.isAttachedToWindow ||
+                        !source.isAttachedToWindow ||
+                        !sourceAnchor.isAttachedToWindow
+                    ) {
+                        CcTransitionOwner.detach("pre-draw-detached")
+                        return@measureOwnedWork true
                     }
-                    frozenAdditionalMobileTargets = null
-                    // Reuse the existing width-retarget path if native membership changed.
-                    reservationLayout = null
+
+                    if (mobileTargetsDirty.getAndSet(false)) {
+                        targetCache.keys.removeAll { key ->
+                            (key.target as? StatusPainter.TransitionTarget.Slots)
+                                ?.preferredSlots
+                                ?.any { it == MOBILE_SLOT || it == STACKED_MOBILE_SLOT } == true
+                        }
+                        frozenAdditionalMobileTargets = null
+                        // Reuse the existing width-retarget path if native membership changed.
+                        reservationLayout = null
+                    }
+                    val previousSnapshot = currentSnapshot
+                    val latest =
+                        CcRenderSession.transitionSourceSnapshot()
+                    if (
+                        latest != null &&
+                        latest.view === source &&
+                        latest.anchorView === sourceAnchor
+                    ) {
+                        acceptSourceSnapshot(latest)
+                    }
+                    // Source snapshots and native peer tint can change without panel motion.
+                    val previousTint = cachedNativePeerTint
+                    refreshNativePeerTint()
+                    syncRevealReservation()
+                    if (!syncNativePeerMotion(rootView)) {
+                        CcTransitionOwner.detach("cc-native-peer-motion-writer-conflict")
+                        return@measureOwnedWork true
+                    }
+                    drawable.setBounds(0, 0, rootView.width, rootView.height)
+                    val fakeAlpha = endpointAlpha(fake)
+                    val finalAlpha = endpointAlpha(final)
+                    val alphaChanged =
+                        fakeAlpha != lastObservedFakeAlpha ||
+                            finalAlpha != lastObservedFinalAlpha
+                    lastObservedFakeAlpha = fakeAlpha
+                    lastObservedFinalAlpha = finalAlpha
+                    if (
+                        currentSnapshot !== previousSnapshot ||
+                        cachedNativePeerTint != previousTint ||
+                        alphaChanged
+                    ) {
+                        drawable.invalidateSelf()
+                    }
+                    true
                 }
-                val previousSnapshot = currentSnapshot
-                val latest =
-                    CcRenderSession.transitionSourceSnapshot()
-                if (
-                    latest != null &&
-                    latest.view === source &&
-                    latest.anchorView === sourceAnchor
-                ) {
-                    acceptSourceSnapshot(latest)
-                }
-                // Source snapshots and native peer tint can change without panel motion.
-                val previousTint = cachedNativePeerTint
-                refreshNativePeerTint()
-                syncRevealReservation()
-                if (!syncNativePeerMotion(rootView)) {
-                    CcTransitionOwner.detach("cc-native-peer-motion-writer-conflict")
-                    return@OnPreDrawListener true
-                }
-                drawable.setBounds(0, 0, rootView.width, rootView.height)
-                val fakeAlpha = endpointAlpha(fake)
-                val finalAlpha = endpointAlpha(final)
-                val alphaChanged =
-                    fakeAlpha != lastObservedFakeAlpha ||
-                        finalAlpha != lastObservedFinalAlpha
-                lastObservedFakeAlpha = fakeAlpha
-                lastObservedFinalAlpha = finalAlpha
-                if (
-                    currentSnapshot !== previousSnapshot ||
-                    cachedNativePeerTint != previousTint ||
-                    alphaChanged
-                ) {
-                    drawable.invalidateSelf()
-                }
-                true
             }
 
         fun markMobileTargetsDirty() {
@@ -4373,7 +4376,9 @@ internal object CcTransitionOwner {
         override fun draw(canvas: Canvas) {
             val save = canvas.save()
             try {
-                session.get()?.draw(canvas)
+                session.get()?.let { owner ->
+                    PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { owner.draw(canvas) }
+                }
             } finally {
                 canvas.restoreToCount(save)
             }

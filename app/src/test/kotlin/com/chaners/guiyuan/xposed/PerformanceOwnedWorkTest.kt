@@ -31,12 +31,37 @@ class PerformanceOwnedWorkTest {
         PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { now += 500_000L }
         val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
         val timing = requireNotNull(summary.ownedWorkTiming)
-        assertEquals(listOf(1L, 1L, 0L, 0L), timing.paths.map { it.samples })
-        assertEquals(listOf(6_000_000L, 500_000L, 0L, 0L), timing.paths.map { it.totalNs })
+        assertEquals(listOf(1L, 1L, 0L, 0L), timing.paths.take(4).map { it.samples })
+        assertEquals(listOf(6_000_000L, 500_000L, 0L, 0L), timing.paths.take(4).map { it.totalNs })
+        assertEquals(5, timing.paths.drop(4).size)
+        assertEquals(true, timing.paths.drop(4).all { it.samples == 0L })
         assertEquals(SlowPath.VISUAL_CONFIG, summary.slowPaths?.events?.single()?.path)
         assertEquals(42, summary.slowPaths?.events?.single()?.linuxTid)
         val endedReads = reads
         assertSame(result, PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.FONT_REFRESH) { result })
         assertEquals(endedReads, reads)
+    }
+
+    @Test
+    fun transitionBoundariesRetainSeparateSlowEventsAndLabeledReturns() {
+        var now = 1_000_000_000L
+        val clock = object : PerformanceProbeClock {
+            override val bootTime = true
+            override fun nowNs() = now
+            override fun linuxTid() = 42
+        }
+        val token = "123e4567-e89b-42d3-a456-426614174000"
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
+        val proceed = PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
+            now += 7_000_000L
+            return@measureOwnedWork true
+        }
+        assertEquals(true, proceed)
+        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { now += 5_000_000L }
+        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
+        val timing = requireNotNull(summary.ownedWorkTiming)
+        assertEquals(7_000_000L, timing.paths[OwnedWorkPath.CC_PRE_DRAW.ordinal].maxNs)
+        assertEquals(5_000_000L, timing.paths[OwnedWorkPath.CC_TRANSITION_DRAW.ordinal].maxNs)
+        assertEquals(listOf(SlowPath.CC_PRE_DRAW, SlowPath.CC_TRANSITION_DRAW), summary.slowPaths?.events?.map { it.path })
     }
 }

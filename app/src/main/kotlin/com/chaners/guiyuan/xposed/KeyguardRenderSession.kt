@@ -9,6 +9,7 @@ import android.view.ViewTreeObserver
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.performance.ModelSurface
+import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.prefs.FeaturePrefsOwner
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -617,27 +618,28 @@ internal object KeyguardRenderSession {
             }
         }
 
-        private fun layoutProbe() {
-            if (!resolveNativeAnchor(anchorRect)) {
-                if (layoutReady) {
-                    layoutReady = false
-                    dispatchPresentationReadiness("layout-unavailable")
+        private fun layoutProbe(): Unit =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) {
+                if (!resolveNativeAnchor(anchorRect)) {
+                    if (layoutReady) {
+                        layoutReady = false
+                        dispatchPresentationReadiness("layout-unavailable")
+                    }
+                    return@measureOwnedWork
                 }
-                return
-            }
-            renderView.layoutAtAnchor(anchorRect)
-            layoutReady = true
-            if (!layoutLogged) {
-                layoutLogged = true
-                emitEvent {
-                    scene.logPrefix + " attached carrier=MiuiStatusBatteryContainer.child " +
-                        "carrierAuthority=battery_icon_container " +
-                        "motion=keyguard-system-icons-inherited " +
-                        RenderNativeEvidence.anchorSummary(anchorRect, renderView)
+                renderView.layoutAtAnchor(anchorRect)
+                layoutReady = true
+                if (!layoutLogged) {
+                    layoutLogged = true
+                    emitEvent {
+                        scene.logPrefix + " attached carrier=MiuiStatusBatteryContainer.child " +
+                            "carrierAuthority=battery_icon_container " +
+                            "motion=keyguard-system-icons-inherited " +
+                            RenderNativeEvidence.anchorSummary(anchorRect, renderView)
+                    }
                 }
+                dispatchPresentationReadiness("layout")
             }
-            dispatchPresentationReadiness("layout")
-        }
 
         private fun resolveNativeAnchor(out: Rect): Boolean {
             val overlayHost = systemIcons.get() ?: return false

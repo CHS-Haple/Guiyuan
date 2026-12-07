@@ -314,7 +314,8 @@ private fun parseMatchingActivity(
             stateReceipts = receipts,
             statePathTiming = StatePathTimingEvidence.decode(event.fields[StatePathTimingEvidence.FIELD], receipts, end - start),
             slowPaths = SlowPathEvidence.decode(event.fields[SlowPathEvidence.FIELD], end - start, start),
-            ownedWorkTiming = OwnedWorkTiming.decode(event.fields[OwnedWorkTiming.FIELD]),
+            ownedWorkTiming = OwnedWorkTiming.decode(event.fields[OwnedWorkTiming.FIELD_V2], current = true)
+                ?: OwnedWorkTiming.decode(event.fields[OwnedWorkTiming.FIELD]),
             ownedActivity = OwnedActivityEvidence.decode(event.fields[OwnedActivityEvidence.FIELD]),
             dispatchTiming = DispatchTimingEvidence.decode(event.fields[DispatchTimingEvidence.FIELD]),
         ),

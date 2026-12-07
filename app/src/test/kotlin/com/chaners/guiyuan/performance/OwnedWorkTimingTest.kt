@@ -14,7 +14,11 @@ class OwnedWorkTimingTest {
         assertEquals(valid, OwnedWorkTiming.decode(wire))
         assertNull(OwnedWorkTiming.decode(null))
         assertNull(OwnedWorkTiming.decode(wire + ",0"))
+        val expanded = OwnedWorkTiming(OwnedWorkPath.entries.map { if (it == OwnedWorkPath.CC_TRANSITION_DRAW) one else empty })
+        assertEquals(expanded, OwnedWorkTiming.decode(expanded.encode(), current = true))
+        assertNull(OwnedWorkTiming.decode(expanded.encode()))
+        assertNull(OwnedWorkTiming.decode(wire, current = true))
         assertNull(OwnedWorkTiming.decode(wire.replaceFirst("6000000", "2")))
-        assertEquals(listOf(8, 9, 10, 11), OwnedWorkPath.entries.map { it.slowPath.ordinal })
+        assertEquals(listOf(8, 9, 10, 11), OwnedWorkPath.entries.take(4).map { it.slowPath.ordinal })
     }
 }
