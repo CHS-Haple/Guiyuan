@@ -51,6 +51,7 @@ internal class PerformanceSession(
     val state = mutableState.asStateFlow()
     private var job: Job? = null
     private var manualStop: CompletableDeferred<Unit>? = null
+    private var observedEnvironmentChanges: MutableSet<PerformanceInterruption>? = null
     private var foreground: ForegroundRequest? = null
 
     private class ForegroundRequest(val token: String, val ready: CompletableDeferred<Boolean>)
@@ -110,6 +111,7 @@ internal class PerformanceSession(
             return
         }
         manualStop = if (protocol.manual) CompletableDeferred() else null
+        observedEnvironmentChanges = if (protocol.allowsEnvironmentChanges) linkedSetOf() else null
         results.begin(protocol)
         mutableTracePhase.value = TraceExecutionPhase.WAITING
         mutableBusy.value = true
@@ -186,7 +188,16 @@ internal class PerformanceSession(
     fun cancel() = stop(null)
 
     @MainThread
-    fun interrupt(reason: PerformanceInterruption) = stop(reason)
+    fun interrupt(reason: PerformanceInterruption) {
+        val changes = observedEnvironmentChanges
+        if (changes != null && reason.isObservableEnvironmentChange) {
+            // Record from session start to the endpoint boundary, including transient changes.
+            val current = mutableState.value
+            if (current is PerformanceState.Preparing || current is PerformanceState.Running) changes.add(reason)
+            return
+        }
+        stop(reason)
+    }
 
     private fun stop(reason: PerformanceInterruption?) {
         if (reason == null && manualStop?.isCompleted == true) return
@@ -311,11 +322,14 @@ internal class PerformanceSession(
                 }
                 return null
             }
-            return sample.copy(before = before, after = after, configMatched = matched)
+            return sample.copy(
+                before = before, after = after, configMatched = matched,
+                observedEnvironmentChanges = observedEnvironmentChanges?.toList(),
+            )
         }
 
         private fun recordRound(observed: PerformanceRound): Boolean {
-            val issue = observed.issue ?: roundValidationIssue(plan.mode, observed)
+            val issue = observed.issue ?: roundValidationIssue(plan.mode, observed, protocol.allowsEnvironmentChanges)
                 ?: rounds.firstNotNullOfOrNull { roundIdentityIssue(it, observed) }
             rounds += observed.copy(issue = issue)
             if (issue != null) {
@@ -358,6 +372,7 @@ internal class PerformanceSession(
                 results.clearCapture()
                 mutableTracePhase.value = TraceExecutionPhase.WAITING
                 manualStop = null
+                observedEnvironmentChanges = null
                 releaseForeground()
                 job = null
                 mutableBusy.value = false

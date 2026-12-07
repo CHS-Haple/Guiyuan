@@ -41,6 +41,8 @@ internal data class PerformanceRound(
     val configMatched: Boolean? = null,
     val issue: PerformanceInterruption? = null,
     val trace: PerfettoTraceReceipt? = null,
+    /** Null for older records; bounded distinct event types, not a complete event timeline. */
+    val observedEnvironmentChanges: List<PerformanceInterruption>? = null,
 ) {
     /** False means an observed difference, not missing endpoint evidence. */
     val endpointConditionsMatched: Boolean?
@@ -82,7 +84,13 @@ internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRou
 }
 
 /** Endpoint acceptance is distinct from independent scene verification. */
-internal fun roundValidationIssue(mode: PerformanceMode, round: PerformanceRound): PerformanceInterruption? {
+internal fun roundValidationIssue(
+    mode: PerformanceMode,
+    round: PerformanceRound,
+    allowEnvironmentChanges: Boolean = false,
+): PerformanceInterruption? {
+    // Exploratory evidence is descriptive; a changed endpoint does not invalidate collection.
+    if (mode == PerformanceMode.QUICK && allowEnvironmentChanges) return null
     if (round.configMatched == false) return PerformanceInterruption.ENVIRONMENT_CHANGED
     if (round.endpointConditionsMatched == false) {
         return PerformanceInterruption.ENVIRONMENT_CHANGED

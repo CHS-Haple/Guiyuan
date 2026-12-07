@@ -22,9 +22,17 @@ internal class PerformanceSessionChecks(private val environment: PerformanceSess
         proposedPlan: () -> PerformancePlan,
     ): PerformanceInterruption? = when {
         !environment.interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
-        proposedPlan() != plan -> PerformanceInterruption.PLAN_CHANGED
+        !sameExecutionPlan(plan, proposedPlan()) -> PerformanceInterruption.PLAN_CHANGED
         else -> null
     }
+
+    // Screen timeout is not a free-reproduction admission condition while the screen stays on.
+    private fun sameExecutionPlan(plan: PerformancePlan, proposed: PerformancePlan): Boolean =
+        if (plan.protocol?.allowsEnvironmentChanges == true) {
+            proposed.copy(screenOffTimeoutMs = plan.screenOffTimeoutMs) == plan
+        } else {
+            proposed == plan
+        }
 
     fun checkRoundEnvironment(
         plan: PerformancePlan,

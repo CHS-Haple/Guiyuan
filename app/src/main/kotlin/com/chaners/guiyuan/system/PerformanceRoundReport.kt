@@ -6,6 +6,9 @@ internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
     appendLine("roundCpuCountersAvailable=${round.outcome is CpuOutcome.Measured}")
     appendLine("roundEndpointConditionsMatched=${round.endpointConditionsMatched ?: "unknown"}")
     appendLine("appConfigEndpointsMatched=${round.configMatched ?: "unknown"}")
+    round.observedEnvironmentChanges?.let { changes ->
+        appendLine("observedEnvironmentChanges=${changes.joinToString(",") { it.name }.ifEmpty { "none-observed" }}")
+    }
     appendLine("environmentBefore=${round.before ?: "unknown"}")
     appendLine("environmentAfter=${round.after ?: "unknown"}")
     val module = (round.activity as? ModuleActivityOutcome.Measured)?.value

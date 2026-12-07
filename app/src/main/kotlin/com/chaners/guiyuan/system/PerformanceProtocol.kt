@@ -44,10 +44,16 @@ internal enum class PerformanceProtocol(
     FREE_SCREEN_ON_60_V5("FREE-SCREEN-ON-60-V5", PerformanceDuration.EXTENDED, 0, 0L),
     JANK_TRACE_30_V5("JANK-TRACE-30-V5", PerformanceDuration.STANDARD, 0, 0L),
     FREE_MANUAL_V6("FREE-MANUAL-V6", null, 0, 0L),
+    FREE_MANUAL_V7("FREE-MANUAL-V7", null, 0, 0L),
     ;
 
     val manual: Boolean get() = duration == null
-    val version: Int get() = if (manual) 6 else VERSION
+    val allowsEnvironmentChanges: Boolean get() = this == FREE_MANUAL_V7
+    val version: Int get() = when (this) {
+        FREE_MANUAL_V7 -> 7
+        FREE_MANUAL_V6 -> 6
+        else -> VERSION
+    }
     val guidedCycleSeconds: Int? get() = if (guidedCycles > 0) duration?.seconds?.div(guidedCycles) else null
 
     companion object {
@@ -79,7 +85,7 @@ internal fun planPerformance(
     val protocol = when (scenario) {
         PerformanceScenario.IDLE_APP -> PerformanceProtocol.APP_IDLE_60_V5
         PerformanceScenario.IDLE_HOME -> null
-        PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_MANUAL_V6
+        PerformanceScenario.FREE_REPRODUCTION -> PerformanceProtocol.FREE_MANUAL_V7
         PerformanceScenario.JANK_TRACE -> PerformanceProtocol.JANK_TRACE_30_V5
         PerformanceScenario.CONTROL_CENTER -> PerformanceProtocol.CC_APP_30_V5.takeIf {
             timeout != null && timeout >= it.minimumTimeoutMs
@@ -111,3 +117,13 @@ internal enum class PerformanceInterruption {
     MODULE_CONNECTION_LOST,
     BACKGROUND_UNAVAILABLE,
 }
+
+/** Existing finite observations that are workload input, not capture failure, in free reproduction. */
+internal val PerformanceInterruption.isObservableEnvironmentChange: Boolean
+    get() = when (this) {
+        PerformanceInterruption.CHARGING_CHANGED,
+        PerformanceInterruption.POWER_MODE_CHANGED,
+        PerformanceInterruption.ORIENTATION_CHANGED,
+        PerformanceInterruption.CONFIGURATION_CHANGED -> true
+        else -> false
+    }
