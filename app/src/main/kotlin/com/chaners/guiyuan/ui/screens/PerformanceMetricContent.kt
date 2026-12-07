@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -93,11 +94,13 @@ internal fun MetricGrid(values: List<Pair<Int, String>>, prominent: Boolean = fa
                             Text(stringResource(label), Modifier.weight(1f), style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         }
+                        if (columns == 2 && cells.size == 1) Spacer(Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         cells.forEach { (_, value) ->
                             Text(value, Modifier.weight(1f), style = valueStyle)
                         }
+                        if (columns == 2 && cells.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }

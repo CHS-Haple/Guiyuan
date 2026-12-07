@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.performance.ActivityPathTiming
@@ -28,14 +29,14 @@ internal fun OverviewActivityRows(summary: ActivitySummary) {
     DetailValueRow(R.string.performance_activity_draws,
         stringResource(R.string.performance_findings_count, summary.completedDraws))
     val paths = summary.ownedWorkTiming?.takeIf { it.valid() }?.paths
-    MetricBlock(R.string.performance_render_boundaries) {
+    MetricBlock(R.string.performance_layout_activity) {
         MetricPairs(listOf(OwnedWorkPath.HOME_LAYOUT, OwnedWorkPath.CC_LAYOUT).map { path ->
             ownedPathLabels.getValue(path) to (paths?.getOrNull(path.ordinal)?.samples?.let {
                 stringResource(R.string.performance_findings_count, it)
             } ?: stringResource(R.string.performance_unavailable))
         })
     }
- }
+}
 
 @Composable
 internal fun SlowCallRows(summary: ActivitySummary) {
@@ -92,7 +93,8 @@ private fun slowPathLabel(path: SlowPath): String {
 
 @Composable
 private fun EvidenceTitle(text: String) {
-    Text(text, style = MiuixTheme.textStyles.body1, color = MiuixTheme.colorScheme.onBackground)
+    Text(text, style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.Medium,
+        color = MiuixTheme.colorScheme.onBackground)
 }
 
 private val dispatchLabels = mapOf(

@@ -982,7 +982,7 @@
     <string name="performance_lifecycle_stage_count">已记录 %1$d 个阶段</string>
     <string name="performance_lifecycle_stage_note">当前模块实例保留的阶段耗时，可能早于本次测试</string>
     <string name="performance_slow_paths_value">保留 %1$d 条 · 达到采集阈值 %2$d 次</string>
-    <string name="performance_slow_paths_note">保留指定路径中耗时达到 4 ms 的最长 8 次调用</string>
+    <string name="performance_slow_paths_note">最多保留指定路径中耗时达到 4 ms 的最长 8 次调用</string>
     <string name="performance_state_path_timing_value">%1$s · 提交 %2$.3f ms / 未提交 %3$.3f ms</string>
     <string name="performance_state_receipts_note">统计指定状态路径的完成次数及提交次数</string>
     <string name="performance_history_delete_single_confirm">删除此测试记录？\n不再关联记录的自动追踪文件将一并清理，手动导出的文件保留</string>
@@ -1094,7 +1094,7 @@
     <string name="performance_metric_skipped">跳过重复显示更新</string>
     <string name="performance_metric_mean">平均耗时</string>
     <string name="performance_metric_max">最长耗时</string>
-    <string name="performance_metric_samples">调用次数</string>
+    <string name="performance_metric_samples">完成调用次数</string>
     <string name="performance_metric_total">累计耗时</string>
     <string name="performance_metric_ms">%1$.3f ms</string>
     <string name="performance_metric_decimal">%1$.3f</string>
@@ -1109,7 +1109,7 @@
     <string name="performance_metric_published_count">提交次数</string>
     <string name="performance_metric_published_ms">已提交 (ms)</string>
     <string name="performance_metric_unpublished_ms">未提交 (ms)</string>
-    <string name="performance_state_timing_note">各路径累计处理耗时，— 表示本次无对应调用</string>
+    <string name="performance_state_timing_note">各路径累计处理耗时，— 表示无完整调用样本</string>
     <string name="performance_metric_threshold_count">达到采集阈值</string>
     <string name="performance_metric_retained_count">保留记录</string>
     <string name="performance_metric_before">测试前</string>
@@ -1120,14 +1120,14 @@
     <string name="performance_metric_endpoint_read">采样时间不确定度</string>
     <string name="performance_metric_elapsed_seconds">%1$.1f 秒</string>
     <string name="performance_trace_saved_size">已保存 · %1$s</string>
-    <string name="performance_metric_ftrace_span">调度事件跨度</string>
+    <string name="performance_metric_ftrace_span">Ftrace 事件跨度</string>
     <string name="performance_metric_frame_span">帧时间线跨度</string>
     <string name="performance_metric_trace_loss">追踪数据丢失</string>
     <string name="performance_metric_loss_detected">已检测到</string>
     <string name="performance_metric_loss_not_detected">未检测到</string>
     <string name="performance_metric_span_seconds">%1$.3f 秒</string>
     <string name="performance_trace_filename">文件名：%1$s</string>
-    <string name="performance_metric_sample_caption">调用次数：%1$d</string>
+    <string name="performance_metric_sample_caption">完成调用次数：%1$d</string>
     <string name="performance_metric_memory_change">变化量：%1$s</string>
     <string name="performance_trace_missing_size">原文件未找到 · %1$s</string>
     <string name="performance_trace_unverified_size">文件状态未确认 · %1$s</string>
@@ -1174,12 +1174,12 @@
     <string name="performance_group_system_diagnostics">系统诊断</string>
     <string name="performance_sampling_plan">采样计划</string>
     <string name="performance_category_model_summary">模型变化与重绘</string>
-    <string name="performance_category_timing_summary">模型、绘制、布局及配置</string>
+    <string name="performance_category_timing_summary">模型、绘制、布局及配置耗时</string>
     <string name="performance_category_slow_summary">调用位置与耗时</string>
     <string name="performance_category_state_summary">电量、Wi-Fi 及移动信号</string>
     <string name="performance_category_dispatch_summary">等待与执行耗时</string>
     <string name="performance_category_lifecycle_summary">启动、重载及监听器</string>
-    <string name="performance_category_resource_summary">CPU、内存及线程数</string>
+    <string name="performance_category_resource_summary">CPU、驻留内存及线程数</string>
     <string name="performance_category_environment_summary">配置与采样条件</string>
     <string name="performance_category_trace_summary">追踪文件与采集结果</string>
     <string name="performance_owned_visual">视觉配置读取</string>
@@ -1257,4 +1257,5 @@
     <string name="performance_env_landscape">横向</string>
     <string name="performance_env_manual_brightness">手动</string>
     <string name="performance_env_auto_brightness">自动</string>
+    <string name="performance_layout_activity">布局调用</string>
 </resources>

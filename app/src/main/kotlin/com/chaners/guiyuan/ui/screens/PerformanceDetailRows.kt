@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.CpuFailure
@@ -200,11 +201,12 @@ private fun memoryValue(bytes: Long?, unavailable: String): String =
 private fun pair(before: String, after: String): String =
     stringResource(R.string.performance_before_after, before, after)
 
-/** Short values use the native end slot; longer evidence remains a wrapping summary. */
+/** Use native slots without demoting a value to secondary text on narrow layouts. */
 @Composable
 internal fun DetailValueRow(@StringRes titleRes: Int, value: String) {
     val title = stringResource(titleRes)
-    val titleWidth = metricValueWidth(listOf(title), MiuixTheme.textStyles.headline1)
+    val titleStyle = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium)
+    val titleWidth = metricValueWidth(listOf(title), titleStyle)
     val valueWidth = metricValueWidth(listOf(value), MiuixTheme.textStyles.body1)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // BasicComponent: 16dp side margins, 24dp icon and two 8dp gaps.
@@ -218,7 +220,10 @@ internal fun DetailValueRow(@StringRes titleRes: Int, value: String) {
                 },
             )
         } else {
-            DetailSummaryRow(titleRes, value)
+            BasicComponent(startAction = { SemanticLeadingIcon(performanceDetailIcon(titleRes)) }) {
+                Text(title, style = titleStyle, color = MiuixTheme.colorScheme.onBackground)
+                Text(value, style = MiuixTheme.textStyles.body1, color = MiuixTheme.colorScheme.onBackground)
+            }
         }
     }
 }

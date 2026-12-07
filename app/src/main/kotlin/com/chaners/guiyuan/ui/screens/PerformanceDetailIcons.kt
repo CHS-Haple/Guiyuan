@@ -10,7 +10,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 
 /** The same measurement keeps its Material symbol in results, rounds and comparisons. */
 private val detailIcons = mapOf(
-    R.string.performance_env_charging to R.drawable.ic_material_symbol_battery_5_bar,
+    R.string.performance_env_charging to R.drawable.ic_material_symbol_bolt,
     R.string.performance_env_thermal to R.drawable.ic_material_symbol_device_thermostat,
     R.string.performance_env_power_save to R.drawable.ic_material_symbol_battery_5_bar,
     R.string.performance_env_orientation to R.drawable.ic_material_symbol_smartphone,
@@ -19,12 +19,12 @@ private val detailIcons = mapOf(
     R.string.performance_category_model to R.drawable.ic_material_symbol_calculate,
     R.string.performance_group_timing to R.drawable.ic_material_symbol_timer,
     R.string.performance_group_state to R.drawable.ic_material_symbol_account_tree,
-    R.string.performance_category_dispatch to R.drawable.ic_material_symbol_account_tree,
+    R.string.performance_category_dispatch to R.drawable.ic_material_symbol_schedule,
     R.string.performance_group_lifecycle to R.drawable.ic_material_symbol_history,
     R.string.performance_cpu_title to R.drawable.ic_material_symbol_memory,
     R.string.performance_system_trace to R.drawable.ic_material_symbol_troubleshoot_outlined,
     R.string.performance_sampling_plan to R.drawable.ic_material_symbol_schedule,
-    R.string.performance_owned_visual to R.drawable.ic_material_symbol_settings,
+    R.string.performance_owned_visual to R.drawable.ic_material_symbol_palette,
     R.string.performance_owned_feature to R.drawable.ic_material_symbol_settings,
     R.string.performance_owned_font to R.drawable.ic_material_symbol_text_fields,
     R.string.performance_owned_inventory to R.drawable.ic_material_symbol_troubleshoot_outlined,
@@ -36,7 +36,7 @@ private val detailIcons = mapOf(
     R.string.performance_dispatch_feature to R.drawable.ic_material_symbol_settings,
     R.string.performance_dispatch_visual to R.drawable.ic_material_symbol_palette,
     R.string.performance_dispatch_font to R.drawable.ic_material_symbol_text_fields,
-    R.string.performance_dispatch_operations to R.drawable.ic_material_symbol_account_tree,
+    R.string.performance_dispatch_operations to R.drawable.ic_material_symbol_schedule,
     R.string.performance_listeners to R.drawable.ic_material_symbol_settings_applications,
     R.string.performance_details_started to R.drawable.ic_material_symbol_play_circle,
     R.string.performance_details_ended to R.drawable.ic_material_symbol_stop_circle,
@@ -85,6 +85,7 @@ private val detailIcons = mapOf(
     R.string.performance_model_timing to R.drawable.ic_material_symbol_calculate,
     R.string.performance_draw_timing to R.drawable.ic_material_symbol_draw,
     R.string.performance_render_boundaries to R.drawable.ic_material_symbol_display_settings,
+    R.string.performance_layout_activity to R.drawable.ic_material_symbol_display_settings,
     R.string.performance_compare_earlier to R.drawable.ic_material_symbol_history,
     R.string.performance_compare_later to R.drawable.ic_material_symbol_history,
 )
