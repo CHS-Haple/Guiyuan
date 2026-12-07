@@ -253,9 +253,12 @@ as matching. The displayed rates and mean path times remain descriptive;
 missing values are not zero. Module relative changes additionally require
 nominal CPU/module overlap of at least 95% of the planned sampling duration
 in every round of both reports. This is a conservative comparison policy,
-not a calibrated accuracy bound; raw values remain visible. Guided Control
-Center CPU relative changes also require this overlap because visibility
-receipts support workload comparison. App-idle CPU-only comparisons retain
+not a calibrated accuracy bound; raw values remain visible. Mean timing
+changes additionally require the completed timing sample count to equal
+the corresponding operation count in every round of both reports. Valid
+partial timing means remain descriptive; invalid counts are unavailable.
+Guided Control Center CPU relative changes also require this overlap because
+visibility receipts support workload comparison. App-idle CPU-only comparisons retain
 their existing condition gates. Matching recorded conditions do not establish
 identical workloads or measured energy savings.
 History comparison additionally requires the nominal default-display mode refresh

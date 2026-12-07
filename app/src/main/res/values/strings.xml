@@ -1012,7 +1012,7 @@
     <string name="performance_compare_environment_unknown">Test conditions unverified · Results for reference only</string>
     <string name="performance_compare_environment_differs">Test conditions differ · Results for reference only</string>
     <string name="performance_compare_workload_unknown">Interaction count unverified · Results for reference only</string>
-    <string name="performance_compare_scope">Standard tests use per-round medians\nModule changes are shown when CPU and module windows overlap by at least 95% of planned sampling time in every round\nComparisons use recorded test conditions</string>
+    <string name="performance_compare_scope">Standard tests use per-round medians\nModule changes require at least 95% overlap of planned CPU and module sampling time in every round\nTiming changes also require complete timing samples\nComparisons use recorded test conditions</string>
     <string name="performance_mode_cc_fixed">Control Center uses one guided round</string>
     <string name="performance_free_reproduction">Free reproduction</string>
     <string name="performance_review_results">Review the results</string>

@@ -1,5 +1,8 @@
 package com.chaners.guiyuan.system
 
+import com.chaners.guiyuan.performance.ActivityPathTiming
+import com.chaners.guiyuan.performance.ActivitySummary
+
 internal enum class ComparisonStatus {
     RECORDED_CONDITIONS_MATCH,
     INCOMPLETE,
@@ -50,10 +53,12 @@ internal fun comparePerformanceHistory(
         after?.let(::activityWindowsComparable) == true
     val cpuComparable = before?.scenario != PerformanceScenario.CONTROL_CENTER || activityComparable
     return PerformanceHistoryComparison(earlier, later, status, ComparisonMetric.entries.map { metric ->
+        val coverage = before?.let { completeTimingCoverage(it, metric) } == true &&
+            after?.let { completeTimingCoverage(it, metric) } == true
         ComparisonValue(
             metric, before?.let { comparisonMetric(it, metric) }, after?.let { comparisonMetric(it, metric) },
             relativeChangeEligible = status == ComparisonStatus.RECORDED_CONDITIONS_MATCH &&
-                (if (metric == ComparisonMetric.CPU) cpuComparable else activityComparable),
+                (if (metric == ComparisonMetric.CPU) cpuComparable else activityComparable && coverage),
         )
     })
 }
@@ -159,14 +164,32 @@ private fun comparisonMetric(state: PerformanceState.Finished, metric: Compariso
     return values[values.size / 2]
 }
 
-private fun moduleMetric(summary: com.chaners.guiyuan.performance.ActivitySummary, metric: ComparisonMetric): Double? {
+/** A partial mean is descriptive; a relative mean requires every counted call to be timed. */
+private fun completeTimingCoverage(state: PerformanceState.Finished, metric: ComparisonMetric): Boolean {
+    if (metric != ComparisonMetric.MODEL_MEAN_MS && metric != ComparisonMetric.DRAW_MEAN_MS) return true
+    return state.rounds.all { round ->
+        val summary = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+        summary != null && comparisonTiming(summary, metric, complete = true) != null
+    }
+}
+
+private fun comparisonTiming(summary: ActivitySummary, metric: ComparisonMetric, complete: Boolean = false): ActivityPathTiming? {
+    val (timing, operations) = when (metric) {
+        ComparisonMetric.MODEL_MEAN_MS -> summary.modelTiming to summary.modelEvaluations
+        ComparisonMetric.DRAW_MEAN_MS -> summary.drawTiming to summary.completedDraws
+        else -> return null
+    }
+    return timing?.takeIf { it.valid() && it.samples <= operations && (!complete || it.samples == operations) }
+}
+
+private fun moduleMetric(summary: ActivitySummary, metric: ComparisonMetric): Double? {
     val count = when (metric) {
         ComparisonMetric.MODEL_EVALUATIONS -> summary.modelEvaluations
         ComparisonMetric.MODEL_CHANGES -> summary.modelChanges
         ComparisonMetric.REDRAW_REQUESTS -> summary.redrawRequests
         ComparisonMetric.COMPLETED_DRAWS -> summary.completedDraws
-        ComparisonMetric.MODEL_MEAN_MS -> return summary.modelTiming?.meanNs?.div(1_000_000.0)
-        ComparisonMetric.DRAW_MEAN_MS -> return summary.drawTiming?.meanNs?.div(1_000_000.0)
+        ComparisonMetric.MODEL_MEAN_MS, ComparisonMetric.DRAW_MEAN_MS ->
+            return comparisonTiming(summary, metric)?.meanNs?.div(1_000_000.0)
         ComparisonMetric.CPU -> return null
     }
     return activityRate(count, summary.observedFromElapsedMs, summary.observedUntilElapsedMs)

@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.ActivityPathTiming
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
@@ -56,6 +57,40 @@ class PerformanceHistoryComparisonTest {
         assertFalse(model.relativeChangeEligible)
         assertNull(model.relativeChange())
         assertEquals(-50.0, requireNotNull(short.values.first().relativeChange()), 0.0)
+    }
+
+    private fun timedRecord(samples: Long, operations: Long = 120L): PerformanceResultSnapshot {
+        val source = record(2.0)
+        val state = source.state as PerformanceState.Finished
+        return source.copy(state = state.copy(rounds = state.rounds.map { round ->
+            val activity = (round.activity as ModuleActivityOutcome.Measured).value
+            round.copy(activity = ModuleActivityOutcome.Measured(activity.copy(summary = activity.summary.copy(
+                modelEvaluations = operations,
+                modelTiming = ActivityPathTiming(samples, samples * 1_000_000L, 1_000_000L),
+                drawTiming = ActivityPathTiming(12, 24_000_000L, 2_000_000L),
+            ))))
+        }))
+    }
+
+    @Test
+    fun partialTimingKeepsRawMeanButWithholdsRelativeChange() {
+        val comparison = comparePerformanceHistory(timedRecord(120), timedRecord(60))
+        val model = comparison.values.first { it.metric == ComparisonMetric.MODEL_MEAN_MS }
+        assertEquals(1.0, requireNotNull(model.later), 0.0)
+        assertFalse(model.relativeChangeEligible)
+        assertNull(model.relativeChange())
+        assertEquals(0.0, requireNotNull(comparison.values.first { it.metric == ComparisonMetric.DRAW_MEAN_MS }.relativeChange()), 0.0)
+        assertEquals(0.0, requireNotNull(comparison.values.first { it.metric == ComparisonMetric.MODEL_EVALUATIONS }.relativeChange()), 0.0)
+    }
+
+    @Test
+    fun timingComparisonRequiresValidCompleteCounts() {
+        fun model(later: PerformanceResultSnapshot) = comparePerformanceHistory(timedRecord(120), later)
+            .values.first { it.metric == ComparisonMetric.MODEL_MEAN_MS }
+        assertEquals(0.0, requireNotNull(model(timedRecord(120)).relativeChange()), 0.0)
+        assertNull(model(timedRecord(121)).later)
+        assertNull(model(record(2.0)).later)
+        assertNull(model(timedRecord(121)).relativeChange())
     }
 
     @Test

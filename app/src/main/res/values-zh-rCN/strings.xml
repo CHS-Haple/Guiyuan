@@ -1011,7 +1011,7 @@
     <string name="performance_compare_environment_unknown">环境一致性未确认，仅展示数据</string>
     <string name="performance_compare_environment_differs">测试环境不同，仅展示数据</string>
     <string name="performance_compare_workload_unknown">交互次数未确认，仅展示数据</string>
-    <string name="performance_compare_scope">标准测试取各轮中位数\n每轮 CPU 与模块采样窗口重合达到计划时长的 95% 时显示模块变化量\n比较依据为已记录的测试条件</string>
+    <string name="performance_compare_scope">标准测试取各轮中位数\n每轮 CPU 与模块采样窗口重合达到计划时长的 95% 时显示模块变化量\n耗时变化还要求各轮计时样本完整\n比较依据为已记录的测试条件</string>
     <string name="performance_mode_cc_fixed">控制中心按指引采集一轮</string>
     <string name="performance_free_reproduction">自由复现</string>
     <string name="performance_review_results">查看测试结果</string>
