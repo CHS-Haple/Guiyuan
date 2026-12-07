@@ -2,8 +2,9 @@
 
 Use this guide after a performance test with system tracing enabled,
 including free reproduction. Historical JANK-TRACE-30 reports are also
-supported. This is an offline developer workflow, not an in-app score. A successful file
-export only proves that a bounded, structurally framed binary trace was saved;
+supported. This is an offline developer workflow, not an in-app score.
+Saving a trace proves only that a bounded, structurally framed binary file
+was retained;
 it does **not** establish frame coverage, sensor availability, exclusive
 module CPU time, or a causal explanation of jank.
 
