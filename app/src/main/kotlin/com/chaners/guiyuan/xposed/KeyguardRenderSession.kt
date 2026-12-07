@@ -618,28 +618,30 @@ internal object KeyguardRenderSession {
             }
         }
 
-        private fun layoutProbe(): Unit =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) {
-                if (!resolveNativeAnchor(anchorRect)) {
-                    if (layoutReady) {
-                        layoutReady = false
-                        dispatchPresentationReadiness("layout-unavailable")
-                    }
-                    return@measureOwnedWork
+        private fun layoutProbe() =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
+
+        private fun updateAnchorLayout() {
+            if (!resolveNativeAnchor(anchorRect)) {
+                if (layoutReady) {
+                    layoutReady = false
+                    dispatchPresentationReadiness("layout-unavailable")
                 }
-                renderView.layoutAtAnchor(anchorRect)
-                layoutReady = true
-                if (!layoutLogged) {
-                    layoutLogged = true
-                    emitEvent {
-                        scene.logPrefix + " attached carrier=MiuiStatusBatteryContainer.child " +
-                            "carrierAuthority=battery_icon_container " +
-                            "motion=keyguard-system-icons-inherited " +
-                            RenderNativeEvidence.anchorSummary(anchorRect, renderView)
-                    }
-                }
-                dispatchPresentationReadiness("layout")
+                return
             }
+            renderView.layoutAtAnchor(anchorRect)
+            layoutReady = true
+            if (!layoutLogged) {
+                layoutLogged = true
+                emitEvent {
+                    scene.logPrefix + " attached carrier=MiuiStatusBatteryContainer.child " +
+                        "carrierAuthority=battery_icon_container " +
+                        "motion=keyguard-system-icons-inherited " +
+                        RenderNativeEvidence.anchorSummary(anchorRect, renderView)
+                }
+            }
+            dispatchPresentationReadiness("layout")
+        }
 
         private fun resolveNativeAnchor(out: Rect): Boolean {
             val overlayHost = systemIcons.get() ?: return false

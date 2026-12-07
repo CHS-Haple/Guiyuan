@@ -887,69 +887,71 @@ internal object CcRenderSession {
             syncPresentation("tint:" + source)
         }
 
-        private fun layoutProjection(): Unit =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) {
-                if (retired) return@measureOwnedWork
-                val hostView = host.get() ?: return@measureOwnedWork markLayoutUnavailable()
-                val statusArea = statusBarArea.get() ?: return@measureOwnedWork markLayoutUnavailable()
-                val carrierView = carrier.get() ?: return@measureOwnedWork markLayoutUnavailable()
-                if (!hostView.isAttachedToWindow || !statusArea.isAttachedToWindow ||
-                    !carrierView.isAttachedToWindow
-                ) return@measureOwnedWork markLayoutUnavailable()
-                val carrierWidth =
-                    SysUiCarrierMetrics.resolveWidthPx(carrierView)
-                        ?: return@measureOwnedWork markLayoutUnavailable()
-                val resolved =
-                    SteadyLayoutResolver.resolve(
-                        hostWidthPx = statusArea.width,
-                        hostHeightPx = statusArea.height,
-                        baseCarrierWidthPx = carrierWidth,
-                        isRtl = statusArea.layoutDirection == View.LAYOUT_DIRECTION_RTL,
-                    ) ?: return@measureOwnedWork markLayoutUnavailable()
+        private fun layoutProjection() =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
 
-                hostView.getLocationInWindow(hostLocationScratch)
-                statusArea.getLocationInWindow(statusAreaLocationScratch)
-                val offsetX = statusAreaLocationScratch[0] - hostLocationScratch[0]
-                val offsetY = statusAreaLocationScratch[1] - hostLocationScratch[1]
-                val left = offsetX + resolved.left
-                val right = offsetX + resolved.right
-                val top = offsetY
-                val bottom = offsetY + statusArea.height
-                anchorRect.set(left, top, right, bottom)
-                val anchorWidth = anchorRect.width()
-                val anchorHeight = anchorRect.height()
-                if (anchorWidth <= 0 || anchorHeight <= 0) {
-                    return@measureOwnedWork markLayoutUnavailable()
-                }
+        private fun updateProjectionLayout() {
+            if (retired) return
+            val hostView = host.get() ?: return markLayoutUnavailable()
+            val statusArea = statusBarArea.get() ?: return markLayoutUnavailable()
+            val carrierView = carrier.get() ?: return markLayoutUnavailable()
+            if (!hostView.isAttachedToWindow || !statusArea.isAttachedToWindow ||
+                !carrierView.isAttachedToWindow
+            ) return markLayoutUnavailable()
+            val carrierWidth =
+                SysUiCarrierMetrics.resolveWidthPx(carrierView)
+                    ?: return markLayoutUnavailable()
+            val resolved =
+                SteadyLayoutResolver.resolve(
+                    hostWidthPx = statusArea.width,
+                    hostHeightPx = statusArea.height,
+                    baseCarrierWidthPx = carrierWidth,
+                    isRtl = statusArea.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+                ) ?: return markLayoutUnavailable()
 
-                if (renderView.measuredWidth != anchorWidth ||
-                    renderView.measuredHeight != anchorHeight
-                ) {
-                    renderView.measure(
-                        View.MeasureSpec.makeMeasureSpec(anchorWidth, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(anchorHeight, View.MeasureSpec.EXACTLY),
-                    )
-                }
-                renderView.layout(
-                    anchorRect.left,
-                    anchorRect.top,
-                    anchorRect.right,
-                    anchorRect.bottom,
+            hostView.getLocationInWindow(hostLocationScratch)
+            statusArea.getLocationInWindow(statusAreaLocationScratch)
+            val offsetX = statusAreaLocationScratch[0] - hostLocationScratch[0]
+            val offsetY = statusAreaLocationScratch[1] - hostLocationScratch[1]
+            val left = offsetX + resolved.left
+            val right = offsetX + resolved.right
+            val top = offsetY
+            val bottom = offsetY + statusArea.height
+            anchorRect.set(left, top, right, bottom)
+            val anchorWidth = anchorRect.width()
+            val anchorHeight = anchorRect.height()
+            if (anchorWidth <= 0 || anchorHeight <= 0) {
+                return markLayoutUnavailable()
+            }
+
+            if (renderView.measuredWidth != anchorWidth ||
+                renderView.measuredHeight != anchorHeight
+            ) {
+                renderView.measure(
+                    View.MeasureSpec.makeMeasureSpec(anchorWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(anchorHeight, View.MeasureSpec.EXACTLY),
                 )
+            }
+            renderView.layout(
+                anchorRect.left,
+                anchorRect.top,
+                anchorRect.right,
+                anchorRect.bottom,
+            )
 
-                val firstReady = !layoutReady
-                layoutReady = true
-                syncPresentation("layout")
-                if (firstReady) {
-                    emitEvent {
-                        "controlCenterProjection attached carrier=ControlCenterFakeStatusIcons.overlay " +
-                            "geometrySource=MiuiStatusBatteryContainer bounds=" +
-                            anchorRect.left + "," + anchorRect.top + "-" +
-                            anchorRect.right + "," + anchorRect.bottom +
-                            " target=stable-battery-slot motion=root-alpha-translation-inherited"
-                    }
+            val firstReady = !layoutReady
+            layoutReady = true
+            syncPresentation("layout")
+            if (firstReady) {
+                emitEvent {
+                    "controlCenterProjection attached carrier=ControlCenterFakeStatusIcons.overlay " +
+                        "geometrySource=MiuiStatusBatteryContainer bounds=" +
+                        anchorRect.left + "," + anchorRect.top + "-" +
+                        anchorRect.right + "," + anchorRect.bottom +
+                        " target=stable-battery-slot motion=root-alpha-translation-inherited"
                 }
             }
+        }
 
         private fun markLayoutUnavailable() {
             if (!layoutReady) return

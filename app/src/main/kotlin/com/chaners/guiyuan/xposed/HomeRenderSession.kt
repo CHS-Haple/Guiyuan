@@ -680,46 +680,48 @@ internal object HomeRenderSession {
             }
         }
 
-        private fun layoutProbe(source: String = "native-layout"): Unit =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) {
-                if (!resolveNativeAnchor(observedAnchorRect)) {
-                    handleUnresolvedAnchor(source)
-                    return@measureOwnedWork
-                }
-                if (deferredNativeAnchor) {
-                    deferredNativeAnchor = false
-                    emitEvent { "homeRenderNativeAnchor state=recovered source=" + source }
-                }
-                val moved = observedAnchorRect != anchorRect
-                if (moved) {
-                    anchorRect.set(observedAnchorRect)
-                    if (layoutLogged) {
-                        emitEvent {
-                            "homeRenderNativeAnchor source=" + source +
-                                " carrierLeft=" + anchorRect.left +
-                                " carrierRight=" + anchorRect.right +
-                                " carrierWidth=" + anchorRect.width() +
-                                " hostWidth=" + (host.get()?.width ?: -1)
-                        }
-                    }
-                }
-                probeView.layoutAtAnchor(anchorRect)
-                layoutReady = true
+        private fun layoutProbe(source: String = "native-layout") =
+            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
-                if (!layoutLogged) {
-                    layoutLogged = true
+        private fun updateAnchorLayout(source: String) {
+            if (!resolveNativeAnchor(observedAnchorRect)) {
+                handleUnresolvedAnchor(source)
+                return
+            }
+            if (deferredNativeAnchor) {
+                deferredNativeAnchor = false
+                emitEvent { "homeRenderNativeAnchor state=recovered source=" + source }
+            }
+            val moved = observedAnchorRect != anchorRect
+            if (moved) {
+                anchorRect.set(observedAnchorRect)
+                if (layoutLogged) {
                     emitEvent {
-                        "homeRenderProbe attached " +
-                            "slot=homeSystemIconsOverlay anchor=system_icon_area.end " +
-                            "carrier=MiuiNotificationStatusContainer.overlay " +
-                            "widthAuthority=battery_icon_container " +
-                            "motion=system-ui-inherited " +
-                            RenderNativeEvidence.anchorSummary(anchorRect, probeView) +
-                            " opacity=" + RENDER_OPACITY
+                        "homeRenderNativeAnchor source=" + source +
+                            " carrierLeft=" + anchorRect.left +
+                            " carrierRight=" + anchorRect.right +
+                            " carrierWidth=" + anchorRect.width() +
+                            " hostWidth=" + (host.get()?.width ?: -1)
                     }
                 }
-                dispatchPresentationReadiness("layout")
             }
+            probeView.layoutAtAnchor(anchorRect)
+            layoutReady = true
+
+            if (!layoutLogged) {
+                layoutLogged = true
+                emitEvent {
+                    "homeRenderProbe attached " +
+                        "slot=homeSystemIconsOverlay anchor=system_icon_area.end " +
+                        "carrier=MiuiNotificationStatusContainer.overlay " +
+                        "widthAuthority=battery_icon_container " +
+                        "motion=system-ui-inherited " +
+                        RenderNativeEvidence.anchorSummary(anchorRect, probeView) +
+                        " opacity=" + RENDER_OPACITY
+                }
+            }
+            dispatchPresentationReadiness("layout")
+        }
 
         private fun handleUnresolvedAnchor(source: String) {
             val nativeLayoutPending =

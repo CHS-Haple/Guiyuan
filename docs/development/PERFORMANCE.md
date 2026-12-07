@@ -290,15 +290,16 @@ on-device call coverage, and active-probe overhead remain acceptance gates.
 
 ## On-demand model change locations
 
-The model-change count can be narrowed to the actual Home, Control Center, Keyguard or AOD
-RenderController, and to differing rendered-model fields (battery, center
-indicator, network activity, signal, selected data SIM, VPN, initial model or
-preview). One changed model may include several fields. Collection is under
+The model-change count can be narrowed to the actual Home, Control Center,
+Keyguard or AOD RenderController, and to differing rendered-model fields
+(battery, center indicator, network activity, signal, selected data SIM, VPN,
+initial model or preview). One changed model may include several fields.
+Collection is under
 the existing user-requested performance lease, with a fixed matrix of counters,
 no new Hook, callback, listener, persistent sampler or per-event log. The
 public report retains the complete surface-by-field matrix, and the detail
-page displays only surfaces with observed changes. Historical reports with no
-location evidence remain readable.
+page displays only surfaces with observed changes and identifies partial
+location coverage. Historical reports with no location evidence remain readable.
 
 This locates *which owned presentation path changed* and *what display fields
 differed*. It does not identify which native callback started the change,

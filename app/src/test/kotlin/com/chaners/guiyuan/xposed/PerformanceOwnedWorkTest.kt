@@ -43,7 +43,7 @@ class PerformanceOwnedWorkTest {
     }
 
     @Test
-    fun transitionBoundariesRetainSeparateSlowEventsAndLabeledReturns() {
+    fun transitionBoundariesRetainSeparateSlowEventsAndReturnValues() {
         var now = 1_000_000_000L
         val clock = object : PerformanceProbeClock {
             override val bootTime = true
@@ -52,10 +52,11 @@ class PerformanceOwnedWorkTest {
         }
         val token = "123e4567-e89b-42d3-a456-426614174000"
         PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
-        val proceed = PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
+        fun coordinate(): Boolean {
             now += 7_000_000L
-            return@measureOwnedWork true
+            return true
         }
+        val proceed = PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) { coordinate() }
         assertEquals(true, proceed)
         PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { now += 5_000_000L }
         val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
