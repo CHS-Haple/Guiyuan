@@ -190,44 +190,9 @@ private fun DetailOverview(
     sharedModuleBuild: String?,
     onOpen: (RoundCategory) -> Unit,
 ) {
-    GlassCard(modifier = Modifier.fillMaxWidth()) {
-        BasicComponent(
-            title = state.plan.taskSummary(),
-            startAction = { SemanticLeadingIcon(performanceTerminalIcon(state)) },
-            summary = when (state) {
-                is PerformanceState.Interrupted -> stringResource(state.reason.summaryRes())
-                is PerformanceState.Cancelled -> stringResource(R.string.performance_cancelled)
-                is PerformanceState.Finished -> stringResource(R.string.performance_finished)
-                else -> null
-            },
-            endActions = {
-                reportContext?.elapsedMs?.let {
-                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                        Text(stringResource(R.string.performance_details_elapsed), style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                        Text(stringResource(R.string.performance_metric_elapsed_seconds, it / 1000.0),
-                            style = MiuixTheme.textStyles.title4)
-                    }
-                }
-            },
-        )
-    }
+    OverviewStatus(state, reportContext)
     val single = state.recordedRounds().singleOrNull()
-    val summary = (single?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
-    DetailGroup(stringResource(R.string.performance_activity_title)) {
-        if (summary != null) {
-            OverviewActivityRows(summary)
-            CategoryEntry(RoundCategory.TIMING, onOpen)
-            val slow = summary.slowPaths?.takeIf {
-                it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
-            }
-            CategoryEntry(RoundCategory.SLOW, onOpen, slow?.let {
-                stringResource(R.string.performance_findings_count, it.eligibleCount)
-            } ?: stringResource(R.string.performance_unavailable))
-        } else {
-            PerformanceModuleSummary(state)
-        }
-    }
+    OverviewModuleActivity(state, single, onOpen)
     DetailGroup(stringResource(R.string.performance_cpu_title)) {
         PerformanceResourceSummary(state)
         OverviewResourceRows(state)
@@ -250,6 +215,55 @@ private fun DetailOverview(
         style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
+}
+
+@Composable
+private fun OverviewStatus(state: PerformanceState, reportContext: PerformanceReportContext?) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        BasicComponent(
+            title = state.plan.taskSummary(),
+            startAction = { SemanticLeadingIcon(performanceTerminalIcon(state)) },
+            summary = when (state) {
+                is PerformanceState.Interrupted -> stringResource(state.reason.summaryRes())
+                is PerformanceState.Cancelled -> stringResource(R.string.performance_cancelled)
+                is PerformanceState.Finished -> stringResource(R.string.performance_finished)
+                else -> null
+            },
+            endActions = {
+                reportContext?.elapsedMs?.let {
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                        Text(stringResource(R.string.performance_details_elapsed), style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        Text(stringResource(R.string.performance_metric_elapsed_seconds, it / 1000.0),
+                            style = MiuixTheme.textStyles.title4)
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun OverviewModuleActivity(
+    state: PerformanceState,
+    single: PerformanceRound?,
+    onOpen: (RoundCategory) -> Unit,
+) {
+    val summary = (single?.activity as? ModuleActivityOutcome.Measured)?.value?.summary
+    DetailGroup(stringResource(R.string.performance_activity_title)) {
+        if (summary != null) {
+            OverviewActivityRows(summary)
+            CategoryEntry(RoundCategory.TIMING, onOpen)
+            val slow = summary.slowPaths?.takeIf {
+                it.valid(summary.observedUntilElapsedMs - summary.observedFromElapsedMs)
+            }
+            CategoryEntry(RoundCategory.SLOW, onOpen, slow?.let {
+                stringResource(R.string.performance_findings_count, it.eligibleCount)
+            } ?: stringResource(R.string.performance_unavailable))
+        } else {
+            PerformanceModuleSummary(state)
+        }
+    }
 }
 
 @Composable

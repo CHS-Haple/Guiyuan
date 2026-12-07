@@ -283,8 +283,8 @@ Display.Mode.refreshRate describes the reported mode, not actual frame cadence.
 Read it only at existing condition snapshots, with no display listener,
 polling or new permissions. Adaptive changes between endpoints are not
 observed. Descriptive observations remain readable when these conditions
-differ; controlled round admission does not require thermal or display equality. Real-device timing and display-mode validation
-remain outstanding.
+differ; controlled round admission does not require thermal or display equality.
+Real-device timing and display-mode validation remain outstanding.
 
 ## Selected layout and transition call boundaries
 
