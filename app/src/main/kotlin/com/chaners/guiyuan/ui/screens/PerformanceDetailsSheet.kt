@@ -14,6 +14,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,68 +77,90 @@ internal fun PerformanceDetailsSheet(
     val scrolls = titles.indices.map { index -> key(index) { rememberScrollState() } }
     val scope = rememberCoroutineScope()
     var selection by remember(state) { mutableStateOf<DetailSelection?>(null) }
-    val detailScroll = key(selection) { rememberScrollState() }
-    val closeDetail = { if (selection != null) selection = null else onDismiss() }
-    val sheetBackdrop = if (isRuntimeShaderSupported()) rememberLayerBackdrop() else null
+    var showCategory by remember(state) { mutableStateOf(false) }
+    val sheetColor = MiuixTheme.colorScheme.surface
+    val sheetBackdrop = if (isRuntimeShaderSupported()) {
+        rememberLayerBackdrop(onDrawUnderlay = { drawRect(sheetColor) })
+    } else null
+    val detailBackdrop = if (sheetBackdrop != null) {
+        rememberLayerBackdrop(onDrawUnderlay = { drawRect(sheetColor) })
+    } else null
+    val openCategory: (DetailSelection) -> Unit = { request ->
+        if (selection == null) {
+            selection = request
+            showCategory = true
+        }
+    }
     LaunchedEffect(show, state) {
         if (show) {
             selection = null
+            showCategory = false
             pager.scrollToPage(0)
             scrolls.forEach { it.scrollTo(0) }
+        } else {
+            showCategory = false
         }
     }
     UiOverlayBottomSheet(
         show = show,
         modifier = Modifier.fillMaxHeight(0.85f)
             .then(if (sheetBackdrop != null) Modifier.layerBackdrop(sheetBackdrop) else Modifier),
-        title = stringResource(selection?.category?.titleRes ?: R.string.performance_details),
+        title = stringResource(R.string.performance_details),
         backgroundColor = MiuixTheme.colorScheme.surface,
         progressiveBlur = true,
         scrollOffset = {
-            (if (selection != null) detailScroll else scrolls[pager.currentPage.coerceIn(scrolls.indices)])
-                .value.toFloat()
+            scrolls[pager.currentPage.coerceIn(scrolls.indices)].value.toFloat()
         },
-        // Category navigation must not complete the outer sheet's dismiss animation.
+        // Keep the parent mounted and protected until the native child sheet finishes hiding.
         allowDismiss = selection == null,
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
-        startAction = { progressive -> PerformanceDetailClose(progressive, closeDetail, selection != null) },
+        startAction = { progressive -> PerformanceDetailClose(progressive, onDismiss) },
         endAction = { progressive ->
             PerformanceDetailMore(
                 progressive, report, sheetBackdrop,
-                (if (selection != null) detailScroll else scrolls[pager.currentPage.coerceIn(scrolls.indices)]).value > 0,
+                scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0,
                 deletion,
             )
         },
         headerBottomContent = {
-            if (titles.size > 1 && selection == null) {
+            if (titles.size > 1) {
                 DetailTabs(titles, pager.targetPage.coerceIn(titles.indices), scrolls[pager.currentPage.coerceIn(scrolls.indices)].value > 0) { index ->
                     scope.launch { pager.animateScrollToPage(index) }
                 }
             }
         },
     ) { padding ->
-        val selected = selection
-        if (selected != null) {
-            CategoryBackHandler(show) { selection = null }
-            DetailPage(detailScroll, padding) {
-                RoundCategoryContent(
-                    selected.category, rounds[selected.roundIndex], state.scenario,
-                    showModuleBuild = sharedModuleBuild == null, installedBuild = installedBuild,
-                )
-            }
-        } else {
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
-                DetailPage(scrolls[page], padding) {
-                    if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild) { category ->
-                        selection = DetailSelection(0, category)
-                    }
-                    else DetailRoundMenu(rounds[page - 1], state.plan.requestsTrace) { category ->
-                        selection = DetailSelection(page - 1, category)
-                    }
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
+            DetailPage(scrolls[page], padding) {
+                if (page == 0) DetailOverview(state, reportContext, sharedModuleBuild) { category ->
+                    openCategory(DetailSelection(0, category))
+                }
+                else DetailRoundMenu(rounds[page - 1], state.plan.requestsTrace) { category ->
+                    openCategory(DetailSelection(page - 1, category))
                 }
             }
         }
+    }
+
+    // Same native nested-sheet/backdrop ownership as BatteryColorBottomSheet.
+    val selected = selection
+    CompositionLocalProvider(LocalGlassBackdrop provides sheetBackdrop) {
+        PerformanceCategorySheet(
+            show = show && showCategory && selected != null,
+            category = selected?.category,
+            round = selected?.let { rounds.getOrNull(it.roundIndex) },
+            scenario = state.scenario,
+            showModuleBuild = sharedModuleBuild == null,
+            installedBuild = installedBuild,
+            detailBackdrop = detailBackdrop,
+            report = report,
+            deletion = deletion,
+            onDismiss = { showCategory = false },
+            onDismissFinished = {
+                if (!showCategory && selection == selected) selection = null
+            },
+        )
     }
 }
 
@@ -157,7 +180,7 @@ private fun DetailTabs(titles: List<String>, selected: Int, scrolled: Boolean, o
 }
 
 @Composable
-private fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Composable () -> Unit) {
+internal fun DetailPage(scroll: ScrollState, padding: PaddingValues, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(scroll).padding(padding)
             .padding(horizontal = BottomSheetDefaults.insideMargin.width).navigationBarsPadding().padding(bottom = 16.dp),
