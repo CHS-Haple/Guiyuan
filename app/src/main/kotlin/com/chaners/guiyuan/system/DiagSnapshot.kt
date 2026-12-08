@@ -67,20 +67,17 @@ internal data class DiagSnapshot(
                 } else {
                     emptySet()
                 }
-            val (entries, runtimeEvents) =
-                withContext(Dispatchers.Default) {
-                    val lines = log.sessionLines
-                    lines.map(DiagLogParser::parse) to RuntimeEventSnapshot.fromLines(lines)
-                }
-
-            return DiagSnapshot(
-                env = env,
-                level = level,
-                log = log.copy(liveSystemUiPids = liveSystemUiPids),
-                runtimeEvents = runtimeEvents,
-                entries = entries,
-                capturedAt = OffsetDateTime.now(),
-            )
+            return withContext(Dispatchers.Default) {
+                val lines = log.sessionLines
+                DiagSnapshot(
+                    env = env,
+                    level = level,
+                    log = log.copy(liveSystemUiPids = liveSystemUiPids),
+                    runtimeEvents = RuntimeEventSnapshot.fromLines(lines),
+                    entries = lines.map(DiagLogParser::parse),
+                    capturedAt = OffsetDateTime.now(),
+                )
+            }
         }
     }
 }
