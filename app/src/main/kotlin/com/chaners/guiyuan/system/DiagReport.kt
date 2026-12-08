@@ -74,31 +74,9 @@ internal object DiagReport {
         val log = snapshot.log
         val level = snapshot.level
         val requested = level.name.lowercase()
-        // The newest bind/snapshot supersedes older level evidence even when its level is absent.
-        // Older level-only events retain binding; explicit level receipts supersede it.
-        var levelEvent: LogEntry? = null
-        var bindingEvent: LogEntry? = null
-        for (entry in snapshot.entries.asReversed()) {
-            if (!entry.structured ||
-                entry.component != "diagnostics" ||
-                (runtimeEvents.sessionId != null &&
-                    entry.fields["sessionId"] != runtimeEvents.sessionId)
-            ) continue
-
-            when (entry.event) {
-                "diagnostics.bind", "diagnostics.snapshot" -> {
-                    if (levelEvent == null) levelEvent = entry
-                    if (bindingEvent == null) bindingEvent = entry
-                }
-                "diagnostics.level" -> {
-                    if (levelEvent == null) levelEvent = entry
-                    if (bindingEvent == null && entry.state != null) bindingEvent = entry
-                }
-            }
-            if (levelEvent != null && bindingEvent != null) break
-        }
-        val runtimeLevel = levelEvent?.fields?.get("level") ?: "not-observed"
-        val runtimeBinding = bindingEvent?.state ?: "not-observed"
+        val observed = snapshot.observedDiagnosticState()
+        val runtimeLevel = observed.level ?: "not-observed"
+        val runtimeBinding = observed.binding ?: "not-observed"
         appendLine("[Diagnostics state]")
         appendLine("requestedLevel=" + requested)
         appendLine("runtimeLevel=" + runtimeLevel)

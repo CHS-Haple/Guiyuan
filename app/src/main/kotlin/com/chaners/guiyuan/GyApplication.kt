@@ -194,40 +194,51 @@ class GyApplication :
     // The module does not replay a stored request when binding a new generation.
     internal suspend fun <T> withDiagnosticsSnapshotRequest(read: suspend (String?) -> T): T {
         val service = xposedService ?: return read(null)
-        fun <R> attempt(action: () -> R): R? = try {
-            action()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Log.w(TAG, "Diagnostics snapshot exchange failed", error)
-            null
-        }
-
-        val remote = withContext(Dispatchers.IO) {
-            attempt {
-                service.takeIf { it.apiVersion >= 102 && SYS_UI_PROCESS in it.scope }
-                    ?.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
-            }
-        } ?: return read(null)
+        val remote = withContext(Dispatchers.IO) { diagnosticsRemotePreferences(service) }
+            ?: return read(null)
         val token = UUID.randomUUID().toString()
         try {
             val published = withContext(Dispatchers.IO) {
-                attempt {
-                    xposedService === service &&
-                        remote.edit()?.putString(DIAG_SNAPSHOT_REQUEST_KEY, token)?.commit() == true
-                } == true
+                publishDiagnosticsRequest(service, remote, token)
             }
             return read(token.takeIf { published })
         } finally {
             withContext(NonCancellable + Dispatchers.IO) {
-                attempt {
-                    if (remote.getString(DIAG_SNAPSHOT_REQUEST_KEY, null) == token) {
-                        remote.edit()?.remove(DIAG_SNAPSHOT_REQUEST_KEY)?.commit()
-                    }
-                }
+                clearDiagnosticsRequest(remote, token)
             }
         }
     }
+
+    private fun diagnosticsRemotePreferences(service: XposedService): SharedPreferences? =
+        diagnosticsExchange {
+            service.takeIf { it.apiVersion >= 102 && SYS_UI_PROCESS in it.scope }
+                ?.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
+        }
+
+    private fun publishDiagnosticsRequest(
+        service: XposedService,
+        remote: SharedPreferences,
+        token: String,
+    ): Boolean {
+        if (xposedService !== service) return false
+        return diagnosticsExchange {
+            remote.edit()?.putString(DIAG_SNAPSHOT_REQUEST_KEY, token)?.commit() == true
+        } == true
+    }
+
+    private fun clearDiagnosticsRequest(remote: SharedPreferences, token: String) {
+        diagnosticsExchange {
+            if (remote.getString(DIAG_SNAPSHOT_REQUEST_KEY, null) == token) {
+                remote.edit()?.remove(DIAG_SNAPSHOT_REQUEST_KEY)?.commit()
+            }
+        }
+    }
+
+    private fun <T> diagnosticsExchange(action: () -> T): T? =
+        runCatching(action).onFailure { error ->
+            if (error !is Exception || error is CancellationException) throw error
+            Log.w(TAG, "Diagnostics snapshot exchange failed", error)
+        }.getOrNull()
 
     internal fun refreshXposedStatus() {
         xposedService?.let(::refreshXposedStatus)
