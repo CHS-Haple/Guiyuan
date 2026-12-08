@@ -75,7 +75,7 @@ internal object DiagReport {
         val level = snapshot.level
         val requested = level.name.lowercase()
         // The newest bind/snapshot supersedes older level evidence even when its level is absent.
-        // A level-only event does not supersede the last observed binding.
+        // Older level-only events retain binding; explicit level receipts supersede it.
         var levelEvent: LogEntry? = null
         var bindingEvent: LogEntry? = null
         for (entry in snapshot.entries.asReversed()) {
@@ -90,7 +90,10 @@ internal object DiagReport {
                     if (levelEvent == null) levelEvent = entry
                     if (bindingEvent == null) bindingEvent = entry
                 }
-                "diagnostics.level" -> if (levelEvent == null) levelEvent = entry
+                "diagnostics.level" -> {
+                    if (levelEvent == null) levelEvent = entry
+                    if (bindingEvent == null && entry.state != null) bindingEvent = entry
+                }
             }
             if (levelEvent != null && bindingEvent != null) break
         }

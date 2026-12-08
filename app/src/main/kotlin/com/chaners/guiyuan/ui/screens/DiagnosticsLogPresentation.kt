@@ -21,6 +21,8 @@ internal fun isRuntimeLog(entry: LogEntry, focusedCategory: LogCategory? = null)
     if (entry.event == EVENT_CONNECTIVITY_DELIVERY_FAILED) return true
     if (!entry.structured) return false
     return when (entry.event) {
+        // Successful on-demand health receipts belong to the header, not repeated history rows.
+        "diagnostics.snapshot" -> "requestToken" !in entry.fields || entry.state != "ready"
         EVENT_PIPELINE_LATENCY -> focusedCategory == LogCategory.Performance
         EVENT_PRESENTATION_RESOLVE -> focusedCategory == LogCategory.Display
         else -> entry.event in RUNTIME_EVENTS

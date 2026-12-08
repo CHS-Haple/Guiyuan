@@ -31,6 +31,32 @@ class DiagRuntimeDetailConfirmationTest {
     }
 
     @Test
+    fun explicitLevelReceiptConfirmsWithoutRetainedInitialBinding() {
+        val detailed = lspEvent(LEVEL, state = READY, level = DETAILED)
+        val general = lspEvent(LEVEL, state = READY, level = "general")
+        val unavailable = lspEvent(BIND, state = "unavailable")
+        assertTrue(snapshot(listOf(general, detailed)).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(listOf(detailed, general)).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(listOf(detailed, unavailable)).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(listOf(detailed), pids = setOf("9999")).isRuntimeDetailConfirmed())
+        assertTrue(DiagReport.build(snapshot(listOf(detailed))).contains("runtimeBinding=ready"))
+        val foreign = lspEvent(LEVEL, state = READY, level = DETAILED, process = "com.android.settings")
+        assertFalse(snapshot(listOf(foreign)).isRuntimeDetailConfirmed())
+        val currentWithoutBinding = lspEvent(LEVEL, level = DETAILED, session = "new")
+        assertFalse(snapshot(listOf(detailed, currentWithoutBinding)).isRuntimeDetailConfirmed())
+    }
+
+    @Test
+    fun healthReceiptRequiresMatchingRequestAndLiveSession() {
+        val line = lspEvent("diagnostics.snapshot", state = READY, level = DETAILED, requestToken = "fresh")
+        assertTrue(snapshot(listOf(line)).hasRuntimeHealthReceipt("fresh"))
+        assertFalse(snapshot(listOf(line)).hasRuntimeHealthReceipt("old"))
+        assertFalse(snapshot(listOf(line), pids = setOf("9999")).hasRuntimeHealthReceipt("fresh"))
+        val current = lspEvent(LEVEL, level = DETAILED, session = "new")
+        assertFalse(snapshot(listOf(line, current)).hasRuntimeHealthReceipt("fresh"))
+    }
+
+    @Test
     fun otherProcessAndSessionNeverConfirmRuntimeDetail() {
         val otherProcess = lspEvent(BIND, state = READY, level = DETAILED, process = "com.android.settings:remote")
         assertFalse(snapshot(listOf(otherProcess)).isRuntimeDetailConfirmed())
@@ -75,6 +101,7 @@ class DiagRuntimeDetailConfirmationTest {
         level: String? = null,
         process: String = SYSTEM_UI,
         session: String = SESSION,
+        requestToken: String? = null,
     ): String =
         "[ 2026-11-08T09:00:00.000 1000: $PID: $PID I/LSPosedFramework ] " +
             "($process) [com.chaners.guiyuan,CombinedStatus,1,0,1] " +
@@ -85,6 +112,7 @@ class DiagRuntimeDetailConfirmationTest {
                 fields = buildMap {
                     put("sessionId", session)
                     if (level != null) put("level", level)
+                    if (requestToken != null) put("requestToken", requestToken)
                 },
             )
 

@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed.prefs
 import android.content.SharedPreferences
 import com.chaners.guiyuan.performance.OwnedActivityEvent
 import com.chaners.guiyuan.settings.DIAG_LEVEL_KEY
+import com.chaners.guiyuan.settings.DIAG_SNAPSHOT_REQUEST_KEY
 import com.chaners.guiyuan.settings.DiagLevel
 import com.chaners.guiyuan.settings.isDiagKey
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
@@ -32,6 +33,7 @@ internal object DiagPrefsOwner {
     fun bind(
         prefs: SharedPreferences,
         forceDetailed: Boolean,
+        onSnapshotRequested: (String) -> Unit = {},
         onChanged: (Boolean) -> Unit,
     ): BindResult {
         unbindLocked()
@@ -44,19 +46,16 @@ internal object DiagPrefsOwner {
         val token = Any()
         val listener =
             SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
-                if (
-                    isDiagKey(key) &&
-                    isCurrent(
-                        prefs = changed,
-                        token = token,
-                    )
-                ) {
-                    onChanged(
-                        isDetailed(
-                            prefs = changed,
-                            forceDetailed = forceDetailed,
-                        ),
-                    )
+                if (!isCurrent(changed, token)) return@OnSharedPreferenceChangeListener
+                when {
+                    isDiagKey(key) -> {
+                        val enabled = isDetailed(changed, forceDetailed)
+                        if (isCurrent(changed, token)) onChanged(enabled)
+                    }
+                    key == DIAG_SNAPSHOT_REQUEST_KEY -> {
+                        val request = changed.getString(DIAG_SNAPSHOT_REQUEST_KEY, null)
+                        if (request != null && isCurrent(changed, token)) onSnapshotRequested(request)
+                    }
                 }
             }
 

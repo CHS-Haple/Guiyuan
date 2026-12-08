@@ -2,6 +2,7 @@ package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
 import com.chaners.guiyuan.settings.DIAG_LEVEL_KEY
+import com.chaners.guiyuan.settings.DIAG_SNAPSHOT_REQUEST_KEY
 import com.chaners.guiyuan.settings.DiagLevel
 import java.lang.reflect.InvocationTargetException
 import org.junit.After
@@ -37,6 +38,30 @@ class DiagPrefsOwnerTest {
         prefs.setLevel(DiagLevel.Detailed.name)
 
         assertEquals(listOf(false, true), observed)
+    }
+
+    @Test
+    fun healthRequestDoesNotReplayOrChangeDiagnosticLevel() {
+        val prefs = FakePreferences()
+        prefs.requestSnapshot("old")
+        val levels = mutableListOf<Boolean>()
+        val requests = mutableListOf<String>()
+        DiagPrefsOwner.bind(
+            prefs, forceDetailed = false,
+            onSnapshotRequested = requests::add,
+            onChanged = levels::add,
+        )
+        assertTrue(requests.isEmpty())
+        prefs.requestSnapshot("fresh")
+        prefs.requestSnapshot(null)
+        assertEquals(listOf("fresh"), requests)
+        assertEquals(listOf(false), levels)
+
+        val stale = prefs.lastListener
+        DiagPrefsOwner.unbind()
+        prefs.requestSnapshot("late")
+        stale?.onSharedPreferenceChanged(prefs, DIAG_SNAPSHOT_REQUEST_KEY)
+        assertEquals(listOf("fresh"), requests)
     }
 
     @Test
@@ -202,6 +227,7 @@ class DiagPrefsOwnerTest {
     @Suppress("TooManyFunctions")
     private class FakePreferences : SharedPreferences {
         private var level: String = DiagLevel.General.name
+        private var snapshotRequest: String? = null
         private val listeners =
             linkedSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
 
@@ -223,6 +249,11 @@ class DiagPrefsOwnerTest {
             }
         }
 
+        fun requestSnapshot(value: String?) {
+            snapshotRequest = value
+            listeners.toList().forEach { it.onSharedPreferenceChanged(this, DIAG_SNAPSHOT_REQUEST_KEY) }
+        }
+
         fun setRaw(value: String) {
             level = value
         }
@@ -236,10 +267,10 @@ class DiagPrefsOwnerTest {
             key: String?,
             defValue: String?,
         ): String? =
-            if (key == DIAG_LEVEL_KEY) {
-                level
-            } else {
-                defValue
+            when (key) {
+                DIAG_LEVEL_KEY -> level
+                DIAG_SNAPSHOT_REQUEST_KEY -> snapshotRequest ?: defValue
+                else -> defValue
             }
 
         override fun registerOnSharedPreferenceChangeListener(

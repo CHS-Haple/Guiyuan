@@ -10,6 +10,7 @@ import android.util.Log
 import com.chaners.guiyuan.settings.FEATURE_PREFS
 import com.chaners.guiyuan.settings.COMBINED_STATUS_VISUAL_PREFS_NAME
 import com.chaners.guiyuan.settings.DIAG_PREFS
+import com.chaners.guiyuan.settings.DIAG_SNAPSHOT_REQUEST_KEY
 import com.chaners.guiyuan.settings.isDiagKey
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
 import com.chaners.guiyuan.settings.RuntimeSnapshot
@@ -30,6 +31,11 @@ import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.system.XposedStatus
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -182,6 +188,45 @@ class GyApplication :
         pendingScope.value = null
         pendingReload.value = null
         super.onTerminate()
+    }
+
+    // One-shot observation through the existing remote preference transport.
+    // The module does not replay a stored request when binding a new generation.
+    internal suspend fun <T> withDiagnosticsSnapshotRequest(read: suspend (String?) -> T): T {
+        val service = xposedService ?: return read(null)
+        fun <R> attempt(action: () -> R): R? = try {
+            action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Diagnostics snapshot exchange failed", error)
+            null
+        }
+
+        val remote = withContext(Dispatchers.IO) {
+            attempt {
+                service.takeIf { it.apiVersion >= 102 && SYS_UI_PROCESS in it.scope }
+                    ?.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
+            }
+        } ?: return read(null)
+        val token = UUID.randomUUID().toString()
+        try {
+            val published = withContext(Dispatchers.IO) {
+                attempt {
+                    xposedService === service &&
+                        remote.edit()?.putString(DIAG_SNAPSHOT_REQUEST_KEY, token)?.commit() == true
+                } == true
+            }
+            return read(token.takeIf { published })
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) {
+                attempt {
+                    if (remote.getString(DIAG_SNAPSHOT_REQUEST_KEY, null) == token) {
+                        remote.edit()?.remove(DIAG_SNAPSHOT_REQUEST_KEY)?.commit()
+                    }
+                }
+            }
+        }
     }
 
     internal fun refreshXposedStatus() {
