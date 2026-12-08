@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.settings.DiagLevel
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,6 +29,35 @@ class DiagRuntimeDetailConfirmationTest {
         assertFalse(snapshot(lines, pids = setOf("9999")).isRuntimeDetailConfirmed())
         assertFalse(snapshot(lines, pids = emptySet()).isRuntimeDetailConfirmed())
         assertFalse(snapshot(lines, requested = DiagLevel.General).isRuntimeDetailConfirmed())
+    }
+
+    @Test
+    fun explicitLevelReceiptSurvivesMissingStartupBinding() {
+        val detailed = lspEvent(LEVEL, state = READY, level = DETAILED)
+        val general = lspEvent(LEVEL, state = READY, level = "general")
+        assertTrue(snapshot(listOf(detailed)).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(listOf(detailed, general)).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(listOf(detailed), pids = setOf("9999")).isRuntimeDetailConfirmed())
+        assertTrue(DiagReport.build(snapshot(listOf(detailed))).contains("runtimeBinding=ready"))
+    }
+
+    @Test
+    fun clearedVisibleHistoryDoesNotEraseStateEvidence() {
+        val line = lspEvent(LEVEL, state = READY, level = DETAILED)
+        val captured = snapshot(listOf(line))
+        val cleared = captured.copy(
+            log = captured.log.copy(
+                lines = emptyList(),
+                sessionLines = emptyList(),
+                clearedAt = LocalDateTime.parse("2026-11-08T09:01:00"),
+            ),
+            entries = emptyList(),
+            runtimeEvents = RuntimeEventSnapshot.fromLines(emptyList()),
+        )
+        assertTrue(cleared.isRuntimeDetailConfirmed())
+        assertTrue(DiagReport.build(cleared).contains("systemUiDetailedConfirmed=true"))
+        assertFalse(DiagReport.build(cleared).contains(line))
+        assertFalse(cleared.copy(log = cleared.log.copy(liveSystemUiPids = emptySet())).isRuntimeDetailConfirmed())
     }
 
     @Test

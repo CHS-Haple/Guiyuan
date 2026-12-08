@@ -19,6 +19,37 @@ class PerformanceProgressTest {
     }
 
     @Test
+    fun displayWindowInterpolatesSubsecondProgressAndStopsAtDeadline() {
+        val state = PerformanceState.Running(plan)
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60)
+        val window = requireNotNull(timedProgressWindow(state, timing))
+        listOf(-500L, 0L, 250L, 500L, 1_000L, 59_999L, 60_000L, 65_000L).forEach { offset ->
+            assertEquals(
+                performanceProgress(state, 1, timing, start + offset).fraction,
+                window.fractionAt(start + offset),
+                0.00001f,
+            )
+        }
+    }
+
+    @Test
+    fun displayWindowRequiresActiveMatchingTimedPhase() {
+        val timing = PerformancePhaseTiming(1, PerformanceTimedPhase.SAMPLING, start, 60)
+        val state = PerformanceState.Running(plan)
+        assertNull(timedProgressWindow(state, null))
+        assertNull(timedProgressWindow(state, timing.copy(round = 2)))
+        assertNull(timedProgressWindow(state, timing.copy(durationSeconds = null)))
+        assertNull(timedProgressWindow(state, timing.copy(durationSeconds = 0)))
+        assertNull(timedProgressWindow(state, timing.copy(endedMs = start + 200L)))
+        assertNull(timedProgressWindow(PerformanceState.Preparing(plan), timing))
+        assertNull(timedProgressWindow(PerformanceState.Collecting(plan, 1), timing))
+        assertNull(timedProgressWindow(PerformanceState.Cancelling(plan), timing))
+        val preparation = timing.copy(phase = PerformanceTimedPhase.PREPARATION, durationSeconds = 5)
+        val window = requireNotNull(timedProgressWindow(PerformanceState.Preparing(plan), preparation))
+        assertEquals(2.5f / 195f, window.fractionAt(start + 2_500L), 0.00001f)
+    }
+
+    @Test
     fun samplerDoesNotAdvanceUntilFirstReadCompletes() {
         val result = performanceProgress(PerformanceState.Running(plan), 1, null, start + 9_000L)
         assertEquals(5f / 195f, result.fraction, 0.00001f)

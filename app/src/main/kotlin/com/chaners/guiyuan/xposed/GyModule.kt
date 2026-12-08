@@ -5296,6 +5296,7 @@ class GyModule : XposedModule() {
                 level = Log.INFO,
                 event = "diagnostics.level",
                 component = "diagnostics",
+                state = if (DiagPrefsOwner.isBound) "ready" else "unavailable",
                 "level" to if (detailedDiagnosticsEnabled) "detailed" else "general",
             )
         }

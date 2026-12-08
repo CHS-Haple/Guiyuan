@@ -39,9 +39,9 @@ import com.chaners.guiyuan.system.performanceMonotonicMs
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.chaners.guiyuan.system.PerformanceTimedPhase
+import com.chaners.guiyuan.system.PerformancePhaseTiming
 import com.chaners.guiyuan.system.TraceExecutionPhase
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -207,7 +207,7 @@ private fun PhaseProgress(state: PerformanceState, round: Int?, session: Perform
     }
     val snapshot = if (observed == null || observed.progress.fraction < previous.progress.fraction) previous else observed
     SideEffect { if (previous != snapshot) previous = snapshot }
-    PhaseProgressCard(state, snapshot, stage)
+    PhaseProgressCard(state, snapshot, stage, timing)
     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
     val samplingStarted = state is PerformanceState.Running &&
         timing?.let { it.round == state.round && it.phase == PerformanceTimedPhase.SAMPLING } == true
@@ -271,7 +271,12 @@ private fun PerformanceInstruction(
 }
 
 @Composable
-private fun PhaseProgressCard(state: PerformanceState, snapshot: ExecutionProgressSnapshot, stage: GuidedCcStage?) {
+private fun PhaseProgressCard(
+    state: PerformanceState,
+    snapshot: ExecutionProgressSnapshot,
+    stage: GuidedCcStage?,
+    timing: PerformancePhaseTiming?,
+) {
     val (round, progress, stageNumber) = snapshot
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -309,7 +314,7 @@ private fun PhaseProgressCard(state: PerformanceState, snapshot: ExecutionProgre
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-            LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+            PerformanceProgressIndicator(state, timing, progress.fraction)
         }
     }
 }

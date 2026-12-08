@@ -79,6 +79,7 @@ internal object DiagLogReader {
         val sessionLines: List<String>,
         val clearedAt: LocalDateTime? = null,
         val liveSystemUiPids: Set<String> = emptySet(),
+        val stateSessionLines: List<String> = sessionLines,
     )
 
     suspend fun read(context: Context): Snapshot = withContext(Dispatchers.Default) {
@@ -89,17 +90,11 @@ internal object DiagLogReader {
                 command = LSP_CMD,
                 timeoutSeconds = TIMEOUT_SEC,
             )
-        val lspLines = afterHistoryClear(filterModuleLines(lspResult.output), boundary)
+        val lspLines = filterModuleLines(lspResult.output)
 
-        // A cleared LSP history may have no new entries; filter logcat too before fallback.
+        // Clearing visible history must not change the authoritative log transport.
         if (lspLines.isNotEmpty() || !lspResult.isSuccess) {
-            Snapshot(
-                source = Source.LspModules,
-                result = lspResult,
-                lines = lspLines,
-                sessionLines = DiagLogSessions.latestSession(lspLines),
-                clearedAt = boundary,
-            )
+            snapshot(Source.LspModules, lspResult, lspLines, boundary)
         } else {
             val logcatResult =
                 RootShell.execute(
@@ -107,15 +102,26 @@ internal object DiagLogReader {
                     command = LOGCAT_CMD,
                     timeoutSeconds = TIMEOUT_SEC,
                 )
-            val logcatLines = afterHistoryClear(filterLogcatLines(logcatResult.output), boundary)
-            Snapshot(
-                source = Source.LogcatFallback,
-                result = logcatResult,
-                lines = logcatLines,
-                sessionLines = DiagLogSessions.latestSession(logcatLines),
-                clearedAt = boundary,
-            )
+            val logcatLines = filterLogcatLines(logcatResult.output)
+            snapshot(Source.LogcatFallback, logcatResult, logcatLines, boundary)
         }
+    }
+
+    internal fun snapshot(
+        source: Source,
+        result: RootShell.Result,
+        lines: List<String>,
+        boundary: LocalDateTime?,
+    ): Snapshot {
+        val currentSession = DiagLogSessions.latestSession(lines)
+        return Snapshot(
+            source = source,
+            result = result,
+            lines = afterHistoryClear(lines, boundary),
+            sessionLines = afterHistoryClear(currentSession, boundary),
+            clearedAt = boundary,
+            stateSessionLines = currentSession,
+        )
     }
 
     internal fun filterModuleLines(output: String): List<String> {

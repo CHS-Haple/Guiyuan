@@ -142,13 +142,14 @@ internal fun BatteryColorBottomSheet(
     )
     BatteryColorOverviewSheet(environment, state, sheetBackdrop, onDismiss)
 
-    // Nested sheet samples the first backdrop; its popup samples the second.
+    // Sibling navigation sheets sample the original page. Local menus and
+    // scheme dialogs still sample their owning sheet.
     val detailBackdrop = if (sheetBackdrop != null) {
         val surface = MiuixTheme.colorScheme.surface
         rememberLayerBackdrop(onDrawUnderlay = { drawRect(surface) })
     } else null
+    BatteryColorDetailSheet(environment, state, detailBackdrop)
     CompositionLocalProvider(LocalGlassBackdrop provides sheetBackdrop) {
-        BatteryColorDetailSheet(environment, state, detailBackdrop)
         BatteryColorModalDialogs(environment, state)
     }
 }

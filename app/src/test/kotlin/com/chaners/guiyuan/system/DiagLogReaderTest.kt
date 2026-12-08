@@ -54,6 +54,14 @@ class DiagLogReaderTest {
 
         assertEquals(logs, DiagLogReader.afterHistoryClear(logs, null))
         assertEquals(listOf(after), DiagLogReader.afterHistoryClear(logs, boundary))
+        val snapshot = DiagLogReader.snapshot(
+            DiagLogReader.Source.LspModules,
+            RootShell.Result(0, logs.joinToString("\n"), false, null),
+            logs,
+            boundary,
+        )
+        assertEquals(listOf(after), snapshot.sessionLines)
+        assertEquals(logs, snapshot.stateSessionLines)
     }
 
     @Test

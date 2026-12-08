@@ -60,6 +60,38 @@ internal fun performanceProgress(
     )
 }
 
+/** Linear display-only interpolation within one verified planned time window. */
+internal data class TimedProgressWindow(
+    val startedMs: Long,
+    val deadlineMs: Long,
+    val startFraction: Float,
+    val endFraction: Float,
+) {
+    fun fractionAt(nowMs: Long): Float {
+        val elapsed = (nowMs - startedMs).coerceIn(0L, deadlineMs - startedMs)
+        val ratio = elapsed.toDouble() / (deadlineMs - startedMs)
+        return (startFraction + (endFraction - startFraction) * ratio).toFloat()
+    }
+}
+
+internal fun timedProgressWindow(state: PerformanceState, timing: PerformancePhaseTiming?): TimedProgressWindow? {
+    if (timing == null || timing.endedMs != null) return null
+    val deadline = timing.deadlineMs ?: return null
+    if (deadline <= timing.startedMs) return null
+    val matches = when (state) {
+        is PerformanceState.Preparing -> timing.round == state.round && timing.phase == PerformanceTimedPhase.PREPARATION
+        is PerformanceState.Running -> timing.round == state.round && timing.phase == PerformanceTimedPhase.SAMPLING
+        else -> false
+    }
+    if (!matches) return null
+    return TimedProgressWindow(
+        startedMs = timing.startedMs,
+        deadlineMs = deadline,
+        startFraction = performanceProgress(state, timing.round, timing, timing.startedMs).fraction,
+        endFraction = performanceProgress(state, timing.round, timing, deadline).fraction,
+    )
+}
+
 /** Time slots are instructions only; they do not certify gestures or split CPU evidence. */
 internal data class GuidedCcStage(val number: Int, val secondsLeft: Int)
 
