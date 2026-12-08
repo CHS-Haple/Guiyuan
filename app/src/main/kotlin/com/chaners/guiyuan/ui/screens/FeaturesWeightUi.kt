@@ -66,14 +66,12 @@ internal fun featureWeightUi(
     )
 }
 
-private fun NativeFontAxis.State.adjustableSupport(): FontWeightSupport? = when (this) {
+internal fun NativeFontAxis.State.adjustableSupport(): FontWeightSupport? = when (this) {
     NativeFontAxis.State.Requested -> FontWeightSupport.Requested
     is NativeFontAxis.State.Variable -> FontWeightSupport.continuous(axis)
     is NativeFontAxis.State.Discrete -> FontWeightSupport.discrete(weights)
     else -> null
 }
-
-internal fun NativeFontAxis.State.adjustableWeightRange(): IntRange? = adjustableSupport()?.range
 
 internal fun weightSnapPoints(range: IntRange): List<Float> {
     if (range.isEmpty()) return emptyList()
