@@ -25,7 +25,6 @@ internal fun VpnNetworkColorSheet(
         modifier = Modifier.fillMaxHeight(BATTERY_COLOR_SHEET_HEIGHT_FRACTION),
         title = stringResource(R.string.vpn_network_color),
         backgroundColor = MiuixTheme.colorScheme.surface,
-        progressiveBlur = true,
         scrollOffset = scrollOffset,
         onDismissRequest = onDismiss,
     ) { padding ->

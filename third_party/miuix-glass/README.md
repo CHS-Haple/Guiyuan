@@ -184,7 +184,7 @@ The standard basic contour TabRow, intentional 2D color picker, and the pager
 header indicator are different gesture owners and are not patched speculatively.
 Navigation destinations and `GlassNavigationBarDefaults` use public upstream types. The live Glass bottom bar now calls upstream `GlassNavigationBar` directly, so the published library owns its drag/selection, visuals, action and show/hide motion; Guiyuan attaches only its optional system-gesture-safe bottom tap strip. The local `GlassNavigationPreviewBar` renderer is retained solely for the noninteractive Mini Navigation preview's placeholder label bars, which the published API does not expose. The separate Glass Rail retains its Guiyuan-specific layout and interaction ownership.
 The identical `GlassNavigationRailDefaults` object is likewise taken from upstream; app-specific rail state remains local because it uses a private morph clock and supports a trailing action absent from the public upstream Rail API.
-The public glass surface and constant-alpha shadow modifiers now resolve to MIUIX's published API; only app-specific action-bar underlay and state-driven shadow helpers remain local.
+The public glass surface and constant-alpha shadow modifiers now resolve to MIUIX's published API; only app-specific action-bar underlay and state-driven shadow helpers remain local. The unused local dynamic-material factory is retired; existing upstream component defaults own dynamic material selection.
 Integer, custom-scheme create/rename and card-embedded HEX/RGB fields use the
 published state-based `GlassTextField` with `TextFieldState`. Scheme names keep
 native placeholder mode and the Unicode code-point limit; precise channels
@@ -373,9 +373,9 @@ entrypoint is available.
   scroll offset rather than accumulating another scroll position. The pinned
   `0485ae81` half-sheet example uses ordinary IconButton for fixed headers;
   the progressive example uses GlassIconButton with inherited material.
-  All three current Sheet call sites contain long or potentially scrollable
-  content and opt into the header contract. `UiOverlayBottomSheet` gates it
-  with the existing top-bar progressive-blur preference and supplies that
+  All seven current app Sheet call sites supply their actual scroll offset.
+  `UiOverlayBottomSheet` uses the native dim default and the existing top-bar
+  progressive-blur preference as the sole header policy, and supplies that
   same effective mode to its action slot. With the option off, the fixed
   header uses ordinary IconButton; card menus keep their existing native
   anchor, and no new preference or shadow override is introduced. Agreement
