@@ -59,6 +59,7 @@ jobs:
               "LongParameterList", "TooManyFunctions", "LongMethod", "LargeClass",
               "LabeledExpression", "StringLiteralDuplication", "CyclomaticComplexMethod",
               "ComplexMethod", "CognitiveComplexMethod", "NestedBlockDepth",
+              "ComplexInterface", "NestedScopeFunctions", "ReplaceSafeCallChainWithRun",
               "ComplexCondition", "ReturnCount", "MagicNumber", "UnusedPrivateMember",
               "UnusedPrivateProperty", "UnusedPrivateFunction", "UnusedParameter",
               "UnusedImports", "MatchingDeclarationName", "MaxLineLength",
@@ -72,6 +73,7 @@ jobs:
               "too-many-functions": r"\btoo many (?:functions|methods)\b|\bnumber of (?:functions|methods)\b",
               "file-length": r"\bfile (?:length|size)\b|\btoo many lines\b|\blarge class\b",
               "complexity": r"\b(?:cyclomatic|cognitive) complexity\b|\bcomplex condition\b",
+              "nesting-depth": r"\b(?:nested block|nesting|nested scope function) depth\b",
               "labeled-expression": r"\blabel(?:ed|led) (?:expression|return)\b|\breturn with (?:a )?label\b",
               "string-duplication": r"\bduplicate(?:d)? string literal\b|\bstring literal duplication\b",
               "line-length": r"\bline (?:is )?too long\b|\bline length\b|\bcharacters per line\b|\bmaximum line\b",
@@ -146,19 +148,50 @@ jobs:
 
           def safe_annotation(item, paths):
               path, line, level = item.get("path"), item.get("start_line"), item.get("annotation_level")
-              if (path not in paths or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or
-                      type(line) is not int or line < 1 or level not in ("notice", "warning", "failure")):
-                  return None
+              if not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_./-]+", path):
+                  return None, "invalid_metadata"
+              if type(line) is not int or line < 1 or level not in ("notice", "warning", "failure"):
+                  return None, "invalid_metadata"
+              if path not in paths:
+                  return None, "outside_changed_files"
               content = str(item.get("title") or "") + " " + str(item.get("message") or "")
               # Only fixed benign vocabulary; never publish raw messages, titles, snippets or unknown locations.
               if re.search(r"\b(?:security|vulnerability|secret|credential|password|injection|exploit)\b", content, re.I):
-                  return None
+                  return None, "sensitive"
               rules = [rule for rule in RULES if re.search(
                   r"(?<![A-Za-z0-9_])" + re.escape(rule) + r"(?![A-Za-z0-9_])", content, re.I)]
               kinds = [kind for kind, phrase in PHRASES.items() if re.search(phrase, content, re.I)]
               if not rules and not kinds:
-                  return None
-              return {"path": path, "line": line, "level": level, "rules": rules, "classifications": kinds}
+                  return None, "unrecognized"
+              return {"path": path, "line": line, "level": level, "rules": rules, "classifications": kinds}, None
+
+          def summarize_annotations(annotations, paths):
+              safe = []
+              withheld = dict.fromkeys(("invalid_metadata", "outside_changed_files", "sensitive", "unrecognized"), 0)
+              for item in annotations:
+                  row, reason = safe_annotation(item, paths)
+                  if row is None:
+                      withheld[reason] += 1
+                  else:
+                      safe.append(row)
+              return safe, withheld
+
+          def verify_sanitizer():
+              path = "app/src/main/kotlin/Example.kt"
+              fixture = {"path": path, "start_line": 7, "annotation_level": "warning"}
+              allowed = dict(fixture, title="ComplexInterface")
+              denied = [
+                  dict(fixture, title="ComplexInterface", message="security"),
+                  dict(fixture, title="unknown rule"),
+                  dict(fixture, path="other.kt", title="LongMethod"),
+                  dict(fixture, start_line=0, title="LongMethod"),
+              ]
+              rows, counts = summarize_annotations([allowed, *denied], {path})
+              require(rows == [{"path": path, "line": 7, "level": "warning",
+                                "rules": ["ComplexInterface"], "classifications": []}],
+                      "Sanitizer acceptance regression")
+              require(all(value == 1 for value in counts.values()),
+                      "Sanitizer withholding regression")
 
           def main():
               number, sha = os.environ["AUDIT_PR"], os.environ["AUDIT_SHA"]
@@ -179,15 +212,17 @@ jobs:
               annotations = pages(f"check-runs/{check_id}/annotations", count)
               require(pr_identity(number, sha) == before_pr and check_identity(number, sha) == before_check,
                       "PR or analysis changed during export")
-              safe = [row for item in annotations if (row := safe_annotation(item, paths)) is not None]
+              safe, withheld = summarize_annotations(annotations, paths)
+              require(len(safe) + sum(withheld.values()) == count, "Annotation count mismatch")
               report = {"repository": REPO, "pr": int(number), "sha": sha, "baseSha": before_pr[1],
                         "checkId": check_id, "completedAt": completed_at, "conclusion": conclusion,
                         "total": count, "exported": len(safe), "withheld": count - len(safe),
-                        "annotations": safe}
+                        "withheldReasons": withheld, "annotations": safe}
               Path("codacy-pr-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
               print(f"Codacy PR snapshot: {count} total; {len(safe)} exported; {count - len(safe)} withheld.")
 
           try:
+              verify_sanitizer()
               main()
           except AuditError as error:
               raise SystemExit(str(error)) from None
