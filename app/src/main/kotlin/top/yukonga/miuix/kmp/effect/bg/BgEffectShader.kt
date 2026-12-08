@@ -1,14 +1,14 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Guiyuan: retire unused background effect variant.
 
 package top.yukonga.miuix.kmp.effect.bg
 
 /**
- * Shared GLSL utility functions used by both OS2 and OS3 background effect shaders.
+ * Shared GLSL utility functions used by the background effect shader.
  *
  * Provides color-space conversions (RGB ↔ HSV), Perlin noise generation, and
- * a gradient noise function for dithering. These are injected at the top of
- * each shader variant to avoid duplication.
+ * a gradient noise function for dithering.
  */
 internal const val SHARED_SHADER_UTILS = """
     vec3 rgb2hsv(vec3 c) {
@@ -48,7 +48,7 @@ internal const val SHARED_SHADER_UTILS = """
 """
 
 /**
- * AGSL/SkSL fragment shader for the OS2 (HyperOS 2) background effect.
+ * AGSL/SkSL fragment shader for the retained background effect.
  *
  * Renders a multi-point gradient with Perlin noise perturbation. The shader
  * blends four colored control points using smoothstep falloff, applies
@@ -68,70 +68,6 @@ internal const val SHARED_SHADER_UTILS = """
  * - `uPointRadiusMulti` (float): Control-point radius multiplier.
  * - `uSaturateOffset` (float): Noise-driven saturation reduction strength.
  * - `uLightOffset` (float): Noise-driven brightness shift magnitude.
- */
-internal const val OS2_BG_FRAG = """
-    uniform vec2 uResolution;
-    uniform float uAnimTime;
-    uniform vec4 uBound;
-    uniform float uTranslateY;
-    uniform vec3 uPoints[4];
-    uniform vec2 uPointsAnim[4];
-    uniform vec4 uColors[4];
-    uniform float uAlphaMulti;
-    uniform float uNoiseScale;
-    uniform float uPointRadiusMulti;
-    uniform float uSaturateOffset;
-    uniform float uLightOffset;
-
-    $SHARED_SHADER_UTILS
-
-    vec4 main(vec2 fragCoord){
-        vec2 vUv = fragCoord/uResolution;
-        vUv.y = 1.0-vUv.y;
-        vec2 uv = vUv;
-        uv -= vec2(0., uTranslateY);
-        uv.xy -= uBound.xy;
-        uv.xy /= uBound.zw;
-
-        vec4 color = vec4(0.0);
-        float noiseValue = perlin(vUv * uNoiseScale + vec2(-uAnimTime, -uAnimTime));
-
-        for (int i = 0; i < 4; i++){
-            vec4 pointColor = uColors[i];
-            pointColor.rgb *= pointColor.a;
-            vec2 point = uPointsAnim[i];
-            float rad = uPoints[i].z * uPointRadiusMulti;
-
-            float d = distance(uv, point);
-            float pct = smoothstep(rad, 0., d);
-            color.rgb = mix(color.rgb, pointColor.rgb, pct);
-            color.a = mix(color.a, pointColor.a, pct);
-        }
-
-        float oppositeNoise = smoothstep(0., 1., noiseValue);
-        color.rgb /= color.a;
-        vec3 hsv = rgb2hsv(color.rgb);
-        hsv.y = mix(hsv.y, 0.0, oppositeNoise * uSaturateOffset);
-        color.rgb = hsv2rgb(hsv);
-        color.rgb += oppositeNoise * uLightOffset;
-
-        color.a = clamp(color.a, 0., 1.);
-        color.a *= uAlphaMulti;
-
-        color += (10.0 / 255.0) * gradientNoise(fragCoord.xy) - (5.0 / 255.0);
-        return vec4(color.rgb * color.a, color.a);
-    }
-"""
-
-/**
- * AGSL/SkSL fragment shader for the OS3 (HyperOS 3) background effect.
- *
- * This is currently identical to [OS2_BG_FRAG] in rendering logic. The
- * distinction exists to allow future divergence in visual behavior between
- * OS versions (e.g., different noise algorithms or blending modes) without
- * requiring a separate code path in the Kotlin layer.
- *
- * @see OS2_BG_FRAG for uniform documentation.
  */
 internal const val OS3_BG_FRAG = """
     uniform vec2 uResolution;
@@ -186,3 +122,4 @@ internal const val OS3_BG_FRAG = """
         return vec4(color.rgb * color.a, color.a);
     }
 """
+
