@@ -175,7 +175,6 @@ internal fun BatteryColorDetailSheet(
                 )
             },
         backgroundColor = MiuixTheme.colorScheme.surface,
-        enableWindowDim = false,
         progressiveBlur = true,
         scrollOffset = scrollOffset,
         startAction = { progressive ->
