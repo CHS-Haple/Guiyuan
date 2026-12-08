@@ -79,8 +79,9 @@ after collecting completed Codacy annotations, and publishes only allowlisted
 benign classifications, changed file paths and line numbers. Withheld
 annotations include only aggregate reason counts (invalid metadata, outside
 changed files, sensitive vocabulary, or unrecognized rule), never their
-locations or content. The snapshot is not a full Codacy API issue export. It never checks out the target PR or executes its source, and
-does not request repository, signing or Codacy project secrets. A bounded
+locations or content. The snapshot is not a full Codacy API issue export.
+It never checks out the target PR or executes its source, and does not
+request repository, signing or Codacy project secrets. A bounded
 timeout or a changed PR fails the snapshot rather than claiming a clean scan.
 Manual dispatch by PR number and SHA is available once the workflow is on
 the default branch. No new app Build is needed for the audit.
