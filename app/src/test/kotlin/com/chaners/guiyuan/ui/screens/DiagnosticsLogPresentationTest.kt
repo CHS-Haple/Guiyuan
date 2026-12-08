@@ -23,14 +23,6 @@ class DiagnosticsLogPresentationTest {
     }
 
     @Test
-    fun requestedHealthReceiptDoesNotCreateRepeatedHistoryRows() {
-        val receipt = diagTestStructuredEvent("diagnostics.snapshot", mapOf("requestToken" to "fresh"))
-            .copy(state = "ready")
-        assertFalse(isRuntimeLog(receipt))
-        assertTrue(isRuntimeLog(receipt.copy(state = "unavailable", level = LogLevel.Warning)))
-    }
-
-    @Test
     fun allFilterMasksPreserveEveryCategoryAndLevel() {
         val allLevels = LEVEL_INFO or LEVEL_WARN or LEVEL_ERROR
         val allCategories =

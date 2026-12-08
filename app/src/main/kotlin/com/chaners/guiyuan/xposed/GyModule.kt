@@ -4837,7 +4837,6 @@ class GyModule : XposedModule() {
             DiagPrefsOwner.bind(
                 prefs = getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME),
                 forceDetailed = BuildConfig.DEVELOPMENT_PROBES,
-                onSnapshotRequested = ::logCurrentDiagnosticsHealth,
                 onChanged = ::setDetailedDiagnosticsEnabled,
             )
         }.onSuccess { result ->
@@ -5265,7 +5264,7 @@ class GyModule : XposedModule() {
         }
     }
 
-    private fun logCurrentDiagnosticsHealth(requestToken: String? = null) {
+    private fun logCurrentDiagnosticsHealth() {
         val state =
             when {
                 !BuildConfig.RUNTIME_DIAGNOSTICS -> "disabled"
@@ -5279,7 +5278,6 @@ class GyModule : XposedModule() {
             state = state,
             "level" to if (detailedDiagnosticsEnabled) "detailed" else "general",
             "channel" to BuildConfig.BUILD_CHANNEL,
-            "requestToken" to requestToken,
         )
     }
 

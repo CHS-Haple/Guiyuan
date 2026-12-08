@@ -47,7 +47,6 @@ internal class DiagRepo(context: Context) {
 
 internal const val DIAG_PREFS = "diagnostics"
 internal const val DIAG_LEVEL_KEY = "diagnostics_level"
-internal const val DIAG_SNAPSHOT_REQUEST_KEY = "diagnostics_snapshot_request"
 
 internal fun isDiagKey(key: String?): Boolean =
     key == null || key == DIAG_LEVEL_KEY

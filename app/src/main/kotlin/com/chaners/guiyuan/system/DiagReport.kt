@@ -87,7 +87,7 @@ internal object DiagReport {
             appendLine("historyClearScope=guiyuan-view-and-report-only")
         }
         appendLine("schemaVersion=" + runtimeEvents.schemaVersion)
-        appendLine("sessionId=" + (runtimeEvents.sessionId ?: "unavailable"))
+        appendLine("sessionId=" + (snapshot.stateSessionId ?: "unavailable"))
         appendLine()
     }
 

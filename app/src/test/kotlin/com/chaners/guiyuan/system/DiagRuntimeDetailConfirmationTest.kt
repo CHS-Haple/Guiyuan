@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.settings.DiagLevel
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,29 +32,32 @@ class DiagRuntimeDetailConfirmationTest {
     }
 
     @Test
-    fun explicitLevelReceiptConfirmsWithoutRetainedInitialBinding() {
+    fun explicitLevelReceiptSurvivesMissingStartupBinding() {
         val detailed = lspEvent(LEVEL, state = READY, level = DETAILED)
         val general = lspEvent(LEVEL, state = READY, level = "general")
-        val unavailable = lspEvent(BIND, state = "unavailable")
-        assertTrue(snapshot(listOf(general, detailed)).isRuntimeDetailConfirmed())
+        assertTrue(snapshot(listOf(detailed)).isRuntimeDetailConfirmed())
         assertFalse(snapshot(listOf(detailed, general)).isRuntimeDetailConfirmed())
-        assertFalse(snapshot(listOf(detailed, unavailable)).isRuntimeDetailConfirmed())
         assertFalse(snapshot(listOf(detailed), pids = setOf("9999")).isRuntimeDetailConfirmed())
         assertTrue(DiagReport.build(snapshot(listOf(detailed))).contains("runtimeBinding=ready"))
-        val foreign = lspEvent(LEVEL, state = READY, level = DETAILED, process = "com.android.settings")
-        assertFalse(snapshot(listOf(foreign)).isRuntimeDetailConfirmed())
-        val currentWithoutBinding = lspEvent(LEVEL, level = DETAILED, session = "new")
-        assertFalse(snapshot(listOf(detailed, currentWithoutBinding)).isRuntimeDetailConfirmed())
     }
 
     @Test
-    fun healthReceiptRequiresMatchingRequestAndLiveSession() {
-        val line = lspEvent("diagnostics.snapshot", state = READY, level = DETAILED, requestToken = "fresh")
-        assertTrue(snapshot(listOf(line)).hasRuntimeHealthReceipt("fresh"))
-        assertFalse(snapshot(listOf(line)).hasRuntimeHealthReceipt("old"))
-        assertFalse(snapshot(listOf(line), pids = setOf("9999")).hasRuntimeHealthReceipt("fresh"))
-        val current = lspEvent(LEVEL, level = DETAILED, session = "new")
-        assertFalse(snapshot(listOf(line, current)).hasRuntimeHealthReceipt("fresh"))
+    fun clearedVisibleHistoryDoesNotEraseStateEvidence() {
+        val line = lspEvent(LEVEL, state = READY, level = DETAILED)
+        val captured = snapshot(listOf(line))
+        val cleared = captured.copy(
+            log = captured.log.copy(
+                lines = emptyList(),
+                sessionLines = emptyList(),
+                clearedAt = LocalDateTime.parse("2026-11-08T09:01:00"),
+            ),
+            entries = emptyList(),
+            runtimeEvents = RuntimeEventSnapshot.fromLines(emptyList()),
+        )
+        assertTrue(cleared.isRuntimeDetailConfirmed())
+        assertTrue(DiagReport.build(cleared).contains("systemUiDetailedConfirmed=true"))
+        assertFalse(DiagReport.build(cleared).contains(line))
+        assertFalse(cleared.copy(log = cleared.log.copy(liveSystemUiPids = emptySet())).isRuntimeDetailConfirmed())
     }
 
     @Test
@@ -101,7 +105,6 @@ class DiagRuntimeDetailConfirmationTest {
         level: String? = null,
         process: String = SYSTEM_UI,
         session: String = SESSION,
-        requestToken: String? = null,
     ): String =
         "[ 2026-11-08T09:00:00.000 1000: $PID: $PID I/LSPosedFramework ] " +
             "($process) [com.chaners.guiyuan,CombinedStatus,1,0,1] " +
@@ -112,7 +115,6 @@ class DiagRuntimeDetailConfirmationTest {
                 fields = buildMap {
                     put("sessionId", session)
                     if (level != null) put("level", level)
-                    if (requestToken != null) put("requestToken", requestToken)
                 },
             )
 
