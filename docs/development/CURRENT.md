@@ -197,8 +197,9 @@ This does not establish exhaustive device or performance certification.
   The progressive-blur switch applies to app bars and eligible Sheet headers,
   including onboarding. All seven app Sheet callers supply actual scroll
   offsets; the wrapper derives header layout and action material from the
-  same preference and leaves dim to the native default. Fixed headers use native ordinary actions. The card More
-  remains ordinary regardless of the setting.
+  same preference and leaves dim to the native default. Fixed headers use
+  native ordinary actions. The card More remains ordinary regardless of the
+  setting.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
