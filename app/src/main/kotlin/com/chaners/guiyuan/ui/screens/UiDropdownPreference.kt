@@ -31,9 +31,8 @@ internal fun UiDropdownPreference(
         summary = summary,
         startAction = startAction,
         enabled = enabled,
-        showValue = true,
         insideMargin = insideMargin,
-        sizing = GlassPopupSizing(maxHeight = maxHeight ?: GlassPopupSizing().maxHeight),
+        sizing = maxHeight?.let { GlassPopupSizing(maxHeight = it) } ?: GlassPopupSizing(),
         onSelectedIndexChange = onSelectedIndexChange,
     )
 }

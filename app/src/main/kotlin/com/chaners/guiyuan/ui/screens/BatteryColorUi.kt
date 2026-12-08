@@ -20,22 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.batteryBuiltInColor
 import com.chaners.guiyuan.settings.batterySchemeEntryColor
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.basic.drawCheckerboard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-@Composable
-internal fun BatterySheetSmallTitle(
-    text: String,
-    textColor: Color? = null,
-) {
-    SmallTitle(
-        text = text,
-        textColor = textColor ?: MiuixTheme.colorScheme.onBackgroundVariant,
-    )
-}
 
 internal val SETTINGS_COLOR_PREVIEW_SIZE = 16.dp
 private val SETTINGS_COLOR_PREVIEW_SPACING = 4.dp
@@ -131,17 +119,11 @@ internal fun BatteryCommonColorButton(
 internal fun BatteryColorDot(
     color: Int,
     size: Dp = 20.dp,
-    visuallyInactive: Boolean = false,
 ) {
     Surface(
         modifier = Modifier.size(size),
         shape = CircleShape,
-        color =
-            if (visuallyInactive) {
-                Color(color).copy(alpha = 0.45f)
-            } else {
-                Color(color)
-            },
+        color = Color(color),
         border = BorderStroke(1.dp, MiuixTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
     ) {}
 }

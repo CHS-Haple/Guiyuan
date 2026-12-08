@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.HsvHueSlider
 import top.yukonga.miuix.kmp.basic.HsvSaturationSlider
 import top.yukonga.miuix.kmp.basic.HsvValueSlider
@@ -37,9 +38,8 @@ internal fun androidx.compose.foundation.layout.ColumnScope.ColorHsvPanel(
     onColorChange: (Int) -> Unit,
 ) {
     val hsv = state.wheel.editing.value?.let { Color(it).toHsv() }
-    BatterySheetSmallTitle(
+    SmallTitle(
         text = stringResource(R.string.battery_color_full_adjustment),
-        textColor = MiuixTheme.colorScheme.onBackgroundVariant,
     )
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -146,9 +146,8 @@ private fun BatteryColorBrightnessRow(
 internal fun androidx.compose.foundation.layout.ColumnScope.ColorPreciseFields(
     channels: ColorChannelState,
 ) {
-    BatterySheetSmallTitle(
+    SmallTitle(
         text = stringResource(R.string.battery_color_precise_input),
-        textColor = MiuixTheme.colorScheme.onBackgroundVariant,
     )
     GlassCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
         BatteryHexField(channels.hex)
