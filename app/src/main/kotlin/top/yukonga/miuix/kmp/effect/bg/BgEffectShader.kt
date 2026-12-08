@@ -122,4 +122,3 @@ internal const val OS3_BG_FRAG = """
         return vec4(color.rgb * color.a, color.a);
     }
 """
-
