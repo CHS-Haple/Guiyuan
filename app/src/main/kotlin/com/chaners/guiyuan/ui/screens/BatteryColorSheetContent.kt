@@ -175,7 +175,6 @@ internal fun BatteryColorDetailSheet(
                 )
             },
         backgroundColor = MiuixTheme.colorScheme.surface,
-        progressiveBlur = true,
         scrollOffset = scrollOffset,
         startAction = { progressive ->
             Box(Modifier.padding(start = BottomSheetDefaults.insideMargin.width)) {

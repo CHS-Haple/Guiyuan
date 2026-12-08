@@ -195,9 +195,9 @@ This does not establish exhaustive device or performance certification.
 - Progressive top-bar material and menu/popup ownership follow the pinned
   implementation, retaining native title slots and popup Back lifecycle.
   The progressive-blur switch applies to app bars and eligible Sheet headers,
-  including onboarding. All three Sheet callers opt in because their content
-  scrolls; the wrapper gates header layout and action material with the same
-  preference. Fixed headers use native ordinary actions. The card More
+  including onboarding. All seven app Sheet callers supply actual scroll
+  offsets; the wrapper derives header layout and action material from the
+  same preference and leaves dim to the native default. Fixed headers use native ordinary actions. The card More
   remains ordinary regardless of the setting.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
