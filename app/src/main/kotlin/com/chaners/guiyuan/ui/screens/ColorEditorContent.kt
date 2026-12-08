@@ -37,7 +37,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.opaqueArgb
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.color.api.toHsv
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 internal data class ColorWheelState(
@@ -196,9 +196,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.ColorCommonGrid(
     onSelect: (Int?) -> Unit,
 ) {
     val rows = remember { COMMON_BATTERY_COLORS.chunked(5) }
-    BatterySheetSmallTitle(
+    SmallTitle(
         text = stringResource(R.string.battery_color_common),
-        textColor = MiuixTheme.colorScheme.onBackgroundVariant,
     )
     GlassCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
         rows.forEachIndexed { index, colors ->

@@ -11,25 +11,24 @@ import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 
+/** Scrollable app sheets share the native dim and the global header blur preference. */
 @Composable
 internal fun UiOverlayBottomSheet(
     show: Boolean,
     modifier: Modifier,
     title: String?,
     backgroundColor: Color,
+    scrollOffset: () -> Float,
     startAction: @Composable ((Boolean) -> Unit)? = null,
-    enableWindowDim: Boolean = true,
     allowDismiss: Boolean = true,
     defaultWindowInsetsPadding: Boolean = true,
     onDismissRequest: () -> Unit,
     onDismissFinished: (() -> Unit)? = null,
     headerBottomContent: @Composable () -> Unit = {},
-    scrollOffset: (() -> Float)? = null,
-    progressiveBlur: Boolean = false,
     endAction: @Composable ((Boolean) -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val useProgressiveBlur = progressiveBlur && LocalTopBarProgressiveBlur.current
+    val useProgressiveBlur = LocalTopBarProgressiveBlur.current
     GlassBottomSheet(
         show = show,
         modifier = modifier,
@@ -39,7 +38,6 @@ internal fun UiOverlayBottomSheet(
         insideMargin = DpSize(0.dp, 0.dp),
         startAction = startAction?.let { action -> { action(useProgressiveBlur) } },
         endAction = endAction?.let { action -> { action(useProgressiveBlur) } },
-        enableWindowDim = enableWindowDim,
         allowDismiss = allowDismiss,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
         backdrop = LocalGlassBackdrop.current,

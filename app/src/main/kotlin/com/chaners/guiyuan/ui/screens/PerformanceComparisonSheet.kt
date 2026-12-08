@@ -35,7 +35,6 @@ internal fun PerformanceComparisonSheet(
         modifier = Modifier.fillMaxHeight(0.85f),
         title = stringResource(R.string.performance_compare),
         backgroundColor = MiuixTheme.colorScheme.surface,
-        progressiveBlur = true,
         scrollOffset = { scroll.value.toFloat() },
         onDismissRequest = overlay::dismiss,
         onDismissFinished = overlay::finishDismiss,

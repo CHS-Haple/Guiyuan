@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.DiagLevel
+import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -318,10 +319,10 @@ internal fun DiagnosticsReportAction(
     onExport: () -> Unit,
     onShare: () -> Unit,
 ) {
-    DiagActionButton(
+    GlassIconButton(
         onClick = onExport,
         onLongClick = onShare,
-        longClickLabel = shareTitle,
+        onLongClickLabel = shareTitle,
         enabled = enabled,
     ) {
         Icon(

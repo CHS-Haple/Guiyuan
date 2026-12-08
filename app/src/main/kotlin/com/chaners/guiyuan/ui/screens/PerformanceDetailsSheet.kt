@@ -105,7 +105,6 @@ internal fun PerformanceDetailsSheet(
             .then(if (sheetBackdrop != null) Modifier.layerBackdrop(sheetBackdrop) else Modifier),
         title = stringResource(R.string.performance_details),
         backgroundColor = MiuixTheme.colorScheme.surface,
-        progressiveBlur = true,
         scrollOffset = {
             scrolls[pager.currentPage.coerceIn(scrolls.indices)].value.toFloat()
         },
