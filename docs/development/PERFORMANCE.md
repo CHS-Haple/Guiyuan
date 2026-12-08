@@ -251,11 +251,16 @@ v8 additionally requires the existing display-mode and temperature comparison
 gate. Historical protocols and captured reports retain their original identities.
 The dedicated task route retains interrupted/cancelled results and permits a
 fresh preflight before retry. Native cumulative progress represents planned
-preparation and sample windows, not IO or evidence validity. The countdown
-starts after the first CPU read, uses monotonic time and updates at most once
-per second while the page is resumed. Boundary reads and result collection
-may extend the estimate; only the session owner declares completion. No
-frame-rate progress animation is added.
+preparation and sample windows, not IO or evidence validity. The sampling
+countdown starts after the first CPU read; text and guidance use monotonic time
+and update at most once per second while the page is resumed. The MIUIX
+indicator reads independent frame-clock state derived from the actual active
+phase's monotonic start and deadline. It advances linearly within that window,
+does not regress or predict later phases, and stops during inactive phases,
+collection, cancellation or when the page is not resumed. Boundary reads and
+result collection may extend the estimate; only the session owner declares
+completion. The frame-rate drawing adds companion-app rendering work; its
+incremental CPU/GPU cost is not measured by the SystemUI process report.
 CPU endpoint midpoint timestamps and nominal CPU/module window intersection
 are exported; the two windows are explicitly not interchangeable.
 Endpoint/event evidence is not continuous observation. The two-record history
@@ -626,7 +631,7 @@ the report for any failure; a screenshot alone is not sampling evidence.
 
 | Test | Expected evidence |
 | --- | --- |
-| App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; bounded one-second progress updates, no continuous animation |
+| App-idle quick and standard | One or three fixed 60 s samples; native keep-screen-on restored; one-second countdown with independent linear progress limited to active resumed timed windows |
 | Retired Home protocols | Not selectable; historical protocol identifiers and reports remain readable |
 | CC-APP-30 guided, timeout at least 60 s | No launcher transition; five planned cycles over the test page, optional paired native visibility receipts; leaving the host interrupts |
 | Screen off, required focus loss, app departure, orientation or runtime setting change in a controlled observation | Current round interrupted; earlier completed rounds retained; reason and retry remain on task page |
@@ -680,6 +685,10 @@ device comparison protocol above for that claim.
   Slot numbers are instructions, not verified gesture counts. Test preparation
   through terminal, cancellation, retries, narrow/large-font layouts and
   background/resume; timer and toolbar updates must not rebuild the route.
+  Verify that the native progress indicator advances continuously within each
+  active timed window, freezes outside it, and resynchronizes on resume.
+  Compare companion-app CPU/GPU and frame workload separately before claiming
+  negligible animation overhead; SystemUI-only measurements cannot establish it.
 
 ### Detail presentation
 

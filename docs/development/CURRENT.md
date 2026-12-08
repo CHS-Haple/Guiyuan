@@ -111,13 +111,15 @@ reference, not this public repository.
 
 The accepted MIUIX graph is specified in `gradle.properties`. It uses the
 published Symbol API, backdrop underlay and mask APIs, and native progressive
-blur and popup bounds. The current candidate advances to the published
-`fd606f8c` snapshot for short-scroll Sheet blur, Monet palette mapping,
-surface hierarchy, wide-screen dialog motion and optional overscroll clipping.
+blur and popup bounds. The accepted graph includes the published
+`aae541d3` snapshot with short-scroll Sheet blur, Monet palette mapping,
+surface hierarchy, wide-screen dialog motion, optional overscroll clipping,
+backdrop detach guarding, Pager accessibility and Nucleus 3.0.4.
 These are upstream-owned presentation changes; no new local renderer, extra
-blur ramp or global clipping override is introduced. Source/Maven CI and
-focused device checks are required before acceptance. Focused acceptance
-evidence remains distinct from source-only integration changes.
+blur ramp or global clipping override is introduced. Signed B2072 received
+focused device acceptance in [#2165](https://github.com/CHS-Haple/Guiyuan/pull/2165)
+after exact-source CI and signing; the merged tree matches that candidate.
+This does not establish exhaustive device or performance certification.
 
 - The pinned MIUIX graph retains the verified native and Glass
   sheet motion,
@@ -200,7 +202,10 @@ evidence remains distinct from source-only integration changes.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
-  and preserves the scheme/editor hierarchy. Its custom-scheme More control
+  and preserves the scheme/editor hierarchy. Navigation-level battery colour
+  and performance report Sheets sample the original page backdrop independently,
+  using native dim and preserving the local backdrop for owned menus and dialogs.
+  The individual surface/background roles remain unchanged. Its custom-scheme More control
   uses upstream `basic.IconButton` without the floating glass shadow.
   Progressive Sheet header Glass actions inherit the scroll-linked material
   and shadow; fixed non-overlay Sheet headers use ordinary actions as in the
