@@ -7,7 +7,8 @@ assistant-specific dialogue and tool instructions.
 
 ## Verify the actual state
 
-- Read CONTRIBUTING.md → docs/README.md → docs/development/CURRENT.md. Verify
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) → [docs/README.md](docs/README.md) →
+  [docs/development/CURRENT.md](docs/development/CURRENT.md). Verify
   current main/dev heads, Gradle version/build identity, relevant open
   PRs/issues and source-matched CI before making changes.
 - Treat current GitHub/source, corresponding MIUIX/SystemUI versions and actual
@@ -62,9 +63,11 @@ assistant-specific dialogue and tool instructions.
 
 ## Preserve useful project context
 
-- Keep durable decisions in DECISIONS, current accepted limits in CURRENT,
-  architecture contracts in architecture/reference, and patch/test evidence in
-  PRs and CI. Do not duplicate historical checklists across permanent documents.
+- Keep durable decisions in [DECISIONS](docs/development/DECISIONS.md),
+  current accepted limits in [CURRENT](docs/development/CURRENT.md), architecture
+  contracts in [docs/architecture](docs/architecture/) and
+  [docs/reference](docs/reference/), and patch/test evidence in PRs and CI.
+  Do not duplicate historical checklists across permanent documents.
 - Preserve actual third-party copyright notices and licenses; do not expose
   private data or claim an external maintainer's approval without evidence.
 - Do not apply ordinary UI copy-shortening or semicolon-avoidance preferences to
