@@ -1487,6 +1487,7 @@ internal object SysUiPresentationOwner {
         private var mirrorIslandSuppressionLogged = false
         private var nativePadding: PaddingState? = null
         private var appliedPadding: PaddingState? = null
+        private val homeReservationClip = HomeReservationClipLease()
         // One temporary FAKE width receipt; native owns every unleased epoch.
         private var ccNativeWidthPx: Int? = null
         private var ccAppliedWidthPx: Int? = null
@@ -1720,6 +1721,7 @@ internal object SysUiPresentationOwner {
                         aodBatteryReleased ||
                         clipStates.isNotEmpty() ||
                         appliedPadding != null ||
+                        homeReservationClip.owned ||
                         ccAppliedWidthPx != null
                 )
 
@@ -2067,6 +2069,9 @@ internal object SysUiPresentationOwner {
             releaseAttempt(failures) { reservationRestored = restoreEndReservation() }
             if (appliedPadding != null) {
                 failures += IllegalStateException("native-padding-restore-incomplete")
+            }
+            releaseAttempt(failures) {
+                check(homeReservationClip.release(statusIcons.get())) { "home-reservation-clip-restore-incomplete" }
             }
             releaseAttempt(failures) {
                 ignoredSlotsRestored = restorePersistentIgnoredSlots(requestLayout)
@@ -2442,6 +2447,17 @@ internal object SysUiPresentationOwner {
                     baseline.end + reservationDelta,
                     baseline.bottom,
                 )
+            // ROM403 Home has clipChildren=false but default clipToPadding=true.
+            // Our extra end padding is a measurement reservation, not a drawing
+            // boundary. Only neutralize clipping introduced from a zero-padding
+            // native baseline; never relax existing native padding/clipping.
+            val allowReservationTravel =
+                surfaceName == HOME_SURFACE && reservationDelta > 0 &&
+                    baseline.isZero && !group.clipChildren
+            if (allowReservationTravel && !homeReservationClip.acquire(group)) {
+                onFailNative("home-reservation-clip-writer-conflict")
+                return false
+            }
             if (live != target) {
                 group.setPaddingRelative(target.start, target.top, target.end, target.bottom)
             }
@@ -2450,6 +2466,10 @@ internal object SysUiPresentationOwner {
                 return false
             }
             appliedPadding = if (target == baseline) null else target
+            if (!allowReservationTravel && !homeReservationClip.release(group)) {
+                onFailNative("home-reservation-clip-restore-incomplete")
+                return false
+            }
             if (lastReservationDelta != reservationDelta) {
                 lastReservationDelta = reservationDelta
                 val shouldReport =
@@ -2467,6 +2487,10 @@ internal object SysUiPresentationOwner {
                             " paddingEndDelta=" + reservationDelta +
                             " basePaddingEnd=" + baseline.end +
                             LOG_APPLIED_PADDING_END + target.end +
+                            (if (surfaceName == HOME_SURFACE) {
+                                " clipToPadding=" + group.clipToPadding +
+                                    " reservationClipOwned=" + homeReservationClip.owned
+                            } else "") +
                             (if (surfaceName == CONTROL_CENTER_FAKE_SURFACE) {
                                 " nativeFakeCarrierWidth=" + (hostView.layoutParams?.width ?: -1) +
                                     " carrierAuthority=battery_icon_container " +
@@ -2907,6 +2931,8 @@ internal object SysUiPresentationOwner {
         val end: Int,
         val bottom: Int,
     ) {
+        val isZero: Boolean get() = start == 0 && top == 0 && end == 0 && bottom == 0
+
         companion object {
             fun from(view: View): PaddingState =
                 PaddingState(view.paddingStart, view.paddingTop, view.paddingEnd, view.paddingBottom)
