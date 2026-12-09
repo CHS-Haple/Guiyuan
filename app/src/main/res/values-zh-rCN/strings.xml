@@ -107,9 +107,9 @@
     <string name="about_summary">版本、项目与运行环境</string>
     <string name="diagnostics_title">运行诊断</string>
     <string name="diagnostics_summary">查看运行状态、日志与诊断报告</string>
-    <string name="section_debug_diagnostics_testing">测试工具</string>
+    <string name="section_debug_diagnostics_testing">诊断工具</string>
     <string name="section_debug_access">调试入口</string>
-    <string name="debug_title">调试</string>
+    <string name="debug_title">诊断与调试</string>
     <string name="debug_summary">运行诊断、性能诊断与首次使用引导</string>
     <string name="performance_guide">测试指引</string>
     <string name="performance_guide_idle_title">桌面静置</string>
