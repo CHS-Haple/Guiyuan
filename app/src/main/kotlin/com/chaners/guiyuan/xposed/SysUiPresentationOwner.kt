@@ -39,7 +39,8 @@ internal object SysUiPresentationOwner {
         "combinedstatus.homePresentation.fakeIslandShowing"
     private const val CONTROL_CENTER_FAKE_SURFACE = "control-center-fake"
     private const val HOME_SURFACE = "home"
-    private const val HOOK_COUNT = 5
+    private const val BASE_HOOK_COUNT = 5
+    private const val HOME_MOVE_GATE_HOOK_ID = "combinedstatus.homePresentation.nativeMoveGate"
     private const val REASON_MAIN_THREAD_REQUIRED = "main-thread-required"
     private const val REASON_HOOKS_NOT_READY = "hooks-not-ready"
     private const val REASON_IGNORED_SLOTS_FIELD_UNAVAILABLE = "ignored-slots-field-unavailable"
@@ -67,6 +68,8 @@ internal object SysUiPresentationOwner {
     private var batteryHideHook: HookHandle? = null
     private var privacyStateHook: HookHandle? = null
     private var islandShowingHook: HookHandle? = null
+    private var homeMoveGateHook: HookHandle? = null
+    private var homeMoveContract: HomeNativeMoveContract? = null
     private var ignoredSlotsField: Field? = null
     private var addIgnoredSlotsMethod: java.lang.reflect.Method? = null
     private var setIgnoredSlotsMethod: java.lang.reflect.Method? = null
@@ -141,15 +144,21 @@ internal object SysUiPresentationOwner {
             { event: String -> emitDiagnostic { callback(event) } }
         }
 
+    private val baseHookCount: Int
+        get() = listOfNotNull(
+            measureHook,
+            layoutHook,
+            batteryHideHook,
+            islandShowingHook,
+            privacyStateHook,
+        ).size
+
     val installedHookCount: Int
-        @Synchronized get() =
-            listOfNotNull(
-                measureHook,
-                layoutHook,
-                batteryHideHook,
-                islandShowingHook,
-                privacyStateHook,
-            ).size
+        @Synchronized get() = baseHookCount + if (homeMoveGateHook != null) 1 else 0
+
+    @Synchronized
+    internal fun homeMoveContract(): HomeNativeMoveContract? =
+        homeMoveContract.takeIf { homeMoveGateHook != null }
 
     @Synchronized
     internal fun homeSlots(): Set<String> =
@@ -292,7 +301,7 @@ internal object SysUiPresentationOwner {
         onEvent: ((String) -> Unit)? = null,
         onFailNative: ((String) -> Unit)? = null,
     ): String? {
-        if (installedHookCount == HOOK_COUNT && ignoredSlotsField != null) {
+        if (baseHookCount == BASE_HOOK_COUNT && ignoredSlotsField != null) {
             eventSink = guardedDiagnostic(onEvent)
             failNativeSink = onFailNative
             return null
@@ -326,7 +335,7 @@ internal object SysUiPresentationOwner {
         module: XposedModule,
         methods: SysUiPresentationContracts.PresentationHookMethods,
     ): String? {
-        val installed = ArrayList<HookHandle>(HOOK_COUNT)
+        val installed = ArrayList<HookHandle>(BASE_HOOK_COUNT)
         fun register(
             method: java.lang.reflect.Method,
             id: String,
@@ -374,7 +383,33 @@ internal object SysUiPresentationOwner {
         batteryHideHook = installed[2]
         islandShowingHook = installed[3]
         privacyStateHook = installed[4]
+        installHomeMoveGate(module, methods.onLayout.declaringClass)
         return null
+    }
+
+    // This contract is Home-only. A missing MOVE API must not disable the
+    // independently verified Keyguard/AOD and Control Center presentations.
+    private fun installHomeMoveGate(module: XposedModule, statusClass: Class<*>) {
+        val contract = optionalNativeRead { HomeNativeMoveContract.resolve(statusClass) }
+        if (contract == null) {
+            emitDiagnostic { eventSink?.invoke("homePresentation nativeMove unavailable=contract") }
+            return
+        }
+        val handle = SysUiPresentationRuntime.attemptHookInstall {
+            module.hook(contract.gate).setId(HOME_MOVE_GATE_HOOK_ID).intercept(Hooker { chain ->
+                val result = chain.proceed()
+                // Observe only the original decision; the OEM gate mutates initTime.
+                val group = chain.thisObject as? ViewGroup
+                if (group != null && result is Boolean) HomeRenderSession.recordNativeMoveGate(group, result)
+                result
+            })
+        }.getOrNull()
+        if (handle == null) {
+            emitDiagnostic { eventSink?.invoke("homePresentation nativeMove unavailable=hook") }
+            return
+        }
+        homeMoveGateHook = handle
+        homeMoveContract = contract
     }
 
     // All three surfaces require the same native carrier width and mutable slot list.
@@ -408,7 +443,7 @@ internal object SysUiPresentationOwner {
             return Result.Failure(REASON_MAIN_THREAD_REQUIRED)
         }
         if (homeRetirement.pending != null) return Result.Failure("home-release-incomplete")
-        if (installedHookCount != HOOK_COUNT) {
+        if (baseHookCount != BASE_HOOK_COUNT) {
             return Result.Failure(REASON_HOOKS_NOT_READY)
         }
         val hostView =
@@ -590,7 +625,7 @@ internal object SysUiPresentationOwner {
             return Result.Failure(REASON_MAIN_THREAD_REQUIRED)
         }
         if (familyRetirement.pending != null) return Result.Failure(surface.surfaceName + "-release-incomplete")
-        if (installedHookCount != HOOK_COUNT) {
+        if (baseHookCount != BASE_HOOK_COUNT) {
             return Result.Failure(REASON_HOOKS_NOT_READY)
         }
 
@@ -767,7 +802,7 @@ internal object SysUiPresentationOwner {
             return Result.Failure(REASON_MAIN_THREAD_REQUIRED)
         }
         if (ccRetirement.pending != null) return Result.Failure("control-center-release-incomplete")
-        if (installedHookCount != HOOK_COUNT) {
+        if (baseHookCount != BASE_HOOK_COUNT) {
             return Result.Failure(REASON_HOOKS_NOT_READY, retryAfterLayout = true)
         }
         if (host !== batteryContainer || host.javaClass.name != BATTERY_CONTAINER) {
@@ -1003,6 +1038,7 @@ internal object SysUiPresentationOwner {
         val failedBatteryHide = unhook(batteryHideHook)
         val failedIsland = unhook(islandShowingHook)
         val failedPrivacyState = unhook(privacyStateHook)
+        val failedHomeMoveGate = unhook(homeMoveGateHook)
         clearInstallState()
         // Unremoved Hooks still belong to this source: do not reinstall duplicates.
         measureHook = failedMeasure
@@ -1010,6 +1046,7 @@ internal object SysUiPresentationOwner {
         batteryHideHook = failedBatteryHide
         islandShowingHook = failedIsland
         privacyStateHook = failedPrivacyState
+        homeMoveGateHook = failedHomeMoveGate
         throwIfCleanupIncomplete("presentation-reset-incomplete", failures)
     }
 
@@ -1098,7 +1135,10 @@ internal object SysUiPresentationOwner {
                 findPresentationSession { candidate -> candidate.owns(target) }
                     ?: return@Hooker chain.proceed()
 
-            val result = session.withRepresentedSlotsIgnored { chain.proceed() }
+            val result = session.withRepresentedSlotsIgnored {
+                if (refreshMasksAfter) HomeRenderSession.observeNativeLayout(target) { chain.proceed() }
+                else chain.proceed()
+            }
             if (refreshMasksAfter) emitDiagnostic { session.observeNativeFakeCarrierGeometry() }
             afterNativeCallback(
                 session,
@@ -1359,6 +1399,8 @@ internal object SysUiPresentationOwner {
         batteryHideHook = null
         islandShowingHook = null
         privacyStateHook = null
+        homeMoveGateHook = null
+        homeMoveContract = null
         ignoredSlotsField = null
         addIgnoredSlotsMethod = null
         setIgnoredSlotsMethod = null
