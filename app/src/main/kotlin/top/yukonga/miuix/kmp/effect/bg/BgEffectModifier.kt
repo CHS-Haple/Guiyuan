@@ -1,5 +1,6 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Guiyuan: retire unused background effect variant.
 
 package top.yukonga.miuix.kmp.effect.bg
 
@@ -222,9 +223,7 @@ private class BgEffectNode(
     /**
      * Starts the color palette interpolation animation.
      *
-     * Only runs if the current preset has distinct color palettes (i.e., at least one
-     * of [colors1], [colors2], [colors3] differs). For presets with identical palettes
-     * (common in OS2), this is a no-op — the static colors are used directly.
+     * All four retained device/theme presets use distinct color palettes.
      *
      * Uses spring physics (`dampingRatio=0.9, stiffness=35`) for organic-feeling
      * color transitions that avoid mechanical linear interpolation.
@@ -232,9 +231,7 @@ private class BgEffectNode(
     private fun startColorAnimation() {
         colorAnimJob?.cancel()
         colorAnimJob = null
-        val preset = BgEffectConfig.get(deviceType, isDarkTheme, state.isOs3Effect)
-        val animatesColors = preset.colors1 !== preset.colors2 || preset.colors2 !== preset.colors3
-        if (!animatesColors) return
+        val preset = BgEffectConfig.get(deviceType, isDarkTheme)
 
         colorAnimJob = coroutineScope.launch {
             val animatable = state.animatableColorStage
@@ -257,7 +254,7 @@ private class BgEffectNode(
             val alphaValue = alpha()
             if (alphaValue > 0f) {
                 val painter = state.painter
-                val preset = BgEffectConfig.get(deviceType, isDarkTheme, state.isOs3Effect)
+                val preset = BgEffectConfig.get(deviceType, isDarkTheme)
                 val drawHeight = if (isFullSize) size.height * FULL_SIZE_RATIO else size.height * HALF_SIZE_RATIO
 
                 painter.updateResolution(size.width, size.height)

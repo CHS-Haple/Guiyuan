@@ -1,5 +1,6 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Guiyuan: retire unused background effect variant.
 
 package top.yukonga.miuix.kmp.effect.bg
 
@@ -60,8 +61,6 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
  *   `false` for 50%. Higher values produce a more prominent, denser gradient.
  * @param effectBackground Whether to render the gradient overlay at all. When `false`,
  *   only the [surface] color is drawn. Useful for programmatic effect toggling.
- * @param isOs3Effect `true` for the HyperOS 3 effect variant (default); `false` for
- *   HyperOS 2. The OS3 variant has more vibrant colors and faster color cycling.
  * @param alpha Lambda returning the current opacity of the gradient overlay.
  *   Called once per draw frame. Return `0f` to skip gradient rendering entirely.
  *   Defaults to `{ 1f }` (fully opaque).
@@ -78,7 +77,6 @@ fun BgEffectBackground(
     bgModifier: Modifier = Modifier,
     isFullSize: Boolean = false,
     effectBackground: Boolean = true,
-    isOs3Effect: Boolean = true,
     alpha: () -> Float = { 1f },
     content: @Composable (BoxScope.() -> Unit),
 ) {
@@ -90,7 +88,7 @@ fun BgEffectBackground(
     Box(
         modifier = modifier,
     ) {
-        val state = rememberBgEffectState(isOs3Effect = isOs3Effect)
+        val state = rememberBgEffectState()
 
         Spacer(
             modifier = Modifier
