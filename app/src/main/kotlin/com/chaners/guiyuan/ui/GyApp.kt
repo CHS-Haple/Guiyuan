@@ -243,7 +243,8 @@ private fun MainApp(
         registerHomeRoute(presentation, previewSelection, navigation, actions)
         registerAppearanceRoute(presentation, navigation, swipeBack, actions)
         registerPreviewSandboxRoute(presentation, sandbox, previewSelection, navigation, swipeBack)
-        registerInformationRoutes(navigation, swipeBack, diagnostics, taskBusy)
+        registerInformationRoutes(navigation, swipeBack)
+        registerDiagnosticsRoutes(navigation, swipeBack, diagnostics, taskBusy)
         entry<AppRoute.Onboarding>(swipeDismiss = swipeBack) {
             OnboardingFlow(
                 config = OnboardingConfig(presentation.lang, presentation.iconHidden, presentation.appearance.swipeBack),
@@ -326,8 +327,6 @@ private fun NavEntryBuilder.registerPreviewSandboxRoute(
 private fun NavEntryBuilder.registerInformationRoutes(
     navigation: MainNavigation,
     swipeBack: NavSwipeDirection,
-    diagnostics: MutableState<DiagSnapshot?>,
-    taskBusy: Boolean,
 ) {
     entry<AppRoute.About>(swipeDismiss = swipeBack) {
         AboutScreen(
@@ -350,6 +349,14 @@ private fun NavEntryBuilder.registerInformationRoutes(
     entry<AppRoute.StaticScopes>(swipeDismiss = swipeBack) {
         StaticScopeScreen(onBack = navigation::back)
     }
+}
+
+private fun NavEntryBuilder.registerDiagnosticsRoutes(
+    navigation: MainNavigation,
+    swipeBack: NavSwipeDirection,
+    diagnostics: MutableState<DiagSnapshot?>,
+    taskBusy: Boolean,
+) {
     entry<AppRoute.Debug>(swipeDismiss = swipeBack) {
         DebugScreen(
             onBack = navigation::back,
