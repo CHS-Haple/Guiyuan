@@ -61,9 +61,18 @@ internal object CcCarrierGeometryPolicy {
         hostHeight: Int,
         slotWidth: Int,
         isRtl: Boolean,
+        positionOffsetX: Float = 0f,
     ): FloatArray? {
-        if (slotWidth > hostWidth) return null
-        return endAnchoredGeometry(hostGeometry, hostWidth, hostHeight, slotWidth, isRtl)
+        if (slotWidth > hostWidth || !positionOffsetX.isFinite()) return null
+        val geometry = endAnchoredGeometry(hostGeometry, hostWidth, hostHeight, slotWidth, isRtl)
+            ?: return null
+        // Apply the Home renderer's actual local position using the host's
+        // already transformed horizontal basis, not another screen-space motion.
+        if (positionOffsetX != 0f) {
+            geometry[0] += hostGeometry[2] * positionOffsetX / hostWidth
+            geometry[1] += hostGeometry[3] * positionOffsetX / hostWidth
+        }
+        return geometry
     }
 
     private fun endAnchoredGeometry(

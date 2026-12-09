@@ -4229,6 +4229,7 @@ internal object CcTransitionOwner {
                                     hostWidth = witness.positionHost.width,
                                     hostHeight = witness.positionHost.height,
                                     slotWidth = witness.logicalWidthPx,
+                                    positionOffsetX = witness.positionOffsetX,
                                     isRtl =
                                         witness.positionHost.layoutDirection ==
                                             View.LAYOUT_DIRECTION_RTL,

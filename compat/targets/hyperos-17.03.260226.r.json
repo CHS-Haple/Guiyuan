@@ -56,6 +56,12 @@
     "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder$bind$1$1$5$1"
   ],
   "hookPoints": {
+    "homeNativeMoveGate": {
+      "sourceArtifact": "systemUi",
+      "className": "com.android.systemui.statusbar.views.MiuiStatusIconContainer",
+      "methodName": "enableAnimation$1",
+      "descriptor": "()Z"
+    },
     "statusHostInflated": {
       "sourceArtifact": "systemUi",
       "className": "com.android.systemui.statusbar.views.MiuiNotificationStatusContainer",
@@ -196,6 +202,9 @@
     }
   },
   "verifiedSystemUiMethods": {
+    "com.android.systemui.statusbar.views.MiuiStatusIconContainer": [
+      "enableAnimation$1()Z"
+    ],
     "com.android.systemui.statusbar.views.MiuiNotificationStatusContainer": [
       "onFinishInflate()V",
       "onLayout(ZIIII)V",

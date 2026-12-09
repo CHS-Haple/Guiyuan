@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.ViewParent
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
@@ -88,6 +89,8 @@ internal object HomeRenderSession {
             SysUiCarrierMetrics.resolveView(batteryView)
                 ?: return "battery-core-carrier-missing"
 
+        val moveContract = SysUiPresentationOwner.homeMoveContract()
+            ?: return "home-native-move-contract-unavailable"
         val native = HomeNativeViews(hostView, batteryContainer, statusIcons, batteryView, batteryCarrier)
         val existing = current
         if (existing?.matches(native) == true) {
@@ -102,11 +105,29 @@ internal object HomeRenderSession {
             allowLiveTintSeed = allowLiveTintSeed,
             featureEnabled = FeaturePrefsOwner.current().enabled,
         )
-        val session = Session(native = native, sinks = sinks, seed = seed)
+        val session = Session(native = native, sinks = sinks, seed = seed, moveContract = moveContract)
         current = session
         session.start()
         session.update(StatusStateStore.snapshot())
         return null
+    }
+
+    // These calls are scoped to the existing native onLayout transaction.
+    // Never call the native gate ourselves or retain a decision across frames.
+    internal fun <T> observeNativeLayout(group: ViewGroup, block: () -> T): T {
+        val session = current
+        return if (Looper.myLooper() === Looper.getMainLooper() && session?.ownsStatusIcons(group) == true) {
+            session.observeNativeLayout(block)
+        } else {
+            block()
+        }
+    }
+
+    internal fun recordNativeMoveGate(group: ViewGroup, allowed: Boolean) {
+        val session = current
+        if (Looper.myLooper() === Looper.getMainLooper() && session?.ownsStatusIcons(group) == true) {
+            session.recordNativeMoveGate(allowed)
+        }
     }
 
     @Synchronized
@@ -246,6 +267,7 @@ internal object HomeRenderSession {
         native: HomeNativeViews,
         private val sinks: Sinks,
         seed: HomeSessionSeed,
+        moveContract: HomeNativeMoveContract,
     ) : View.OnAttachStateChangeListener {
         private val initialTintState = seed.tintState
         private val allowLiveTintSeed = seed.allowLiveTintSeed
@@ -337,6 +359,26 @@ internal object HomeRenderSession {
         private val hostWindowLocation = IntArray(2)
         private var nativeDrawObserver: ViewTreeObserver? = null
         private var deferredNativeAnchor = false
+        private val nativeMove = moveContract.bind(probeView)
+        private val moveReceipt = HomeLayoutMoveReceipt()
+        private var moveFailed = false
+        private var anchorHostLeft = 0
+        private var anchorParent = WeakReference<ViewParent>(null)
+        private var anchorDirection = View.LAYOUT_DIRECTION_LTR
+
+        fun ownsStatusIcons(group: ViewGroup): Boolean = statusIcons.get() === group
+
+        fun <T> observeNativeLayout(block: () -> T): T = moveReceipt.observeLayout(block)
+
+        fun recordNativeMoveGate(allowed: Boolean) = moveReceipt.record(allowed)
+
+        private fun canFollowNativeMove(): Boolean =
+            !moveFailed && layoutReady && featureEnabled && controlCenterAllowsHome &&
+                !nativeHandoffActive && probeView.visibility == View.VISIBLE
+
+        private fun anchorFrameChanged(overlayHost: View): Boolean =
+            anchorHostLeft != overlayHost.left || anchorParent.get() !== overlayHost.parent ||
+                anchorDirection != overlayHost.layoutDirection
 
         // The privacy-sensitive icons group can relayout without its parent.
         // Listen on all three native Views, with a separate receipt for each View.
@@ -345,7 +387,7 @@ internal object HomeRenderSession {
                 // Child layout callbacks are not evidence that the whole
                 // native status-bar frame has finished. An initial recovery
                 // cutover happens at the native pre-draw boundary instead.
-                if (layoutReady) layoutProbe()
+                if (layoutReady && !canFollowNativeMove()) layoutProbe()
             }
         // SystemUI may translate the carrier during a Control Center rotation
         // without changing this host's measured size or firing onLayout.
@@ -354,16 +396,21 @@ internal object HomeRenderSession {
         private val nativeDrawListener =
             ViewTreeObserver.OnPreDrawListener {
                 if (
-                    featureEnabled &&
+                    featureEnabled && !moveFailed &&
                     this@Session.host.get()?.isAttachedToWindow == true
                 ) {
                     val resolved = resolveNativeAnchor(observedAnchorRect)
+                    val frameChanged = this@Session.host.get()?.let(::anchorFrameChanged) == true
                     // Recheck an interrupted native layout even when the
                     // previous invalidation already yielded to native.
                     // The old nativeHandoffActive guard stranded that path
                     // until a later, unrelated onLayout callback.
-                    if (!resolved || !layoutReady || observedAnchorRect != anchorRect) {
+                    if (!resolved || !layoutReady || observedAnchorRect != anchorRect || frameChanged) {
                         layoutProbe("native-pre-draw")
+                    } else {
+                        // No new target: retire this receipt without touching the View
+                        // or restarting an existing native MOVE.
+                        moveReceipt.take()
                     }
                 }
                 true
@@ -433,9 +480,15 @@ internal object HomeRenderSession {
 
         fun transitionSourceWitness(): TransitionSourceWitness? {
             val motion = statusIcons.get() ?: return null
-            return probeView.captureTransitionWitness(motion, host) {
+            val witness = probeView.captureTransitionWitness(motion, host) {
                 SysUiPresentationOwner.homeSlots()
+            } ?: return null
+            val normalLeft = if (witness.positionHost.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+                0
+            } else {
+                witness.positionHost.width - witness.logicalWidthPx
             }
+            return witness.copy(positionOffsetX = probeView.left + probeView.translationX - normalLeft)
         }
 
         fun stop(
@@ -452,6 +505,8 @@ internal object HomeRenderSession {
                 { batteryCarrier.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
                 { statusIcons.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
                 { unregisterNativeDrawListener() },
+                { moveReceipt.clear() },
+                { nativeMove.clear(preservePosition = !removeVisual) },
                 { if (removeVisual) host.get()?.overlay?.remove(probeView) },
             )
         }
@@ -675,6 +730,8 @@ internal object HomeRenderSession {
 
         override fun onViewDetachedFromWindow(view: View) {
             unregisterNativeDrawListener()
+            moveReceipt.clear()
+            runMove { nativeMove.clear() }
             if (layoutReady) {
                 layoutReady = false
                 dispatchPresentationReadiness("host-detached")
@@ -685,7 +742,10 @@ internal object HomeRenderSession {
             PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
         private fun updateAnchorLayout(source: String) {
+            if (moveFailed) return
+            val overlayHost = host.get() ?: return
             if (!resolveNativeAnchor(observedAnchorRect)) {
+                if (source == "native-pre-draw") moveReceipt.clear()
                 handleUnresolvedAnchor(source)
                 return
             }
@@ -694,6 +754,22 @@ internal object HomeRenderSession {
                 emitEvent { "homeRenderNativeAnchor state=recovered source=" + source }
             }
             val moved = observedAnchorRect != anchorRect
+            val frameChanged = anchorFrameChanged(overlayHost)
+            // A child can report its target before the native onLayout gate and
+            // other siblings finish. Publish a visible move only at pre-draw.
+            if (canFollowNativeMove() && source != "native-pre-draw" && (moved || frameChanged)) return
+            val decision = if (source == "native-pre-draw") moveReceipt.take() else null
+            val sameFrame = layoutReady && anchorParent.get() === overlayHost.parent &&
+                anchorDirection == overlayHost.layoutDirection &&
+                anchorRect.width() == observedAnchorRect.width() &&
+                anchorRect.height() == observedAnchorRect.height()
+            val correction = HomeLayoutMovePolicy.correction(
+                oldLeft = anchorRect.left,
+                newLeft = observedAnchorRect.left,
+                oldHostLeft = anchorHostLeft,
+                newHostLeft = overlayHost.left,
+            )
+            val animate = moved && sameFrame && canFollowNativeMove() && decision == true
             if (moved) {
                 anchorRect.set(observedAnchorRect)
                 if (layoutLogged) {
@@ -707,6 +783,28 @@ internal object HomeRenderSession {
                 }
             }
             probeView.layoutAtAnchor(anchorRect)
+            anchorHostLeft = overlayHost.left
+            if (anchorParent.get() !== overlayHost.parent) {
+                anchorParent = WeakReference(overlayHost.parent)
+            }
+            anchorDirection = overlayHost.layoutDirection
+            if (moved || !sameFrame) {
+                if (!runMove {
+                        when {
+                            animate && correction != 0f -> nativeMove.retarget(correction)
+                            !animate -> nativeMove.clear()
+                        }
+                    }
+                ) return
+                if (moved && layoutReady) {
+                    emitEvent {
+                        "homeRenderNativeMove gate=" + (decision?.toString() ?: "unobserved") +
+                            " animated=" + (animate && correction != 0f) +
+                            " correctionPx=" + correction +
+                            " translationX=" + probeView.translationX
+                    }
+                }
+            }
             layoutReady = true
 
             if (!layoutLogged) {
@@ -759,14 +857,31 @@ internal object HomeRenderSession {
             }
         }
 
+        private fun runMove(action: () -> Unit): Boolean =
+            runCatching(action).onFailure { error ->
+                SysUiFatal.rethrow(error)
+                if (!moveFailed) {
+                    moveFailed = true
+                    moveReceipt.clear()
+                    layoutReady = false
+                    probeView.updateRenderVisibility(false)
+                    emitEvent { "homeRenderNativeMove state=failed reason=" + error.javaClass.simpleName }
+                    dispatchPresentationReadiness("native-move-failed")
+                }
+            }.isSuccess
+
         private fun applyResolvedVisibility(): Boolean {
             val visible =
-                resolveOverlayVisible(
+                !moveFailed && resolveOverlayVisible(
                     featureEnabled = featureEnabled,
                     controlCenterAllowsHome = controlCenterAllowsHome,
                     nativeHandoffActive = nativeHandoffActive,
                 )
             probeView.updateRenderVisibility(visible)
+            if (!visible) {
+                moveReceipt.clear()
+                if (!runMove { nativeMove.clear() }) return false
+            }
             return visible
         }
 

@@ -12,6 +12,7 @@ internal data class TransitionSourceWitness(
     val positionHost: View,
     val motionCarrier: View,
     val representedSlots: Set<String>,
+    val positionOffsetX: Float = 0f,
 )
 
 internal enum class SourceScene {
