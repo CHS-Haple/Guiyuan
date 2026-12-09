@@ -77,24 +77,15 @@ internal object RootShell {
                 if (!running.waitFor(1, TimeUnit.SECONDS)) {
                     running.destroyForcibly()
                 }
-                val captured = readOutput(output)
-                Result(
-                    exitCode = null,
-                    output = captured.text,
-                    timedOut = true,
-                    error = null,
-                    truncated = captured.truncated,
-                )
-            } else {
-                val captured = readOutput(output)
-                Result(
-                    exitCode = running.exitValue(),
-                    output = captured.text,
-                    timedOut = false,
-                    error = null,
-                    truncated = captured.truncated,
-                )
             }
+            val captured = readOutput(output)
+            Result(
+                exitCode = if (finished) running.exitValue() else null,
+                output = captured.text,
+                timedOut = !finished,
+                error = null,
+                truncated = captured.truncated,
+            )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

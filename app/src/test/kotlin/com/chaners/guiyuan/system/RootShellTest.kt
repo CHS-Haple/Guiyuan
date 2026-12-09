@@ -48,6 +48,24 @@ class RootShellTest {
     }
 
     @Test
+    fun nonzeroExitRetainsOutputAndExitCode() = runBlocking {
+        val dir = temp.newFolder()
+        val result = RootShell.execute(
+            ProcessBuilder("sh", "-c", "printf 'failed\\n' >&2; exit 7"),
+            timeoutSeconds = 3,
+            cacheDir = dir,
+        )
+
+        assertEquals(7, result.exitCode)
+        assertEquals("failed\n", result.output)
+        assertFalse(result.timedOut)
+        assertFalse(result.truncated)
+        assertEquals(null, result.error)
+        assertFalse(result.isSuccess)
+        assertTrue(dir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
     fun timeoutCapturesPartialOutputAndRemovesFile() = runBlocking {
         val dir = temp.newFolder()
         val result =
