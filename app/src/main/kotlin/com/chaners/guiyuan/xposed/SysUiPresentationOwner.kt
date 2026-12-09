@@ -446,6 +446,7 @@ internal object SysUiPresentationOwner {
         if (baseHookCount != BASE_HOOK_COUNT) {
             return Result.Failure(REASON_HOOKS_NOT_READY)
         }
+        if (homeMoveContract() == null) return Result.Failure("home-native-move-contract-unavailable")
         val hostView =
             host as? ViewGroup
                 ?: return Result.Failure("host-not-view-group")

@@ -405,10 +405,12 @@ internal object HomeRenderSession {
                     // previous invalidation already yielded to native.
                     // The old nativeHandoffActive guard stranded that path
                     // until a later, unrelated onLayout callback.
-                    if (!resolved || !layoutReady || observedAnchorRect != anchorRect ||
-                        frameChanged || moveReceipt.hasDecision
-                    ) {
+                    if (!resolved || !layoutReady || observedAnchorRect != anchorRect || frameChanged) {
                         layoutProbe("native-pre-draw")
+                    } else {
+                        // No new target: retire this receipt without touching the View
+                        // or restarting an existing native MOVE.
+                        moveReceipt.take()
                     }
                 }
                 true
@@ -756,7 +758,7 @@ internal object HomeRenderSession {
             // A child can report its target before the native onLayout gate and
             // other siblings finish. Publish a visible move only at pre-draw.
             if (canFollowNativeMove() && source != "native-pre-draw" && (moved || frameChanged)) return
-            val allowed = if (source == "native-pre-draw") moveReceipt.take() == true else false
+            val decision = if (source == "native-pre-draw") moveReceipt.take() else null
             val sameFrame = layoutReady && anchorParent.get() === overlayHost.parent &&
                 anchorDirection == overlayHost.layoutDirection &&
                 anchorRect.width() == observedAnchorRect.width() &&
@@ -767,7 +769,7 @@ internal object HomeRenderSession {
                 oldHostLeft = anchorHostLeft,
                 newHostLeft = overlayHost.left,
             )
-            val animate = moved && sameFrame && canFollowNativeMove() && allowed
+            val animate = moved && sameFrame && canFollowNativeMove() && decision == true
             if (moved) {
                 anchorRect.set(observedAnchorRect)
                 if (layoutLogged) {
@@ -782,7 +784,9 @@ internal object HomeRenderSession {
             }
             probeView.layoutAtAnchor(anchorRect)
             anchorHostLeft = overlayHost.left
-            anchorParent = WeakReference(overlayHost.parent)
+            if (anchorParent.get() !== overlayHost.parent) {
+                anchorParent = WeakReference(overlayHost.parent)
+            }
             anchorDirection = overlayHost.layoutDirection
             if (moved || !sameFrame) {
                 if (!runMove {
@@ -792,6 +796,14 @@ internal object HomeRenderSession {
                         }
                     }
                 ) return
+                if (moved && layoutReady) {
+                    emitEvent {
+                        "homeRenderNativeMove gate=" + (decision?.toString() ?: "unobserved") +
+                            " animated=" + (animate && correction != 0f) +
+                            " correctionPx=" + correction +
+                            " translationX=" + probeView.translationX
+                    }
+                }
             }
             layoutReady = true
 
