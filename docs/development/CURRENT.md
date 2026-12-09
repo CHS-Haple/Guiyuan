@@ -39,6 +39,15 @@ execution ownership is in [architecture](../architecture/README.md).
   `SysUiPresentationOwner` owns only verified, receipt-scoped masking and
   reservation; the observer observes native state without taking writer
   ownership.
+  The Home overlay follows native layout MOVE eligibility observed within the
+  owned status-icon layout, then commits the final anchor at native pre-draw.
+  Only its own translation uses the native Folme MOVE contract; inherited host
+  motion is not duplicated. When the module adds end padding to an otherwise
+  unpadded Home peer row with native child clipping disabled, its reservation
+  lease preserves native drawing outside that added padding and restores the
+  original clip-to-padding flag when released. B2076 was accepted on device
+  and integrated in [#2177](https://github.com/CHS-Haple/Guiyuan/pull/2177);
+  this is not exhaustive motion or alternate-host certification.
 - **Keyguard/AOD:** these use one host-scoped family. AOD is never a Control
   Center transition source. Scene change, host replacement and stale native
   references invalidate only the affected projection; do not retain old View

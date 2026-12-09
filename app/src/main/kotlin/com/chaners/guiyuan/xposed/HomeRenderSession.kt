@@ -26,6 +26,8 @@ internal object HomeRenderSession {
     private const val STATUS_ICON_CONTAINER_CLASS_NAME =
         "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
 
+    private const val SOURCE_NATIVE_PRE_DRAW = "native-pre-draw"
+
     private var current: Session? = null
     private val retirement = RetirementGate<Session>()
 
@@ -406,7 +408,7 @@ internal object HomeRenderSession {
                     // The old nativeHandoffActive guard stranded that path
                     // until a later, unrelated onLayout callback.
                     if (!resolved || !layoutReady || observedAnchorRect != anchorRect || frameChanged) {
-                        layoutProbe("native-pre-draw")
+                        layoutProbe(SOURCE_NATIVE_PRE_DRAW)
                     } else {
                         // No new target: retire this receipt without touching the View
                         // or restarting an existing native MOVE.
@@ -745,7 +747,7 @@ internal object HomeRenderSession {
             if (moveFailed) return
             val overlayHost = host.get() ?: return
             if (!resolveNativeAnchor(observedAnchorRect)) {
-                if (source == "native-pre-draw") moveReceipt.clear()
+                if (source == SOURCE_NATIVE_PRE_DRAW) moveReceipt.clear()
                 handleUnresolvedAnchor(source)
                 return
             }
@@ -757,8 +759,8 @@ internal object HomeRenderSession {
             val frameChanged = anchorFrameChanged(overlayHost)
             // A child can report its target before the native onLayout gate and
             // other siblings finish. Publish a visible move only at pre-draw.
-            if (canFollowNativeMove() && source != "native-pre-draw" && (moved || frameChanged)) return
-            val decision = if (source == "native-pre-draw") moveReceipt.take() else null
+            if (canFollowNativeMove() && source != SOURCE_NATIVE_PRE_DRAW && (moved || frameChanged)) return
+            val decision = if (source == SOURCE_NATIVE_PRE_DRAW) moveReceipt.take() else null
             val sameFrame = layoutReady && anchorParent.get() === overlayHost.parent &&
                 anchorDirection == overlayHost.layoutDirection &&
                 anchorRect.width() == observedAnchorRect.width() &&
@@ -835,7 +837,7 @@ internal object HomeRenderSession {
                     wasReady = layoutReady,
                     hostAttached = hostAttached,
                     carrierAttached = carrierAttached,
-                    nativePreDraw = source == "native-pre-draw",
+                    nativePreDraw = source == SOURCE_NATIVE_PRE_DRAW,
                     layoutPending = nativeLayoutPending,
                 )
             ) {
