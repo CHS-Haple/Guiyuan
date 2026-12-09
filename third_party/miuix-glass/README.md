@@ -7,7 +7,7 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The candidate graph targets `0.9.5-aae541d3-SNAPSHOT` at
+- The accepted graph targets `0.9.5-aae541d3-SNAPSHOT` at
   `aae541d36e6c2bffa89a263dd5da1ace993ac6f7`.
   Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47983301441),
   [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/47983301487)
@@ -23,11 +23,12 @@ source checkout in `.github/actions/miuix-source/action.yml`.
   default or named `onDrawUnderlay` API, which remains supported. Guiyuan's
   custom search composition uses public defaults rather than the complete
   upstream GlassSearchOverlay, so its short-scroll fade is not automatically
-  replaced. Source and published-package CI and focused device regression of
-  Glass/Liquid navigation, Sheet/menu/dialog layering, search, OOBE and resume
-  are required before accepting this graph. Do not change the active app
-  Build unless preparing an installable candidate; do not promote without
-  that evidence.
+  replaced. This graph was accepted after source and published-package CI
+  and focused B2072 device regression in
+  [#2165](https://github.com/CHS-Haple/Guiyuan/pull/2165). See
+  [CURRENT](../../docs/development/CURRENT.md) for the acceptance boundary.
+  Future revisions require their own source-matched CI and applicable
+  device evidence.
 - The previous published graph was `0.9.5-fd606f8c-SNAPSHOT` at
   `fd606f8c7c09b0b2c0b3162d79d7192b053ace80`.
   Its [snapshot publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47664017515),
@@ -274,15 +275,9 @@ ShaderBrushCache for deferred alpha. Upstream's public stroke-provider
 overloads remain in the library; the app-specific action-bar underlay does
 not acquire another duplicate without a real caller.
 
-The separate experimental MIUIX effect PR #321 was closed unmerged on 2026-11-28 at
-`73bdd49b4ea965dc7822e276b0a6ce29a5564f54`; all seven
-`app/src/main/kotlin/top/yukonga/miuix/kmp/effect/bg/` files were compared
-against that exact PR source. Four match byte-for-byte. The Background and
-Painter differences are required imports from published MIUIX Material,
-and the Modifier difference is Guiyuan's documented color animation
-restart/cancellation fix. The library remains unpublished and must not
-be replaced with a nonexistent Maven dependency. See
-`third_party/miuix-effect/README.md`.
+The separately adapted, unpublished MIUIX background effect is not part of
+the Glass dependency graph. Its pinned source, local changes, attribution and
+replacement criteria are owned by [miuix-effect](../miuix-effect/README.md).
 
 MIUIX icons now resolve through the published variable Symbol module. Native
 settings-row Material Symbols remain separate. Non-public Rail, popup and
