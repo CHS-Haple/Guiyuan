@@ -11,10 +11,12 @@ class DiagRuntimeDetailConfirmationTest {
     private companion object {
         const val SYSTEM_UI = "com.android.systemui"
         const val PID = "18802"
+        const val OTHER_PID = "9999"
         const val SESSION = "current"
         const val DIAGNOSTICS = "diagnostics"
         const val BIND = "diagnostics.bind"
         const val LEVEL = "diagnostics.level"
+        const val GENERAL = "general"
         const val DETAILED = "detailed"
         const val READY = "ready"
     }
@@ -22,11 +24,11 @@ class DiagRuntimeDetailConfirmationTest {
     @Test
     fun detailedConfirmationRequiresMatchingPidAndRequestedLevel() {
         val lines = listOf(
-            lspEvent(BIND, state = READY, level = "general"),
+            lspEvent(BIND, state = READY, level = GENERAL),
             lspEvent(LEVEL, level = DETAILED),
         )
         assertTrue(snapshot(lines).isRuntimeDetailConfirmed())
-        assertFalse(snapshot(lines, pids = setOf("9999")).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(lines, pids = setOf(OTHER_PID)).isRuntimeDetailConfirmed())
         assertFalse(snapshot(lines, pids = emptySet()).isRuntimeDetailConfirmed())
         assertFalse(snapshot(lines, requested = DiagLevel.General).isRuntimeDetailConfirmed())
     }
@@ -34,10 +36,10 @@ class DiagRuntimeDetailConfirmationTest {
     @Test
     fun explicitLevelReceiptSurvivesMissingStartupBinding() {
         val detailed = lspEvent(LEVEL, state = READY, level = DETAILED)
-        val general = lspEvent(LEVEL, state = READY, level = "general")
+        val general = lspEvent(LEVEL, state = READY, level = GENERAL)
         assertTrue(snapshot(listOf(detailed)).isRuntimeDetailConfirmed())
         assertFalse(snapshot(listOf(detailed, general)).isRuntimeDetailConfirmed())
-        assertFalse(snapshot(listOf(detailed), pids = setOf("9999")).isRuntimeDetailConfirmed())
+        assertFalse(snapshot(listOf(detailed), pids = setOf(OTHER_PID)).isRuntimeDetailConfirmed())
         assertTrue(DiagReport.build(snapshot(listOf(detailed))).contains("runtimeBinding=ready"))
     }
 
@@ -73,7 +75,7 @@ class DiagRuntimeDetailConfirmationTest {
     @Test
     fun newerBindingWithoutLevelInvalidatesOlderDetail() {
         val lines = listOf(
-            lspEvent(BIND, state = READY, level = "general"),
+            lspEvent(BIND, state = READY, level = GENERAL),
             lspEvent(LEVEL, level = DETAILED),
             lspEvent("diagnostics.snapshot", state = READY),
         )
