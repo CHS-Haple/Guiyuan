@@ -127,12 +127,12 @@ internal fun HistoryManageAction(
             ))),
             DropdownEntry(items = listOf(
                 DropdownItem(text = stringResource(R.string.performance_history_select), enabled = canSelect && canClear, onClick = { onCommand(HistoryManagementCommand.SELECT) }),
+                DropdownItem(
+                    text = stringResource(R.string.performance_history_clear),
+                    enabled = canClear,
+                    onClick = { onCommand(HistoryManagementCommand.CLEAR) },
+                ),
             )),
-            DropdownEntry(items = listOf(DropdownItem(
-                text = stringResource(R.string.performance_history_clear),
-                enabled = canClear,
-                onClick = { onCommand(HistoryManagementCommand.CLEAR) },
-            ))),
         ),
     ) {
         Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), contentDescription = label, modifier = Modifier.size(28.dp))
