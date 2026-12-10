@@ -37,6 +37,41 @@ class HomeLayoutMovePolicyTest {
     }
 
     @Test
+    fun duplicateGateReceiptsAreRejectedEvenWhenTheyAgree() {
+        val receipt = HomeLayoutMoveReceipt()
+        receipt.observeLayout {
+            receipt.record(true)
+            receipt.record(true)
+        }
+        assertFalse(receipt.hasDecision)
+        assertNull(receipt.take())
+
+        receipt.observeLayout {
+            receipt.record(false)
+            receipt.record(true)
+        }
+        assertFalse(receipt.hasDecision)
+        assertNull(receipt.take())
+
+        receipt.observeLayout { receipt.record(false) }
+        assertEquals(false, receipt.take())
+    }
+
+    @Test
+    fun clearingPendingDecisionDoesNotPoisonNextCompletedLayout() {
+        val receipt = HomeLayoutMoveReceipt()
+        receipt.observeLayout { receipt.record(true) }
+        assertTrue(receipt.hasDecision)
+        receipt.clear()
+        assertFalse(receipt.hasDecision)
+        assertNull(receipt.take())
+
+        receipt.observeLayout { receipt.record(true) }
+        assertEquals(true, receipt.take())
+        assertNull(receipt.take())
+    }
+
+    @Test
     fun compensationPreservesPositionAndExcludesHostLayoutDelta() {
         assertEquals(60f, HomeLayoutMovePolicy.correction(480, 420, 0, 0), 0f)
         assertEquals(-60f, HomeLayoutMovePolicy.correction(420, 480, 0, 0), 0f)
