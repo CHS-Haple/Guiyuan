@@ -215,7 +215,7 @@ internal object PerformanceActivityCounters {
     /** Preserve the same counters across continuous renewals and explicit completion. */
     fun advance(next: ActivityRequest, nowMs: Long): Boolean = active?.advance(next, nowMs) == true
 
-    /** Ends exposure before reading the four monotonic counters. */
+    /** Retires the active observation before assembling and validating its evidence. */
     fun finish(token: String, nowMs: Long): ActivitySummary? {
         val previous = active ?: return null
         if (previous.request.token != token) return null
