@@ -92,6 +92,32 @@ class PerformanceExploratoryTest {
     }
 
     @Test
+    fun missingOrInvalidTraceReceiptOmitsUnobservedDetailButKeepsActualFailure() {
+        val plan = free.copy(systemTrace = true)
+        fun report(receipt: PerfettoTraceReceipt?) = PerformanceReport.build(
+            PerformanceState.Finished(plan, listOf(capturedRound().copy(trace = receipt))),
+            generatedAt = captureTime,
+        )
+        val missing = report(null)
+        assertTrue(missing.contains("requestedPerfettoTrace=true"))
+        assertTrue(missing.contains("traceStatus=not-requested-or-not-started"))
+        val invalid = report(PerfettoTraceReceipt(TraceCaptureStatus.SAVED, null, null))
+        assertTrue(invalid.contains("traceStatus=invalid-receipt"))
+        for (unavailable in listOf(missing, invalid)) {
+            assertTrue(unavailable.contains("traceCaptureReceiptAvailable=false"))
+            assertFalse(unavailable.contains("traceInspectionCompleted="))
+            assertFalse(unavailable.contains("traceSavedName="))
+            assertFalse(unavailable.contains("traceCommandExitCode="))
+        }
+        val failed = report(PerfettoTraceReceipt(TraceCaptureStatus.START_FAILED, 1L, 2L,
+            exitCode = 1, stderrExcerpt = "start rejected"))
+        assertTrue(failed.contains("traceCaptureReceiptAvailable=true"))
+        assertTrue(failed.contains("traceStatus=START_FAILED"))
+        assertTrue(failed.contains("traceCommandExitCode=1"))
+        assertTrue(failed.contains("traceCommandOutputExcerpt=start rejected"))
+    }
+
+    @Test
     fun traceWorkloadNeverClaimsExploratoryComparisonAndIncludesRawTraceReceipt() {
         val tracePlan = planPerformance(PerformanceScenario.JANK_TRACE, 120_000L)
         val summary = ActivitySummary("token", 1_000L, 31_000L, 2L, 1L, 1L, 2L)
