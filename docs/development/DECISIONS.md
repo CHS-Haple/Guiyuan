@@ -63,63 +63,37 @@ Home cutover and must not be relaxed merely because data degradation is allowed.
 
 ## Native host over duplicate participant
 
-**Decision:** reuse a verified native SystemUI host whenever it already owns the
-required layout and motion.
-
-**Why:** a second permanent status participant creates a second layout identity
-and forces width/position/animation handoff between two writers.
-
-**Consequence:** Home renders through the verified native end-side carrier. A
-new permanent participant requires new evidence that the native-host model
-cannot satisfy the requirement safely.
+Home uses the verified native end-side carrier. A second permanent status
+participant would create another layout identity and width/position/animation
+handoff; introduce one only if the native host cannot safely satisfy a real
+requirement.
 
 ## Native facts stay authoritative
 
-**Decision:** consume native scene, hide, appearance, connectivity and lifecycle
-facts instead of rewriting them to preserve Guiyuan state.
-
-**Why:** overriding a native fact usually creates a second state machine and
-then requires geometry/timing compensation downstream.
-
-**Consequence:** native facts feed Guiyuan policy. Unsupported or ambiguous
-state falls back to native presentation rather than being repaired with guessed
-thresholds or delays.
+Native scene, hide, appearance, connectivity and lifecycle facts feed Guiyuan
+policy. Rewriting them creates a parallel state machine and downstream
+geometry/timing compensation. Unsupported or ambiguous state falls back to
+native presentation.
 
 ## One writer per mutable surface
 
-**Decision:** a live layout, translation, alpha, visibility, tint, animation or
-attachment property has one runtime writer.
-
-**Why:** parallel writers produce ordering-dependent behavior that is difficult
-to restore and debug.
-
-**Consequence:** observation does not grant ownership. A new native write
-requires an explicit owner, lifecycle, conflict check and exact restoration
-path.
+One live property has one writer: parallel writers make behavior depend on
+ordering and complicate restoration. A native write requires a verified owner,
+lifecycle, conflict check and exact restoration path.
 
 ## Geometry responsibilities stay separate
 
-**Decision:** native occupancy, Guiyuan visual geometry, transition geometry and
-optical adjustment are distinct contracts.
-
-**Why:** using one width/offset for several responsibilities caused
-scene-specific compensation chains and unstable transition behavior.
-
-**Consequence:** visual scale does not automatically become native slot width;
-optical adjustment is not native translation; transparent drawing overflow does
-not change native slot geometry.
+Keep native occupancy, visual geometry, transition geometry and optical
+adjustment separate. Sharing one width/offset caused scene-specific
+compensation chains. Visual scale and transparent overflow do not set native
+slot width; optical adjustment is not native translation.
 
 ## Represented native views stay reversible
 
-**Decision:** suppress only the minimum represented native presentation and
-preserve the native View lifecycle whenever possible.
-
-**Why:** native Views still carry useful state, tint and lifecycle behavior even
-when Guiyuan replaces their pixels.
-
-**Consequence:** ignored-slot changes and clip masks are scoped to the verified
-consuming lifetime, preserve pre-existing platform state, restore only
-module-owned deltas and fall back to native presentation on writer ambiguity.
+Suppress only represented pixels while preserving the native View's useful
+state, tint and lifecycle. Ignored-slot changes and clip masks follow the
+verified consumer's lifetime, preserve existing platform state, restore only
+module-owned deltas and fail native on writer ambiguity.
 
 ## Keyguard and AOD share one family owner
 
@@ -531,14 +505,15 @@ through MediaStore previously worked across the tested recipients; substituting
 a theoretically cleaner transport would reintroduce a verified regression.
 Cross-kind cleanup by a general report prefix can also match user-owned exports.
 
-**Consequence:** `ReportFiles` keeps the accepted `Download/Guiyuan` share
-transport, with distinct `Guiyuan-Share-*` names, creation-owner filtering and
-per-kind bounded pruning; legacy ordinary report names are not inferred to be
-managed share files. Perfetto owns only its private staged files until an
-accepted round publishes a raw trace to user-controlled Downloads, then stops
-automatic ownership. Root command output is private and short lived, with
-process-bound release and one-time previous-process recovery; private history
-uses atomic replacement, corruption protection and count/byte bounds. Backup
-exports remain SAF-owned. No permanent scanner, global deletion service or
-storage permission is introduced. Future transport changes need new exact
+**Consequence:** `ReportFiles` owns managed shares. Performance history owns
+retention of automatically generated traces, including record-linked
+reconciliation and count/byte limits. `TraceFiles` serializes publication,
+reconciliation and explicit copies; deletion requires verified ownership,
+path, generated name and metadata. Explicit SAF exports and unknown files
+are outside automatic cleanup. Root command output is private and short-lived,
+with process-bound release and one-time previous-process recovery. Private
+history uses atomic replacement and preserves committed data on failed reads.
+See [PERFORMANCE](PERFORMANCE.md) for the current storage and measurement
+contract. No permanent scanner, global deletion service or storage permission
+is needed. Future transport changes need new exact
 recipient/device evidence.
