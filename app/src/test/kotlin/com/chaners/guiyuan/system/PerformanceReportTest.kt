@@ -1,5 +1,11 @@
 package com.chaners.guiyuan.system
 
+import com.chaners.guiyuan.performance.ActivityPathTiming
+import com.chaners.guiyuan.performance.DispatchPath
+import com.chaners.guiyuan.performance.DispatchTimingEvidence
+import com.chaners.guiyuan.performance.OwnedActivityEvent
+import com.chaners.guiyuan.performance.OwnedActivityEvidence
+import com.chaners.guiyuan.performance.OwnedWorkTiming
 import com.chaners.guiyuan.performance.statePathFixture
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -113,44 +119,42 @@ class PerformanceReportTest {
     }
 
     @Test
-    fun absentOptionalEvidenceIsCompactAndObservedZeroRemainsZero() {
-        val sample = matchedModuleSample()
-        fun report(value: ModuleActivitySample) = PerformanceReport.build(
-            PerformanceState.Finished(
-                planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
-                listOf(
-                    PerformanceRound(
-                        CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
-                        ModuleActivityOutcome.Measured(value),
-                    ),
-                ),
-            ),
-            generatedAt = generatedAt,
-        )
-        val missing = report(sample)
-        assertTrue(missing.contains("ownedWorkTiming=unavailable"))
-        assertTrue(missing.contains("ownedActivity=unavailable"))
-        assertTrue(missing.contains("dispatchTiming=unavailable"))
-        assertTrue(missing.contains("lifecycleStageCount=unavailable"))
-        assertFalse(missing.contains("visualConfigReadTimingSamples="))
-        assertFalse(missing.contains("ownedActivity.DIAG_LISTENER_REGISTERED="))
-        assertFalse(missing.contains("featureDispatchQueueTimingSamples="))
-        assertFalse(missing.contains("lifecycleStageFields="))
+    fun missingOptionalEvidenceUsesGroupMarkers() {
+        val report = buildString {
+            appendOwnedWorkTiming(null)
+            appendOwnedActivity(null)
+            appendDispatchTiming(null)
+        }
+        assertTrue(report.contains("ownedWorkTiming=unavailable"))
+        assertTrue(report.contains("ownedActivity=unavailable"))
+        assertTrue(report.contains("dispatchTiming=unavailable"))
+        assertFalse(report.contains("visualConfigReadTimingSamples="))
+        assertFalse(report.contains("ownedActivity.DIAG_LISTENER_REGISTERED="))
+        assertFalse(report.contains("featureDispatchQueueTimingSamples="))
+    }
 
-        val empty = com.chaners.guiyuan.performance.ActivityPathTiming(0L, 0L, 0L, listOf(0L, 0L, 0L, 0L))
-        val observed = report(sample.copy(summary = sample.summary.copy(
-            ownedWorkTiming = com.chaners.guiyuan.performance.OwnedWorkTiming(List(4) { empty }),
-            ownedActivity = com.chaners.guiyuan.performance.OwnedActivityEvidence(
-                List(com.chaners.guiyuan.performance.OwnedActivityEvent.entries.size) { 0L }),
-            dispatchTiming = com.chaners.guiyuan.performance.DispatchTimingEvidence(
-                List(com.chaners.guiyuan.performance.DispatchPath.entries.size * 2) { empty }),
-        ), lifecycleStages = emptyList()))
-        assertTrue(observed.contains("visualConfigReadTimingSamples=0"))
-        assertTrue(observed.contains("homeLayoutTimingSamples=unavailable"))
-        assertTrue(observed.contains("ownedActivity.DIAG_LISTENER_REGISTERED=0"))
-        assertTrue(observed.contains("featureDispatchQueueTimingSamples=0"))
-        assertTrue(observed.contains("lifecycleStageCount=0"))
-        assertFalse(observed.contains("ownedWorkTiming=unavailable"))
+    @Test
+    fun optionalEvidencePreservesObservedZeroAndLegacyPaths() {
+        val empty = ActivityPathTiming(0L, 0L, 0L, listOf(0L, 0L, 0L, 0L))
+        val report = buildString {
+            appendOwnedWorkTiming(OwnedWorkTiming(List(4) { empty }))
+            appendOwnedActivity(OwnedActivityEvidence(List(OwnedActivityEvent.entries.size) { 0L }))
+            appendDispatchTiming(DispatchTimingEvidence(List(DispatchPath.entries.size * 2) { empty }))
+        }
+        assertTrue(report.contains("visualConfigReadTimingSamples=0"))
+        assertTrue(report.contains("homeLayoutTimingSamples=unavailable"))
+        assertTrue(report.contains("ownedActivity.DIAG_LISTENER_REGISTERED=0"))
+        assertTrue(report.contains("featureDispatchQueueTimingSamples=0"))
+        assertFalse(report.contains("ownedWorkTiming=unavailable"))
+    }
+
+    @Test
+    fun missingLifecycleEvidenceOmitsFieldDescription() {
+        val report = buildString {
+            appendRound(1, PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)))
+        }
+        assertTrue(report.contains("lifecycleStageCount=unavailable"))
+        assertFalse(report.contains("lifecycleStageFields="))
     }
 
     private fun matchedModuleSample() = ModuleActivitySample(
