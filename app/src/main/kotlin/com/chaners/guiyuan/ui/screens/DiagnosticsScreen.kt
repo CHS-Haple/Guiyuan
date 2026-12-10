@@ -23,7 +23,7 @@ import com.chaners.guiyuan.settings.DiagRepo
 import com.chaners.guiyuan.system.DiagLogReader
 import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.system.DiagReport
-import com.chaners.guiyuan.system.DiagFiles
+import com.chaners.guiyuan.system.ReportFiles
 import com.chaners.guiyuan.system.ReportKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -178,13 +178,13 @@ internal fun DiagnosticsScreen(
 
     val exportLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.CreateDocument("text/plain"),
+            contract = ActivityResultContracts.CreateDocument(ReportFiles.MIME_TYPE),
         ) { uri ->
             exportOpen = false
             if (uri != null) {
                 withReport { report ->
                     val success =
-                        DiagFiles.write(
+                        ReportFiles.write(
                             context = context,
                             uri = uri,
                             report = report,
@@ -247,7 +247,7 @@ internal fun DiagnosticsScreen(
                         exportOpen = true
                         var launched = false
                         try {
-                            exportLauncher.launch(DiagFiles.fileName())
+                            exportLauncher.launch(ReportFiles.fileName(ReportKind.DIAGNOSTIC))
                             launched = true
                         } catch (_: ActivityNotFoundException) {
                             scope.launch { snackbarHostState.showSnackbar(exportFailMsg) }
