@@ -67,7 +67,7 @@ class TraceFilesExportTest {
         } else {
             check(uri == MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY))
             MatrixCursor(arrayOf("_id", "_display_name", "date_added", "_size")).apply {
-                addRow(arrayOf(1L, name, 2_000_000_000L, source.length()))
+                addRow(arrayOf<Any>(1L, name, 2_000_000_000L, source.length()))
             }
         }
 
