@@ -60,28 +60,15 @@ class DiagRuntimeDetailConfirmationTest {
         assertTrue(DiagReport.build(cleared).contains("systemUiDetailedConfirmed=true"))
         assertFalse(DiagReport.build(cleared).contains(line))
         assertFalse(cleared.copy(log = cleared.log.copy(liveSystemUiPids = emptySet())).isRuntimeDetailConfirmed())
-    }
 
-    @Test
-    fun clearedHistoryUsesLatestSessionEvenWhenExcludedFromHealthSnapshot() {
-        val previous = lspEvent(BIND, state = READY, level = DETAILED, session = "previous")
         val latest = DiagProtocol.format(
             event = "performance.lifecycleStage",
             component = "performanceLifecycle",
-            fields = mapOf("sessionId" to SESSION, "healthSnapshot" to "false"),
+            fields = mapOf("sessionId" to "newer", "healthSnapshot" to "false"),
         )
-        val captured = snapshot(listOf(previous, latest, "unstructured tail"))
-        val cleared = captured.copy(
-            log = captured.log.copy(
-                lines = emptyList(),
-                sessionLines = emptyList(),
-                clearedAt = LocalDateTime.parse("2026-11-08T09:01:00"),
-            ),
-            entries = emptyList(),
-            runtimeEvents = RuntimeEventSnapshot.fromLines(emptyList()),
-        )
-        assertFalse(cleared.isRuntimeDetailConfirmed())
-        assertTrue(DiagReport.build(cleared).contains("sessionId=current"))
+        val changed = cleared.copy(log = cleared.log.copy(stateSessionLines = listOf(line, latest, "unstructured tail")))
+        assertFalse(changed.isRuntimeDetailConfirmed())
+        assertTrue(DiagReport.build(changed).contains("sessionId=newer"))
     }
 
     @Test
