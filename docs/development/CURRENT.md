@@ -46,8 +46,7 @@ execution ownership is in [architecture](../architecture/README.md).
   unpadded Home peer row with native child clipping disabled, its reservation
   lease preserves native drawing outside that added padding and restores the
   original clip-to-padding flag when released. B2076 was accepted on device
-  and integrated in [#2177](https://github.com/CHS-Haple/Guiyuan/pull/2177);
-  this is not exhaustive motion or alternate-host certification.
+  and integrated in [#2177](https://github.com/CHS-Haple/Guiyuan/pull/2177).
 - **Keyguard/AOD:** these use one host-scoped family. AOD is never a Control
   Center transition source. Scene change, host replacement and stale native
   references invalidate only the affected projection; do not retain old View
@@ -58,30 +57,20 @@ execution ownership is in [architecture](../architecture/README.md).
   receipts. Failed independent release must keep ownership/ineligibility
   visible rather than declaring a successful rollback or reusing the session.
   Do not modify native FINAL geometry to hide drawing differences.
-- **Integrated SystemUI work [#1817](https://github.com/CHS-Haple/Guiyuan/pull/1817):**
-  retain Home and CC projections in their separate native lifecycles.
   Exact ROM403 source confirms native peer-row underflow, signal exceptions
-  and `paddingEnd` ownership. The work-branch retains only the compact steady
-  QS_FAKE end reservation;
-  the unfolding component envelope now controls visual reveal only and no
-  longer writes extra native peer padding. The parallel all-candidate width
-  cap and canvas clipping remain removed. Native FAKE host
-  width, native FINAL, native alpha/motion and Hot Reload remain OEM-owned.
-  The rotated FAKE native capacity lease is reacquired only after settled
-  native layout; a virtual motion carrier may exceed the current physical
-  host width without relaxing physical slot admission. The signed B1939
-  Canary passed the reported landscape-to-portrait first upward-close
-  disappearance on the maintainer's device. This does not certify every
-  crowded peer, charging/island, slow-close or alternative ROM scenario.
-  See the merged PR for exact-source acceptance and validation; dev's
-  post-merge CI passed.
+  and `paddingEnd` ownership. QS_FAKE reserves only its compact steady width;
+  unfolding controls visual reveal, not extra native padding. Native FAKE
+  width, FINAL geometry, alpha and motion remain OEM-owned. After rotation,
+  reacquire capacity only after native layout settles; virtual motion extent
+  does not relax physical slot admission. The landscape-to-portrait close
+  regression and focused B1939 acceptance are recorded in
+  [#1817](https://github.com/CHS-Haple/Guiyuan/pull/1817).
 - **Network and dual SIM:** native connectivity, subscription identity, radio
   state, tint and resource visibility are authoritative. The accepted
   [dual-SIM work #1205](https://github.com/CHS-Haple/Guiyuan/pull/1205)
-  includes a bounded SIM2-default-data activity check; it does not certify
-  every SIM switch, VPN transport transition, idle-activity visibility or
-  alternate carrier tree. Missing/ambiguous native facts fail native for the
-  smallest surface, without resetting saved user preferences.
+  includes a bounded SIM2-default-data activity check. Missing/ambiguous
+  native facts fail native for the smallest surface without resetting saved
+  user preferences.
 - **Battery, geometry and fonts:** preserve verified native resource identity
   and charging/optimization semantics; keep native slot occupancy separate
   from drawing and transition geometry. Use measured native font geometry for
@@ -130,55 +119,17 @@ focused device acceptance in [#2165](https://github.com/CHS-Haple/Guiyuan/pull/2
 after exact-source CI and signing; the merged tree matches that candidate.
 This does not establish exhaustive device or performance certification.
 
-- The pinned MIUIX graph retains the verified native and Glass
-  sheet motion,
-  Slider/ColorPicker interaction, Squircle rendering, top-bar state and the
-  navigation runtime through the matched dependency graph. Search uses
-  the public `SearchClearButton`; transformed menus share one settled placement
-  and follow upstream's shadowless glass-anchor material transition. The
-  diagnostics filter uses Start alignment; other menus keep their existing
-  anchors. Only Home's preview sandbox Card uses route-bound Expansion;
-  the existing route-owned lease and theme lifecycle are unchanged.
-  About title reveal follows the new upstream threshold/tween, not the old
-  scroll ramp. Full-screen navigation retains system corners, except in
-  multi-window mode. See the
-  [integration boundary](../../third_party/miuix-glass/README.md) for optional
-  feature decisions. The maintainer accepted signed B1940 from exact source
-  `323773127dc532765aacfaa5f38928ca0e1db787` after source/Maven CI and signing
-  passed ([#1834](https://github.com/CHS-Haple/Guiyuan/pull/1834#issuecomment-7118485814)).
-  This is a focused device acceptance, not exhaustive certification. Integrate
-  source without a second distribution Build; the delivered B1940 identity
-  remains attached to its original signed work-branch artifact.
-- The subsequent overlay update releases touch blocking at the visible exit
-  boundary and transfers any closing rebound to the persistent anchor. The
-  controlled search uses the matching visible-progress mount gate. Native
-  Dialog/Sheet motion and dropdown lifecycle come from the pinned graph;
-  local host retirement, submenu and Back ownership stay unchanged. The
-  overlay and Sheet changes received focused B1958 acceptance in
-  [#1867](https://github.com/CHS-Haple/Guiyuan/pull/1867), followed by source
-  promotion in [#1870](https://github.com/CHS-Haple/Guiyuan/pull/1870).
-  The public GlassBottomSheet header
-  consumes actual current-page scroll offset in the battery scheme deck;
-  content padding follows the measured header, with the existing dot rail
-  in the fixed header slot. The colour detail editor also opts into the
-  progressive header, sharing its request-scoped ScrollState with the header
-  and scrollbar; the Back action inherits the upstream scroll-linked material.
-  The agreement/colour editor scroll containers consume the supplied padding.
-  Agreement sheets also expose their document-scoped ScrollState to the header.
-  Dynamic glass fills and modal/overscroll fixes follow upstream defaults.
-
-- The `dev` MIUIX source/dependency graph includes `miuix-material` and
-  uses app-local Glass adapters. Do not adopt upstream changes or
-  `miuix-glass-android` wholesale based on commit similarity alone. The
-  [MIUIX Glass source boundary](../../third_party/miuix-glass/README.md)
-  documents the unified Dialog/Sheet/TopBar implementation using published
-  MIUIX APIs. Source-matched and published-Maven builds remain independent.
-- Glass shape, material, style, shadow and stroke presets reuse the pinned
-  upstream Material API. The #479 fused rim/stroke pass is enabled only under
-  its upstream shading, width and additive-blend conditions. Published MIUIX
-  owns refraction; the local action-bar pipeline retains only the required
-  underlay colour blending, and Guiyuan owns its popup, button and Back
-  lifecycle boundaries.
+- The [MIUIX Glass integration boundary](../../third_party/miuix-glass/README.md)
+  owns published Material, Dialog/Sheet/TopBar, overlay lifecycle, transformed
+  menu, search and app-local adapter details. Source-matched and published-Maven
+  builds remain independent.
+- Guiyuan keeps the leading diagnostics filter alignment, the preview
+  sandbox's route-bound Expansion and its existing lease/theme lifecycle,
+  About title threshold/tween, and full-screen corners except multi-window.
+  Native overlay touch release and closing rebound follow the pinned graph;
+  local popup retirement and controlled query ownership stay unchanged.
+  Battery and agreement Sheet header padding follows their actual scroll
+  states; the battery deck retains its dot rail and active page offset.
 - Dynamic color follows the pinned ThemeController and style-first example:
   system palette delegates to MIUIX; custom style uses the existing wallpaper
   seed, exposes every ThemePaletteStyle, and displays the effective fixed
@@ -220,10 +171,6 @@ This does not establish exhaustive device or performance certification.
   Progressive Sheet header Glass actions inherit the scroll-linked material
   and shadow; fixed non-overlay Sheet headers use ordinary actions as in the
   pinned upstream half-sheet example.
-- Single-interface migration and battery color controls received focused
-  B1952 device acceptance in [#1866](https://github.com/CHS-Haple/Guiyuan/pull/1866);
-  the integrated source tree matched that candidate and dev CI passed. This
-  does not by itself certify later overlay motion changes.
 - Scroll ownership follows the public MIUIX scrollbar APIs: measured columns
   use ScrollState; lazy log lists use the native estimated indicator. Hub
   browsing and search lists with heterogeneous card heights retain the
@@ -235,12 +182,8 @@ This does not establish exhaustive device or performance certification.
   `ScrollAwareGlassSegmentedTabRow` adapter arbitrates horizontal versus
   vertical intent using platform touch slop; upstream still owns tab rendering,
   material, animation and accessibility. Its retirement condition is documented
-  in the MIUIX Glass source boundary. Focused B1963 device acceptance and
-  source-matched CI/signing are recorded in
-  [#1871](https://github.com/CHS-Haple/Guiyuan/pull/1871) and
-  [#1206](https://github.com/CHS-Haple/Guiyuan/issues/1206#issuecomment-7148377108).
-  Lazy indicator estimation and pager transitions remain bounded risks, not
-  reasons to add unverified smoothing or timing compensation.
+  in the MIUIX Glass source boundary. Lazy indicator estimation and pager
+  transitions do not justify unverified smoothing or timing compensation.
 - OOBE permission help uses the public GlassTransformPopup at the Scaffold
   popup host, with one persistent anchor per permission and one selected
   explanation. The native transform owns bounds, material, Back and exit;
@@ -274,9 +217,9 @@ This does not establish exhaustive device or performance certification.
 
 Historical signed candidates, rejected experiments and release qualification
 are available in [Releases](https://github.com/CHS-Haple/Guiyuan/releases),
-[CHANGELOG](../../CHANGELOG.md), related PRs/issues, CI and this document's
-Git history.
-They are not separate current baselines or authorization for old workarounds.
+[CHANGELOG](../../CHANGELOG.md), related PRs/issues, CI and the
+[previous handoff](https://github.com/CHS-Haple/Guiyuan/blob/1f9b428cce5eb2be54ff6c97b9637d0e2d9c9909/docs/development/CURRENT.md).
+They are not separate current baselines.
 
 [stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.1.0
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
