@@ -80,7 +80,6 @@ class PerformanceExploratoryTest {
         assertTrue(report.contains("externalScreenOnAllowed=true"))
         assertTrue(report.contains("homeNavigationPolicy=false"))
         assertTrue(report.contains("exploratoryWorkloadComparable=false"))
-        assertTrue(report.contains("backgroundProcessSurvivalGuaranteed=false"))
         assertTrue(report.contains("modelTotalObservedNs=6000000"))
         assertTrue(report.contains("reason=TIMING_UNCERTAIN"))
         val record = PerformanceResultSnapshot(state, PerformanceReportContext(

@@ -28,7 +28,6 @@ internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
     val activity = (round.activity as? ModuleActivityOutcome.Measured)?.value?.summary
     val overlap = measuredWindowOverlap(cpu, activity)
     appendLine("cpuModuleWindowOverlapMs=${overlap ?: "unavailable"}")
-    appendLine("cpuModuleWindowsInterchangeable=false")
 }
 
 private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {

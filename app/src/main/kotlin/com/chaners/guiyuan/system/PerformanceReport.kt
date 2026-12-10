@@ -90,7 +90,7 @@ internal object PerformanceReport {
         appendLimitations()
         appendLine()
         appendLine("[Report]")
-        appendLine("schemaVersion=6")
+        appendLine("schemaVersion=7")
         appendLine("generatedAt=$generatedAt")
     }
 
@@ -123,8 +123,6 @@ internal object PerformanceReport {
         if (state is PerformanceState.Interrupted) appendLine("interruption=${state.reason.name}")
         appendLine("target=whole-SystemUI-process")
         appendLine("modulePathTarget=selected-Guiyuan-owned-boundaries")
-        appendLine("guiyuanExclusiveAttribution=false")
-        appendLine("batteryEnergyMeasured=false")
     }
 
     private fun StringBuilder.appendProtocol(plan: PerformancePlan, protocolVersion: Int) {
@@ -150,20 +148,15 @@ internal object PerformanceReport {
         }}")
         if (exploratory) {
             appendLine("externalScreenOnAllowed=true")
-            appendLine("backgroundProcessSurvivalGuaranteed=false")
-            appendLine("moduleEvidenceMayBeIndependentOfCpuWindow=true")
             appendLine("exploratoryWorkloadComparable=false")
         }
         appendTracePolicy(plan, protocol)
-        appendLine("scenarioVerified=false")
         appendLine("homeNavigationPolicy=$legacyExternal")
         appendLine("externalHostHiddenRequired=$legacyExternal")
-        appendLine("externalHostVisibilityIsNotSceneVerification=true")
         appendLine("preparationSeconds=${protocol.preparationSeconds}")
         if (protocol.guidedCycles > 0) {
             appendLine("plannedGuidedCycles=${protocol.guidedCycles}")
             appendLine("plannedGuidedCycleSeconds=${protocol.guidedCycleSeconds}")
-            appendLine("guidedCyclesObserved=unavailable")
         }
     }
 
@@ -191,7 +184,6 @@ internal object PerformanceReport {
                 appendLine("traceNativeLimitMs=${PerfettoTraceCapture.nativeLimitMs(protocol.duration)}")
                 appendLine("traceFileLimitBytes=${PerfettoTraceCapture.MAX_BYTES}")
             }
-            appendLine("traceRawFileExportIsSeparateFromTextReport=true")
             appendLine("traceSamplingMayAffectSystemPerformance=true")
         }
     }
@@ -199,7 +191,6 @@ internal object PerformanceReport {
     private fun StringBuilder.appendRepeatability(state: PerformanceState, rounds: List<PerformanceRound>) {
         val stats = if (state is PerformanceState.Finished) cpuRepeatability(state.plan, rounds) else null
         appendLine("[Repeatability]")
-        appendLine("strictComparisonVerified=false")
         appendLine("environmentObservation=endpoints-and-selected-events")
         appendLine("observationBoundary=cpu-endpoint-and-module-completion-grace-before-log-read")
         appendLine("batteryTemperatureRecordedNotControlled=true")
@@ -242,7 +233,6 @@ private fun StringBuilder.appendModuleFindings(state: PerformanceState) {
     appendFindingPath("model", findings?.model)
     appendFindingPath("draw", findings?.draw)
     appendLine("avoidedVisibilityInvalidations=${findings?.avoidedVisibilityInvalidations ?: "unavailable"}")
-    appendLine("findingsAreNotFrameTimeOrSavedCpu=true")
 }
 
 private fun StringBuilder.appendFindingPath(prefix: String, path: ModulePathFinding?) {
