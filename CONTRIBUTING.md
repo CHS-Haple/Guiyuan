@@ -131,12 +131,8 @@ because they hide one symptom.
 When several explanations remain plausible, prefer a bounded single-variable
 diagnostic.
 
-For MIUIX-facing UI adaptations, record before editing whether upstream provides
-a released API, an experimental PR/sample or no implementation; the exact
-source/revision and relevant layout, motion, state and lifecycle contract; the
-current Guiyuan mismatch; and the proposed adaptation and verification boundary.
-An upstream sample is evidence, not a mandatory public API. Do not replace an
-accepted control merely to match an illustrative demo.
+For MIUIX-facing UI adaptations, follow the upstream review and adoption
+criteria in [Diagnostics and UI](#diagnostics-and-ui).
 
 ## Runtime safety
 
@@ -282,16 +278,17 @@ Do not:
   `pending/ready/active` booleans;
 - force genuinely independent facts into one state machine for symmetry.
 
-Work in coherent reviewable batches. Before a non-trivial commit, review the
-complete base→HEAD diff for incomplete renames, compatibility-string changes,
-semantic drift, lifecycle/writer changes and unnecessary churn.
+Work in coherent reviewable batches.
 
 ### Pre-commit maintainability review
 
 Every non-trivial code batch gets a separate maintainability review before the
 final commit/CI checkpoint.
 
-Check touched code and relevant adjacent call sites for:
+Review the complete base→HEAD diff, touched code and adjacent call sites for:
+
+- incomplete renames, compatibility-string changes, semantic drift,
+  lifecycle/writer changes and unrelated churn;
 
 - unnecessarily long or suffix-stacked names;
 - boolean/nullable fields that actually encode one lifecycle;
@@ -340,23 +337,15 @@ fail-native fallback. Canary and Release share functional control flow.
 For app UI, prefer current MIUIX components and conventions. Persist real user
 preferences only; Preview/Sandbox state must not become runtime module state.
 
-Before UI changes, inspect applicable MIUIX upstream code, examples and
-PRs/issues. Record whether an upstream solution exists, its source, rules,
-applicable scenarios, current differences and intended approach before
-implementation. Adapt the full affected UI chain (layout, states, interactions,
-motion/glass, navigation, lifecycle and native capability fallbacks), not just
-controls. Recheck after editing, resolve deterministic issues and record
-evidence.
-
-Guiyuan follows one current MIUIX interface, not parallel OS-version style
-implementations. For each UI change, identify the affected surfaces, including
-native components, Glass material, navigation choices and actual capability
-fallbacks. Verify the corresponding pinned upstream revision and its layout,
-material, state, motion, interaction and lifecycle contracts before editing,
-then compare the final implementation against them. Cite the source and outcome
-in the PR; missing or unpublished guidance is an explicit evidence gap, not an
-invented upstream standard. Keep verification proportional to the affected
-call paths.
+Before UI changes, inspect applicable MIUIX code, examples and PRs/issues at
+the pinned revision. Guiyuan follows one current MIUIX interface, not parallel
+OS-version styles. Identify the affected native, Glass, navigation and
+capability-fallback surfaces; document upstream availability (released,
+experimental or absent), its layout, material, motion, state, interaction and
+lifecycle contracts, Guiyuan's mismatch and the chosen adaptation. An example
+is evidence, not a mandatory public API. Verify the full affected chain after
+editing, resolve deterministic findings and cite the source and outcome in
+the PR. Keep verification proportional; mark missing guidance as unverified.
 
 Also classify the upstream surface as the accepted
 pinned implementation or a new/materially revised PR or component. Explore
@@ -542,12 +531,6 @@ run title identifies the source branch and signing is named `Sign Canary`;
 `main` keeps an independent stable Release signing boundary. Changes not needing
 device evidence validate source without signing or allocating a new Build.
 
-Signed work-branch Canary is demand-driven. Decide whether device evidence is
-needed before the CI checkpoint; an ordinary source-validation run does not
-require a signed APK. Active protected `dev` and `main` use a deliberate new
-versionCode/buildId pair as the installable-distribution signal; without one,
-ordinary validation does not sign.
-
 For automatic work-branch signing, keep the PR Draft until the intended HEAD SHA
 is ready. The repository owner must post `B<build> Canary SHA <full HEAD SHA>`
 on that PR **before** source CI begins, then mark it ready. After successful
@@ -584,10 +567,8 @@ sufficient issue evidence.
 
 ## Versions, dependencies and release
 
-Current version/build identity comes from Gradle configuration. Change the
-displayed version only when explicitly requested; ordinary development retains
-the existing Build until a device-test or distribution APK checkpoint is
-deliberately selected (see Version and build identity above).
+See [Version and build identity](#version-and-build-identity) for the Gradle
+version and installable checkpoint rules.
 
 CHANGELOG records durable release-level changes, not failed experiments or
 Build-by-Build debugging history.
