@@ -65,7 +65,8 @@ writes and per-kind managed share cleanup, as for diagnostic reports. Keep the
 device-accepted MediaStore Downloads transport; new managed shares use a
 distinct UUID-suffixed Guiyuan-Share-* name. Publication is serialized within
 the app process. Cleanup follows successful same-kind publication and
-rechecks MediaStore owner, location, name, age and size. Never prune legacy ordinary names or user-owned exports by inference.
+rechecks MediaStore owner, location, name, age and size. Never prune legacy
+ordinary names or user-owned exports by inference.
 History keeps the newest records within the count and byte limits, preserving
 committed data if the newest record alone exceeds capacity. The text report
 records test-start device metadata, test start/end and report generation time
