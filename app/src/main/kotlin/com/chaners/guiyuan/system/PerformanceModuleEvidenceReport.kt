@@ -50,34 +50,46 @@ internal fun StringBuilder.appendSlowPaths(summary: com.chaners.guiyuan.performa
 
 internal fun StringBuilder.appendOwnedWorkTiming(evidence: com.chaners.guiyuan.performance.OwnedWorkTiming?) {
     appendLine("[Selected owned work]")
+    val valid = evidence?.takeIf { it.valid() }
+    if (valid == null) {
+        appendLine("ownedWorkTiming=unavailable")
+        return
+    }
     appendLine("ownedWorkScope=completed-config-reads-font-refresh-inventory-and-selected-render-boundaries")
     appendLine("ownedWorkIsNotAllBackgroundActivity=true")
-    val valid = evidence?.takeIf { it.valid() }
     com.chaners.guiyuan.performance.OwnedWorkPath.entries.forEach { path ->
-        appendPathTiming(path.reportPrefix, valid?.paths?.getOrNull(path.ordinal))
+        appendPathTiming(path.reportPrefix, valid.paths.getOrNull(path.ordinal))
     }
 }
 
 internal fun StringBuilder.appendOwnedActivity(evidence: com.chaners.guiyuan.performance.OwnedActivityEvidence?) {
     appendLine("[Selected listener and dispatch receipts]")
+    val counts = evidence?.takeIf { it.valid() }?.counts
+    if (counts == null) {
+        appendLine("ownedActivity=unavailable")
+        return
+    }
     appendLine("ownedActivityScope=four-preference-owners-and-existing-main-dispatch-sites")
     appendLine("ownedActivityNotLiveResourceCount=true")
     appendLine("dispatchAcceptedNotExecuted=true")
-    val counts = evidence?.takeIf { it.valid() }?.counts
     com.chaners.guiyuan.performance.OwnedActivityEvent.entries.forEach { event ->
-        appendLine("ownedActivity.${event.name}=${counts?.get(event.ordinal) ?: "unavailable"}")
+        appendLine("ownedActivity.${event.name}=${counts[event.ordinal]}")
     }
 }
 
 internal fun StringBuilder.appendDispatchTiming(evidence: com.chaners.guiyuan.performance.DispatchTimingEvidence?) {
     appendLine("[Selected queued callback timing]")
+    val paths = evidence?.takeIf { it.valid() }?.paths
+    if (paths == null) {
+        appendLine("dispatchTiming=unavailable")
+        return
+    }
     appendLine("dispatchTimingScope=feature-visual-font-existing-posted-callbacks")
     appendLine("dispatchQueueTiming=before-post-to-callback-entry")
     appendLine("dispatchExecutionTiming=callback-entry-to-normal-return-including-early-exit")
     appendLine("dispatchTimingNotNativeQueueOrExclusiveCpu=true")
-    val paths = evidence?.takeIf { it.valid() }?.paths
     com.chaners.guiyuan.performance.DispatchPath.entries.forEach { path ->
-        appendPathTiming(path.reportPrefix + "Queue", paths?.get(path.ordinal * 2))
-        appendPathTiming(path.reportPrefix + "Execution", paths?.get(path.ordinal * 2 + 1))
+        appendPathTiming(path.reportPrefix + "Queue", paths[path.ordinal * 2])
+        appendPathTiming(path.reportPrefix + "Execution", paths[path.ordinal * 2 + 1])
     }
 }
