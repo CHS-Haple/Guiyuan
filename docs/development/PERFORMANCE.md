@@ -451,11 +451,16 @@ The additional low-frequency instrumentation must still be measured on device.
 
 ## Selected owned-work timing
 
-The existing active lease also measures four concrete module-owned paths:
-visual/feature configuration reads, main-thread font-axis refresh requests
-and native inventory tree inspection. Counts, elapsed totals, maximums and
-the same validated timing bands are exported per path. Slow calls participate
-in the existing bounded slow-event selection with append-only path IDs.
+The active lease measures nine selected module-owned paths: visual/feature
+configuration reads, main-thread font-axis refresh requests, native inventory
+inspection, Home, Keyguard/AOD and CC projection layout, CC pre-draw and
+transition drawing. Older four-path evidence remains readable. Counts, elapsed
+totals, maximums and the same validated timing bands are exported per path.
+Absent or invalid optional owned-work, listener and dispatch evidence uses one
+unavailable marker per group; absent lifecycle evidence retains its unavailable
+stage count. Observed zeros and supported legacy paths retain their values.
+Slow calls participate in the existing bounded slow-event selection with
+append-only path IDs.
 The inventory timing excludes its downstream reporting callback. A returned
 call does not imply redundant work; zero samples means no completed call
 at the selected boundary during this observation, not proof of no idle

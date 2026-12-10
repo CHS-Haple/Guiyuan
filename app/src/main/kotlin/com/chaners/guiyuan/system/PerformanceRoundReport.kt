@@ -123,15 +123,19 @@ private fun StringBuilder.appendSample(sample: CpuMeasurement) {
 
 private fun StringBuilder.appendLifecycleStages(stages: List<PerformanceLifecycleStage>?) {
     appendLine("[Recent module lifecycle]")
+    if (stages == null) {
+        appendLine("lifecycleStageCount=unavailable")
+        return
+    }
     appendLine("lifecycleScope=retained-returned-stages-of-observed-generation")
     appendLine("lifecycleMayPrecedeCapture=true")
     appendLine("lifecycleReturnedIsNotHookSuccess=true")
     appendLine("lifecycleNotWholeProcessStartup=true")
     appendLine("lifecycleElapsedIncludesWaitAndSynchronousCallbacks=true")
     appendLine("lifecycleSandboxBindRequestMayPostToMain=true")
-    appendLine("lifecycleStageCount=${stages?.size ?: "unavailable"}")
+    appendLine("lifecycleStageCount=${stages.size}")
     appendLine("lifecycleStageFields=stage,startedBootNs,durationNs,linuxTid")
-    stages?.forEach { stage ->
+    stages.forEach { stage ->
         appendLine("lifecycleStage=${stage.stage},${stage.startedBootNs},${stage.durationNs},${stage.linuxTid}")
     }
 }
