@@ -77,7 +77,7 @@ internal object NativeVectorStroke {
                 if (depth != 0 || layers.isEmpty()) null
                 else Source(viewportWidth, viewportHeight, layers)
             }
-        }.onFailure { rethrowRenderFatal(it) }.getOrNull()
+        }.onFailure { SysUiFatal.rethrow(it) }.getOrNull()
     }
 
     private fun readLayer(
@@ -110,7 +110,7 @@ internal object NativeVectorStroke {
 
     fun style(source: Source, weight: Int): Styled? =
         runCatching { styleSource(source, weight) }
-            .onFailure { rethrowRenderFatal(it) }
+            .onFailure { SysUiFatal.rethrow(it) }
             .getOrNull()
 
     private fun styleSource(source: Source, weight: Int): Styled? {

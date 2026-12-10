@@ -2,7 +2,7 @@ package com.chaners.guiyuan.xposed
 
 import java.lang.reflect.InvocationTargetException
 
-// Reflection wrappers do not turn VM-fatal errors into recoverable failures.
+// Shared by Preview and SystemUI without loading the Xposed runtime owner.
 internal object SysUiFatal {
     fun cause(error: Throwable): Throwable? {
         val cause = (error as? InvocationTargetException)?.targetException ?: error
