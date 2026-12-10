@@ -546,9 +546,9 @@ generated name and metadata are required; explicit SAF copies and unknown
 files are excluded. History receipts are immutable; UI checks current file
 presence on entry, resume and cleanup.
 
-Text report schema 6 labels merged command output as output, not stderr or
-an error, and emits one saved-directory field. Historical captured text is
-unchanged.
+Text report schema 7 removes redundant fixed declarations while retaining
+measurement fields and scopes. Merged trace command output is labeled as output,
+with one saved-directory field. Historical captured text is unchanged.
 
 The inspector records observed event and frame spans, producer packet counts,
 service markers, positive loss signals and failed flush counts/final outcome.

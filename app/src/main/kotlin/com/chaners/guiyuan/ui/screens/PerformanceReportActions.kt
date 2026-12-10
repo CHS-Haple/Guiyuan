@@ -91,7 +91,7 @@ internal fun rememberPerformanceReportDispatcher(snackbar: SnackbarHostState): P
             dispatch(state) { captured ->
                 val exported = runCatchingUiOperation {
                     pending = buildPerformanceReport(captured, reportContext)
-                    launcher.launch(PerformanceReport.fileName())
+                    launcher.launch(ReportFiles.fileName(ReportKind.PERFORMANCE))
                 }.isSuccess
                 if (exported) null else {
                     pending = null

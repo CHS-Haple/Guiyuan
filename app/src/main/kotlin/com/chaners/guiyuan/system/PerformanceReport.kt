@@ -42,9 +42,6 @@ internal data class PerformanceResultSnapshot(
 
 /** Serializes a completed sample; does not re-run measurements or infer runtime Build identity. */
 internal object PerformanceReport {
-    fun fileName(now: OffsetDateTime = OffsetDateTime.now()): String =
-        ReportFiles.fileName(ReportKind.PERFORMANCE, now)
-
     fun canExport(state: PerformanceState): Boolean {
         if (state.plan.protocol == null) return false
         return when (state) {
