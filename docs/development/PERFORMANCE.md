@@ -63,12 +63,12 @@ The user may export or share immutable terminal test evidence through
 Android's CreateDocument picker or system chooser. ReportFiles owns UTF-8
 writes and per-kind managed share cleanup, as for diagnostic reports. Keep the
 device-accepted MediaStore Downloads transport; new managed shares use a
-distinct UUID-suffixed Guiyuan-Share-* name. Cleanup follows successful
+distinct UUID-suffixed Guiyuan-Share-* name. Publication is serialized within
+the app process. Cleanup follows successful
 same-kind publication and rechecks MediaStore owner, location, name, age and
 size. Never prune legacy ordinary names or user-owned exports by inference.
-History keeps the newest records
-within both the count and byte limits, preserving committed data if the newest
-record alone exceeds capacity. The text report
+History keeps the newest records within the count and byte limits, preserving
+committed data if the newest record alone exceeds capacity. The text report
 records test-start device metadata, test start/end and report generation time
 separately; export never re-runs measurement. Installed app Build is separate
 from module-reported runtime Build and generation, which remain unverified
@@ -93,9 +93,8 @@ validated by that observation.
 
 ## Module-local activity probe
 
-The existing activity probe counts four rendering operations over
-existing Guiyuan rendering operations: model evaluations, changed models,
-redraw requests and completed draws. These counters are **not** a diagnosis of
+The activity probe counts four Guiyuan rendering operations: model
+evaluations, changed models, redraw requests and completed draws. These counters are **not** a diagnosis of
 redundant rendering or a frame-rate/energy measurement. Repeated redraws can
 be legitimate animation, and model changes across Home/Keyguard/CC do not
 share a single rendering owner. Preview-only RenderView drawing is excluded.
@@ -129,8 +128,8 @@ Renewals do not reset observations or allow a retired generation to restart.
 The transport technically persists its last value
 until cleared, so the receiver validates strict bounds and ignores expired
 requests; it never treats the value as a durable setting. The App issues a
-UUIDv4 request through the existing
-XposedService remote-preference writer, waits for the absolute expiry boundary,
+UUIDv4 request through the existing XposedService remote-preference writer,
+waits for the absolute expiry boundary,
 and reads token-scoped diagnostic evidence **after** the CPU sample. The
 performance reader filters source lines before RootShell's 2 MiB retained-output
 limit. It searches the latest eight LSPosed module files in chronological
