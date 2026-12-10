@@ -68,9 +68,6 @@ internal object ReportFiles {
                         inserted = uri
                         writeAndPublishReport(resolver, uri, report)
                         pruneAfterShare(context, kind, uri)
-                        if (BuildConfig.DEBUG && kind == ReportKind.DIAGNOSTIC) {
-                            DiagShareDiagnostics.logPreparedReport(resolver, uri, SHARE_PATH)
-                        }
                         ShareFile(uri)
                     }
                 }
