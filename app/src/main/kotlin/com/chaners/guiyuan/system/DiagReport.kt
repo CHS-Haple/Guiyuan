@@ -29,7 +29,7 @@ internal object DiagReport {
         return buildString {
             appendLine("Guiyuan Diagnostic Report")
             appendLine()
-            appendAppInfo(level)
+            appendAppInfo()
             appendDiagnosticsState(snapshot)
             appendDeviceInfo(snapshot.env)
             appendLine("[Runtime snapshot]")
@@ -50,14 +50,13 @@ internal object DiagReport {
         }
     }
 
-    private fun StringBuilder.appendAppInfo(level: DiagLevel) {
+    private fun StringBuilder.appendAppInfo() {
         appendLine("[App]")
         appendLine("version=" + BuildConfig.VERSION_NAME)
         appendLine("build=" + BuildConfig.BUILD_ID)
         appendLine("package=" + BuildConfig.APPLICATION_ID)
         appendLine("buildType=" + BuildConfig.BUILD_TYPE)
         appendLine("channel=" + BuildConfig.BUILD_CHANNEL)
-        appendLine("diagnosticsPreference=" + level.name.lowercase())
         appendLine(
             "diagnosticsCapability=" +
                 when {
