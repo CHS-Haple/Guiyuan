@@ -79,7 +79,7 @@ private suspend fun exportTrace(context: Context, source: Uri?, destination: Uri
     require(!outputName.isNullOrBlank() && !TraceRetentionPolicy.isManagedName(outputName))
     val input = resolver.openInputStream(source) ?: error("Trace source unavailable")
     input.use { reader ->
-        val output = resolver.openOutputStream(destination, "w") ?: error("Trace destination unavailable")
+        val output = resolver.openOutputStream(destination, "wt") ?: error("Trace destination unavailable")
         output.use { writer ->
             copyTraceBytes(reader, writer, bytes)
         }
