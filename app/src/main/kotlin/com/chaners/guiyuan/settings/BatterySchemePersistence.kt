@@ -90,8 +90,7 @@ internal object BatterySchemePersistence {
         val base =
             BatteryBuiltInColorScheme.entries.firstOrNull { it.key == storedBase }
                 ?: BatteryBuiltInColorScheme.HYPEROS
-        var entries = BatteryColorSchemeEntries()
-        BatteryColorSlot.entries.forEach { slot ->
+        fun entry(slot: BatteryColorSlot): BatteryColorSchemeEntry {
             val source =
                 BatteryColorSchemeSource.fromPersisted(
                     preferences.getString(customSourceKey(id, slot), null),
@@ -99,16 +98,20 @@ internal object BatterySchemePersistence {
             val colorKey = customColorKey(id, slot)
             val color =
                 if (preferences.contains(colorKey)) {
-                    preferences.getInt(colorKey, 0).opaqueArgb()
+                    preferences.getInt(colorKey, 0)
                 } else {
                     batteryBuiltInColor(base, slot)
                 }
-            entries =
-                entries.withEntry(
-                    slot,
-                    BatteryColorSchemeEntry(source, color),
-                )
+            return BatteryColorSchemeEntry(source, color).normalized()
         }
+        val entries = BatteryColorSchemeEntries(
+            normal = entry(BatteryColorSlot.NORMAL),
+            powerSave = entry(BatteryColorSlot.POWER_SAVE),
+            performance = entry(BatteryColorSlot.PERFORMANCE),
+            superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
+            charging = entry(BatteryColorSlot.CHARGING),
+            low = entry(BatteryColorSlot.LOW),
+        )
         return BatteryCustomColorScheme(
             id = id,
             // Old names may contain control characters that backup files reject.
@@ -172,8 +175,7 @@ internal object BatterySchemePersistence {
         overrides: BatteryColorOverrides,
     ): BatteryColorSchemeEntries {
         val preset = BatteryColorSchemeSource.fromBuiltIn(builtIn)
-        var entries = BatteryColorSchemeEntries()
-        BatteryColorSlot.entries.forEach { slot ->
+        fun entry(slot: BatteryColorSlot): BatteryColorSchemeEntry {
             val storedCustom = overrides.colorFor(slot)
             val source =
                 schemeSourceFromLegacy(
@@ -181,15 +183,17 @@ internal object BatterySchemePersistence {
                     hasStoredCustom = storedCustom != null,
                     presetSource = preset,
                 )
-            val color =
-                storedCustom ?: batteryBuiltInColor(builtIn, slot)
-            entries =
-                entries.withEntry(
-                    slot,
-                    BatteryColorSchemeEntry(source, color),
-                )
+            val color = storedCustom ?: batteryBuiltInColor(builtIn, slot)
+            return BatteryColorSchemeEntry(source, color).normalized()
         }
-        return entries
+        return BatteryColorSchemeEntries(
+            normal = entry(BatteryColorSlot.NORMAL),
+            powerSave = entry(BatteryColorSlot.POWER_SAVE),
+            performance = entry(BatteryColorSlot.PERFORMANCE),
+            superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
+            charging = entry(BatteryColorSlot.CHARGING),
+            low = entry(BatteryColorSlot.LOW),
+        )
     }
 }
 
