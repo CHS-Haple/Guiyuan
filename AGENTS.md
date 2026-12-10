@@ -1,9 +1,7 @@
 # AI Coding Assistant Instructions
 
-For AI coding assistants working on Guiyuan. This file supplements
-[CONTRIBUTING.md](CONTRIBUTING.md), which remains the authoritative engineering,
-review and security standard for everyone. Human contributors do not need
-assistant-specific dialogue and tool instructions.
+For AI coding assistants working on Guiyuan. The engineering, review and
+security standard is [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Verify the actual state
 
@@ -20,22 +18,14 @@ assistant-specific dialogue and tool instructions.
 
 ## Investigate and communicate
 
-- For defects, distinguish observations from hypotheses. Trace relevant callers,
-  state sources, writers and lifecycle, then compare verified alternatives. Do
-  not invent alternative designs, evidence or tests to fill a template.
-- **Before MIUIX-facing UI edits**, briefly report the inspected upstream
-  revision and whether an API is released, experimental or absent; its layout,
-  state, motion, interaction and lifecycle contracts; Guiyuan's mismatch; the
-  chosen adaptation and its verification boundary. Check relevant native and
-  Glass surfaces, navigation choices and capability fallbacks separately.
-- Before non-trivial commits, inspect full base→HEAD diff and relevant adjacent
-  callers. Give a proportional report with code locations, actual verification
-  evidence, unsupported items, risks and gating conditions. Mark unrun tests as
-  unverified. A historical CI pass or signed older Build does not validate the
-  changed HEAD.
-- Do not fabricate PASS claims, N/N percentages, test coverage, runtime metrics
-  or status fields, and do not create proof-only abstractions, tests or verbose
-  checklist tables purely to make work look thorough.
+- Follow CONTRIBUTING for root-cause investigation, MIUIX upstream review and
+  pre-commit review. Distinguish observations from hypotheses. Before
+  MIUIX-facing edits, briefly report the source, affected contracts, mismatch,
+  chosen approach and verification boundary.
+- Report actual evidence and remaining gaps proportionately; a historical CI
+  pass or older signed Build does not verify the changed HEAD. Do not invent
+  test results, coverage, runtime metrics or alternatives, or create tests,
+  abstractions and checklists solely for appearances.
 
 ## Authorization and tools
 
@@ -70,6 +60,3 @@ assistant-specific dialogue and tool instructions.
 - Do not apply ordinary UI copy-shortening or semicolon-avoidance preferences to
   formal privacy and terms documents. Preserve necessary legal precision;
   compare the actual in-app and public policy text when editing.
-- Assistant-specific instructions supplement, rather than override, the
-  root-cause, lifecycle, single-writer, fail-native, review, signing and
-  security rules in CONTRIBUTING.
