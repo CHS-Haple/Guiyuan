@@ -20,20 +20,20 @@ internal object BatterySchemePersistence {
                 BATTERY_COLOR_SCHEME_SCHEMA_CURRENT
         ) return
 
-        val visual = preferences.readVisualCfg()
+        val base = BatteryBuiltInColorScheme.fromPreset(preferences.readBatteryColorPreset())
+        val modes = preferences.readBatteryColorModes()
+        val overrides = preferences.readBatteryColorOverrides()
         val needsCustom =
             BatteryColorSlot.entries.any { slot ->
-                visual.batteryColorModes.modeFor(slot) != BatteryColorMode.PRESET ||
-                    visual.batteryColorOverrides.colorFor(slot) != null
+                modes.modeFor(slot) != BatteryColorMode.PRESET || overrides.colorFor(slot) != null
             }
-        val base = BatteryBuiltInColorScheme.fromPreset(visual.batteryColorPreset)
         val legacyCustom =
             if (needsCustom) {
                 BatteryCustomColorScheme(
                     id = 1,
                     name = "",
                     baseTemplate = base,
-                    entries = entriesFromLegacyVisual(visual),
+                    entries = entriesFromLegacyColors(base, modes, overrides),
                 )
             } else {
                 null
@@ -166,17 +166,18 @@ internal object BatterySchemePersistence {
         }
     }
 
-    private fun entriesFromLegacyVisual(
-        visual: VisualCfg,
+    private fun entriesFromLegacyColors(
+        builtIn: BatteryBuiltInColorScheme,
+        modes: BatteryColorModes,
+        overrides: BatteryColorOverrides,
     ): BatteryColorSchemeEntries {
-        val builtIn = BatteryBuiltInColorScheme.fromPreset(visual.batteryColorPreset)
         val preset = BatteryColorSchemeSource.fromBuiltIn(builtIn)
         var entries = BatteryColorSchemeEntries()
         BatteryColorSlot.entries.forEach { slot ->
-            val storedCustom = visual.batteryColorOverrides.colorFor(slot)
+            val storedCustom = overrides.colorFor(slot)
             val source =
                 schemeSourceFromLegacy(
-                    mode = visual.batteryColorModes.modeFor(slot),
+                    mode = modes.modeFor(slot),
                     hasStoredCustom = storedCustom != null,
                     presetSource = preset,
                 )
