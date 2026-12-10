@@ -66,7 +66,8 @@ fun Modifier.bgEffect(
  * [ModifierNodeElement] that creates and updates [BgEffectNode] instances.
  *
  * Uses data-class equality to detect parameter changes and trigger node updates.
- * The [alpha] lambda is excluded from equality checks since it is a mutable callback.
+ * The [alpha] callback participates in data-class equality; a changed callback
+ * updates the node along with the other parameters.
  */
 private data class BgEffectElement(
     val state: BgEffectState,
