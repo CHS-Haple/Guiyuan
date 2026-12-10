@@ -333,7 +333,6 @@ navigation action's held/enabled state, touch exclusion and Liquid press
 linkage. Revisit the remaining adapters when the public API or caller
 requirements change.
 
-
 ## Public permission transform and conformance boundaries
 
 OOBE permission explanations use the published `GlassTransformPopup` and
