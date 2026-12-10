@@ -118,7 +118,12 @@ class PerformanceReportTest {
         fun report(value: ModuleActivitySample) = PerformanceReport.build(
             PerformanceState.Finished(
                 planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L),
-                listOf(PerformanceRound(CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE), ModuleActivityOutcome.Measured(value))),
+                listOf(
+                    PerformanceRound(
+                        CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE),
+                        ModuleActivityOutcome.Measured(value),
+                    ),
+                ),
             ),
             generatedAt = generatedAt,
         )
