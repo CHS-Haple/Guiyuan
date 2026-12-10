@@ -20,7 +20,9 @@ internal data class DiagSnapshot(
 
     internal val stateSessionId: String? =
         if (log.clearedAt == null) runtimeEvents.sessionId
-        else RuntimeEventSnapshot.fromLines(log.stateSessionLines).sessionId
+        else log.stateSessionLines.asReversed().firstNotNullOfOrNull { line ->
+            DiagProtocol.parse(line)?.fields?.get("sessionId")
+        }
 
     private fun diagnosticEntries(): Sequence<LogEntry> =
         stateEntries.asReversed().asSequence()
