@@ -43,7 +43,7 @@ internal fun StringBuilder.appendTraceReceipt(receipt: PerfettoTraceReceipt?) {
     appendLine("traceSavedSha256=${verified.sha256 ?: "unavailable"}")
     appendLine("traceCommandExitCode=${verified.exitCode ?: "unavailable"}")
     appendLine("traceCommandOutputExcerpt=${verified.stderrExcerpt ?: "unavailable"}")
-    appendLine("traceCommandOutputTruncated=${verified.stderrTruncated ?: "unavailable"}")
+    appendLine("traceCommandOutputTruncated=${verified.stderrTruncated}")
     appendLine("traceReadbackExitCode=${verified.readback?.exitCode ?: "unavailable"}")
     appendLine("traceReadbackTimedOut=${verified.readback?.timedOut ?: "unavailable"}")
     appendLine("traceReadbackErrorExcerpt=${verified.readback?.stderrExcerpt ?: "unavailable"}")
