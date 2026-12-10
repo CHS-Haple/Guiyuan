@@ -104,19 +104,20 @@ internal object BatterySchemePersistence {
                 }
             return BatteryColorSchemeEntry(source, color).normalized()
         }
+        val entries = BatteryColorSchemeEntries(
+            normal = entry(BatteryColorSlot.NORMAL),
+            powerSave = entry(BatteryColorSlot.POWER_SAVE),
+            performance = entry(BatteryColorSlot.PERFORMANCE),
+            superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
+            charging = entry(BatteryColorSlot.CHARGING),
+            low = entry(BatteryColorSlot.LOW),
+        )
         return BatteryCustomColorScheme(
             id = id,
             // Old names may contain control characters that backup files reject.
             name = normalizeCustomSchemeName(preferences.getString(prefix + "name", "") ?: ""),
             baseTemplate = base,
-            entries = BatteryColorSchemeEntries(
-                normal = entry(BatteryColorSlot.NORMAL),
-                powerSave = entry(BatteryColorSlot.POWER_SAVE),
-                performance = entry(BatteryColorSlot.PERFORMANCE),
-                superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
-                charging = entry(BatteryColorSlot.CHARGING),
-                low = entry(BatteryColorSlot.LOW),
-            ),
+            entries = entries,
         )
     }
 
