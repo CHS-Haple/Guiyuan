@@ -25,17 +25,15 @@ internal suspend fun shareReport(
                 clipData = ClipData.newUri(context.contentResolver, shareTitle, prepared.uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logIntent(sendIntent, prepared.uri)
             val chooserIntent = Intent.createChooser(sendIntent, shareTitle).apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(chooserIntent)
             launched = true
-            if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser()
             true
         }.onFailure { error ->
             rethrowUserOperationFatal(error)
-            if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooser(error)
+            if (kind == ReportKind.DIAGNOSTIC) DiagShareDiagnostics.logChooserFailure(error)
         }.getOrDefault(false)
     } finally {
         if (!launched) ReportFiles.discard(context, prepared)
