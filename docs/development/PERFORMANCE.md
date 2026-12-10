@@ -63,10 +63,12 @@ The user may export or share immutable terminal test evidence through
 Android's CreateDocument picker or system chooser. ReportFiles owns UTF-8
 writes and per-kind managed share cleanup, as for diagnostic reports. Keep the
 device-accepted MediaStore Downloads transport; new managed shares use a
-distinct Guiyuan-Share-* prefix and unique name. Never prune old ambiguous
-names or user-owned exports by inference. History keeps the newest records
-within both the count and byte limits, preserving committed data if the newest
-record alone exceeds capacity. Schema 5
+distinct UUID-suffixed Guiyuan-Share-* name. Publication is serialized within
+the app process. Cleanup follows successful same-kind publication and
+rechecks MediaStore owner, location, name, age and size. Never prune legacy
+ordinary names or user-owned exports by inference.
+History keeps the newest records within the count and byte limits, preserving
+committed data if the newest record alone exceeds capacity. The text report
 records test-start device metadata, test start/end and report generation time
 separately; export never re-runs measurement. Installed app Build is separate
 from module-reported runtime Build and generation, which remain unverified
@@ -83,15 +85,18 @@ memory, wakeups, frame latency or battery energy. Module-specific counters
 and runtime identity are separate generation-scoped observations, described
 below. Never infer runtime identity from the installed app version. Use external
 tracing for AOD, suspend and energy; no automatic diagnosis or score.
-The current source candidate still needs exact-head CI and physical-device
-validation, including background suspension and Root authorization latency.
+Focused B2068 device acceptance in
+[#2152](https://github.com/CHS-Haple/Guiyuan/pull/2152) covers a completed V8
+quick app-idle sample with matching runtime identity and valid module evidence.
+Background suspension and Root authorization latency were not independently
+validated by that observation.
 
-## Module-local activity probe (candidate only)
+## Module-local activity probe
 
-The source candidate adds a deliberately narrow four-counter observer over
-existing Guiyuan rendering operations: model evaluations, changed models,
-redraw requests and completed draws. These counters are **not** a diagnosis of
-redundant rendering or a frame-rate/energy measurement. Repeated redraws can
+The activity probe counts four Guiyuan rendering operations: model
+evaluations, changed models, redraw requests and completed draws. These
+counters are **not** a diagnosis of redundant rendering or a frame-rate/energy
+measurement. Repeated redraws can
 be legitimate animation, and model changes across Home/Keyguard/CC do not
 share a single rendering owner. Preview-only RenderView drawing is excluded.
 
@@ -123,10 +128,10 @@ elapsed-realtime deadline. Manual V2 requests renew that same token within a
 Renewals do not reset observations or allow a retired generation to restart.
 The transport technically persists its last value
 until cleared, so the receiver validates strict bounds and ignores expired
-requests; it never treats the value as a durable setting. The App-side
-candidate now issues a UUIDv4 request through the existing
-XposedService remote-preference writer, waits for the absolute expiry boundary,
-and reads token-scoped diagnostic evidence **after** the CPU sample. The
+requests; it never treats the value as a durable setting. The App issues a
+UUIDv4 request through the existing XposedService remote-preference writer,
+waits for the absolute expiry boundary, and reads token-scoped diagnostic
+evidence **after** the CPU sample. The
 performance reader filters source lines before RootShell's 2 MiB retained-output
 limit. It searches the latest eight LSPosed module files in chronological
 order, keeping current-PID generation markers, returned lifecycle stages and
@@ -144,8 +149,6 @@ Uncertain publication is cleared before CPU-only fallback. The request is
 cleared in the test job's cleanup; the module's
 absolute deadline independently stops counting after an App crash.
 
-The module summary declares its runtime Build, but this is not a source SHA or
-a substitute for identifying the installed signed APK at a device checkpoint.
 The optional V1 state receipt evidence counts completed calls into the existing
 battery, Wi-Fi semantic state and mobile signal store update paths from the
 selected live collector callbacks. A nonnull returned snapshot is counted as
@@ -181,8 +184,8 @@ rejects summaries finishing before the requested expiry. The producer and
 reader share the same observation-window rule: the start must precede expiry;
 the completion grace cannot authorize a late start. No wake lock,
 alarm or new background observer is added to force an exact deadline.
-End-to-end Xposed transport behavior and real-device accuracy are still
-unverified; the combined integration source is not an accepted release.
+The B2068 report in #2152 verifies one normal quick-mode transport and
+collection path, not all expiry, cancellation, reload or accuracy cases.
 
 ## User-facing test protocol
 
@@ -437,8 +440,10 @@ Timing includes any synchronous work/wait within the named call but excludes
 its own log publication. Returned does not mean success: existing install,
 restore and fallback diagnostics remain authoritative. Exceptions escaping a
 boundary have no returned record. No new startup Hook or forced restart.
-Retained records from the exact matching runtime generation and Build are
-included in performance exports, even if they precede the capture window;
+Binding stages distinguish diagnostic, feature, visual and sandbox requests;
+the sandbox request can post work to main and is not proof of completed
+binding. Retained records from the exact matching runtime generation and Build
+are included in performance exports, even if they precede the capture window;
 missing stages remain missing. Old-generation records are not joined across
 reloads and remain in runtime logs, not inferred from the new-generation report.
 This is not app/SystemUI TTID, first-frame timing or a controlled startup test.
@@ -488,7 +493,7 @@ record still requires timely expiry and matching token. Host relative clocks
 are not interpreted as BOOTTIME. Active-only receipt clock reads and wrapper
 costs need physical calibration; inactive paths perform no clock reads.
 
-## Optional system tracing (device validation required)
+## Optional system tracing
 
 System tracing is an independent, default-off collection setting available for
 application idle, Control Center, and free reproduction. The retired
@@ -505,7 +510,7 @@ or an actual interruption. Trace overhead is recorded as part of the plan;
 cross-history relative comparisons are not admitted for traced workloads.
 An incomplete or prematurely ended trace does not establish repeatability.
 
-The proposed native transport uses Perfetto's service-owned output_path under
+The native transport uses Perfetto's service-owned output_path under
 /data/misc/perfetto-traces with write_into_file and a UUID-scoped detach/attach
 session. The previously rejected output-FD transport is not reused.
 Separate 16/8/4 MiB buffers collect compact scheduling data, FrameTimeline,
@@ -541,16 +546,9 @@ generated name and metadata are required; explicit SAF copies and unknown
 files are excluded. History receipts are immutable; UI checks current file
 presence on entry, resume and cleanup.
 
-Cold and reload binding measurements distinguish diagnostic, feature, visual and
-sandbox bind requests. Reload source installation records its existing source
-calls separately, in unchanged order, without adding nested aggregate timings.
-Each stage measures elapsed return time, including synchronous callbacks and
-waiting; the sandbox bind request can post work to main and is not proof of
-completed binding. Older aggregate stage names remain readable.
-
-Text report schema 6 reports the merged command output as output, not stderr
-or an error, and emits one saved-directory field instead of two path fields.
-History serialization and captured report text remain unchanged.
+Text report schema 6 labels merged command output as output, not stderr or
+an error, and emits one saved-directory field. Historical captured text is
+unchanged.
 
 The inspector records observed event and frame spans, producer packet counts,
 service markers, positive loss signals and failed flush counts/final outcome.
@@ -573,12 +571,6 @@ Perfetto Trace Processor and actual Root/SELinux/service compatibility,
 long-session release, trace coverage, and measurement overhead require target
 device validation before release. Do not infer module causation from temporal
 overlap alone.
-
-Managed share files are serialized per app process and cleaned only after a
-successful same-kind publication. Cleanup limits eligibility to the exact
-UUID-suffixed generated filename and rechecks MediaStore owner, location, name,
-age and size at deletion. Document-picker exports and legacy ordinary filenames
-remain outside that cleanup policy.
 
 ## Probe overhead calibration (not yet measured)
 
@@ -623,7 +615,7 @@ evidence only, not measured elapsed cost or battery energy.
   layout readiness, AOD or hot-reload regressions. A draw witness cannot be
   removed merely because its triggering state appears equal.
 
-## First installable candidate acceptance checklist
+## Focused device regression scenarios
 
 Record exact APK hash, installed Build, loaded module Build when available,
 OS/SystemUI version, locale, display font scale and test protocol. Preserve
@@ -643,9 +635,9 @@ the report for any failure; a screenshot alone is not sampling evidence.
 | SystemUI restart / Hot Reload | Changed process or observed generation prevents matched-series aggregation; old request cannot replay |
 | Result details, report, dark mode, English and larger fonts | Consistent tri-state endpoint evidence; readable native MIUIX layout; export matches stored data |
 
-These are acceptance requirements, not results. Whole-SystemUI CPU and
-module work counts do not establish energy savings; use the independent
-device comparison protocol above for that claim.
+Use the scenarios relevant to the changed behavior. The original candidate
+acceptance record is in [#2152](https://github.com/CHS-Haple/Guiyuan/pull/2152);
+the table is not a device result.
 
 ### Report interaction acceptance
 
