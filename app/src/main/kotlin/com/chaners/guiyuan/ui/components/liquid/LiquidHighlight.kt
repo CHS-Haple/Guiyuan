@@ -4,8 +4,6 @@
 package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -25,13 +23,10 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 // Use its material shader API and the same radial-gradient fallback, without a second shader.
 internal class LiquidHighlight(
     private val scope: CoroutineScope,
-    private val position: (Size, Offset) -> Offset = { _, offset -> offset },
+    private val position: (Size) -> Offset,
 ) {
     private val pressSpec = spring(0.5f, 300f, 0.001f)
-    private val positionSpec = spring(0.5f, 300f, Offset.VisibilityThreshold)
     private val pressAnim = Animatable(0f, 0.001f)
-    private val positionAnim = Animatable(Offset.Zero, Offset.VectorConverter, Offset.VisibilityThreshold)
-    private var startPosition = Offset.Zero
 
     private val spotShader: RuntimeShader? =
         if (isRuntimeShaderSupported()) RuntimeShader(SPOT_SHADER) else null
@@ -43,7 +38,7 @@ internal class LiquidHighlight(
                 color = Color.White.copy(alpha = 0.06f * progress),
                 blendMode = BlendMode.Plus,
             )
-            val rawPosition = position(size, positionAnim.value)
+            val rawPosition = position(size)
             val center = Offset(
                 rawPosition.x.coerceIn(0f, size.width),
                 rawPosition.y.coerceIn(0f, size.height),
@@ -73,25 +68,16 @@ internal class LiquidHighlight(
 
     val gestureModifier: Modifier = Modifier.pointerInput(scope) {
         inspectLiquidDrag(
-            onStart = { down ->
-                startPosition = down.position
-                scope.launch {
-                    launch { pressAnim.animateTo(1f, pressSpec) }
-                    launch { positionAnim.snapTo(startPosition) }
-                }
+            onStart = {
+                scope.launch { pressAnim.animateTo(1f, pressSpec) }
             },
             onEnd = { release() },
             onCancel = { release() },
-        ) { change, _ ->
-            scope.launch { positionAnim.snapTo(change.position) }
-        }
+        ) { _, _ -> }
     }
 
     private fun release() {
-        scope.launch {
-            launch { pressAnim.animateTo(0f, pressSpec) }
-            launch { positionAnim.animateTo(startPosition, positionSpec) }
-        }
+        scope.launch { pressAnim.animateTo(0f, pressSpec) }
     }
 }
 

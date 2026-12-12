@@ -272,7 +272,7 @@ internal fun LiquidNavBar(
             remember(scope, motion, density) {
                 LiquidHighlight(
                     scope = scope,
-                    position = { size, _ ->
+                    position = { size ->
                         Offset(
                             x =
                                 if (currentLtr.value) {
