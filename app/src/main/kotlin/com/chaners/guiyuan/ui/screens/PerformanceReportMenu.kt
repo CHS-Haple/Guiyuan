@@ -43,6 +43,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -226,7 +227,9 @@ private fun ReportMenuTrigger(
 @Composable
 private fun ReportMoreIcon(placement: ReportMenuPlacement, label: String?, modifier: Modifier = Modifier) {
     Icon(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle),
+        painter = rememberSymbolPainter(
+            if (placement == ReportMenuPlacement.RECORD) MiuixIcons.Symbol.More else MiuixIcons.Symbol.MoreCircle,
+        ),
         contentDescription = label,
         modifier = modifier.then(if (placement == ReportMenuPlacement.PAGE) Modifier.size(28.dp) else Modifier),
     )
