@@ -252,12 +252,12 @@ private fun HubLiquidNavItems(
         mode = appearance.liquidMode,
         pressLink = liquidPressLink,
         interactive = interactive,
-    ) {
+    ) { tabInteractive ->
         items.forEachIndexed { index, item ->
             LiquidNavEntry(
                 contentMode = appearance.navContent,
                 selected = pageSelection.selectedPage == index,
-                onClick = if (interactive) ({ pageSelection.select(index) }) else null,
+                onClick = if (tabInteractive) ({ pageSelection.select(index) }) else null,
                 item = item,
             )
         }

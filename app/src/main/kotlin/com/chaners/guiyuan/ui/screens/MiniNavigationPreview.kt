@@ -195,7 +195,7 @@ private fun MiniLiquidNavigationPreview(
         mode = liquidMode,
         interactive = false,
         modifier = Modifier.padding(horizontal = HubBottomBarSpacing.horizontal).then(entrance),
-    ) {
+    ) { _ ->
         items.forEachIndexed { index, item ->
             LiquidNavEntry(
                 contentMode = content,
