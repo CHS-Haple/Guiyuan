@@ -1,7 +1,6 @@
 package com.chaners.guiyuan.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -25,7 +24,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -45,6 +43,7 @@ import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavEntranceState
 import com.chaners.guiyuan.ui.components.measuredNavTouchExtension
 import com.chaners.guiyuan.ui.components.navTouchExtension
+import com.chaners.guiyuan.ui.components.navigationBottomPadding
 import com.chaners.guiyuan.ui.glass.GlassNavigationBarLayout
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBar
@@ -132,15 +131,7 @@ private fun glassTouchExtension(bar: HubNavigation, visible: Boolean): Modifier 
     // The published MIUIX bar owns drawing, dragging, item motion and show/hide transitions.
     // Only the extra bottom hit strip belongs to Guiyuan; it is outside the bar's capsule.
     return if (bar.appearance.navTouchExtension && visible) {
-        val systemBottom = with(LocalDensity.current) {
-            maxOf(WindowInsets.navigationBars.getBottom(this), WindowInsets.captionBar.getBottom(this)).toDp()
-        }
-        // Match MIUIX's Android defaultWindowInsetsPadding bounds for hit testing only.
-        val bottomPadding = when {
-            systemBottom <= 16.dp -> 20.dp
-            systemBottom >= 28.dp -> systemBottom
-            else -> 12.dp + systemBottom
-        }
+        val bottomPadding = navigationBottomPadding()
         Modifier.navTouchExtension(
             geometry = NavTouchStripGeometry(
                 bottomPadding = bottomPadding,
@@ -192,8 +183,8 @@ internal fun HubNativeBottomBar(
 internal fun HubLiquidBottomBar(
     bar: HubNavigation,
     liquidBackdrop: Backdrop,
-    liquidBottomPadding: Dp,
 ) {
+    val liquidBottomPadding = navigationBottomPadding()
     val (appearance, dark, _, _, navigationAction, actionControls) = bar
     val liquidPressLink = remember { LiquidNavPressLink() }
     val barVisible = rememberBottomBarVisible(bar.foreground)

@@ -25,7 +25,6 @@ import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.ui.components.floatingNavBlur
-import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
 import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
@@ -121,7 +120,6 @@ internal fun MainHub(
         } else {
             Modifier
         }
-    val liquidBottomPadding = liquidNavBottomPadding()
     val navigation = HubNavigation(
         appearance, dark, items, pageSelection, navigationAction, actionControls,
         foreground = inputs.foreground,
@@ -136,7 +134,7 @@ internal fun MainHub(
                 // Glass without a usable shader falls back to native MIUIX.
                 (glassNavigation && navBackdrop == null) || !appearance.navEnabled -> HubNativeBottomBar(navigation, glassNavigation)
 
-                liquidBackdrop != null -> HubLiquidBottomBar(navigation, liquidBackdrop, liquidBottomPadding)
+                liquidBackdrop != null -> HubLiquidBottomBar(navigation, liquidBackdrop)
 
                 else -> HubFloatingBottomBar(navigation, navigationBarModifier, navBackdrop)
             }
