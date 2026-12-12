@@ -59,8 +59,8 @@ internal class LiquidDragMotion(
         Modifier.pointerInput(Unit) {
             inspectLiquidDrag(
                 onStart = { down ->
-                    onStarted(down.position)
                     press()
+                    onStarted(down.position)
                 },
                 onEnd = {
                     onStopped()
@@ -111,6 +111,8 @@ internal class LiquidDragMotion(
             valueAnim.animateTo(target, valueSpec) {
                 updateVelocity()
             }
+            // Only a completed position animation clears its final velocity sample.
+            velocityAnim.snapTo(0f)
         }
     }
 
