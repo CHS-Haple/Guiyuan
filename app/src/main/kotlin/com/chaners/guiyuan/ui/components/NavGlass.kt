@@ -1,8 +1,17 @@
 package com.chaners.guiyuan.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.settings.NavStyle
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -16,6 +25,23 @@ internal const val NAV_BLEND_ALPHA = 0.6f
 
 internal val NavStyle.requiresTextureBackdrop: Boolean
     get() = this == NavStyle.Blur || this == NavStyle.Glass
+
+// Match MIUIX NavigationBarInsets for local layout and touch geometry; its value provider is internal.
+@Composable
+internal fun navigationBottomPadding(): Dp {
+    val density = LocalDensity.current
+    val navigationBars = WindowInsets.navigationBars
+    val cutout = WindowInsets.displayCutout
+    val captionBar = WindowInsets.captionBar
+    val caption = animateDpAsState(
+        targetValue = with(density) { captionBar.getBottom(this).coerceAtLeast(0).toDp() },
+        animationSpec = tween(durationMillis = 300),
+        label = "navigationCaptionInset",
+    )
+    return with(density) {
+        maxOf(24.dp.roundToPx(), navigationBars.getBottom(this), cutout.getBottom(this), caption.value.roundToPx()).toDp()
+    }
+}
 
 @Composable
 internal fun Modifier.floatingNavBlur(

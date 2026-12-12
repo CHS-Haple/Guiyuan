@@ -7,7 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -52,7 +52,7 @@ private val glassHighlight = EdgeStroke(
     color = Color.White.copy(alpha = 0.12f),
     primary = EdgeLightSource(0.5f, -0.3f, -0.05f, intensity = 1f),
     secondary = EdgeLightSource(0.5f, 0.8f, -0.5f, intensity = 0.4f),
-    peak = EdgePeak.Dual,
+    peak = EdgePeak.Axial,
 )
 
 private const val GRAVITY_THRESHOLD_SQ = 0.01f
@@ -72,7 +72,7 @@ internal fun rememberGlassTilt(interactive: Boolean): State<GlassTilt> {
     // Reuse MIUIX's smoothed, lifecycle-owned sensor state; previews stay static.
     val tilt = rememberDeviceTilt()
     return remember(tilt) {
-        derivedStateOf {
+        computedStateOf {
             val pose = tilt.value
             val validGravity =
                 pose.gravityX * pose.gravityX + pose.gravityY * pose.gravityY > GRAVITY_THRESHOLD_SQ
@@ -108,6 +108,10 @@ internal fun litHighlight(tilt: GlassTilt, offsetDegrees: Float): EdgeStroke {
         primary = glassHighlight.primary.copy(
             x = 0.5f + cos(rad) + dx,
             y = 0.7f + sin(rad),
+        ),
+        secondary = glassHighlight.secondary.copy(
+            x = 0.5f - cos(rad) - dx,
+            y = 0.7f - sin(rad),
         ),
     )
 }
@@ -199,7 +203,7 @@ internal fun Modifier.liquidRailSurface(
     if (backdrop == null) return this.clip(shape).background(color)
     val params = mode.params()
     val tilt = rememberGlassTilt(interactive = true)
-    val rim = remember(tilt) { derivedStateOf { litHighlight(tilt.value, -45f) } }
+    val rim = remember(tilt) { computedStateOf { litHighlight(tilt.value, -45f) } }
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
@@ -254,7 +258,7 @@ internal fun Modifier.liquidRailSelectedSurface(
     if (backdrop == null) return this
     val selectedBackgroundColor = GlassNavigationBarDefaults.indicatorColor()
     val tilt = rememberGlassTilt(interactive = true)
-    val rim = remember(tilt) { derivedStateOf { litHighlight(tilt.value, 90f) } }
+    val rim = remember(tilt) { computedStateOf { litHighlight(tilt.value, 90f) } }
     val progress by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),

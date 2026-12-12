@@ -6,6 +6,7 @@ import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import top.yukonga.miuix.kmp.material.EdgePeak
 
 class LiquidNavBarLightTest {
     @Test
@@ -59,6 +60,19 @@ class LiquidNavBarLightTest {
         val at75 = litHighlight(GlassTilt(0f, angle75, 0f), -45f).primary
         val at85 = litHighlight(GlassTilt(0f, angle85, 0f), -45f).primary
         assertTrue(kotlin.math.abs(at75.x - at85.x) > 0.01f)
+    }
+
+    @Test
+    fun axialLightsRemainOppositeWithPitchAndRoll() {
+        val tilt = GlassTilt(0.5f, 1f, 0.5f)
+        for (offset in listOf(-45f, 90f)) {
+            val stroke = litHighlight(tilt, offset)
+            assertEquals(EdgePeak.Axial, stroke.peak)
+            assertEquals(1f, stroke.primary.x + stroke.secondary.x, 0.0001f)
+            assertEquals(1.4f, stroke.primary.y + stroke.secondary.y, 0.0001f)
+            assertEquals(1f, stroke.primary.intensity, 0f)
+            assertEquals(0.4f, stroke.secondary.intensity, 0f)
+        }
     }
 
     @Test

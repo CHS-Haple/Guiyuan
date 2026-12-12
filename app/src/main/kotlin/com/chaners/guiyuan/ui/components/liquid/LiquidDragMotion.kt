@@ -19,7 +19,7 @@ import kotlin.math.abs
 
 private const val SelectionVisibilityThreshold = 0.001f
 
-// Adapted from AndroidLiquidGlass catalog's DampedDragAnimation (Apache-2.0).
+// Adapted from AndroidLiquidGlass and MIUIX's DampedDragAnimation example (Apache-2.0).
 internal class LiquidDragMotion(
     private val scope: CoroutineScope,
     initialValue: Float,
@@ -55,11 +55,11 @@ internal class LiquidDragMotion(
     val velocity: Float get() = velocityAnim.value
 
     val modifier: Modifier =
-        Modifier.pointerInput(Unit) {
+        Modifier.pointerInput(this) {
             inspectLiquidDrag(
                 onStart = { down ->
-                    onStarted(down.position)
                     press()
+                    onStarted(down.position)
                 },
                 onEnd = {
                     onStopped()
@@ -110,10 +110,12 @@ internal class LiquidDragMotion(
         val target = value.coerceIn(range)
         if (target == requestedValue) return
         requestedValue = target
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             valueAnim.animateTo(target, valueSpec) {
                 updateVelocity()
             }
+            // Only a completed position animation clears its final velocity sample.
+            velocityAnim.snapTo(0f)
         }
     }
 
@@ -139,6 +141,6 @@ internal class LiquidDragMotion(
         )
         val width = range.endInclusive - range.start
         val target = if (width == 0f) 0f else velocityTracker.calculateVelocity().x / width
-        scope.launch { velocityAnim.animateTo(target, velocitySpec) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { velocityAnim.snapTo(target) }
     }
 }
