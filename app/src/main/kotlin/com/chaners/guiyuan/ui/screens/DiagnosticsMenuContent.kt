@@ -24,7 +24,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
@@ -303,7 +303,7 @@ internal fun DiagMenu(
 
     val icon: @Composable () -> Unit = {
         Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle),
             contentDescription = title,
             modifier = Modifier.size(28.dp),
         )

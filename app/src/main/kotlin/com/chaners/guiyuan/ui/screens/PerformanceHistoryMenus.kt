@@ -37,7 +37,7 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -135,7 +135,7 @@ internal fun HistoryManageAction(
             )),
         ),
     ) {
-        Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), contentDescription = label, modifier = Modifier.size(28.dp))
+        Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle), contentDescription = label, modifier = Modifier.size(28.dp))
     }
 }
 
