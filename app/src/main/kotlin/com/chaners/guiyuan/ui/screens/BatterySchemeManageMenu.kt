@@ -41,7 +41,7 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.DialogLayout
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
@@ -116,7 +116,7 @@ private fun BatterySchemeGlassManageMenu(
             anchor = anchor,
             backdrop = backdrop,
             anchorContent = {
-                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.More), contentDescription = null)
+                Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle), contentDescription = null)
             },
         ) {
             GlassManageMenuItems(
@@ -170,7 +170,7 @@ private fun GlassManageMenuTrigger(
             modifier = modifier,
         ) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle),
                 contentDescription = stringResource(R.string.battery_custom_scheme_manage),
                 modifier = anchorContent,
             )
@@ -252,7 +252,7 @@ private fun BatterySchemeNativeManageMenu(
             modifier = modifier,
         ) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle),
                 contentDescription = stringResource(R.string.battery_custom_scheme_manage),
             )
         }
