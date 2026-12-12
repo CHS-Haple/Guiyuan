@@ -30,7 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -160,10 +160,10 @@ internal fun LiquidNavBar(
     val pillShape = remember { CircleShape }
     val tilt = rememberGlassTilt(interactive)
     val panelHighlight = remember(tilt) {
-        derivedStateOf { litHighlight(tilt.value, -45f) }
+        computedStateOf { litHighlight(tilt.value, -45f) }
     }
     val pillHighlight = remember(tilt) {
-        derivedStateOf { litHighlight(tilt.value, 90f) }
+        computedStateOf { litHighlight(tilt.value, 90f) }
     }
 
     BoxWithConstraints(
@@ -180,10 +180,9 @@ internal fun LiquidNavBar(
         val tabWidthPx = rememberUpdatedState(tabWidth)
         val offsetAnim = remember { Animatable(0f) }
         val panelOffsetState = remember(density) {
-            derivedStateOf {
-                val fraction =
-                    (offsetAnim.value / widthPx.value)
-                        .fastCoerceIn(-1f, 1f)
+            computedStateOf {
+                val width = widthPx.value
+                val fraction = if (width > 0) (offsetAnim.value / width).fastCoerceIn(-1f, 1f) else 0f
                 with(density) {
                     4.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction))
                 }

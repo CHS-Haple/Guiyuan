@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -18,7 +19,7 @@ import kotlin.math.abs
 
 private const val SelectionVisibilityThreshold = 0.001f
 
-// Adapted from AndroidLiquidGlass catalog's DampedDragAnimation (Apache-2.0).
+// Adapted from AndroidLiquidGlass and MIUIX's DampedDragAnimation example (Apache-2.0).
 internal class LiquidDragMotion(
     private val scope: CoroutineScope,
     initialValue: Float,
@@ -106,7 +107,7 @@ internal class LiquidDragMotion(
     fun updateValue(value: Float) {
         val target = value.coerceIn(range)
         requestedValue = target
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             valueAnim.animateTo(target, valueSpec) {
                 updateVelocity()
             }
@@ -135,6 +136,6 @@ internal class LiquidDragMotion(
         )
         val width = range.endInclusive - range.start
         val target = if (width == 0f) 0f else velocityTracker.calculateVelocity().x / width
-        scope.launch { velocityAnim.animateTo(target, velocitySpec) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { velocityAnim.snapTo(target) }
     }
 }
