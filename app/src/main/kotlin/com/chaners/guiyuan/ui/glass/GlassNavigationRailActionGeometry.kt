@@ -42,6 +42,7 @@ internal fun Density.railCollapsedVisualCenterOffset(
     val lensShift = railLiquidGroupCenterCorrection(
         liquid.lensEdge.overhangPx(widthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx()),
         collapsed,
+        actionFraction,
     )
     return (groupShift + lensShift).toDp()
 }
@@ -50,9 +51,14 @@ internal fun Density.railCollapsedVisualCenterOffset(
 internal fun railCollapsedActionGroupShift(reservedWidthPx: Float, actionFraction: Float, collapsedFraction: Float): Float =
     -reservedWidthPx * actionFraction.fastCoerceIn(0f, 1f) * collapsedFraction.fastCoerceIn(0f, 1f) / 2f
 
-/** One right-overhanging lens must not move the centre of the capsule-action group. */
-internal fun railLiquidGroupCenterCorrection(endOverhangPx: Float, collapsedFraction: Float): Float =
-    -endOverhangPx.coerceAtLeast(0f) * collapsedFraction.fastCoerceIn(0f, 1f) / 2f
+/** Fade the lens's group-centering correction with the action's existing visibility motion. */
+internal fun railLiquidGroupCenterCorrection(
+    endOverhangPx: Float,
+    collapsedFraction: Float,
+    actionFraction: Float,
+): Float =
+    -endOverhangPx.coerceAtLeast(0f) * collapsedFraction.fastCoerceIn(0f, 1f) *
+        actionFraction.fastCoerceIn(0f, 1f) / 2f
 
 /** Render the action next to the existing rail panel at its physical press edge. */
 internal fun Density.railTrailingActionOffset(
