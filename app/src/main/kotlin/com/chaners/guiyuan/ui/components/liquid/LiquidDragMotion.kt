@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -44,7 +45,6 @@ internal class LiquidDragMotion(
     private val scaleYAnim = Animatable(1f, 0.001f)
     private val mutex = MutatorMutex()
     private val velocityTracker = VelocityTracker()
-    private var pressJob: Job? = null
     private var releaseJob: Job? = null
 
     val value: Float get() = valueAnim.value
@@ -78,13 +78,8 @@ internal class LiquidDragMotion(
 
     fun press() {
         releaseJob?.cancel()
-        pressJob?.cancel()
         velocityTracker.resetTracking()
-        pressJob = scope.launch {
-            launch { pressAnim.animateTo(1f, pressSpec) }
-            launch { scaleXAnim.animateTo(LiquidFeedbackSpec.PressedLensScale, scaleXSpec) }
-            launch { scaleYAnim.animateTo(LiquidFeedbackSpec.PressedLensScale, scaleYSpec) }
-        }
+        animatePress(pressed = true)
     }
 
     fun release() {
@@ -97,14 +92,23 @@ internal class LiquidDragMotion(
                     .filter { abs(it - valueAnim.targetValue) < threshold }
                     .first()
             }
-            launch { pressAnim.animateTo(0f, pressSpec) }
-            launch { scaleXAnim.animateTo(1f, scaleXSpec) }
-            launch { scaleYAnim.animateTo(1f, scaleYSpec) }
+            animatePress(pressed = false)
         }
+    }
+
+    // Retarget the existing springs directly so interruption retains their current velocity.
+    // The release job only waits for selection settle; it does not own the springs.
+    private fun animatePress(pressed: Boolean) {
+        val progress = if (pressed) 1f else 0f
+        val scale = if (pressed) LiquidFeedbackSpec.PressedLensScale else 1f
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { pressAnim.animateTo(progress, pressSpec) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { scaleXAnim.animateTo(scale, scaleXSpec) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { scaleYAnim.animateTo(scale, scaleYSpec) }
     }
 
     fun updateValue(value: Float) {
         val target = value.coerceIn(range)
+        if (target == requestedValue) return
         requestedValue = target
         scope.launch {
             valueAnim.animateTo(target, valueSpec) {
