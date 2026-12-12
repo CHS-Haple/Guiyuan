@@ -146,7 +146,7 @@ internal fun LiquidNavBar(
     interactive: Boolean = true,
     modifier: Modifier = Modifier,
     pressLink: LiquidNavPressLink? = null,
-    content: @Composable RowScope.() -> Unit,
+    content: @Composable RowScope.(interactive: Boolean) -> Unit,
 ) {
     require(tabsCount > 0)
 
@@ -347,7 +347,7 @@ internal fun LiquidNavBar(
             verticalAlignment = Alignment.CenterVertically,
             content = {
                 CompositionLocalProvider(LocalContentColor provides normalColor) {
-                    content()
+                    content(interactive)
                 }
             },
         )
@@ -385,7 +385,7 @@ internal fun LiquidNavBar(
                             .fillMaxSize()
                             .padding(horizontal = LiquidNavSpec.contentPadding),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = content,
+                    content = { content(false) },
                 )
             }
 

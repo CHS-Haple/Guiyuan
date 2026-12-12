@@ -11,6 +11,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.util.fastFirstOrNull
+import kotlinx.coroutines.CancellationException
 
 // Adapted from AndroidLiquidGlass catalog's DragGestureInspector (Apache-2.0).
 internal suspend fun PointerInputScope.inspectLiquidDrag(
@@ -23,13 +24,16 @@ internal suspend fun PointerInputScope.inspectLiquidDrag(
         val initialDown = awaitFirstDown(false, PointerEventPass.Initial)
         val down = awaitFirstDown(false)
         onStart(down)
-        onDrag(initialDown, Offset.Zero)
-
-        val up =
+        val up = try {
+            onDrag(initialDown, Offset.Zero)
             dragLiquid(
                 pointerId = initialDown.id,
                 onDrag = { onDrag(it, it.positionChange()) },
             )
+        } catch (cancelled: CancellationException) {
+            onCancel()
+            throw cancelled
+        }
         if (up == null) onCancel() else onEnd(up)
     }
 }
