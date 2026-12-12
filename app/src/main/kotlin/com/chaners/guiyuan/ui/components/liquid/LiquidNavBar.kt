@@ -1,8 +1,6 @@
 package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.selection.selectableGroup
@@ -14,14 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -51,7 +46,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
@@ -115,24 +109,6 @@ internal class LiquidNavPressLink {
 
     internal fun attach(value: Source) { source = value }
     internal fun detach(value: Source) { if (source === value) source = null }
-}
-
-@Composable
-internal fun liquidNavBottomPadding(): Dp {
-    val density = LocalDensity.current
-    val navigationInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val captionInset = with(density) { WindowInsets.captionBar.getBottom(this).toDp() }
-    val animatedCaptionInset by animateDpAsState(
-        targetValue = captionInset.coerceAtLeast(0.dp),
-        animationSpec = tween(durationMillis = 300),
-        label = "liquidNavigationCaptionBarHeight",
-    )
-    val bottomInset = maxOf(navigationInset, animatedCaptionInset)
-    return when {
-        bottomInset <= 16.dp -> 20.dp
-        bottomInset >= 28.dp -> bottomInset
-        else -> 12.dp + bottomInset
-    }
 }
 
 @Composable

@@ -32,7 +32,7 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
 import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavEntry
 import com.chaners.guiyuan.ui.HubBottomBarSpacing
-import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomPadding
+import com.chaners.guiyuan.ui.components.navigationBottomPadding
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
 import com.chaners.guiyuan.ui.glass.GlassNavigationPreviewBar
@@ -80,7 +80,7 @@ internal fun MiniNavigationPreview(
         }
     val liquidBottomSpace =
         if (liquidBackdrop != null) {
-            liquidNavBottomPadding()
+            navigationBottomPadding()
         } else {
             0.dp
         }
