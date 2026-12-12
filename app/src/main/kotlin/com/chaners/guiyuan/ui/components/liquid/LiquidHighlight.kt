@@ -12,7 +12,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.material.RuntimeShader
@@ -23,7 +22,6 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 // Use its material shader API and the same radial-gradient fallback, without a second shader.
 internal class LiquidHighlight(
     private val scope: CoroutineScope,
-    private val position: (Size) -> Offset,
 ) {
     private val pressSpec = spring(0.5f, 300f, 0.001f)
     private val pressAnim = Animatable(0f, 0.001f)
@@ -31,7 +29,7 @@ internal class LiquidHighlight(
     private val spotShader: RuntimeShader? =
         if (isRuntimeShaderSupported()) RuntimeShader(SPOT_SHADER) else null
 
-    val modifier: Modifier = Modifier.drawWithContent {
+    fun drawModifier(position: (Size) -> Offset): Modifier = Modifier.drawWithContent {
         val progress = pressAnim.value
         if (progress > 0f) {
             drawRect(
@@ -66,17 +64,11 @@ internal class LiquidHighlight(
         drawContent()
     }
 
-    val gestureModifier: Modifier = Modifier.pointerInput(scope) {
-        inspectLiquidDrag(
-            onStart = {
-                scope.launch { pressAnim.animateTo(1f, pressSpec) }
-            },
-            onEnd = { release() },
-            onCancel = { release() },
-        ) { _, _ -> }
+    fun press() {
+        scope.launch { pressAnim.animateTo(1f, pressSpec) }
     }
 
-    private fun release() {
+    fun release() {
         scope.launch { pressAnim.animateTo(0f, pressSpec) }
     }
 }

@@ -195,6 +195,7 @@ internal fun LiquidNavBar(
         val scope = rememberCoroutineScope()
         var currentIndex by remember { mutableIntStateOf(selectedIndex()) }
         val onSelectedUpdated by rememberUpdatedState(onSelected)
+        val highlight = remember(scope, tabsCount, density) { LiquidHighlight(scope) }
         val motion =
             // The tab count owns the animation range; dimensions remain live.
             remember(scope, tabsCount, density) {
@@ -204,6 +205,7 @@ internal fun LiquidNavBar(
                     range = 0f..(tabsCount - 1).toFloat(),
                     canDrag = { position -> position.x in 0f..widthPx.value.toFloat() },
                     onStarted = { position ->
+                        highlight.press()
                         val tabWidth = tabWidthPx.value
                         if (tabWidth > 0f) {
                             val logicalX = if (currentLtr.value) position.x else widthPx.value.toFloat() - position.x
@@ -215,6 +217,7 @@ internal fun LiquidNavBar(
                         }
                     },
                     onStopped = {
+                        highlight.release()
                         val target = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                         if (currentIndex != target) {
                             currentIndex = target
@@ -224,6 +227,7 @@ internal fun LiquidNavBar(
                         scope.launch { offsetAnim.animateTo(0f, spring(1f, 300f, 0.5f)) }
                     },
                     onCancelled = {
+                        highlight.release()
                         // A cancelled pointer sequence must not commit a different page.
                         updateValue(currentIndex.toFloat())
                         scope.launch { offsetAnim.animateTo(0f, spring(1f, 300f, 0.5f)) }
@@ -268,25 +272,19 @@ internal fun LiquidNavBar(
                 }
         }
 
-        val highlight =
-            remember(scope, motion, density) {
-                LiquidHighlight(
-                    scope = scope,
-                    position = { size ->
-                        Offset(
-                            x =
-                                if (currentLtr.value) {
-                                    (motion.value + 0.5f) * tabWidthPx.value + panelOffset
-                                } else {
-                                    size.width -
-                                        (motion.value + 0.5f) * tabWidthPx.value +
-                                        panelOffset
-                                },
-                            y = size.height / 2f,
-                        )
-                    },
+        val highlightModifier = remember(highlight, motion, density) {
+            highlight.drawModifier { size ->
+                Offset(
+                    x =
+                        if (currentLtr.value) {
+                            (motion.value + 0.5f) * tabWidthPx.value + panelOffset
+                        } else {
+                            size.width - (motion.value + 0.5f) * tabWidthPx.value + panelOffset
+                        },
+                    y = size.height / 2f,
                 )
             }
+        }
 
         Row(
             modifier =
@@ -332,9 +330,8 @@ internal fun LiquidNavBar(
                             drawRect(containerColor)
                         },
                     )
-                    .then(highlight.modifier)
+                    .then(highlightModifier)
                     // The upstream gesture surface is the entire bar, not the moving selected pill.
-                    .then(if (interactive) highlight.gestureModifier else Modifier)
                     .then(if (interactive) motion.modifier else Modifier)
                     // Only real tab content determines the bar height, as in GlassNavigationBar.
                     .heightIn(min = LiquidNavSpec.height)
@@ -380,7 +377,7 @@ internal fun LiquidNavBar(
                                 },
                                 onDrawSurface = { drawRect(containerColor) },
                             )
-                            .then(highlight.modifier)
+                            .then(highlightModifier)
                             .fillMaxSize()
                             .padding(horizontal = LiquidNavSpec.contentPadding),
                     verticalAlignment = Alignment.CenterVertically,

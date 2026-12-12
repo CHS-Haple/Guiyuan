@@ -56,7 +56,7 @@ internal class LiquidDragMotion(
     val velocity: Float get() = velocityAnim.value
 
     val modifier: Modifier =
-        Modifier.pointerInput(Unit) {
+        Modifier.pointerInput(this) {
             inspectLiquidDrag(
                 onStart = { down ->
                     press()
