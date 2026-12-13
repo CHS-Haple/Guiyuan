@@ -55,10 +55,13 @@ internal fun liquidRailVisibleLensOverhangPx(
     lensRightPx: Float,
     animatedLensX: Float,
     lensGrowthPx: Float,
+    endInsetPx: Float,
 ): Float {
     val range = LiquidFeedbackSpec.PressedLensScale - 1f
     val extension = lensGrowthPx / 2f * ((animatedLensX - 1f) / range)
-    return ((lensRightPx + extension - panelWidthPx) * panelScale).coerceAtLeast(0f)
+    val reach = lensRightPx + extension - panelWidthPx
+    val band = minOf(extension.coerceAtLeast(0f), endInsetPx.coerceAtLeast(0f))
+    return liquidOuterReachPx(0f, reach, band) * panelScale
 }
 
 /** Portrait-width panel press growth, kept bounded by the long side of a wide rail. */

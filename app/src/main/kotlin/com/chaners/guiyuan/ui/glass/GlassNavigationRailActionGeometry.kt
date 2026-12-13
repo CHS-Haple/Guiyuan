@@ -40,7 +40,9 @@ internal fun Density.railCollapsedVisualCenterOffset(
         widthPx, panelHeight.toPx(), LiquidFeedbackSpec.PressedPanelGrowth.toPx(), liquid.press.value,
     )
     val lensShift = railLiquidGroupCenterCorrection(
-        liquid.lensEdge.overhangPx(widthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx()),
+        liquid.lensEdge.overhangPx(
+            widthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(), RailCollapsedEndPadding.toPx(),
+        ),
         collapsed,
         actionFraction,
     )
@@ -84,7 +86,7 @@ internal fun Density.railTrailingActionOffset(
         )
     } else 1f
     val lensOverhang = if (liquid) placement.motion.liquid.lensEdge.overhangPx(
-        panelWidthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(),
+        panelWidthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(), RailCollapsedEndPadding.toPx(),
     ) else 0f
 
     return IntOffset(

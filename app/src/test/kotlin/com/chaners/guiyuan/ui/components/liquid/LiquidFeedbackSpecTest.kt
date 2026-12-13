@@ -57,22 +57,30 @@ class LiquidFeedbackSpecTest {
     @Test fun railMiddleLensDoesNotReserveTheLastTabsOverhang() {
         val pressed = LiquidFeedbackSpec.PressedLensScale
         assertEquals(0f, liquidRailVisibleLensOverhangPx(
-            320f, 1.05f, 230f, pressed, 22f,
+            320f, 1.05f, 230f, pressed, 22f, 3f,
         ), 0.001f)
         assertEquals(0f, liquidRailVisibleLensOverhangPx(
-            320f, 1.05f, 317f, 1f, 22f,
+            320f, 1.05f, 317f, 1f, 22f, 3f,
         ), 0.001f)
     }
 
     @Test fun railRightmostLensUsesItsCurrentSpringEvenDuringOvershoot() {
         val pressed = LiquidFeedbackSpec.PressedLensScale
         assertEquals(8.4f, liquidRailVisibleLensOverhangPx(
-            320f, 1.05f, 317f, pressed, 22f,
+            320f, 1.05f, 317f, pressed, 22f, 3f,
         ), 0.001f)
         val overshoot = 1f + (pressed - 1f) * 1.1f
         assertEquals(9.555f, liquidRailVisibleLensOverhangPx(
-            320f, 1.05f, 317f, overshoot, 22f,
+            320f, 1.05f, 317f, overshoot, 22f, 3f,
         ), 0.001f)
+    }
+
+    @Test fun railEdgeHandoffUsesItsOwnInsetAndDoesNotSnap() {
+        val pressed = LiquidFeedbackSpec.PressedLensScale
+        assertEquals(0f, liquidRailVisibleLensOverhangPx(320f, 1f, 306f, pressed, 22f, 3f), 0.001f)
+        assertEquals(0.75f, liquidRailVisibleLensOverhangPx(320f, 1f, 309f, pressed, 22f, 3f), 0.001f)
+        assertEquals(3f, liquidRailVisibleLensOverhangPx(320f, 1f, 312f, pressed, 22f, 3f), 0.001f)
+        assertEquals(0f, liquidRailVisibleLensOverhangPx(320f, 1f, 320f, 1f, 22f, 3f), 0.001f)
     }
 
     @Test fun compactPanelUsesThePortraitPressGrowth() {

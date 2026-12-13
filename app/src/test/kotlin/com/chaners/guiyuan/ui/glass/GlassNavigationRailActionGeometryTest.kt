@@ -119,7 +119,7 @@ class GlassNavigationRailActionGeometryTest {
                 (com.chaners.guiyuan.ui.components.liquid.LiquidFeedbackSpec.PressedLensScale - 1f) * press
             for (lensRight in listOf(150f, 246f, 314f)) {
                 val overhang = com.chaners.guiyuan.ui.components.liquid.liquidRailVisibleLensOverhangPx(
-                    panelWidth, scale, lensRight, lensScale, 22f,
+                    panelWidth, scale, lensRight, lensScale, 22f, RailCollapsedEndPadding.value,
                 )
                 val correction = railLiquidGroupCenterCorrection(overhang, 1f, 1f)
                 val visibleLeft = panelStart + correction - panelWidth * (scale - 1f) / 2f
