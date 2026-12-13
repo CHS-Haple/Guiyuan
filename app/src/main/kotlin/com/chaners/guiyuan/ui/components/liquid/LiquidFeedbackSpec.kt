@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /** Portrait and wide rails share the same proportional Liquid press feedback. */
 internal object LiquidFeedbackSpec {
@@ -31,11 +32,21 @@ internal fun liquidPortraitActionReachPx(
     lensScaleX: Float,
     lensDistanceFromEndPx: Float,
     endInsetPx: Float,
-): Float = maxOf(
-    0f,
-    panelReachPx,
-    (lensScaleX - 1f) * lensWidthPx / 2f - lensDistanceFromEndPx - endInsetPx,
-)
+): Float {
+    val panel = panelReachPx.coerceAtLeast(0f)
+    val lens = (lensScaleX - 1f) * lensWidthPx / 2f - lensDistanceFromEndPx - endInsetPx
+    // Only blend the two edges near their intersection, within the existing inset.
+    return liquidOuterReachPx(panel, lens, minOf(panel, endInsetPx.coerceAtLeast(0f)))
+}
+
+/** Tangent-continuous upper envelope; exact outside the transition band, never below either edge. */
+internal fun liquidOuterReachPx(panel: Float, lens: Float, band: Float): Float {
+    val outer = maxOf(panel, lens)
+    val remaining = band - abs(panel - lens)
+    return if (band > 0f && remaining > 0f) {
+        outer + remaining * remaining / (4f * band)
+    } else outer
+}
 
 /** Only the live selection lens, not a hypothetical last-tab lens, can extend past the panel. */
 internal fun liquidRailVisibleLensOverhangPx(

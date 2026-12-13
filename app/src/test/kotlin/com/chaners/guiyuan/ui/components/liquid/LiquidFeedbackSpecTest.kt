@@ -16,7 +16,7 @@ class LiquidFeedbackSpecTest {
         assertEquals(0f, liquidPortraitActionReachPx(
             0f, 84f, 1f, 0f, 4f,
         ), 0.001f)
-        assertEquals(4.4f, liquidPortraitActionReachPx(
+        assertEquals(5.21f, liquidPortraitActionReachPx(
             4f, 84f, 1.2f, 0f, 4f,
         ), 0.001f)
     }
@@ -31,6 +31,27 @@ class LiquidFeedbackSpecTest {
         assertEquals(0f, liquidPortraitActionReachPx(
             0f, 0f, stretched, 0f, 4f,
         ), 0.001f)
+    }
+
+    @Test fun portraitEdgeHandoffIsContinuousAndNeverOverlaps() {
+        val panel = 8f
+        val band = 4f
+        assertEquals(8f, liquidOuterReachPx(panel, 4f, band), 0.001f)
+        assertEquals(9f, liquidOuterReachPx(panel, 8f, band), 0.001f)
+        assertEquals(12f, liquidOuterReachPx(panel, 12f, band), 0.001f)
+        val leftSlope = (liquidOuterReachPx(panel, 8f, band) -
+            liquidOuterReachPx(panel, 7.99f, band)) / 0.01f
+        val rightSlope = (liquidOuterReachPx(panel, 8.01f, band) -
+            liquidOuterReachPx(panel, 8f, band)) / 0.01f
+        assertEquals(0.5f, leftSlope, 0.01f)
+        assertEquals(leftSlope, rightSlope, 0.01f)
+        for (step in -100..100) {
+            val lens = panel + step / 10f
+            val reach = liquidOuterReachPx(panel, lens, band)
+            org.junit.Assert.assertTrue(reach >= maxOf(panel, lens))
+            org.junit.Assert.assertTrue(reach <= maxOf(panel, lens) + band / 4f)
+        }
+        assertEquals(0f, liquidOuterReachPx(0f, 0f, 0f), 0.001f)
     }
 
     @Test fun railMiddleLensDoesNotReserveTheLastTabsOverhang() {

@@ -2,13 +2,14 @@ package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.MutatorMutex
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -31,7 +32,6 @@ internal class LiquidDragMotion(
     private val onDrag: LiquidDragMotion.(Offset) -> Unit,
 ) {
     private val valueSpec = spring(1f, 1000f, SelectionVisibilityThreshold)
-    private val velocitySpec = spring(0.5f, 300f, SelectionVisibilityThreshold * 10f)
     private val pressSpec = spring(1f, 1000f, 0.001f)
     private val scaleXSpec = spring(0.6f, 250f, 0.001f)
     private val scaleYSpec = spring(0.7f, 250f, 0.001f)
@@ -39,12 +39,10 @@ internal class LiquidDragMotion(
     // The UI gesture's requested destination is synchronous; Animatable schedules frames later.
     private var requestedValue = initialValue.coerceIn(range)
     private val valueAnim = Animatable(initialValue, SelectionVisibilityThreshold)
-    private val velocityAnim = Animatable(0f, 5f)
+    private var renderedVelocity by mutableFloatStateOf(0f)
     private val pressAnim = Animatable(0f, 0.001f)
     private val scaleXAnim = Animatable(1f, 0.001f)
     private val scaleYAnim = Animatable(1f, 0.001f)
-    private val mutex = MutatorMutex()
-    private val velocityTracker = VelocityTracker()
     private var releaseJob: Job? = null
 
     val value: Float get() = valueAnim.value
@@ -52,7 +50,7 @@ internal class LiquidDragMotion(
     val pressProgress: Float get() = pressAnim.value
     val scaleX: Float get() = scaleXAnim.value
     val scaleY: Float get() = scaleYAnim.value
-    val velocity: Float get() = velocityAnim.value
+    val velocity: Float get() = renderedVelocity
 
     val modifier: Modifier =
         Modifier.pointerInput(this) {
@@ -78,7 +76,6 @@ internal class LiquidDragMotion(
 
     fun press() {
         releaseJob?.cancel()
-        velocityTracker.resetTracking()
         animatePress(pressed = true)
     }
 
@@ -111,36 +108,18 @@ internal class LiquidDragMotion(
         if (target == requestedValue) return
         requestedValue = target
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val width = range.endInclusive - range.start
             valueAnim.animateTo(target, valueSpec) {
-                updateVelocity()
+                // Use the same spring's instantaneous derivative, not a wall-clock estimate.
+                renderedVelocity = if (width > 0f) this.velocity / width else 0f
             }
-            // Only a completed position animation clears its final velocity sample.
-            velocityAnim.snapTo(0f)
+            renderedVelocity = 0f
         }
     }
 
     fun animateToValue(value: Float) {
-        val target = value.coerceIn(range)
-        requestedValue = target
-        scope.launch {
-            mutex.mutate {
-                press()
-                launch { valueAnim.animateTo(target, valueSpec) }
-                if (velocity != 0f) {
-                    launch { velocityAnim.animateTo(0f, velocitySpec) }
-                }
-                release()
-            }
-        }
-    }
-
-    private fun updateVelocity() {
-        velocityTracker.addPosition(
-            android.os.SystemClock.uptimeMillis(),
-            Offset(value, 0f),
-        )
-        val width = range.endInclusive - range.start
-        val target = if (width == 0f) 0f else velocityTracker.calculateVelocity().x / width
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { velocityAnim.snapTo(target) }
+        press()
+        updateValue(value)
+        release()
     }
 }
