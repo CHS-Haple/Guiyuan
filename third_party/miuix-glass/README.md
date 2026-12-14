@@ -7,26 +7,22 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The accepted graph targets `0.9.5-aae541d3-SNAPSHOT` at
-  `aae541d36e6c2bffa89a263dd5da1ace993ac6f7`.
-  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/47983301441),
-  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/47983301487)
-  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/47983301178)
-  succeeded at this exact revision. The graph prevents ancestor and active
-  backdrop self-sampling, removes the custom `rememberLayerBackdrop(onDraw)`
-  parameter, and uses smooth corners for native Glass dialog and popup actions.
-  Relative to `2ff508c5`, it also prevents descendant traversal after a
-  backdrop node detaches, restores Pager left/right accessibility actions
-  with layout-direction and reverse-layout handling, and updates Nucleus to
-  3.0.4. Retain sibling capture/consumer ownership and existing capture-only underlays;
-  do not bypass the new guard. Reviewed Guiyuan capture constructors use the
-  default or named `onDrawUnderlay` API, which remains supported. Guiyuan's
-  custom search composition uses public defaults rather than the complete
-  upstream GlassSearchOverlay, so its short-scroll fade is not automatically
-  replaced. This graph was accepted after source and published-package CI
-  and focused B2072 device regression in
-  [#2165](https://github.com/CHS-Haple/Guiyuan/pull/2165). See
-  [CURRENT](../../docs/development/CURRENT.md) for the acceptance boundary.
+- The accepted graph targets `0.9.5-48dfafa8-SNAPSHOT` at
+  `48dfafa8241a10f418fe99941e752e83fc23ba95`.
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/48952439415),
+  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/48952439409)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/48952439446)
+  succeeded at this revision. The graph retains backdrop self-sampling and
+  detach guards, public named `onDrawUnderlay`, smooth Glass corners and
+  Pager accessibility. Keep capture/consumer ownership and do not bypass
+  the guards. The local navigation inset value follows the upstream rule
+  (24 dp minimum, navigation bars, cutout and animated caption inset) for
+  Liquid, preview and Glass touch extension; the native bar owns its layout.
+  Cascading menus record the primary backdrop only while a submenu is active
+  or exiting. Controlled search still uses public defaults and its local
+  query/underlay boundary. The graph passed independent Maven API verification,
+  source-matched CI and focused B2080 device acceptance in
+  [#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215).
   Future revisions require their own source-matched CI and applicable
   device evidence.
 - Keep native short-scroll Sheet blur/reset, palette and surface defaults,
@@ -350,4 +346,8 @@ published search dimensions and the native muted-colour selection. Liquid
 bottom navigation uses content-driven minimum height and deferred measured
 lens/capture layers, with upstream tab insets, instead of allowing a backdrop
 child to expand the Scaffold. The public regular Glass bar owns its own
-layout. No upstream Liquid lens API exists in this revision.
+layout. No upstream Liquid lens API exists in this revision. The retained
+Liquid adaptation uses the final upstream example's input/capture separation,
+Axial lighting and outline reuse. Its position spring supplies optical
+velocity directly; a bounded smooth outer-edge envelope maintains clearance
+in portrait and collapsed Rail without adding another motion owner.
