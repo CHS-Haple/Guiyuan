@@ -1,8 +1,6 @@
 package com.chaners.guiyuan.ui.components.liquid
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.selection.selectableGroup
@@ -14,14 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -30,7 +25,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +46,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
@@ -118,24 +112,6 @@ internal class LiquidNavPressLink {
 }
 
 @Composable
-internal fun liquidNavBottomPadding(): Dp {
-    val density = LocalDensity.current
-    val navigationInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val captionInset = with(density) { WindowInsets.captionBar.getBottom(this).toDp() }
-    val animatedCaptionInset by animateDpAsState(
-        targetValue = captionInset.coerceAtLeast(0.dp),
-        animationSpec = tween(durationMillis = 300),
-        label = "liquidNavigationCaptionBarHeight",
-    )
-    val bottomInset = maxOf(navigationInset, animatedCaptionInset)
-    return when {
-        bottomInset <= 16.dp -> 20.dp
-        bottomInset >= 28.dp -> bottomInset
-        else -> 12.dp + bottomInset
-    }
-}
-
-@Composable
 internal fun LiquidNavBar(
     selectedIndex: () -> Int,
     onSelected: (Int) -> Unit,
@@ -146,7 +122,7 @@ internal fun LiquidNavBar(
     interactive: Boolean = true,
     modifier: Modifier = Modifier,
     pressLink: LiquidNavPressLink? = null,
-    content: @Composable RowScope.() -> Unit,
+    content: @Composable RowScope.(interactive: Boolean) -> Unit,
 ) {
     require(tabsCount > 0)
 
@@ -160,10 +136,10 @@ internal fun LiquidNavBar(
     val pillShape = remember { CircleShape }
     val tilt = rememberGlassTilt(interactive)
     val panelHighlight = remember(tilt) {
-        derivedStateOf { litHighlight(tilt.value, -45f) }
+        computedStateOf { litHighlight(tilt.value, -45f) }
     }
     val pillHighlight = remember(tilt) {
-        derivedStateOf { litHighlight(tilt.value, 90f) }
+        computedStateOf { litHighlight(tilt.value, 90f) }
     }
 
     BoxWithConstraints(
@@ -180,10 +156,9 @@ internal fun LiquidNavBar(
         val tabWidthPx = rememberUpdatedState(tabWidth)
         val offsetAnim = remember { Animatable(0f) }
         val panelOffsetState = remember(density) {
-            derivedStateOf {
-                val fraction =
-                    (offsetAnim.value / widthPx.value)
-                        .fastCoerceIn(-1f, 1f)
+            computedStateOf {
+                val width = widthPx.value
+                val fraction = if (width > 0) (offsetAnim.value / width).fastCoerceIn(-1f, 1f) else 0f
                 with(density) {
                     4.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction))
                 }
@@ -196,6 +171,7 @@ internal fun LiquidNavBar(
         val scope = rememberCoroutineScope()
         var currentIndex by remember { mutableIntStateOf(selectedIndex()) }
         val onSelectedUpdated by rememberUpdatedState(onSelected)
+        val highlight = remember(scope, tabsCount, density) { LiquidHighlight(scope) }
         val motion =
             // The tab count owns the animation range; dimensions remain live.
             remember(scope, tabsCount, density) {
@@ -205,6 +181,7 @@ internal fun LiquidNavBar(
                     range = 0f..(tabsCount - 1).toFloat(),
                     canDrag = { position -> position.x in 0f..widthPx.value.toFloat() },
                     onStarted = { position ->
+                        highlight.press()
                         val tabWidth = tabWidthPx.value
                         if (tabWidth > 0f) {
                             val logicalX = if (currentLtr.value) position.x else widthPx.value.toFloat() - position.x
@@ -216,6 +193,7 @@ internal fun LiquidNavBar(
                         }
                     },
                     onStopped = {
+                        highlight.release()
                         val target = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                         if (currentIndex != target) {
                             currentIndex = target
@@ -225,6 +203,7 @@ internal fun LiquidNavBar(
                         scope.launch { offsetAnim.animateTo(0f, spring(1f, 300f, 0.5f)) }
                     },
                     onCancelled = {
+                        highlight.release()
                         // A cancelled pointer sequence must not commit a different page.
                         updateValue(currentIndex.toFloat())
                         scope.launch { offsetAnim.animateTo(0f, spring(1f, 300f, 0.5f)) }
@@ -269,25 +248,19 @@ internal fun LiquidNavBar(
                 }
         }
 
-        val highlight =
-            remember(scope, motion, density) {
-                LiquidHighlight(
-                    scope = scope,
-                    position = { size, _ ->
-                        Offset(
-                            x =
-                                if (currentLtr.value) {
-                                    (motion.value + 0.5f) * tabWidthPx.value + panelOffset
-                                } else {
-                                    size.width -
-                                        (motion.value + 0.5f) * tabWidthPx.value +
-                                        panelOffset
-                                },
-                            y = size.height / 2f,
-                        )
-                    },
+        val highlightModifier = remember(highlight, motion, density) {
+            highlight.drawModifier { size ->
+                Offset(
+                    x =
+                        if (currentLtr.value) {
+                            (motion.value + 0.5f) * tabWidthPx.value + panelOffset
+                        } else {
+                            size.width - (motion.value + 0.5f) * tabWidthPx.value + panelOffset
+                        },
+                    y = size.height / 2f,
                 )
             }
+        }
 
         Row(
             modifier =
@@ -333,9 +306,8 @@ internal fun LiquidNavBar(
                             drawRect(containerColor)
                         },
                     )
-                    .then(highlight.modifier)
+                    .then(highlightModifier)
                     // The upstream gesture surface is the entire bar, not the moving selected pill.
-                    .then(if (interactive) highlight.gestureModifier else Modifier)
                     .then(if (interactive) motion.modifier else Modifier)
                     // Only real tab content determines the bar height, as in GlassNavigationBar.
                     .heightIn(min = LiquidNavSpec.height)
@@ -347,7 +319,7 @@ internal fun LiquidNavBar(
             verticalAlignment = Alignment.CenterVertically,
             content = {
                 CompositionLocalProvider(LocalContentColor provides normalColor) {
-                    content()
+                    content(interactive)
                 }
             },
         )
@@ -381,11 +353,11 @@ internal fun LiquidNavBar(
                                 },
                                 onDrawSurface = { drawRect(containerColor) },
                             )
-                            .then(highlight.modifier)
+                            .then(highlightModifier)
                             .fillMaxSize()
                             .padding(horizontal = LiquidNavSpec.contentPadding),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = content,
+                    content = { content(false) },
                 )
             }
 

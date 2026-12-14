@@ -40,8 +40,11 @@ internal fun Density.railCollapsedVisualCenterOffset(
         widthPx, panelHeight.toPx(), LiquidFeedbackSpec.PressedPanelGrowth.toPx(), liquid.press.value,
     )
     val lensShift = railLiquidGroupCenterCorrection(
-        liquid.lensEdge.overhangPx(widthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx()),
+        liquid.lensEdge.overhangPx(
+            widthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(), RailCollapsedEndPadding.toPx(),
+        ),
         collapsed,
+        actionFraction,
     )
     return (groupShift + lensShift).toDp()
 }
@@ -50,9 +53,14 @@ internal fun Density.railCollapsedVisualCenterOffset(
 internal fun railCollapsedActionGroupShift(reservedWidthPx: Float, actionFraction: Float, collapsedFraction: Float): Float =
     -reservedWidthPx * actionFraction.fastCoerceIn(0f, 1f) * collapsedFraction.fastCoerceIn(0f, 1f) / 2f
 
-/** One right-overhanging lens must not move the centre of the capsule-action group. */
-internal fun railLiquidGroupCenterCorrection(endOverhangPx: Float, collapsedFraction: Float): Float =
-    -endOverhangPx.coerceAtLeast(0f) * collapsedFraction.fastCoerceIn(0f, 1f) / 2f
+/** Fade the lens's group-centering correction with the action's existing visibility motion. */
+internal fun railLiquidGroupCenterCorrection(
+    endOverhangPx: Float,
+    collapsedFraction: Float,
+    actionFraction: Float,
+): Float =
+    -endOverhangPx.coerceAtLeast(0f) * collapsedFraction.fastCoerceIn(0f, 1f) *
+        actionFraction.fastCoerceIn(0f, 1f) / 2f
 
 /** Render the action next to the existing rail panel at its physical press edge. */
 internal fun Density.railTrailingActionOffset(
@@ -78,7 +86,7 @@ internal fun Density.railTrailingActionOffset(
         )
     } else 1f
     val lensOverhang = if (liquid) placement.motion.liquid.lensEdge.overhangPx(
-        panelWidthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(),
+        panelWidthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(), RailCollapsedEndPadding.toPx(),
     ) else 0f
 
     return IntOffset(

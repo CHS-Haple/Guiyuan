@@ -8,6 +8,7 @@ package com.chaners.guiyuan.ui.components.liquid
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -96,6 +98,12 @@ private class InnerShadowNode(
     private val paint = Paint()
     private val clipPath = Path()
     private var prevRadius = Float.NaN
+    private var prevShape: Shape? = null
+    private var prevSize = Size.Unspecified
+    private var prevLayoutDirection: LayoutDirection? = null
+    private var prevDensity = Float.NaN
+    private var prevFontScale = Float.NaN
+    private var cachedOutline: Outline? = null
 
     override fun ContentDrawScope.draw() {
         drawContent()
@@ -109,12 +117,23 @@ private class InnerShadowNode(
         val offsetX = shadow.offset.x.toPx()
         val offsetY = shadow.offset.y.toPx()
 
-        val outline = shape.createOutline(size, layoutDirection, this)
-        clipPath.reset()
-        when (outline) {
-            is Outline.Rectangle -> clipPath.addRect(outline.rect)
-            is Outline.Rounded -> clipPath.addRoundRect(outline.roundRect)
-            is Outline.Generic -> clipPath.addPath(outline.path)
+        val outline = cachedOutline?.takeIf {
+            prevShape == shape && prevSize == size &&
+                prevLayoutDirection == layoutDirection &&
+                prevDensity == density && prevFontScale == fontScale
+        } ?: shape.createOutline(size, layoutDirection, this).also { created ->
+            cachedOutline = created
+            prevShape = shape
+            prevSize = size
+            prevLayoutDirection = layoutDirection
+            prevDensity = density
+            prevFontScale = fontScale
+            clipPath.reset()
+            when (created) {
+                is Outline.Rectangle -> clipPath.addRect(created.rect)
+                is Outline.Rounded -> clipPath.addRoundRect(created.roundRect)
+                is Outline.Generic -> clipPath.addPath(created.path)
+            }
         }
 
         paint.color = shadow.color
@@ -148,12 +167,14 @@ private class InnerShadowNode(
     override fun onAttach() {
         // A fresh graphics layer must not reuse the previous layer's blur-radius cache.
         prevRadius = Float.NaN
+        cachedOutline = null
         shadowLayer = requireGraphicsContext().createGraphicsLayer().apply {
             compositingStrategy = CompositingStrategy.Offscreen
         }
     }
 
     override fun onDetach() {
+        cachedOutline = null
         shadowLayer?.let { layer ->
             requireGraphicsContext().releaseGraphicsLayer(layer)
             shadowLayer = null

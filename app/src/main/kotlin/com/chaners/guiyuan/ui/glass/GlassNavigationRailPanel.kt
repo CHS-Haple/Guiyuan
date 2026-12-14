@@ -88,11 +88,11 @@ internal class RailLiquidLensLink {
     internal class Source(val scaleX: State<Float>, val rightEdge: State<(() -> Float)?>)
     private var source: Source? by mutableStateOf(null)
 
-    fun overhangPx(panelWidthPx: Float, panelScale: Float, lensGrowthPx: Float): Float {
+    fun overhangPx(panelWidthPx: Float, panelScale: Float, lensGrowthPx: Float, endInsetPx: Float): Float {
         val current = source ?: return 0f
         val right = current.rightEdge.value?.invoke() ?: return 0f
         return liquidRailVisibleLensOverhangPx(
-            panelWidthPx, panelScale, right, current.scaleX.value, lensGrowthPx,
+            panelWidthPx, panelScale, right, current.scaleX.value, lensGrowthPx, endInsetPx,
         )
     }
 
