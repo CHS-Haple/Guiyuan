@@ -110,13 +110,12 @@ reference, not this public repository.
 The accepted MIUIX graph is specified in `gradle.properties`. It uses the
 published Symbol API, backdrop underlay and mask APIs, and native progressive
 blur and popup bounds. The accepted graph includes the published
-`aae541d3` snapshot with short-scroll Sheet blur, Monet palette mapping,
-surface hierarchy, wide-screen dialog motion, optional overscroll clipping,
-backdrop detach guarding, Pager accessibility and Nucleus 3.0.4.
-These are upstream-owned presentation changes; no new local renderer, extra
-blur ramp or global clipping override is introduced. Signed B2072 received
-focused device acceptance in [#2165](https://github.com/CHS-Haple/Guiyuan/pull/2165)
-after exact-source CI and signing; the merged tree matches that candidate.
+`48dfafa8` snapshot with native navigation inset/compaction, squircle
+and shared Dialog/Sheet motion updates, retaining earlier Sheet blur,
+palette, accessibility and backdrop lifecycle improvements.
+Signed B2080 received focused device acceptance in
+[#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215) after exact-source
+CI and signing; the integrated runtime tree matches that candidate.
 This does not establish exhaustive device or performance certification.
 
 - The [MIUIX Glass integration boundary](../../third_party/miuix-glass/README.md)
@@ -192,7 +191,11 @@ This does not establish exhaustive device or performance certification.
   Controlled search follows the upstream public dimensions and muted-colour
   contract. Liquid bar content determines its measured height (54 dp minimum);
   the lens and capture layers only occupy those actual bounds. The independent
-  action remains 54 dp; existing Liquid optics and input ownership are retained.
+  action remains 54 dp. Liquid uses the position spring's instantaneous
+  velocity for optical deformation and a bounded continuous outer-edge
+  handoff for action clearance. Wide Rail keeps its own morph/press motion;
+  the action's group-centering correction follows its visibility progress.
+  No separate avoidance spring is introduced.
   Exhaustive RTL, extreme font scale, GPU resume, keyboard/cutout geometry,
   predictive Back and every Framework/ROM combination remain unverified.
 
