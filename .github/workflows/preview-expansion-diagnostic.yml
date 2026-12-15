@@ -51,6 +51,13 @@ jobs:
           ./gradlew -Pgy.os4.miuixDir=miuix-upstream \
             -Pgy.os4.miuixRevision=48dfafa8241a10f418fe99941e752e83fc23ba95 \
             :app:testDebugUnitTest :app:assembleDebug --no-daemon --max-workers=3 --stacktrace
+      - name: Upload unsigned diagnostic Debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: preview-expansion-2224-unsigned-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3
       - name: Summarize source-only probe
         if: success()
         run: |
