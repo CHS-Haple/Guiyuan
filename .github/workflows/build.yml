@@ -354,7 +354,7 @@ jobs:
 
       - name: Validate Gradle Wrapper
         if: steps.scope.outputs.run_android == 'true'
-        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Set up Java
         if: steps.scope.outputs.run_android == 'true'
@@ -374,7 +374,7 @@ jobs:
 
       - name: Set up source-matched Gradle with trusted cache
         if: steps.scope.outputs.run_android == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: enhanced
           # Only trusted protected main/dev pushes may seed branch-scoped cache entries.
