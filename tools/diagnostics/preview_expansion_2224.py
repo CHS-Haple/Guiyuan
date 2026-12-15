@@ -6,11 +6,24 @@ This edits only that checkout, never Guiyuan's published dependency.
 """
 from pathlib import Path
 import argparse
+import subprocess
 
 parser = argparse.ArgumentParser()
 parser.add_argument("miuix_source", type=Path)
 args = parser.parse_args()
 root = args.miuix_source.resolve()
+expected = "48dfafa8241a10f418fe99941e752e83fc23ba95"
+actual = subprocess.run(
+    ["git", "-C", str(root), "rev-parse", "HEAD"],
+    check=True, capture_output=True, text=True,
+).stdout.strip()
+if actual != expected:
+    raise SystemExit(f"MIUIX revision mismatch: expected {expected}, got {actual}")
+if subprocess.run(
+    ["git", "-C", str(root), "status", "--porcelain"],
+    check=True, capture_output=True, text=True,
+).stdout.strip():
+    raise SystemExit("MIUIX source checkout must be clean before instrumentation")
 base = root / "miuix-nav/src/commonMain/kotlin/top/yukonga/miuix/kmp/nav/transition/internal"
 
 def replace_once(path, before, after):
