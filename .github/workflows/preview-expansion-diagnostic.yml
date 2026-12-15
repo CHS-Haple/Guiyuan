@@ -1,0 +1,58 @@
+name: Preview Expansion diagnostic (temporary)
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'tools/diagnostics/preview_expansion_2224.py'
+      - 'tools/diagnostics/README-preview-expansion-2224.md'
+      - '.github/workflows/preview-expansion-diagnostic.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  source-probe:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/preview-expansion-2224'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Checkout exact MIUIX source
+        uses: ./.github/actions/miuix-source
+      - name: Apply isolated diagnostic instrumentation
+        run: python3 tools/diagnostics/preview_expansion_2224.py miuix-upstream
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android API 37.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+      - name: Compile source-instrumented Android candidate
+        shell: bash
+        run: |
+          ./gradlew -Pgy.os4.miuixDir=miuix-upstream \
+            -Pgy.os4.miuixRevision=48dfafa8241a10f418fe99941e752e83fc23ba95 \
+            :app:testDebugUnitTest :app:assembleDebug --no-daemon --max-workers=3 --stacktrace
+      - name: Summarize source-only probe
+        if: success()
+        run: |
+          echo "MIUIX diagnostic compilation succeeded at 48dfafa8241a10f418fe99941e752e83fc23ba95" >> "$GITHUB_STEP_SUMMARY"
+          echo "Unsigned CI debug output is not a signed device acceptance APK." >> "$GITHUB_STEP_SUMMARY"
