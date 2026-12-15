@@ -219,6 +219,20 @@ internal object HomeRenderSession {
             controlCenterAllowsHome &&
             !nativeHandoffActive
 
+    // Home's ViewGroupOverlay sits outside the native icon group's fade/hide chain.
+    // Project that read-only chain without following the Battery view's independent fade.
+    internal fun nativeStatusIconOpacity(
+        carrierShown: Boolean,
+        carrierAlpha: Float,
+        iconGroupShown: Boolean,
+        iconGroupAlpha: Float,
+    ): Float {
+        if (!carrierShown || !iconGroupShown ||
+            !carrierAlpha.isFinite() || !iconGroupAlpha.isFinite()
+        ) return 0f
+        return carrierAlpha.coerceIn(0f, 1f) * iconGroupAlpha.coerceIn(0f, 1f)
+    }
+
     // A child onLayout can run before SystemUI's parent finishes its traversal.
     // Retire an already verified Home owner only on actual detach, or at the
     // complete native pre-draw boundary after pending layout has settled.
@@ -378,6 +392,18 @@ internal object HomeRenderSession {
             !moveFailed && layoutReady && featureEnabled && controlCenterAllowsHome &&
                 !nativeHandoffActive && probeView.visibility == View.VISIBLE
 
+        private fun syncNativeIconOpacity() {
+            val carrier = batteryContainer.get()
+            val iconGroup = statusIcons.get()
+            val nativeOpacity = nativeStatusIconOpacity(
+                carrierShown = carrier?.isShown == true,
+                carrierAlpha = carrier?.alpha ?: 0f,
+                iconGroupShown = iconGroup?.isShown == true,
+                iconGroupAlpha = iconGroup?.alpha ?: 0f,
+            )
+            if (probeView.alpha != nativeOpacity) probeView.alpha = nativeOpacity
+        }
+
         private fun anchorFrameChanged(overlayHost: View): Boolean =
             anchorHostLeft != overlayHost.left || anchorParent.get() !== overlayHost.parent ||
                 anchorDirection != overlayHost.layoutDirection
@@ -401,6 +427,7 @@ internal object HomeRenderSession {
                     featureEnabled && !moveFailed &&
                     this@Session.host.get()?.isAttachedToWindow == true
                 ) {
+                    syncNativeIconOpacity()
                     val resolved = resolveNativeAnchor(observedAnchorRect)
                     val frameChanged = this@Session.host.get()?.let(::anchorFrameChanged) == true
                     // Recheck an interrupted native layout even when the
@@ -460,6 +487,7 @@ internal object HomeRenderSession {
             probeView.visibility = View.GONE
             // Keep the visual outside the native battery child's hide/layout lifecycle.
             overlayHost.overlay.add(probeView)
+            syncNativeIconOpacity()
             renderController.updateVisualCfg(
                 VisualPrefsOwner.current(),
             )
