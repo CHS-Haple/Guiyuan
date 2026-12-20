@@ -38,12 +38,14 @@ internal object NativeSubscriptionPolicy {
         boundRoots: Int,
         visibleRoots: Int,
         activeSubscriptions: Int,
+        stackedVisible: Boolean = false,
     ): Mode =
         when {
             boundRoots <= 0 -> Mode.UNKNOWN
             activeSubscriptions <= 1 && visibleRoots <= 1 -> Mode.SINGLE
             activeSubscriptions >= 2 && visibleRoots >= 2 -> Mode.DUAL_SEPARATE
             activeSubscriptions >= 2 && visibleRoots == 1 -> Mode.DUAL_AGGREGATED
+            activeSubscriptions == 2 && boundRoots == 2 && visibleRoots == 0 && stackedVisible -> Mode.DUAL_STACKED
             else -> Mode.UNKNOWN
         }
 

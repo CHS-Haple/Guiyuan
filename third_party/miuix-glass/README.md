@@ -7,20 +7,20 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The accepted graph targets `0.9.5-48dfafa8-SNAPSHOT` at
-  `48dfafa8241a10f418fe99941e752e83fc23ba95`.
-  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/48952439415),
-  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/48952439409)
-  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/48952439446)
+- The candidate graph targets `0.9.5-797f6c2e-SNAPSHOT` at
+  `797f6c2eda876f8985b26fd76e98ccec3adb2e1b`.
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/50623371113),
+  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/50623371079)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/50623371097)
   succeeded at this revision. The graph retains backdrop self-sampling and
   detach guards, public named `onDrawUnderlay`, smooth Glass corners and
   Pager accessibility. Keep capture/consumer ownership and do not bypass
   the guards. The local navigation inset value follows the upstream rule
-  (24 dp minimum, navigation bars, cutout and animated caption inset) for
+  (21 dp minimum, navigation bars, cutout and animated caption inset) for
   Liquid, preview and Glass touch extension; the native bar owns its layout.
   Cascading menus record the primary backdrop only while a submenu is active
   or exiting. Controlled search still uses public defaults and its local
-  query/underlay boundary. The graph passed independent Maven API verification,
+  query/underlay boundary. The prior 48dfafa8 graph passed independent Maven API verification,
   source-matched CI and focused B2080 device acceptance in
   [#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215).
   Future revisions require their own source-matched CI and applicable

@@ -24,8 +24,8 @@ val miuixDisplayRevision =
     if (miuixSourceDir == null) miuixRevision
     else miuixSourceRevision ?: "unverified local source"
 val libxposedVersion = "102.0.0"
-val coreVersion = "1.19.1"
-val activityComposeVersion = "1.13.0"
+val coreVersion = "1.20.0"
+val activityComposeVersion = "1.13.1"
 val navigationEventComposeVersion = "1.2.0"
 val dataStorePreferencesVersion = "1.3.0"
 val kotlinxSerializationCoreVersion = "1.13.0"

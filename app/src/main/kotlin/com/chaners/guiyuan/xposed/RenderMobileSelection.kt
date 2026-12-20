@@ -202,7 +202,8 @@ internal object RenderMobileSelection {
                 if (native != null &&
                     native.activeSubsAuthoritative &&
                     (native.mode == NativePresentationResolver.Mode.DUAL_AGGREGATED ||
-                        native.mode == NativePresentationResolver.Mode.DUAL_SEPARATE) &&
+                        native.mode == NativePresentationResolver.Mode.DUAL_SEPARATE ||
+                        native.mode == NativePresentationResolver.Mode.DUAL_STACKED) &&
                     native.activeSubscriptionIds.size == 2 &&
                     native.activeSubscriptionIds[0] != native.activeSubscriptionIds[1] &&
                     platformActive != null &&
