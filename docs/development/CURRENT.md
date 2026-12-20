@@ -107,16 +107,11 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The accepted MIUIX graph is specified in `gradle.properties`. It uses the
-published Symbol API, backdrop underlay and mask APIs, and native progressive
-blur and popup bounds. The accepted graph includes the published
-`48dfafa8` snapshot with native navigation inset/compaction, squircle
-and shared Dialog/Sheet motion updates, retaining earlier Sheet blur,
-palette, accessibility and backdrop lifecycle improvements.
-Signed B2080 received focused device acceptance in
-[#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215) after exact-source
-CI and signing; the integrated runtime tree matches that candidate.
-This does not establish exhaustive device or performance certification.
+The MIUIX candidate in `gradle.properties` pins published snapshot `797f6c2e`.
+Its convex squircle contours keep curved card sources eligible for Expansion.
+Local navigation touch and preview geometry follow the 21 dp minimum inset.
+Device acceptance of the prior graph in [#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215)
+does not cover this candidate.
 
 - The [MIUIX Glass integration boundary](../../third_party/miuix-glass/README.md)
   owns published Material, Dialog/Sheet/TopBar, overlay lifecycle, transformed

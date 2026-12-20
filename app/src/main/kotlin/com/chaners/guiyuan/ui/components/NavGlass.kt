@@ -39,7 +39,7 @@ internal fun navigationBottomPadding(): Dp {
         label = "navigationCaptionInset",
     )
     return with(density) {
-        maxOf(24.dp.roundToPx(), navigationBars.getBottom(this), cutout.getBottom(this), caption.value.roundToPx()).toDp()
+        maxOf(21.dp.roundToPx(), navigationBars.getBottom(this), cutout.getBottom(this), caption.value.roundToPx()).toDp()
     }
 }
 

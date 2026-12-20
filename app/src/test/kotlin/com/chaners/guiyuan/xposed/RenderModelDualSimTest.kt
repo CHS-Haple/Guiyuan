@@ -144,6 +144,26 @@ class RenderModelDualSimTest {
     }
 
     @Test
+    fun stackedSignalRequiresNativeEvidenceAndKeepsPhysicalSlotOrder() {
+        val base = dualPresentation(mapOf(0 to 14, 1 to 3))
+        val hidden = requireNotNull(base.mobilePresentation).copy(
+            mode = NativeSubscriptionPolicy.classify(2, 0, 2, stackedVisible = true),
+            visibleRoots = 0,
+            presentationRootSubscriptionId = null,
+        )
+        fun levels(native: NativePresentationResolver.Snapshot) =
+            RenderModel.from(dualState(), base.copy(mobilePresentation = native), 3, dualSignalEnabled = true)
+                ?.dualMobileLevels
+
+        assertEquals(NativePresentationResolver.Mode.DUAL_STACKED, hidden.mode)
+        assertTrue(!hidden.nativeMobileReplacementReady)
+        assertEquals(DualMobileLevels(4, 2), levels(hidden))
+        assertNull(levels(hidden.copy(mode = NativeSubscriptionPolicy.classify(2, 0, 2))))
+        assertNull(levels(hidden.copy(activeSubsAuthoritative = false)))
+        assertNull(levels(hidden.copy(slotSubscriptionIds = emptyMap())))
+    }
+
+    @Test
     fun unverifiedPlatformSlotIdentityCannotEnableDualRows() {
         val native = dualPresentation(mapOf(0 to 14, 1 to 3))
         val state = dualState()

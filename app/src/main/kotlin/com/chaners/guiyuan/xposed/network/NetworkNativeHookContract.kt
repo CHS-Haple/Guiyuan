@@ -138,6 +138,15 @@ internal object NetworkNativeHookContract {
         val subscriptionIdMethod: Method,
     )
 
+    // The stack-aware binder appends location and visibility flow. Never hook an unknown overload.
+    private fun matchesMobileBind(parameters: Array<Class<*>>, prefix: List<Class<*>>): Boolean {
+        if (parameters.take(4) != prefix) return false
+        return parameters.size == 4 ||
+            (parameters.size == 6 &&
+                parameters[4].name == "com.android.systemui.statusbar.phone.StatusBarLocation" &&
+                parameters[5].name == "kotlinx.coroutines.flow.StateFlow")
+    }
+
     fun resolveMobileHooks(classLoader: ClassLoader): MobileHooks {
         val mobileBinderClass =
             atStage("mobile.resolve.binderClass") {
@@ -157,13 +166,10 @@ internal object NetworkNativeHookContract {
             }
         val mobileBindMethod =
             atStage("mobile.resolve.bindMethod") {
-                mobileBinderClass.getDeclaredMethod(
-                    MOBILE_BIND_METHOD_NAME,
-                    ViewGroup::class.java,
-                    mobileLocationVmClass,
-                    mobileIconVmClass,
-                    mobileLoggerClass,
-                )
+                val prefix = listOf(ViewGroup::class.java, mobileLocationVmClass, mobileIconVmClass, mobileLoggerClass)
+                mobileBinderClass.declaredMethods.singleOrNull { method ->
+                    method.name == MOBILE_BIND_METHOD_NAME && matchesMobileBind(method.parameterTypes, prefix)
+                } ?: throw NoSuchMethodException("Expected one supported MiuiMobileIconBinder.bind")
             }
         val emitter = resolveMobileEmitter(classLoader)
         val subscriptionIdMethod =

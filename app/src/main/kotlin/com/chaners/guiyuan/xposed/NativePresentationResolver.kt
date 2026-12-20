@@ -45,6 +45,8 @@ internal object NativePresentationResolver {
                 boundRoots = activeBindings.size,
                 visibleRoots = visible.size,
                 activeSubscriptions = activeBindingSubIds.size,
+                stackedVisible = visible.isEmpty() && activeBindingSubIds.size == 2 &&
+                    hasVisibleStackedSibling(activeBindings.first().root),
             )
 
         val effectiveDataSubscriptionId =
@@ -94,6 +96,14 @@ internal object NativePresentationResolver {
         subscriptionId
     }
 
+    // In stacked mode the OEM hides both per-SIM roots. The sibling is presentation evidence only.
+    private fun hasVisibleStackedSibling(root: ViewGroup): Boolean {
+        val group = root.parent as? ViewGroup ?: return false
+        val stacked = NativeStatusSlots.findSlotView(group, "stacked_mobile") ?: return false
+        return stacked.isAttachedToWindow && stacked.visibility == View.VISIBLE &&
+            stacked.javaClass.name == "com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarStackedMobileView"
+    }
+
     private fun selectNativePresentationRoot(
         mode: Mode,
         visible: List<SysUiNetworkSource.MobilePresentationBinding>,
@@ -104,6 +114,7 @@ internal object NativePresentationResolver {
             Mode.DUAL_SEPARATE -> visible.firstOrNull {
                 it.subscriptionId == effectiveDataSubscriptionId
             } ?: visible.firstOrNull()
+            Mode.DUAL_STACKED -> null
             Mode.UNKNOWN -> visible.firstOrNull()
         }
 
@@ -161,6 +172,7 @@ internal object NativePresentationResolver {
     internal enum class Mode {
         SINGLE,
         DUAL_SEPARATE,
+        DUAL_STACKED,
         DUAL_AGGREGATED,
         UNKNOWN,
     }
@@ -238,6 +250,7 @@ internal object NativePresentationResolver {
                             visibleRoots == 1
 
                     Mode.DUAL_SEPARATE,
+                    Mode.DUAL_STACKED,
                     Mode.UNKNOWN,
                     -> false
                 }
