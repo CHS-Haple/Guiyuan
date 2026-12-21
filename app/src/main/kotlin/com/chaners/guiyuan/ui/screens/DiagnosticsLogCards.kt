@@ -71,7 +71,6 @@ private fun LogCardExpanded(entry: LogEntry, expanded: Boolean) {
         exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
         Column {
-            Spacer(modifier = Modifier.height(10.dp))
             LogDetail(
                 label = "event",
                 value = entry.event ?: "—",
