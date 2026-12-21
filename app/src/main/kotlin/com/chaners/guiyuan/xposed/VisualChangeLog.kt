@@ -119,6 +119,15 @@ private fun VisualCfg.adjustmentTo(next: VisualCfg): VisualAdjustment? {
             single("wifiStandardScale", wifiStandardScale, next.wifiStandardScale, copy(wifiStandardScale = next.wifiStandardScale))
         wifiStandardWeight != next.wifiStandardWeight ->
             single("wifiStandardWeight", wifiStandardWeight, next.wifiStandardWeight, copy(wifiStandardWeight = next.wifiStandardWeight))
+        else -> colorAdjustmentTo(next)
+    }
+}
+
+private fun VisualCfg.colorAdjustmentTo(next: VisualCfg): VisualAdjustment? {
+    fun single(name: String, from: Number, to: Number, candidate: VisualCfg) =
+        if (candidate == next) VisualAdjustment(name, from, to) else null
+
+    return when {
         vpnNetworkColor != null && next.vpnNetworkColor != null && vpnNetworkColor != next.vpnNetworkColor ->
             single("vpnNetworkColor", vpnNetworkColor, next.vpnNetworkColor, copy(vpnNetworkColor = next.vpnNetworkColor))
         batteryColorOverrides != next.batteryColorOverrides -> {
