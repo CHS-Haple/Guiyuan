@@ -115,6 +115,8 @@ class GyModule : XposedModule() {
     @Volatile
     private var detailedDiagnosticsEnabled = BuildConfig.DEVELOPMENT_PROBES
 
+    private val visualChangeLog = VisualChangeLog(::logVisualChange)
+
     private val deepDiagnosticsEnabled: Boolean
         get() = BuildConfig.DEEP_DIAGNOSTICS && detailedDiagnosticsEnabled
 
@@ -4253,6 +4255,7 @@ class GyModule : XposedModule() {
 
     private fun teardownOldGeneration() {
         retiredForHotReload = true
+        visualChangeLog.clear()
         clearHotReloadSceneState()
         homeAodTargetPrearmPending = false
         ccExpansion = 0f
@@ -5149,6 +5152,7 @@ class GyModule : XposedModule() {
     }
 
     private fun bindVisualCfg() {
+        visualChangeLog.clear()
         runCatching {
             VisualPrefsOwner.bind(
                 source = getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME),
@@ -5244,7 +5248,23 @@ class GyModule : XposedModule() {
         SysUiPresentationOwner.onVisualCfgChanged()
         // A changed SIM display preference needs no additional radio event.
         onPresentationStateChanged()
-        if (detailedDiagnosticsEnabled) {
+        visualChangeLog.record(visual, detailedDiagnosticsEnabled)
+    }
+
+    private fun logVisualChange(visual: VisualCfg, adjustment: VisualAdjustment?) {
+        if (retiredForHotReload || !detailedDiagnosticsEnabled) return
+        if (adjustment != null) {
+            logDiagnostic(
+                level = Log.INFO,
+                event = "visualSettings.changed",
+                component = "renderer",
+                "setting" to adjustment.setting,
+                "previousValue" to adjustment.from,
+                "finalValue" to adjustment.to,
+                "updates" to adjustment.updates,
+                "layout" to visual.layout.persistedValue,
+            )
+        } else {
             logDiagnostic(
                 level = Log.INFO,
                 event = "visualSettings.changed",
@@ -5288,6 +5308,7 @@ class GyModule : XposedModule() {
     private fun setDetailedDiagnosticsEnabled(enabled: Boolean) {
         val previous = detailedDiagnosticsEnabled
         detailedDiagnosticsEnabled = enabled
+        if (!enabled) visualChangeLog.cancelPending()
         if (previous != detailedDiagnosticsEnabled) {
             if (deepDiagnosticsEnabled) {
                 SysUiTintSource.resetDiagnosticProbes()

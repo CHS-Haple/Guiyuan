@@ -25,7 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
@@ -70,8 +73,10 @@ private fun LogCardExpanded(entry: LogEntry, expanded: Boolean) {
         enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
         exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
-        Column {
-            Spacer(modifier = Modifier.height(10.dp))
+        Column(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             LogDetail(
                 label = "event",
                 value = entry.event ?: "—",
@@ -231,26 +236,17 @@ private fun LogDetail(
     label: String,
     value: String,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-        )
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    val labelColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = labelColor)) { append("$label: ") }
+            append(value)
+        },
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurfaceContainer,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 private fun copyLog(
