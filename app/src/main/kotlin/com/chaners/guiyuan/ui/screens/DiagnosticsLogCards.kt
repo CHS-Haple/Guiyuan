@@ -25,10 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
@@ -36,6 +34,7 @@ import com.chaners.guiyuan.system.LogEntry
 import com.chaners.guiyuan.system.LogLevel
 import com.chaners.guiyuan.ui.theme.RuntimeWarningAccent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -75,7 +74,7 @@ private fun LogCardExpanded(entry: LogEntry, expanded: Boolean) {
     ) {
         Column(
             modifier = Modifier.padding(top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             LogDetail(
                 label = "event",
@@ -94,7 +93,9 @@ private fun LogCardExpanded(entry: LogEntry, expanded: Boolean) {
                 )
             }
 
-            logDetailFields(entry).forEach { (key, value) ->
+            val fields = logDetailFields(entry)
+            if (fields.isNotEmpty()) HorizontalDivider()
+            fields.forEach { (key, value) ->
                 LogDetail(
                     label = key,
                     value = value,
@@ -236,17 +237,36 @@ private fun LogDetail(
     label: String,
     value: String,
 ) {
-    val labelColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(color = labelColor)) { append("$label: ") }
-            append(value)
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Text(
+                text = label,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Text(
+                text = value,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceContainer,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.onSurfaceContainer,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
-    )
+    ) { measurables, constraints ->
+        // Measure the actual key once so long identifiers and larger fonts can use a full row.
+        val available = constraints.copy(minWidth = 0, minHeight = 0)
+        val key = measurables[0].measure(available)
+        val column = constraints.maxWidth * 2 / 5
+        val stacked = key.width + 12.dp.roundToPx() > column
+        val x = if (stacked) 0 else column
+        val y = if (stacked) key.height else 0
+        val detail = measurables[1].measure(available.copy(maxWidth = available.maxWidth - x))
+        layout(constraints.maxWidth, maxOf(key.height, y + detail.height)) {
+            key.placeRelative(0, 0)
+            detail.placeRelative(x, y)
+        }
+    }
 }
 
 private fun copyLog(
