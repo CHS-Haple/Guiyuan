@@ -14,11 +14,21 @@ import kotlinx.coroutines.withContext
 
 internal enum class TraceExecutionPhase { WAITING, STARTING, STARTED, UNAVAILABLE, FINALIZING }
 
+/** Both workload types use the same CPU measurement source. */
+internal fun interface PerformanceCpuMeasurement {
+    suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome
+
+    suspend fun manual(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome {
+        onWindowStarted()
+        awaitEnd()
+        return CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
+    }
+}
+
 /** Bounded sample acquisition; timing and observation boundaries remain session-owned. */
 internal class PerformanceRoundSampler(
-    private val measure: suspend (PerformanceDuration, () -> Unit) -> CpuOutcome,
+    private val measure: PerformanceCpuMeasurement,
     private val runtime: PerformanceRuntimeAccess?,
-    private val measureManual: suspend (() -> Unit, suspend () -> Unit) -> CpuOutcome,
     private val onTracePhase: (TraceExecutionPhase) -> Unit = {},
 ) {
     suspend fun sample(
@@ -156,7 +166,7 @@ internal class PerformanceRoundSampler(
     private suspend fun measureManualSafely(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome {
         var started = false
         return try {
-            measureManual({ started = true; onWindowStarted() }, awaitEnd)
+            measure.manual({ started = true; onWindowStarted() }, awaitEnd)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -197,7 +207,7 @@ internal class PerformanceRoundSampler(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun measureSafely(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
         try {
-            measure(duration, onWindowStarted)
+            measure.fixed(duration, onWindowStarted)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

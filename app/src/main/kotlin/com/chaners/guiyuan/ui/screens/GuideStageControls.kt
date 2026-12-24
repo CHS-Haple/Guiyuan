@@ -163,15 +163,18 @@ internal fun PerformanceStageFooter(content: @Composable ColumnScope.() -> Unit)
     )
 }
 
+/** The label, enablement and callback belong to the same stage action. */
+internal data class TaskStageAction(
+    val text: String,
+    val onClick: () -> Unit,
+    val enabled: Boolean = true,
+)
+
 /** Equal-width actions if both native button labels fit; otherwise retain full-size vertical actions. */
 @Composable
 internal fun TaskStageActionPair(
-    secondaryText: String,
-    primaryText: String,
-    secondaryEnabled: Boolean = true,
-    primaryEnabled: Boolean = true,
-    onSecondary: () -> Unit,
-    onPrimary: () -> Unit,
+    secondary: TaskStageAction,
+    primary: TaskStageAction,
 ) {
     val style = MiuixTheme.textStyles.button
     val measurer = rememberTextMeasurer()
@@ -181,21 +184,21 @@ internal fun TaskStageActionPair(
     val horizontalPadding = margin.calculateLeftPadding(direction) + margin.calculateRightPadding(direction)
     val requiredWidth = with(density) {
         maxOf(
-            measurer.measure(secondaryText, style = style, maxLines = 1, softWrap = false).size.width,
-            measurer.measure(primaryText, style = style, maxLines = 1, softWrap = false).size.width,
+            measurer.measure(secondary.text, style = style, maxLines = 1, softWrap = false).size.width,
+            measurer.measure(primary.text, style = style, maxLines = 1, softWrap = false).size.width,
         ).toDp() + horizontalPadding
     }
     BoxWithConstraints(Modifier.widthIn(max = GuideActionDefaults.MaxWidth).fillMaxWidth()) {
         val halfWidth = (maxWidth - GuideActionDefaults.ActionGap) / 2
         if (halfWidth >= maxOf(requiredWidth, ButtonDefaults.MinWidth)) {
             Row(horizontalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap)) {
-                TaskStageButton(secondaryText, enabled = secondaryEnabled, primary = false, modifier = Modifier.weight(1f), onClick = onSecondary)
-                TaskStageButton(primaryText, enabled = primaryEnabled, modifier = Modifier.weight(1f), onClick = onPrimary)
+                TaskStageButton(secondary.text, enabled = secondary.enabled, primary = false, modifier = Modifier.weight(1f), onClick = secondary.onClick)
+                TaskStageButton(primary.text, enabled = primary.enabled, modifier = Modifier.weight(1f), onClick = primary.onClick)
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap)) {
-                TaskStageButton(primaryText, enabled = primaryEnabled, onClick = onPrimary)
-                TaskStageButton(secondaryText, enabled = secondaryEnabled, primary = false, onClick = onSecondary)
+                TaskStageButton(primary.text, enabled = primary.enabled, onClick = primary.onClick)
+                TaskStageButton(secondary.text, enabled = secondary.enabled, primary = false, onClick = secondary.onClick)
             }
         }
     }

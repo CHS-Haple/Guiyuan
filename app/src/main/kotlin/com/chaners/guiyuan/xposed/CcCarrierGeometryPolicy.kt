@@ -55,22 +55,23 @@ internal object CcCarrierGeometryPolicy {
             isRtl = isRtl,
         )
 
+    /** Geometry and native dimensions sampled from the very same physical slot host. */
+    class SlotHostFrame(val geometry: FloatArray, val width: Int, val height: Int)
+
     fun endAnchoredSlotGeometry(
-        hostGeometry: FloatArray,
-        hostWidth: Int,
-        hostHeight: Int,
+        host: SlotHostFrame,
         slotWidth: Int,
         isRtl: Boolean,
         positionOffsetX: Float = 0f,
     ): FloatArray? {
-        if (slotWidth > hostWidth || !positionOffsetX.isFinite()) return null
-        val geometry = endAnchoredGeometry(hostGeometry, hostWidth, hostHeight, slotWidth, isRtl)
+        if (slotWidth > host.width || !positionOffsetX.isFinite()) return null
+        val geometry = endAnchoredGeometry(host.geometry, host.width, host.height, slotWidth, isRtl)
             ?: return null
         // Apply the Home renderer's actual local position using the host's
         // already transformed horizontal basis, not another screen-space motion.
         if (positionOffsetX != 0f) {
-            geometry[0] += hostGeometry[2] * positionOffsetX / hostWidth
-            geometry[1] += hostGeometry[3] * positionOffsetX / hostWidth
+            geometry[0] += host.geometry[2] * positionOffsetX / host.width
+            geometry[1] += host.geometry[3] * positionOffsetX / host.width
         }
         return geometry
     }

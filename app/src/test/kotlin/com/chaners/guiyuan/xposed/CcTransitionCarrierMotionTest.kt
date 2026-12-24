@@ -219,9 +219,7 @@ class CcTransitionCarrierMotionTest {
 
         val ltr =
             CcCarrierGeometryPolicy.endAnchoredSlotGeometry(
-                hostGeometry = host,
-                hostWidth = 600,
-                hostHeight = 108,
+                host = CcCarrierGeometryPolicy.SlotHostFrame(host, 600, 108),
                 slotWidth = 105,
                 isRtl = false,
             )
@@ -233,9 +231,7 @@ class CcTransitionCarrierMotionTest {
 
         val rtl =
             CcCarrierGeometryPolicy.endAnchoredSlotGeometry(
-                hostGeometry = host,
-                hostWidth = 600,
-                hostHeight = 108,
+                host = CcCarrierGeometryPolicy.SlotHostFrame(host, 600, 108),
                 slotWidth = 105,
                 isRtl = true,
             )

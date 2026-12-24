@@ -121,12 +121,16 @@ private fun ManualExecutionFooter(state: PerformanceState, session: PerformanceS
     val canCancel = !finishing && (state is PerformanceState.Preparing || state is PerformanceState.Running)
     // Keep both labels and geometry stable as the session moves into final collection.
     TaskStageActionPair(
-        secondaryText = stringResource(R.string.performance_cancel),
-        primaryText = stringResource(R.string.performance_end_test),
-        secondaryEnabled = canCancel,
-        primaryEnabled = active && !finishing,
-        onSecondary = session::cancel,
-        onPrimary = session::finishManual,
+        secondary = TaskStageAction(
+            text = stringResource(R.string.performance_cancel),
+            onClick = session::cancel,
+            enabled = canCancel,
+        ),
+        primary = TaskStageAction(
+            text = stringResource(R.string.performance_end_test),
+            onClick = session::finishManual,
+            enabled = active && !finishing,
+        ),
     )
 }
 

@@ -18,35 +18,35 @@ import java.util.UUID
 
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
-    measure: suspend (PerformanceDuration, () -> Unit) -> CpuOutcome,
+    measure: PerformanceCpuMeasurement,
     private val scope: CoroutineScope,
     private val environment: PerformanceSessionEnvironment,
     private val runtime: PerformanceRuntimeAccess? = null,
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
     historyStore: PerformanceHistoryStore = PerformanceHistoryStore(),
-    measureManual: suspend (() -> Unit, suspend () -> Unit) -> CpuOutcome = { started, end ->
-        started(); end(); CpuOutcome.Unavailable(CpuFailure.READ_UNAVAILABLE)
-    },
 ) {
     constructor(
         context: Context,
         activityClient: PerformanceActivityClient,
         config: () -> RuntimeSnapshot,
     ) : this(
-        measure = { duration, onWindowStarted ->
-            SystemUiCpuSampler.measure(context.applicationContext, duration, onWindowStarted)
+        measure = object : PerformanceCpuMeasurement {
+            override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
+                SystemUiCpuSampler.measure(context.applicationContext, duration, onWindowStarted)
+
+            override suspend fun manual(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome =
+                SystemUiCpuSampler.measureManual(context.applicationContext, onWindowStarted, awaitEnd)
         },
         scope = CoroutineScope(Dispatchers.Main.immediate),
         environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config),
         runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
         historyStore = PerformanceHistoryStore(File(context.filesDir, "performance-history.json")),
-        measureManual = { started, end -> SystemUiCpuSampler.measureManual(context.applicationContext, started, end) },
     )
 
     private val checks = PerformanceSessionChecks(environment)
     private val mutableTracePhase = MutableStateFlow(TraceExecutionPhase.WAITING)
     val tracePhase = mutableTracePhase.asStateFlow()
-    private val sampler = PerformanceRoundSampler(measure, runtime, measureManual) { mutableTracePhase.value = it }
+    private val sampler = PerformanceRoundSampler(measure, runtime) { mutableTracePhase.value = it }
     private val mutableState = MutableStateFlow<PerformanceState>(PerformanceState.Idle(planPerformance(PerformanceScenario.IDLE_APP, environment.readTimeout())))
     val state = mutableState.asStateFlow()
     private var job: Job? = null

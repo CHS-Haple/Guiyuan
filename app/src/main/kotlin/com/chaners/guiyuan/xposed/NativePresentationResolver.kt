@@ -40,14 +40,7 @@ internal object NativePresentationResolver {
         val activeBindings = bindings.filter { it.subscriptionId in activeBindingSubIds }
         val visible = activeBindings.filter { it.root.visibility == View.VISIBLE }
 
-        val mode =
-            NativeSubscriptionPolicy.classify(
-                boundRoots = activeBindings.size,
-                visibleRoots = visible.size,
-                activeSubscriptions = activeBindingSubIds.size,
-                stackedVisible = visible.isEmpty() && activeBindingSubIds.size == 2 &&
-                    hasVisibleStackedSibling(activeBindings.first().root),
-            )
+        val mode = classifyPresentation(activeBindings, visible, activeBindingSubIds.size)
 
         val effectiveDataSubscriptionId =
             defaultDataSubscriptionId
@@ -81,6 +74,18 @@ internal object NativePresentationResolver {
             networkType = networkType,
         )
     }
+
+    private fun classifyPresentation(
+        activeBindings: List<SysUiNetworkSource.MobilePresentationBinding>,
+        visible: List<SysUiNetworkSource.MobilePresentationBinding>,
+        activeSubscriptionCount: Int,
+    ): Mode = NativeSubscriptionPolicy.classify(
+        boundRoots = activeBindings.size,
+        visibleRoots = visible.size,
+        activeSubscriptions = activeSubscriptionCount,
+        stackedVisible = visible.isEmpty() && activeSubscriptionCount == 2 &&
+            hasVisibleStackedSibling(activeBindings.first().root),
+    )
 
     /** Retain native binding order while collecting only semantically confirmed SIMs. */
     private fun collectBoundSubscriptionIds(

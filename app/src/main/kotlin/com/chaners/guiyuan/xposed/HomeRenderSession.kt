@@ -800,18 +800,7 @@ internal object HomeRenderSession {
                 newHostLeft = overlayHost.left,
             )
             val animate = moved && sameFrame && canFollowNativeMove() && decision == true
-            if (moved) {
-                anchorRect.set(observedAnchorRect)
-                if (layoutLogged) {
-                    emitEvent {
-                        "homeRenderNativeAnchor source=" + source +
-                            " carrierLeft=" + anchorRect.left +
-                            " carrierRight=" + anchorRect.right +
-                            " carrierWidth=" + anchorRect.width() +
-                            " hostWidth=" + (host.get()?.width ?: -1)
-                    }
-                }
-            }
+            if (moved) commitObservedAnchorRect(source)
             probeView.layoutAtAnchor(anchorRect)
             anchorHostLeft = overlayHost.left
             if (anchorParent.get() !== overlayHost.parent) {
@@ -835,8 +824,25 @@ internal object HomeRenderSession {
                     }
                 }
             }
-            layoutReady = true
+            publishAnchorLayoutReady()
+        }
 
+        private fun commitObservedAnchorRect(source: String) {
+            anchorRect.set(observedAnchorRect)
+            if (layoutLogged) {
+                emitEvent {
+                    "homeRenderNativeAnchor source=" + source +
+                        " carrierLeft=" + anchorRect.left +
+                        " carrierRight=" + anchorRect.right +
+                        " carrierWidth=" + anchorRect.width() +
+                        " hostWidth=" + (host.get()?.width ?: -1)
+                }
+            }
+        }
+
+        /** Called only after the anchor, probe frame and inherited move have been committed. */
+        private fun publishAnchorLayoutReady() {
+            layoutReady = true
             if (!layoutLogged) {
                 layoutLogged = true
                 emitEvent {

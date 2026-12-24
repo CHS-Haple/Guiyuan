@@ -4225,9 +4225,11 @@ internal object CcTransitionOwner {
                                 ) ?: return@let null
                             val positionGeometry =
                                 CcCarrierGeometryPolicy.endAnchoredSlotGeometry(
-                                    hostGeometry = positionHostGeometry,
-                                    hostWidth = witness.positionHost.width,
-                                    hostHeight = witness.positionHost.height,
+                                    host = CcCarrierGeometryPolicy.SlotHostFrame(
+                                        positionHostGeometry,
+                                        witness.positionHost.width,
+                                        witness.positionHost.height,
+                                    ),
                                     slotWidth = witness.logicalWidthPx,
                                     positionOffsetX = witness.positionOffsetX,
                                     isRtl =
