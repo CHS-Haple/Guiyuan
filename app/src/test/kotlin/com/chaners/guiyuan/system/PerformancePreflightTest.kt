@@ -21,7 +21,7 @@ class PerformancePreflightTest {
             },
         )
         owner.select(PerformanceScenario.CONTROL_CENTER)
-        val expected = owner.proposedPlan()
+        val expected = owner.checks.proposedPlan()
         timeout = 30_000L
         owner.start(expected)
         assertEquals(
@@ -112,13 +112,13 @@ class PerformancePreflightTest {
                 this.readConfig = { stablePerformanceConfig }
             },
         )
-        assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.preflightIssue(owner.proposedPlan()))
+        assertEquals(PerformanceInterruption.THERMAL_LIMIT, owner.checks.preflightIssue(owner.checks.proposedPlan()))
         val unknown = PerformanceSession(
             { _, onWindowStarted -> onWindowStarted(); error(unexpectedSample) },
             this,
             environment = TestPerformanceEnvironment(),
         )
-        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.preflightIssue(unknown.proposedPlan()))
+        assertEquals(PerformanceInterruption.ENVIRONMENT_UNAVAILABLE, unknown.checks.preflightIssue(unknown.checks.proposedPlan()))
     }
 
 }

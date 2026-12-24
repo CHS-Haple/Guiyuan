@@ -11,37 +11,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+private val token = "123e4567-e89b-42d3-a456-426614174000"
+private val visibilityReceiptsKey = "ccVisibilityReceipts"
+private val visibilityPairsKey = "ccVisibleHiddenPairs"
+private val redrawSourceOtherKey = "redrawSourceOther"
+private val ccFullRangePairsKey = "ccFullRangeVisibleHiddenPairs"
+private val request = ActivityRequest(token, 10_000L, 42_000L)
+
+private fun event(
+    tokenValue: String = token,
+    session: String = "20261204-2041-4321-abc",
+    start: String = "10300",
+    end: String = "42000",
+    extra: Map<String, String> = emptyMap(),
+): String = DiagProtocol.format(
+    event = "performance.activitySummary",
+    component = "performance",
+    state = "complete",
+    fields = mapOf(
+        "requestToken" to tokenValue,
+        "sessionId" to session,
+        "build" to "20261204-2041",
+        "observedFromElapsedMs" to start,
+        "observedUntilElapsedMs" to end,
+        "modelEvaluations" to "99",
+        "modelChanges" to "6",
+        "redrawRequests" to "12",
+        "completedDraws" to "9",
+    ) + extra,
+)
+
 class PerformanceActivityClientTest {
-    private val token = "123e4567-e89b-42d3-a456-426614174000"
-    private val visibilityReceiptsKey = "ccVisibilityReceipts"
-    private val visibilityPairsKey = "ccVisibleHiddenPairs"
-    private val redrawSourceOtherKey = "redrawSourceOther"
-    private val ccFullRangePairsKey = "ccFullRangeVisibleHiddenPairs"
-    private val request = ActivityRequest(token, 10_000L, 42_000L)
-
-    private fun event(
-        tokenValue: String = token,
-        session: String = "20261204-2041-4321-abc",
-        start: String = "10300",
-        end: String = "42000",
-        extra: Map<String, String> = emptyMap(),
-    ): String = DiagProtocol.format(
-        event = "performance.activitySummary",
-        component = "performance",
-        state = "complete",
-        fields = mapOf(
-            "requestToken" to tokenValue,
-            "sessionId" to session,
-            "build" to "20261204-2041",
-            "observedFromElapsedMs" to start,
-            "observedUntilElapsedMs" to end,
-            "modelEvaluations" to "99",
-            "modelChanges" to "6",
-            "redrawRequests" to "12",
-            "completedDraws" to "9",
-        ) + extra,
-    )
-
     @Test
     fun parsesMatchingTokenCurrentSystemUiPidAndRuntimeGeneration() {
         val observed = parseModuleActivitySummary(listOf(event()), request, 4321)
@@ -110,7 +110,9 @@ class PerformanceActivityClientTest {
         val observed = parseModuleActivitySummary(listOf(wrong, event()), request, 4321)
         assertEquals(99L, observed?.summary?.modelEvaluations)
     }
+}
 
+class PerformanceActivityOptionalEvidenceTest {
     @Test
     fun modelLocationEvidenceIsOptionalAndMalformedCannotInvalidateBaseSummary() {
         val fields = MutableList(ModelSurface.entries.size * ModelField.entries.size) { 0L }

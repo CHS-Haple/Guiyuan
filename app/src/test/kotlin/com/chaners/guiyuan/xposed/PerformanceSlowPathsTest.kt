@@ -46,11 +46,11 @@ class PerformanceSlowPathsTest {
             override fun linuxTid() = 42
         }
         val token = "123e4567-e89b-42d3-a456-426614174000"
-        assertEquals(5, PerformanceActivityCounters.measureModel { 5 })
+        assertEquals(5, PerformanceRenderCounters.measureModel { 5 })
         PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
-        PerformanceActivityCounters.measureModel { now += 5_000_000L }
-        PerformanceActivityCounters.measureDraw { now += 6_000_000L }
-        assertNull(PerformanceActivityCounters.observeStateReceipt<Any>(StateReceiptSource.WIFI) { now += 7_000_000L; null })
+        PerformanceRenderCounters.measureModel { now += 5_000_000L }
+        PerformanceRenderCounters.measureDraw { now += 6_000_000L }
+        assertNull(PerformanceOwnedWorkCounters.observeStateReceipt<Any>(StateReceiptSource.WIFI) { now += 7_000_000L; null })
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
         val events = requireNotNull(result.slowPaths).events
         assertEquals(listOf(SlowPath.MODEL, SlowPath.DRAW, SlowPath.WIFI_NOT_PUBLISHED), events.map { it.path })
@@ -58,7 +58,7 @@ class PerformanceSlowPathsTest {
         assertEquals(listOf(42, 42, 42), events.map { it.linuxTid })
         assertNull(SlowPathEvidence.decode(result.slowPaths?.encode(30_000L), 30_000L, 5_000L))
         val endedReads = reads
-        PerformanceActivityCounters.measureDraw { now += 9_000_000L }
+        PerformanceRenderCounters.measureDraw { now += 9_000_000L }
         assertEquals(endedReads, reads)
     }
 
@@ -72,8 +72,8 @@ class PerformanceSlowPathsTest {
         }
         val token = "123e4567-e89b-42d3-a456-426614174000"
         PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
-        PerformanceActivityCounters.measureModel(ModelSurface.CONTROL_CENTER) { now += 5_000_000L }
-        PerformanceActivityCounters.measureDraw(ModelSurface.AOD) { now += 6_000_000L }
+        PerformanceRenderCounters.measureModel(ModelSurface.CONTROL_CENTER) { now += 5_000_000L }
+        PerformanceRenderCounters.measureDraw(ModelSurface.AOD) { now += 6_000_000L }
         val slow = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L)?.slowPaths)
         assertEquals(listOf(SlowPath.MODEL_CONTROL_CENTER, SlowPath.DRAW_AOD), slow.events.map { it.path })
         assertEquals(slow, SlowPathEvidence.decode(slow.encode(30_000L), 30_000L, 1_000L))

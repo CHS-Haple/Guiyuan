@@ -20,13 +20,13 @@ class PerformanceActivityCountersTest {
 
     @Test
     fun recordsOnlyInsideExplicitSession() {
-        PerformanceActivityCounters.measureModel { Unit }
-        PerformanceActivityCounters.redrawRequested()
+        PerformanceRenderCounters.measureModel { Unit }
+        PerformanceRenderCounters.redrawRequested()
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
-        repeat(4) { PerformanceActivityCounters.measureModel { Unit } }
-        repeat(2) { PerformanceActivityCounters.modelChanged(ModelSurface.HOME, null, null, preview = false) }
-        repeat(3) { PerformanceActivityCounters.redrawRequested() }
-        PerformanceActivityCounters.measureDraw { Unit }
+        repeat(4) { PerformanceRenderCounters.measureModel { Unit } }
+        repeat(2) { PerformanceRenderCounters.modelChanged(ModelSurface.HOME, null, null, preview = false) }
+        repeat(3) { PerformanceRenderCounters.redrawRequested() }
+        PerformanceRenderCounters.measureDraw { Unit }
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         assertEquals(1200L, result.observedFromElapsedMs)
         assertEquals(31000L, result.observedUntilElapsedMs)
@@ -36,8 +36,66 @@ class PerformanceActivityCountersTest {
         assertEquals(1L, result.completedDraws)
         assertEquals(4L, result.modelTiming?.samples)
         assertEquals(1L, result.drawTiming?.samples)
-        PerformanceActivityCounters.measureModel { Unit }
+        PerformanceRenderCounters.measureModel { Unit }
         assertNull(PerformanceActivityCounters.finish(token, 32000L))
+    }
+
+    @Test
+    fun mismatchedTokenCannotCloseCurrentSession() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
+        PerformanceRenderCounters.measureModel { Unit }
+        assertNull(PerformanceActivityCounters.finish("other", 31000L))
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        assertEquals(1L, result.modelEvaluations)
+    }
+
+    @Test
+    fun wakingLateAfterSleepDiscardsExpiredCounters() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+        PerformanceRenderCounters.measureModel { Unit }
+        assertNull(PerformanceActivityCounters.finish(token, 34_000L))
+        assertNull(PerformanceActivityCounters.finish(token, 34_100L))
+    }
+
+    @Test
+    fun generationRetirementDiscardsCountersWithoutPublishing() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
+        PerformanceRenderCounters.measureModel { Unit }
+        PerformanceActivityCounters.retire()
+        assertNull(PerformanceActivityCounters.finish(token, 31000L))
+    }
+
+    @Test
+    fun completionGraceDoesNotAcceptAnExpiredStart() {
+        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 31000L)
+        PerformanceRenderCounters.measureModel { Unit }
+        assertNull(PerformanceActivityCounters.finish(token, 32000L))
+    }
+
+    @Test
+    fun manualRenewalPreservesCountersAndExplicitFinishClosesExposure() {
+        val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
+        PerformanceActivityCounters.begin(initial, 10_100L)
+        PerformanceRenderCounters.measureModel { Unit }
+        val renewed = requireNotNull(initial.renew(40_000L))
+        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(renewed, 40_100L))
+        PerformanceRenderCounters.measureModel { Unit }
+        val end = requireNotNull(renewed.requestFinish(65_000L))
+        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(end, 65_100L))
+        val result = requireNotNull(PerformanceActivityCounters.finish(token, 65_100L))
+        assertEquals(2L, result.modelEvaluations)
+        assertEquals(10_100L, result.observedFromElapsedMs)
+        assertEquals(65_100L, result.observedUntilElapsedMs)
+        assertNull(PerformanceActivityCounters.finish(token, 65_200L))
+    }
+}
+
+class PerformanceActivityRenderEvidenceTest {
+    private val token = "123e4567-e89b-42d3-a456-426614174000"
+
+    @After
+    fun reset() {
+        PerformanceActivityCounters.retire()
     }
 
     @Test
@@ -47,12 +105,12 @@ class PerformanceActivityCountersTest {
             mobileLevel = 3, effectiveDataSubscriptionId = 1,
         )
         val updated = original.copy(batteryPercent = 69, networkActivityResId = 100)
-        PerformanceActivityCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
+        PerformanceRenderCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
-        PerformanceActivityCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
-        PerformanceActivityCounters.modelChanged(ModelSurface.AOD, original, original.copy(vpnVisible = true), preview = false)
-        PerformanceActivityCounters.modelChanged(ModelSurface.KEYGUARD, null, original, preview = false)
-        PerformanceActivityCounters.modelChanged(ModelSurface.CONTROL_CENTER, original, updated, preview = false)
+        PerformanceRenderCounters.modelChanged(ModelSurface.HOME, original, updated, preview = false)
+        PerformanceRenderCounters.modelChanged(ModelSurface.AOD, original, original.copy(vpnVisible = true), preview = false)
+        PerformanceRenderCounters.modelChanged(ModelSurface.KEYGUARD, null, original, preview = false)
+        PerformanceRenderCounters.modelChanged(ModelSurface.CONTROL_CENTER, original, updated, preview = false)
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         val location = requireNotNull(result.modelLocations)
         assertEquals(4L, result.modelChanges)
@@ -64,31 +122,6 @@ class PerformanceActivityCountersTest {
         assertEquals(1L, location.fieldCount(ModelSurface.HOME, ModelField.NETWORK_ACTIVITY))
         assertEquals(1L, location.fieldCount(ModelSurface.AOD, ModelField.VPN))
         assertEquals(1L, location.fieldCount(ModelSurface.KEYGUARD, ModelField.INITIAL))
-    }
-
-    @Test
-    fun mismatchedTokenCannotCloseCurrentSession() {
-        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
-        PerformanceActivityCounters.measureModel { Unit }
-        assertNull(PerformanceActivityCounters.finish("other", 31000L))
-        val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
-        assertEquals(1L, result.modelEvaluations)
-    }
-
-    @Test
-    fun wakingLateAfterSleepDiscardsExpiredCounters() {
-        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
-        PerformanceActivityCounters.measureModel { Unit }
-        assertNull(PerformanceActivityCounters.finish(token, 34_000L))
-        assertNull(PerformanceActivityCounters.finish(token, 34_100L))
-    }
-
-    @Test
-    fun generationRetirementDiscardsCountersWithoutPublishing() {
-        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1500L)
-        PerformanceActivityCounters.measureModel { Unit }
-        PerformanceActivityCounters.retire()
-        assertNull(PerformanceActivityCounters.finish(token, 31000L))
     }
 
     @Test
@@ -122,13 +155,13 @@ class PerformanceActivityCountersTest {
     @Test
     fun redrawSourcesSeparateDirectAndSuppressedRequests() {
         PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
-        PerformanceActivityCounters.redrawRequested(RedrawOrigin.MODEL)
-        PerformanceActivityCounters.redrawRequested(RedrawOrigin.TINT)
-        PerformanceActivityCounters.redrawRequested(RedrawOrigin.VISUAL)
-        PerformanceActivityCounters.redrawRequested(RedrawOrigin.VIEWPORT)
-        PerformanceActivityCounters.directTransitionInvalidation()
-        PerformanceActivityCounters.visibilityRedraw(true)
-        repeat(4) { PerformanceActivityCounters.visibilityRedraw(false) }
+        PerformanceRenderCounters.redrawRequested(RedrawOrigin.MODEL)
+        PerformanceRenderCounters.redrawRequested(RedrawOrigin.TINT)
+        PerformanceRenderCounters.redrawRequested(RedrawOrigin.VISUAL)
+        PerformanceRenderCounters.redrawRequested(RedrawOrigin.VIEWPORT)
+        PerformanceRenderCounters.directTransitionInvalidation()
+        PerformanceRenderCounters.visibilityRedraw(true)
+        repeat(4) { PerformanceRenderCounters.visibilityRedraw(false) }
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         assertEquals(4L, result.redrawRequests)
         val evidence = requireNotNull(result.redrawEvidence)
@@ -168,29 +201,5 @@ class PerformanceActivityCountersTest {
         val result = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
         assertNull(result.ccExpansionEvidence)
         assertNotNull(result.ccVisibility)
-    }
-
-    @Test
-    fun completionGraceDoesNotAcceptAnExpiredStart() {
-        PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 31000L)
-        PerformanceActivityCounters.measureModel { Unit }
-        assertNull(PerformanceActivityCounters.finish(token, 32000L))
-    }
-
-    @Test
-    fun manualRenewalPreservesCountersAndExplicitFinishClosesExposure() {
-        val initial = requireNotNull(ActivityRequest.startManual(token, 10_000L))
-        PerformanceActivityCounters.begin(initial, 10_100L)
-        PerformanceActivityCounters.measureModel { Unit }
-        val renewed = requireNotNull(initial.renew(40_000L))
-        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(renewed, 40_100L))
-        PerformanceActivityCounters.measureModel { Unit }
-        val end = requireNotNull(renewed.requestFinish(65_000L))
-        org.junit.Assert.assertTrue(PerformanceActivityCounters.advance(end, 65_100L))
-        val result = requireNotNull(PerformanceActivityCounters.finish(token, 65_100L))
-        assertEquals(2L, result.modelEvaluations)
-        assertEquals(10_100L, result.observedFromElapsedMs)
-        assertEquals(65_100L, result.observedUntilElapsedMs)
-        assertNull(PerformanceActivityCounters.finish(token, 65_200L))
     }
 }

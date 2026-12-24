@@ -100,7 +100,7 @@ internal object NativeStatusInventory {
     }
 
     private fun measuredInspect(host: View): Snapshot =
-        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.NATIVE_INVENTORY) { inspect(host) }
+        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.NATIVE_INVENTORY) { inspect(host) }
 
     private fun inspect(host: View): Snapshot {
         val scanRoot = host.rootView

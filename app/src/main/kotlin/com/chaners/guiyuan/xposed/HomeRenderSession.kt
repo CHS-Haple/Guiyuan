@@ -769,7 +769,7 @@ internal object HomeRenderSession {
         }
 
         private fun layoutProbe(source: String = "native-layout") =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
+            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
         private fun updateAnchorLayout(source: String) {
             if (moveFailed) return
