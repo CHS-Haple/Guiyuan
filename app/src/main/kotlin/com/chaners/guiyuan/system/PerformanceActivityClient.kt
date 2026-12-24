@@ -98,35 +98,45 @@ internal class PerformanceActivityClient(
 /** IO and token-conditional writes to the single remote request key. */
 private class PerformanceActivityRequestTransport(private val service: () -> XposedService?) {
     suspend fun replaceManual(previous: ActivityRequest, next: ActivityRequest): Boolean =
-        withContext(Dispatchers.IO) {
-            val remote = remotePreferences() ?: return@withContext false
-            runCatching {
-                if (remote.getString(PERFORMANCE_REQUEST_KEY, null) != previous.encode() ||
-                    !next.isValid(SystemClock.elapsedRealtime())) false
-                else remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, next.encode())?.commit() == true
-            }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
-        }
+        withContext(Dispatchers.IO) { replaceManualOnIo(previous, next) }
+
+    private fun replaceManualOnIo(previous: ActivityRequest, next: ActivityRequest): Boolean {
+        val remote = remotePreferences() ?: return false
+        return runCatching {
+            if (remote.getString(PERFORMANCE_REQUEST_KEY, null) != previous.encode() ||
+                !next.isValid(SystemClock.elapsedRealtime())) false
+            else remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, next.encode())?.commit() == true
+        }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
+    }
 
     suspend fun clearManual(initial: ActivityRequest) = withContext(Dispatchers.IO) {
         runCatching {
             withTimeout<Unit>(2_000L) {
-                val remote = remotePreferences() ?: return@withTimeout
-                // Renewal may commit before a cancelled Binder result returns to the caller.
-                val prefix = "2|${initial.token}|${initial.createdElapsedMs}|"
-                if (remote.getString(PERFORMANCE_REQUEST_KEY, null)?.startsWith(prefix) == true) {
-                    remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
-                }
+                clearManualOnIo(initial)
             }
         }.onFailure(::rethrowPerformanceFatal)
         Unit
     }
 
+    private fun clearManualOnIo(initial: ActivityRequest) {
+        val remote = remotePreferences() ?: return
+        // Renewal may commit before a cancelled Binder result returns to the caller.
+        val prefix = "2|${initial.token}|${initial.createdElapsedMs}|"
+        if (remote.getString(PERFORMANCE_REQUEST_KEY, null)?.startsWith(prefix) == true) {
+            remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
+        }
+    }
+
     suspend fun canRequest(): Boolean = withContext(Dispatchers.IO) { remotePreferences() != null }
 
     suspend fun publish(request: ActivityRequest): Boolean = withContext(Dispatchers.IO) {
-        val remote = remotePreferences() ?: return@withContext false
-        if (!request.isValid(SystemClock.elapsedRealtime())) return@withContext false
-        runCatching {
+        publishOnIo(request)
+    }
+
+    private fun publishOnIo(request: ActivityRequest): Boolean {
+        val remote = remotePreferences() ?: return false
+        if (!request.isValid(SystemClock.elapsedRealtime())) return false
+        return runCatching {
             remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, request.encode())?.commit() == true
         }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
     }
@@ -136,14 +146,15 @@ private class PerformanceActivityRequestTransport(private val service: () -> Xpo
         // expiry on the module side is the final safety bound if Binder is unavailable.
         withContext(Dispatchers.IO) {
             runCatching {
-                withTimeout(2_000L) {
-                    val remote = remotePreferences() ?: return@withTimeout
-                    if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
-                        remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
-                    }
-                    Unit
-                }
+                withTimeout(2_000L) { clearOnIo(request) }
             }.onFailure(::rethrowPerformanceFatal)
+        }
+    }
+
+    private fun clearOnIo(request: ActivityRequest) {
+        val remote = remotePreferences() ?: return
+        if (remote.getString(PERFORMANCE_REQUEST_KEY, null) == request.encode()) {
+            remote.edit()?.remove(PERFORMANCE_REQUEST_KEY)?.commit()
         }
     }
 
