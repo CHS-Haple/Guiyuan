@@ -19,6 +19,7 @@ import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.getRoundedCorner
 
 internal const val NAV_BLUR_RADIUS = 25f
 internal const val NAV_BLEND_ALPHA = 0.6f
@@ -30,6 +31,8 @@ internal val NavStyle.requiresTextureBackdrop: Boolean
 @Composable
 internal fun navigationBottomPadding(): Dp {
     val density = LocalDensity.current
+    val cornerRadius = getRoundedCorner()
+    val minimum = if (cornerRadius <= 0.dp) 21.dp else (cornerRadius * 0.38f).coerceIn(12.dp, 28.dp)
     val navigationBars = WindowInsets.navigationBars
     val cutout = WindowInsets.displayCutout
     val captionBar = WindowInsets.captionBar
@@ -39,7 +42,7 @@ internal fun navigationBottomPadding(): Dp {
         label = "navigationCaptionInset",
     )
     return with(density) {
-        maxOf(21.dp.roundToPx(), navigationBars.getBottom(this), cutout.getBottom(this), caption.value.roundToPx()).toDp()
+        maxOf(minimum.roundToPx(), navigationBars.getBottom(this), cutout.getBottom(this), caption.value.roundToPx()).toDp()
     }
 }
 

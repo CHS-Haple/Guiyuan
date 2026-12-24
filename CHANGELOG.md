@@ -20,7 +20,7 @@ release notes.
 Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / Upstream dependency
 updates**；省略空分类，必要时补充简明兼容性说明。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
-## [1.2.0] - 2026-12-22
+## [1.2.0] - 2026-12-25
 
 ### 简体中文
 
@@ -30,22 +30,28 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 - **Wi-Fi 标准标识：** 可选择关闭、跟随系统或始终显示，单独调节标识大小和字重。默认关闭，仅在能获取有效的 Wi-Fi 4 至 7 标识时显示。
 - **VPN 网络颜色：** 可为 VPN 开启时的 Wi-Fi 图标和移动网络制式指定共用颜色，默认沿用常规配色。
-- **字体与字重方案：** 电量数字和移动网络制式可选用系统字体、Mi Pro、MiSans 等字体。字重支持自动匹配、可变轴覆盖、可变轴设置和字体匹配，按字体能力提供连续范围或可选档位。
+- **字体与字重方案：** 电量数字和移动网络制式可选用系统字体、Mi Pro、MiSans 等字体。字重支持自动匹配、可变轴覆盖、可变轴设置和字体匹配，
+  按字体能力提供连续范围或可选档位。
 - **顶部充电图标位置：** 显示电量数字时，可将充电图标放在数字左侧或右侧。
-- **性能诊断：** 支持亮屏静置、控制中心交互、自由复现和卡顿追踪，可查看模块活动、处理与绘制耗时，以及 SystemUI 的 CPU 时间、内存和线程数。自由复现时可切换应用，卡顿追踪可借助 Perfetto 记录系统调度和帧时间线。
+- **性能诊断：** 支持亮屏静置、控制中心交互和自由复现，可查看模块活动、处理与绘制耗时，以及 SystemUI 的 CPU 时间、内存和线程数。
+  自由复现时可切换应用，并可选用 Perfetto 采集系统调度和帧时间线，辅助卡顿分析。
 - **测试记录：** 可在本机筛选、查看、对比和删除性能测试记录，查看各轮结果及测试环境变化，导出或分享报告。测试条件不一致时会提示可比性限制。
+- **宽屏适配：** 根据可用窗口尺寸自适应切换底部导航栏和侧边导航栏，适配横屏及宽屏使用场景。
 
 #### 优化
 
-- **预览沙盒：** 从首页卡片展开进入，可直接输入电量百分比，模拟 VPN、Wi-Fi 标准、计费 Wi-Fi、双 Wi-Fi / MLO 及其组合，预览单卡、双卡与飞行模式下的显示效果。
+- **预览沙盒：** 从首页卡片展开进入，可直接输入电量百分比，模拟 VPN、Wi-Fi 标准、计费 Wi-Fi、双 Wi-Fi / MLO 及其组合，
+  预览单卡、双卡与飞行模式下的显示效果。
 - **信号点位置：** 将弧形、横向信号点的上下偏移合并为当前布局下的统一调节项，双侧分布保持固定位置。切换布局或恢复旧配置时保留可调位置设置。
 - **动态配色：** 支持跟随系统，或以系统主题色、预设颜色生成配色。先选配色风格，再选择该风格支持的色彩规范，CMF 风格使用 2026 规范。
-- **导航与交互：** 统一悬浮导航栏的文字标签设置，升级时沿用原界面风格的选择。优化液态玻璃滑动、松手回弹、触控区域、样式预览及宽屏侧边导航切换。
+- **导航与交互：** 统一悬浮导航栏的文字标签设置，升级时沿用原界面风格的选择。优化液态玻璃滑动、松手回弹、触控区域和样式预览，悬浮底栏间距适配屏幕圆角。
 - **界面与滚动：** 更新 MIUIX 玻璃材质、图标、搜索框、菜单和弹层。顶栏渐进模糊延伸至可滚动的底部弹层，优化页面回弹、菜单定位和列表滚动条的稳定性。
 - **电量配色：** 调整配色卡片、分页指示和自定义样式菜单，改善二级取色弹层的背景与滚动体验。
-- **诊断与调试：** 集中提供运行诊断、性能诊断和首次使用引导入口。优化日志摘要、展开详情、刷新和清空提示，明确标示读取不完整或导出时省略的日志。详细诊断报告增加当前会话的处理耗时统计。
+- **诊断与调试：** 集中提供运行诊断、性能诊断和首次使用引导入口。优化日志摘要、展开详情、刷新和清空提示，明确标示读取不完整或导出时省略的日志。
+  详细诊断报告增加当前会话的处理耗时统计。
 - **引导与设置：** 可就地查看权限用途和授权说明，重新查看引导不会重置完成状态。优化数值输入与范围提示，更新配置备份与恢复、隐私政策和使用条款说明。
 - **状态栏显示：** 优化图标随相邻系统图标移动的动画，减少重复信号、电量状态更新带来的计算和重绘。
+- **内部实现：** 整理状态栏渲染、原生状态读取、配置管理和诊断模块，减少重复实现，完善异常状态下的原生显示回退。
 
 #### 修复
 
@@ -61,13 +67,20 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 #### 上游依赖更新
 
-- **MIUIX：** `0.9.4-45645854-SNAPSHOT` → `0.9.5-797f6c2e-SNAPSHOT`，采用上游 Glass、Material 和可变符号图标组件。
-- **AndroidX Core / Activity Compose：** `1.19.1` → `1.20.0` / `1.13.0` → `1.13.1`。
-- **Kotlin Compose / Serialization 插件：** `2.4.21` → `2.5.0`。**kotlinx.serialization Core：** `1.12.0` → `1.13.0`。
-- **Gradle Wrapper / Android Gradle Plugin：** `9.9.0` → `9.9.4` / `9.5.1` → `9.5.3`，编译 SDK 由 `37.0` 更新至 `37.2`。
-- **GitHub Actions setup-java / Gradle Actions：** `6.2.0` → `6.3.0` / `6.4.1` → `6.5.0`。
+- **MIUIX：** `0.9.4-45645854-SNAPSHOT` → `0.9.5-7073c7f3-SNAPSHOT`，采用上游 Glass、
+  Material 和可变符号图标组件。
+- **AndroidX Core / Activity Compose：** `1.19.1` → `1.20.0` / `1.13.0` →
+  `1.13.1`。
+- **Kotlin Compose / Serialization 插件：** `2.4.21` → `2.5.0`。
+  **kotlinx.serialization Core：** `1.12.0` → `1.13.0`。
+- **Gradle Wrapper / Android Gradle Plugin：** `9.9.0` → `9.9.4` / `9.5.1` →
+  `9.5.3`，编译 SDK 由 `37.0` 更新至 `37.2`。
+- **GitHub Actions setup-java / Gradle Actions：** `6.2.0` → `6.3.0` / `6.4.1` →
+  `6.5.0`。
 
-**兼容性：** 最低安装要求由 Android 13（API 33）提高至 **Android 16（API 36）**。继续面向 **Xiaomi HyperOS 4** 与兼容 **Modern Xposed API 102** 的 LSPosed 环境。图标显示无需 Root。读取 SystemUI 资源和采集系统追踪需要 Root，追踪文件可能包含其他应用的活动信息，分享前请检查。
+**兼容性：** 最低安装要求由 Android 13（API 33）提高至 **Android 16（API 36）**。继续面向
+**Xiaomi HyperOS 4** 与兼容 **Modern Xposed API 102** 的 LSPosed 环境。日常图标功能无需额外向归元授予
+Root。读取 SystemUI 资源和采集系统追踪需要 Root，追踪文件可能包含其他应用的活动信息，分享前请检查。
 
 ### English
 
@@ -75,46 +88,105 @@ This release summarizes the user-facing changes from **1.1.0 to 1.2.0**.
 
 #### Added
 
-- **Wi-Fi generation indicator:** Choose Off, Follow system or Always show, with separate size and weight controls. Off by default. Even in Always show mode, a valid Wi-Fi generation (4–7) is required.
-- **VPN network color:** Choose a shared color for the Wi-Fi icon and mobile network type while a VPN is active. Regular colors remain the default.
-- **Fonts and weight controls:** Choose a system font, Mi Pro, MiSans or another available family for battery digits and mobile network type. Automatic selection, variation axis override, variation settings and typeface matching offer continuous ranges or discrete weights where supported.
-- **Top charging icon position:** Place the charging icon to the left or right of the battery digits when the number is visible.
-- **Performance diagnostics:** Test screen-on idle and Control Center interactions, reproduce issues manually or trace jank. Inspect module activity, processing and drawing times, and SystemUI CPU time, memory and thread count. Switch apps during manual reproduction or use Perfetto to capture scheduling events and frame timelines for jank analysis.
-- **Test history:** Filter, inspect, compare and delete local records, review individual rounds and environmental changes, and export or share reports. Results flag differences that limit comparisons.
+- **Wi-Fi generation indicator:** Choose Off, Follow system or Always show, with
+  separate size and weight controls. Off by default. Even in Always show mode, a
+  valid Wi-Fi generation (4–7) is required.
+- **VPN network color:** Choose a shared color for the Wi-Fi icon and mobile
+  network type while a VPN is active. Regular colors remain the default.
+- **Fonts and weight controls:** Choose a system font, Mi Pro, MiSans or another
+  available family for battery digits and mobile network type. Automatic
+  selection, variation axis override, variation settings and typeface matching
+  offer continuous ranges or discrete weights where supported.
+- **Top charging icon position:** Place the charging icon to the left or right
+  of the battery digits when the number is visible.
+- **Performance diagnostics:** Test screen-on idle, Control Center interactions
+  and manual reproduction. Inspect module activity, processing and drawing
+  times, and SystemUI CPU time, memory and thread count. Switch apps during
+  manual reproduction and optionally use Perfetto to capture system scheduling
+  events and frame timelines for jank analysis.
+- **Test history:** Filter, inspect, compare and delete local records, review
+  individual rounds and environmental changes, and export or share reports.
+  Results flag differences that limit comparisons.
+- **Wide-screen adaptation:** Switch between bottom and side navigation based on
+  available window dimensions for landscape and wide screens.
 
 #### Improved
 
-- **Preview Sandbox:** Expand the Home card to enter, type a battery percentage directly and simulate VPN, Wi-Fi generations, metered networks, dual Wi-Fi / MLO and combinations of these states. Preview single SIM, dual SIM and airplane mode.
-- **Signal dot positioning:** A single vertical offset control per layout now covers curved and horizontal dots. Two-sided dots stay fixed. Movable offsets are retained across layout changes and legacy configuration restores.
-- **Dynamic color:** Follow the system or generate a palette from the system theme color or a preset. Choose a style first, then a compatible color specification. CMF uses the 2026 specification.
-- **Navigation and gestures:** All floating navigation styles share one label preference, inherited from the previously active interface on upgrade. Refined Liquid Glass dragging, release motion, touch areas, previews and wide-screen rail transitions.
-- **Interface and scrolling:** Updated MIUIX glass surfaces, icons, search fields, menus and overlays. Progressive header blur now extends to scrollable bottom sheets. Refined overscroll, popup positioning and list scrollbar stability.
-- **Battery colors:** Refined scheme cards, page indicators and custom scheme menus, with more consistent backgrounds and scrolling in nested color pickers.
-- **Diagnostics and debugging:** Access runtime diagnostics, performance diagnostics and onboarding in one place. Improved log summaries, expanded details, refresh and clear feedback, and notices for incomplete reads or entries omitted from exports. Detailed reports include processing latency statistics for the current session.
-- **Onboarding and settings:** View permission explanations in place and revisit onboarding without resetting completion. Improved numeric entry, range hints and configuration backup and restore. Updated the privacy policy and terms of use.
-- **Status bar:** Icons move more consistently with neighboring system icons. Repeated signal and battery updates require less processing and fewer redraws.
+- **Preview Sandbox:** Expand the Home card to enter, type a battery percentage
+  directly and simulate VPN, Wi-Fi generations, metered networks, dual Wi-Fi /
+  MLO and combinations of these states. Preview single SIM, dual SIM and
+  airplane mode.
+- **Signal dot positioning:** A single vertical offset control per layout now
+  covers curved and horizontal dots. Two-sided dots stay fixed. Movable offsets
+  are retained across layout changes and legacy configuration restores.
+- **Dynamic color:** Follow the system or generate a palette from the system
+  theme color or a preset. Choose a style first, then a compatible color
+  specification. CMF uses the 2026 specification.
+- **Navigation and gestures:** All floating navigation styles share one label
+  preference, inherited from the previously active interface on upgrade. Refined
+  Liquid Glass dragging, release motion, touch areas and previews; floating
+  bottom navigation spacing adapts to screen corners.
+- **Interface and scrolling:** Updated MIUIX glass surfaces, icons, search
+  fields, menus and overlays. Progressive header blur now extends to scrollable
+  bottom sheets. Refined overscroll, popup positioning and list scrollbar
+  stability.
+- **Battery colors:** Refined scheme cards, page indicators and custom scheme
+  menus, with more consistent backgrounds and scrolling in nested color pickers.
+- **Diagnostics and debugging:** Access runtime diagnostics, performance
+  diagnostics and onboarding in one place. Improved log summaries, expanded
+  details, refresh and clear feedback, and notices for incomplete reads or
+  entries omitted from exports. Detailed reports include processing latency
+  statistics for the current session.
+- **Onboarding and settings:** View permission explanations in place and revisit
+  onboarding without resetting completion. Improved numeric entry, range hints
+  and configuration backup and restore. Updated the privacy policy and terms of
+  use.
+- **Status bar:** Icons move more consistently with neighboring system icons.
+  Repeated signal and battery updates require less processing and fewer redraws.
+- **Internal implementation:** Refined status-bar rendering, native state
+  reading, configuration management and diagnostics to reduce duplicate
+  implementations and improve native fallback in exceptional states.
 
 #### Fixed
 
-- Fixed the Guiyuan icon remaining visible on its own when other status icons disappear in Recents.
-- Fixed handoff issues between Guiyuan and system icons on first opening Control Center in landscape, rotating the screen or using Hot Reload. Improved system icon restoration when disabling the module.
-- Adapted mobile signal reading to HyperOS 4.0.100 for single SIM and separate or stacked dual-SIM bars while retaining earlier system support. The maintainer has not verified this series on a device.
-- Fixed repeated appearance update logs while dragging continuous controls such as font weight.
-- Fixed the Guiyuan entry in system Settings sometimes retaining its previous state after preferences were cleared.
+- Fixed the Guiyuan icon remaining visible on its own when other status icons
+  disappear in Recents.
+- Fixed handoff issues between Guiyuan and system icons on first opening Control
+  Center in landscape, rotating the screen or using Hot Reload. Improved system
+  icon restoration when disabling the module.
+- Adapted mobile signal reading to HyperOS 4.0.100 for single SIM and separate
+  or stacked dual-SIM bars while retaining earlier system support. The
+  maintainer has not verified this series on a device.
+- Fixed repeated appearance update logs while dragging continuous controls such
+  as font weight.
+- Fixed the Guiyuan entry in system Settings sometimes retaining its previous
+  state after preferences were cleared.
 
 #### Removed
 
-- Removed the OS3 / OS4 interface selector in favor of a unified MIUIX interface. Standard, Blur, Soft Glass and Liquid Glass navigation styles remain available.
+- Removed the OS3 / OS4 interface selector in favor of a unified MIUIX
+  interface. Standard, Blur, Soft Glass and Liquid Glass navigation styles
+  remain available.
 
 #### Upstream dependency updates
 
-- **MIUIX:** `0.9.4-45645854-SNAPSHOT` → `0.9.5-797f6c2e-SNAPSHOT`, with upstream Glass, Material and variable symbol icons.
-- **AndroidX Core / Activity Compose:** `1.19.1` → `1.20.0` / `1.13.0` → `1.13.1`.
-- **Kotlin Compose / Serialization plugins:** `2.4.21` → `2.5.0`. **kotlinx.serialization Core:** `1.12.0` → `1.13.0`.
-- **Gradle Wrapper / Android Gradle Plugin:** `9.9.0` → `9.9.4` / `9.5.1` → `9.5.3`. Compile SDK updated from `37.0` to `37.2`.
-- **GitHub Actions setup-java / Gradle Actions:** `6.2.0` → `6.3.0` / `6.4.1` → `6.5.0`.
+- **MIUIX:** `0.9.4-45645854-SNAPSHOT` → `0.9.5-7073c7f3-SNAPSHOT`, with
+  upstream Glass, Material and variable symbol icons.
+- **AndroidX Core / Activity Compose:** `1.19.1` → `1.20.0` / `1.13.0` →
+  `1.13.1`.
+- **Kotlin Compose / Serialization plugins:** `2.4.21` → `2.5.0`.
+  **kotlinx.serialization Core:** `1.12.0` → `1.13.0`.
+- **Gradle Wrapper / Android Gradle Plugin:** `9.9.0` → `9.9.4` / `9.5.1` →
+  `9.5.3`. Compile SDK updated from `37.0` to `37.2`.
+- **GitHub Actions setup-java / Gradle Actions:** `6.2.0` → `6.3.0` / `6.4.1` →
+  `6.5.0`.
 
-**Compatibility:** The minimum Android version rises from Android 13 (API 33) to **Android 16 (API 36)**. Guiyuan continues to target **Xiaomi HyperOS 4** with an LSPosed environment compatible with **Modern Xposed API 102**. Icons work without Root. SystemUI resource readings and system tracing require Root. Review traces before sharing as they may include other apps’ activity.
+**Compatibility:** The minimum Android version rises from Android 13 (API 33) to
+**Android 16 (API 36)**. Guiyuan continues to target **Xiaomi HyperOS 4** with
+an LSPosed environment compatible with **Modern Xposed API 102**. Everyday icon
+functionality does not require an additional Root grant to Guiyuan. SystemUI
+resource readings and system tracing require Root. Review traces before sharing
+as they may include other apps’ activity.
 
 ## [1.1.0] - 2026-11-09
 
