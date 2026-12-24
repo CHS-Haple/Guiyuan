@@ -111,8 +111,10 @@ The MIUIX candidate in `gradle.properties` pins published snapshot `7073c7f3`.
 Its convex squircle contours keep curved card sources eligible for Expansion.
 Local Liquid, Glass touch and preview geometry follow the upstream floating-bar
 corner-derived minimum inset (12–28 dp, 21 dp for unknown corners).
-Device acceptance of the prior graph in [#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215)
-does not cover this candidate.
+Focused device acceptance for this graph and navigation geometry was recorded
+in [#2232](https://github.com/CHS-Haple/Guiyuan/pull/2232) on B2088
+(`e12914dff871c61bd00452fab6eef205b28c33f9`). This does not establish
+acceptance across all devices or HyperOS 4.0.100.
 
 - The [MIUIX Glass integration boundary](../../third_party/miuix-glass/README.md)
   owns published Material, Dialog/Sheet/TopBar, overlay lifecycle, transformed
