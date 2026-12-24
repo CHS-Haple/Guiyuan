@@ -7,16 +7,21 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The candidate graph targets `0.9.5-797f6c2e-SNAPSHOT` at
-  `797f6c2eda876f8985b26fd76e98ccec3adb2e1b`.
-  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/50623371113),
-  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/50623371079)
-  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/50623371097)
-  succeeded at this revision. The graph retains backdrop self-sampling and
+- The candidate graph targets `0.9.5-7073c7f3-SNAPSHOT` at
+  `7073c7f327e3cbc220f137ab2691fdcd34d76538`.
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51075783550),
+  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51075783658)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51075783500)
+  were checked at this revision: publication and example succeeded; full tests
+  failed overall (Android assembly passed, macOS job cancelled). Published
+  Android package listings match the candidate snapshot; independent Maven
+  compilation and source-matched Guiyuan CI are required before admission.
+  The graph retains backdrop self-sampling and
   detach guards, public named `onDrawUnderlay`, smooth Glass corners and
   Pager accessibility. Keep capture/consumer ownership and do not bypass
   the guards. The local navigation inset value follows the upstream rule
-  (21 dp minimum, navigation bars, cutout and animated caption inset) for
+  (corner radius × 0.38 clamped to 12–28 dp, unknown radius 21 dp,
+  navigation bars, cutout and animated caption inset) for
   Liquid, preview and Glass touch extension; the native bar owns its layout.
   Cascading menus record the primary backdrop only while a submenu is active
   or exiting. Controlled search still uses public defaults and its local

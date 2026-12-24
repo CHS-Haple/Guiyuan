@@ -107,9 +107,10 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The MIUIX candidate in `gradle.properties` pins published snapshot `797f6c2e`.
+The MIUIX candidate in `gradle.properties` pins published snapshot `7073c7f3`.
 Its convex squircle contours keep curved card sources eligible for Expansion.
-Local navigation touch and preview geometry follow the 21 dp minimum inset.
+Local Liquid, Glass touch and preview geometry follow the upstream floating-bar
+corner-derived minimum inset (12–28 dp, 21 dp for unknown corners).
 Device acceptance of the prior graph in [#2215](https://github.com/CHS-Haple/Guiyuan/pull/2215)
 does not cover this candidate.
 
