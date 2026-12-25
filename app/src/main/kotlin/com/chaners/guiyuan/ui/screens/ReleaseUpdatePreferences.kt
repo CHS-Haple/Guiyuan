@@ -68,10 +68,7 @@ internal fun AutomaticReleaseUpdatePreference() {
         title = stringResource(R.string.update_auto),
         summary = stringResource(R.string.update_auto_summary),
         startAction = {
-            SemanticLeadingIcon(
-                rememberSymbolPainter(MiuixIcons.Symbol.Update),
-                detailRes = R.drawable.ic_material_symbol_schedule,
-            )
+            SemanticLeadingIcon(rememberSymbolPainter(MiuixIcons.Symbol.Update))
         },
         checked = updates.automatic,
         onCheckedChange = updates::setAutomaticEnabled,
