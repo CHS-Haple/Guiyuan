@@ -3,6 +3,7 @@ package com.chaners.guiyuan.settings
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,6 +14,7 @@ class FontFamilyNamesTest {
         putFamily(font, 0, 40, listOf(1 to "Legacy", 16 to "Preferred"))
         val input = font.asReadOnlyBuffer()
         assertEquals(setOf("preferred"), FontFamilyNames.read(input, 0))
+        assertEquals("Preferred", FontFamilyNames.displayName(input, 0))
         assertEquals(0, input.position())
         assertEquals(256, input.limit())
     }
@@ -29,6 +31,8 @@ class FontFamilyNamesTest {
         putFamily(font, 80, 256, listOf(1 to "Second"))
         assertEquals(setOf("first"), FontFamilyNames.read(font, 0))
         assertEquals(setOf("second"), FontFamilyNames.read(font, 1))
+        assertEquals("Second", FontFamilyNames.displayName(font, 1))
+        assertNull(FontFamilyNames.displayName(font, 2))
         assertTrue(FontFamilyNames.read(font, 2).isEmpty())
     }
 

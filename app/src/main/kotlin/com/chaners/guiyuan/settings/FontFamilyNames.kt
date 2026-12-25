@@ -5,9 +5,15 @@ import java.nio.ByteBuffer
 /** A sibling face may differ in glyph IDs and file identity, but not in family identity. */
 internal object FontFamilyNames {
     fun read(font: ByteBuffer, faceIndex: Int): Set<String> =
-        SfntTables.read(font, faceIndex, 0x6e616d65)?.let(::names).orEmpty()
+        familyNames(font, faceIndex, normalize = true)
 
-    private fun names(table: ByteBuffer): Set<String> {
+    fun displayName(font: ByteBuffer, faceIndex: Int): String? =
+        familyNames(font, faceIndex, normalize = false).firstOrNull()
+
+    private fun familyNames(font: ByteBuffer, faceIndex: Int, normalize: Boolean): Set<String> =
+        SfntTables.read(font, faceIndex, 0x6e616d65)?.let { names(it, normalize) }.orEmpty()
+
+    private fun names(table: ByteBuffer, normalize: Boolean): Set<String> {
         fun u16(at: Int) = table.getShort(at).toInt() and 0xffff
         if (table.limit() < 6 || u16(0) !in 0..1) return emptySet()
         val count = u16(2)
@@ -25,7 +31,8 @@ internal object FontFamilyNames {
             if (length !in 2..512 || length % 2 != 0 || start > table.limit() - length) continue
             val bytes = ByteArray(length)
             table.duplicate().apply { position(start) }.get(bytes)
-            val name = String(bytes, Charsets.UTF_16BE).trim().lowercase()
+            val raw = String(bytes, Charsets.UTF_16BE).trim()
+            val name = if (normalize) raw.lowercase() else raw
             if (name.isNotEmpty() && name.none { it.isISOControl() }) {
                 if (nameId == 16) preferred.add(name) else legacy.add(name)
             }
