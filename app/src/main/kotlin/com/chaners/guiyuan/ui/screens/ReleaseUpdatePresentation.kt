@@ -115,7 +115,6 @@ internal fun ReleaseUpdateSheet(
                 display = display,
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize().padding(padding)
-                    .padding(horizontal = BottomSheetDefaults.insideMargin.width)
                     .navigationBarsPadding().padding(bottom = 16.dp),
                 footer = { ReleaseSheetActionSlot(download, result, onDismiss, onRetry) },
             )
@@ -144,9 +143,11 @@ private fun ReleaseSheetLayout(
 @Composable
 private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, modifier: Modifier) {
     val canScroll = scroll.canScrollBackward || scroll.canScrollForward
-    Box(modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+    Box(modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxSize()
+            Modifier.align(Alignment.TopCenter)
+                .padding(horizontal = BottomSheetDefaults.insideMargin.width)
+                .widthIn(max = 440.dp).fillMaxSize()
                 .then(if (canScroll) Modifier.scrollEndHaptic() else Modifier)
                 .verticalScroll(scroll)
                 .padding(bottom = 12.dp),
@@ -234,7 +235,8 @@ private fun ReleaseSheetActionSlot(
     val candidate = release?.takeIf { comparisonOf(result) == ReleaseComparison.UpdateAvailable }
     // The footer owns changes in download/install state, never the scrolling article.
     Column(
-        Modifier.widthIn(max = GuideActionDefaults.MaxWidth).fillMaxWidth()
+        Modifier.padding(horizontal = BottomSheetDefaults.insideMargin.width)
+            .widthIn(max = GuideActionDefaults.MaxWidth).fillMaxWidth()
             .padding(top = GuideActionDefaults.ActionGap)
             .animateContentSize(GlassMotion.default(), alignment = Alignment.BottomCenter),
         horizontalAlignment = Alignment.CenterHorizontally,
