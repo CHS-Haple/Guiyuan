@@ -26,22 +26,31 @@ internal fun UiTopBarNavigationIcon(
     onBack: () -> Unit,
     navigationActions: @Composable RowScope.() -> Unit = {},
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TooltipBox(text = stringResource(R.string.back)) {
-            GlassIconButton(onClick = onBack) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
-                    contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.size(28.dp).graphicsLayer {
-                        if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                    },
-                )
-            }
-        }
+        UiGlassBackAction(onBack)
         navigationActions()
     }
+}
+
+@Composable
+internal fun UiGlassBackAction(onBack: () -> Unit) {
+    TooltipBox(text = stringResource(R.string.back)) {
+        GlassIconButton(onClick = onBack) { UiBackGlyph() }
+    }
+}
+
+/** The same MIUIX glyph and RTL mirroring for app and native-sheet buttons. */
+@Composable
+internal fun UiBackGlyph() {
+    val layoutDirection = LocalLayoutDirection.current
+    Icon(
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
+        contentDescription = stringResource(R.string.back),
+        modifier = Modifier.size(28.dp).graphicsLayer {
+            if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+        },
+    )
 }

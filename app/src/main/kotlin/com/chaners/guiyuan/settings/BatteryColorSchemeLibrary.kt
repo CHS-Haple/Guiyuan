@@ -201,14 +201,7 @@ internal fun entriesFromBuiltIn(
     fun entry(slot: BatteryColorSlot) =
         BatteryColorSchemeEntry(source, batteryBuiltInColor(scheme, slot)).normalized()
 
-    return BatteryColorSchemeEntries(
-        normal = entry(BatteryColorSlot.NORMAL),
-        powerSave = entry(BatteryColorSlot.POWER_SAVE),
-        performance = entry(BatteryColorSlot.PERFORMANCE),
-        superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
-        charging = entry(BatteryColorSlot.CHARGING),
-        low = entry(BatteryColorSlot.LOW),
-    )
+    return batteryColorSchemeEntries { entry(it) }
 }
 
 internal fun customSchemeKey(id: Int): String =

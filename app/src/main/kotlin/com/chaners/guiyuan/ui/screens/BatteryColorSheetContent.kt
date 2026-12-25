@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -26,20 +25,14 @@ import com.chaners.guiyuan.settings.BATTERY_COLOR_SCHEME_HYPEROS_KEY
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.customSchemeKey
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
+import com.chaners.guiyuan.ui.components.UiBackGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 
 
 /** One temporary UI owner for the parent/child sheet and modal dismissal lifecycle. */
@@ -215,17 +208,8 @@ private fun BatteryColorDetailBackAction(
     state: BatteryColorSheetState,
     progressive: Boolean,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val onBack = { state.showDetail = false }
-    val icon: @Composable () -> Unit = {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
-            contentDescription = stringResource(R.string.back),
-            modifier = Modifier.size(28.dp).graphicsLayer {
-                if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-            },
-        )
-    }
+    val icon: @Composable () -> Unit = { UiBackGlyph() }
     TooltipBox(text = stringResource(R.string.back)) {
         if (progressive) {
             GlassIconButton(onClick = onBack, content = icon)
