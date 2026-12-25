@@ -1147,8 +1147,8 @@
     <string name="update_changelog">Release notes</string>
     <string name="update_no_notes">No release notes provided</string>
     <string name="update_performance_busy">Available after the performance test ends</string>
-    <string name="update_installed_identity">Installed: %1$s</string>
-    <string name="update_release_identity">Official release: %1$s</string>
+    <string name="update_installed_identity">Current version</string>
+    <string name="update_release_identity">Official release</string>
     <string name="update_check">Check for updates</string>
     <string name="update_access_denied">GitHub denied access. Check your connection or proxy.</string>
     <string name="update_http_status">HTTP status: %1$d</string>
@@ -1168,10 +1168,11 @@
     <string name="update_install_later">Install later</string>
     <string name="update_install_permission">Allow app installation, then tap Install now again.</string>
     <string name="update_install_failed">Unable to open the system installer</string>
-    <string name="update_new_identity">New version: %1$s</string>
+    <string name="update_new_identity">New version</string>
     <string name="update_cancel_confirm">The partial file will be deleted.</string>
     <string name="update_continue_download">Continue download</string>
     <string name="update_cancel_title">Cancel download?</string>
     <string name="update_saved_toast">APK saved to Download/Guiyuan</string>
     <string name="update_saved_file">Saved to %1$s</string>
+    <string name="update_notes_unavailable">Update notes are currently unavailable</string>
 </resources>

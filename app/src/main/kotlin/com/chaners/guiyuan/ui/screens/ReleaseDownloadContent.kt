@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,10 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -73,7 +76,8 @@ internal fun ReleaseDownloadActions(download: ReleaseDownloadState, candidate: S
             if (download.progress.phase.canCancel()) download.cancel()
         },
     )
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
         if (active != null && active.asset != candidate?.asset && state.phase != DownloadPhase.Idle) {
             Text(
                 stringResource(R.string.update_download_identity, fullAppVersion(active.version, active.build.toString())),
@@ -83,13 +87,12 @@ internal fun ReleaseDownloadActions(download: ReleaseDownloadState, candidate: S
         when (state.phase) {
             DownloadPhase.Pending, DownloadPhase.Running, DownloadPhase.Paused, DownloadPhase.Verifying -> {
                 ReleaseDownloadProgress(state)
-                if (cancelable) {
-                    TextButton(
-                        text = stringResource(R.string.update_cancel_download),
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { confirmCancel = true },
-                    )
-                }
+                TaskStageButton(
+                    text = stringResource(R.string.update_cancel_download),
+                    enabled = cancelable,
+                    primary = false,
+                    onClick = { confirmCancel = true },
+                )
             }
             DownloadPhase.Ready -> ReleaseInstallButtons(
                 savedPath = download.savedPath,
@@ -148,10 +151,8 @@ private fun ReleaseDownloadButton(release: StableRelease, enabled: Boolean, onDo
         Text(stringResource(R.string.update_asset_unverified), style = MiuixTheme.textStyles.body2)
         return
     }
-    TextButton(
+    TaskStageButton(
         text = stringResource(R.string.update_download, Formatter.formatShortFileSize(context, asset.size)),
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.textButtonColorsPrimary(),
         enabled = enabled,
         onClick = { onDownload(release) },
     )
@@ -167,17 +168,22 @@ private fun ReleaseDownloadProgress(progress: DownloadProgress) {
         else -> R.string.update_downloading
     }
     val fraction = if (progress.phase == DownloadPhase.Verifying) null else progress.fraction
-    LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(label), style = MiuixTheme.textStyles.body2)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), modifier = Modifier.weight(1f), style = MiuixTheme.textStyles.body2)
         if (fraction != null) {
             Text(stringResource(R.string.update_download_percent, progress.percent ?: 0), style = MiuixTheme.textStyles.body1)
         }
     }
+    LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
     if (progress.total > 0 && progress.downloaded >= 0 && progress.phase != DownloadPhase.Verifying) {
         Text(
             stringResource(R.string.update_download_bytes, Formatter.formatShortFileSize(context, progress.downloaded),
                 Formatter.formatShortFileSize(context, progress.total)),
+            modifier = Modifier.fillMaxWidth(),
             style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -186,22 +192,28 @@ private fun ReleaseDownloadProgress(progress: DownloadProgress) {
 
 @Composable
 private fun ReleaseInstallButtons(savedPath: String?, enabled: Boolean, onLater: () -> Unit, onInstall: () -> Unit) {
-    Text(stringResource(R.string.update_download_complete), style = MiuixTheme.textStyles.body2)
+    Text(stringResource(R.string.update_download_complete), modifier = Modifier.fillMaxWidth(),
+        style = MiuixTheme.textStyles.body2)
     if (savedPath != null) Text(
         stringResource(R.string.update_saved_file, savedPath),
+        modifier = Modifier.fillMaxWidth(),
         style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(
             text = stringResource(R.string.update_install_later),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = GuideActionDefaults.MinHeight),
+            textStyle = MiuixTheme.textStyles.button,
             onClick = onLater,
         )
         TextButton(
             text = stringResource(R.string.update_install_now),
             colors = ButtonDefaults.textButtonColorsPrimary(),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = GuideActionDefaults.MinHeight),
+            textStyle = MiuixTheme.textStyles.button,
             enabled = enabled,
             onClick = onInstall,
         )
