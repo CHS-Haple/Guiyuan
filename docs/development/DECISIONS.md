@@ -521,8 +521,9 @@ recipient/device evidence.
 ## Official release updates stay in the app process
 
 **Decision:** check only the public GitHub latest-release endpoint, manually
-or at most once per day with optional foreground checking. The About action
-opens a MIUIX sheet directly and the automatic switch lives in app settings.
+or with optional foreground checking, normally at least 24 hours after the
+last actual check. The About action opens a MIUIX sheet directly; onboarding
+and app settings reuse the same automatic-check preference (off by default).
 The same sheet renders actual localized release notes, and a newer official
 APK can be downloaded explicitly with Android DownloadManager. No background
 polling, analytics, account, WebView, third-party mirror or Root access.

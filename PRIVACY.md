@@ -7,7 +7,8 @@ Last updated / 最后更新: **2026-12-26**
 ## English
 
 This policy explains how the Guiyuan app and module handle information during
-local operation, diagnostics, performance testing, storage and sharing.
+local operation, software updates, diagnostics, performance testing, storage
+and sharing.
 Guiyuan is an independent open-source project maintained by the maintainers
 listed in its GitHub repository.
 
@@ -20,15 +21,16 @@ diagnostic preferences are stored locally.
 The app has no user accounts and disables Android automatic app backup.
 Internet access is used only to retrieve official GitHub Release metadata and
 notes, and to download the official APK when you request it. Checks are
-user-initiated or optional foreground checks
-(off by default); GitHub receives ordinary connection information such as the
-IP address. Guiyuan does not upload device identifiers, settings, runtime
-data, reports or traces. The check preference, last attempt and retry times,
-notified release identity, last retrieved public release notes and requested
-download are stored locally. Android
-DownloadManager saves the APK to Download/Guiyuan. Guiyuan verifies it
-and uses a private temporary copy for a user-initiated installation through the
-Android system installer. No silent installation or Root access is used.
+user-initiated or optional foreground checks (off by default). Automatic checks
+run on entering the foreground, normally at least 24 hours after the last actual
+check, without background polling and subject to GitHub rate limits. GitHub
+receives ordinary connection information such as the IP address. Guiyuan does
+not upload device identifiers, settings, runtime data, reports or traces. The
+check preference, last attempt and retry times, notified release identity,
+last retrieved public release notes, download task identifier, public APK
+metadata and save path are stored locally. Android DownloadManager handles
+user-requested downloads, which may continue after leaving the app. There are
+no automatic downloads.
 
 ### Article 2 — Permissions and system access
 
@@ -44,6 +46,12 @@ test preparation checks resource access and module connectivity. These checks
 may trigger Root authorization prompts. Opening diagnostics may read logs.
 Tests and scoped process restarts are user-initiated. Report export, sharing,
 backup and restore require user action.
+
+Installing an update requires allowing installation from this source in Android
+settings and confirming it in the Android installer. Guiyuan verifies APK size,
+SHA-256, package, version and signing identity and grants the installer read
+access only to a verified private copy. No silent installation or Root access
+is used for updates.
 
 ### Article 3 — Diagnostics, performance testing and reports
 
@@ -73,6 +81,10 @@ Settings are kept in app-private storage until changed, app data is cleared or
 the app is uninstalled. Configuration backup and restore use the Android
 document picker and a location or file you select. Temporary working files are
 cleaned up after use or recovered when their owning operation next runs.
+Completed update APKs are saved in Download/Guiyuan and retained for you to
+manage. Cancelling an active download removes its tracked partial file.
+The private verification copy is managed in the app cache; shared APKs may
+remain after clearing app data or uninstalling.
 
 Clearing runtime logs excludes earlier records from the diagnostic view and
 future reports without deleting original framework or Android logs. Report
@@ -112,7 +124,9 @@ respective policies.
 
 You can change or restore settings, disable the module scope, revoke Root
 authorization in the Root manager, stop tests, and decide whether to export or
-share files. Refusing optional diagnostic or tracing features does not prevent
+share files. You can turn off automatic update checks in app settings, check
+manually, and revoke permission to install from this source in Android settings.
+Refusing optional diagnostic or tracing features does not prevent
 indicator display. Revoking authorization may make the corresponding features
 unavailable. You can clear app data or uninstall Guiyuan in Android settings.
 
@@ -145,7 +159,7 @@ applicable law.
 
 ## 简体中文
 
-本政策适用于归元（Guiyuan）应用及模块，说明本地运行、诊断、性能测试、文件保存和分享过程中涉及的信息及处理方式。归元是独立开源项目，
+本政策适用于归元（Guiyuan）应用及模块，说明本地运行、软件更新、诊断、性能测试、文件保存和分享过程中涉及的信息及处理方式。归元是独立开源项目，
 由项目 GitHub 仓库所列维护者维护。
 
 ### 第一条 本地设置和运行数据
@@ -153,13 +167,13 @@ applicable law.
 归元在本机处理电量、网络连接等 SystemUI 状态，用于显示状态图标。外观、语言、桌面图标及诊断偏好等设置均保存在本机。
 
 归元不设用户账户，并已关闭 Android 自动应用备份。网络访问权限仅用于获取 GitHub 正式版本信息及更新日志，以及用户主动下载官方安装包。
-检查由用户主动发起，或由可选的前台自动检查发起（默认关闭）；GitHub 会接收 IP 地址等正常连接信息。
+检查由用户主动发起，或由可选的前台自动检查发起（默认关闭）。自动检查在进入应用前台时进行，
+通常距上次实际检查至少 24 小时，不在后台轮询，并遵循 GitHub 限流重试限制。
+GitHub 会接收 IP 地址等正常连接信息。
 归元不上传设备标识、用户设置、运行数据、报告或追踪文件。
-检查偏好、上次检查及重试时间、已提示版本标识、上次获取的公开更新日志及
-用户发起的下载记录保存在本机。
-下载由 Android 下载管理器保存至 Download/Guiyuan；归元校验安装包，
-仅在用户主动安装时使用私有临时副本交由 Android 系统安装界面确认，
-不静默安装、不使用 Root。
+检查偏好、上次检查及重试时间、已提示版本标识、上次获取的公开更新日志、
+下载任务标识、公开安装包元数据及保存路径保存在本机。
+用户主动发起的下载由 Android 下载管理器负责，离开应用后仍可能继续，不自动下载。
 
 ### 第二条 权限与系统访问
 
@@ -168,6 +182,10 @@ SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授�
 
 进入首次使用引导的权限页面时，归元会检测 Root 状态；进入性能测试准备页时，会检查资源数据读取能力及模块连接状态。相关检测可能触发 Root 授权提示。
 进入运行诊断页面可能读取日志。性能测试及作用域进程重启由用户主动发起，报告导出、分享、备份和恢复均需用户操作。
+
+安装更新需在 Android 设置中允许此来源安装，并在系统安装界面确认。
+归元校验安装包大小、SHA-256、软件包名、版本及签名，仅授权系统安装器读取经校验的私有副本，
+更新功能不静默安装、不使用 Root。
 
 ### 第三条 诊断、性能测试与报告
 
@@ -184,13 +202,15 @@ SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授�
 
 设置保存在应用私有区域，通常保留至修改设置、清除应用数据或卸载应用。配置备份及恢复通过 Android 文件选择器选择文件或保存位置。
 临时工作文件在使用结束后清理，异常遗留文件在相关功能再次运行时按其管理规则清理。
+已下载的更新安装包保存在 Download/Guiyuan，供用户自行管理。取消正在进行的下载将删除对应的未完成文件。
+私有校验副本由应用缓存管理；清除应用数据或卸载后，共享存储中的安装包可能仍然存在。
 
 清空运行日志仅在诊断页面及后续报告中排除清空前的记录，不删除框架或 Android 保存的原始日志。
 分享报告时可能在 Download/Guiyuan 生成受管理的附件。下次成功分享同类报告时，归元会尝试清理超过 24 小时的附件，并最多保留三份同类附件。
 旧版普通报告文件和主动导出的文件不参与自动清理。
 
 性能测试结果自动保存在应用私有历史中，最多保留 100 条，总容量上限为 4 MiB。超限时优先淘汰最旧记录，单条记录超过容量上限时无法保存。
-您可以删除记录或清空历史。清除应用数据或卸载应用通常会移除私有记录，不会删除共享存储中的文件。
+您可以删除记录或清空历史，并尝试清理不再被其他记录引用的自动追踪文件。清除应用数据或卸载应用可能留下共享存储文件。
 
 自动生成的 Perfetto 追踪文件保存在 Download/Guiyuan，并关联保留的测试记录，不按时间过期。
 归元在读取历史、完成测试或删除记录时，根据已保存的历史记录核对并管理自动追踪文件。
@@ -208,6 +228,7 @@ Android、模块框架、Root 管理器、设备厂商及第三方服务的独�
 ### 第六条 您的选择与安全提示
 
 您可以修改或恢复设置、停用模块作用域、在 Root 管理器中撤销 Root 授权、停止测试，并自行决定是否导出或分享文件。
+您可以在应用设置中关闭自动检查更新、手动检查版本，并在 Android 设置中撤销此来源的安装权限。
 不使用可选诊断或追踪功能不影响图标显示。撤销授权可能导致对应功能不可用。您也可以通过 Android 系统设置清除归元的应用数据或卸载应用。
 
 您可以在归元中查看或删除本地历史记录，并通过设备的文件管理器管理共享存储中的文件。撤销授权不会删除已保存的报告或追踪文件。
