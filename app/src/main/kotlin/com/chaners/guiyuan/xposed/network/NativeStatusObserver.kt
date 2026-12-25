@@ -532,33 +532,44 @@ internal object NativeStatusObserver {
             )
         val sink = statusPresentationSink
         if (sink != null && deliverPresentation(presentation, sink)) {
-            SysUiPresentationRuntime.emitPassiveDiagnostic {
-                val emit = diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onStatusPresentation
-                if (emit != null) {
-                    val authority = when {
-                        locationAwareTint != null -> "dispatcher-location-aware"
-                        peerTint != null -> "peer-static-applied"
-                        managerFallbackTint != null -> "manager-global-fallback"
-                        else -> "cached-fallback"
-                    }
-                    emit(arrayOf(
-                        "source" to source,
-                        "tint" to tintText(presentation.appliedTint),
-                        "tintAuthority" to authority,
-                        "locationAwareTint" to tintText(locationAwareTint),
-                        "peerTint" to tintText(peerTint),
-                        "managerFallbackTint" to tintText(managerFallbackTint),
-                        "tintAnchorSlot" to (tintAnchor?.let(NativeStatusSlots::slotOf) ?: "none"),
-                        "tintAnchorClass" to (tintAnchor?.javaClass?.simpleName ?: "none"),
-                        "noSimVisible" to presentation.noSimVisible,
-                        "noSimPackage" to presentation.noSimIcon?.packageName,
-                        "noSimResId" to presentation.noSimIcon?.resourceId,
-                        "vpnVisible" to presentation.vpnVisible,
-                    ))
-                }
-            }
+            reportPresentation(source, presentation, locationAwareTint, peerTint, managerFallbackTint, tintAnchor)
         }
 
+    }
+
+    private fun reportPresentation(
+        source: String,
+        presentation: PresentationStore.StatusIconPresentation,
+        locationAwareTint: Int?,
+        peerTint: Int?,
+        managerFallbackTint: Int?,
+        tintAnchor: View?,
+    ) {
+        SysUiPresentationRuntime.emitPassiveDiagnostic {
+            val emit = diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onStatusPresentation
+            if (emit != null) {
+                val authority = when {
+                    locationAwareTint != null -> "dispatcher-location-aware"
+                    peerTint != null -> "peer-static-applied"
+                    managerFallbackTint != null -> "manager-global-fallback"
+                    else -> "cached-fallback"
+                }
+                emit(arrayOf(
+                    "source" to source,
+                    "tint" to tintText(presentation.appliedTint),
+                    "tintAuthority" to authority,
+                    "locationAwareTint" to tintText(locationAwareTint),
+                    "peerTint" to tintText(peerTint),
+                    "managerFallbackTint" to tintText(managerFallbackTint),
+                    "tintAnchorSlot" to (tintAnchor?.let(NativeStatusSlots::slotOf) ?: "none"),
+                    "tintAnchorClass" to (tintAnchor?.javaClass?.simpleName ?: "none"),
+                    "noSimVisible" to presentation.noSimVisible,
+                    "noSimPackage" to presentation.noSimIcon?.packageName,
+                    "noSimResId" to presentation.noSimIcon?.resourceId,
+                    "vpnVisible" to presentation.vpnVisible,
+                ))
+            }
+        }
     }
 
     @Synchronized

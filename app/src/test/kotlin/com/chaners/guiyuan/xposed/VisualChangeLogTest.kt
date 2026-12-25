@@ -15,6 +15,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
 
+private const val WIFI_WEIGHT_SETTING = "wifiWeight"
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
 class VisualChangeLogTest {
@@ -35,7 +37,7 @@ class VisualChangeLogTest {
         }
         assertTrue(events.isEmpty())
         advance(350)
-        assertEquals(listOf(VisualAdjustment("wifiWeight", 400, 522, 122)), events.single())
+        assertEquals(listOf(VisualAdjustment(WIFI_WEIGHT_SETTING, 400, 522, 122)), events.single())
     }
 
     @Test
@@ -49,10 +51,10 @@ class VisualChangeLogTest {
         log.record(initial, true)
         assertEquals(
             listOf(
-                listOf(VisualAdjustment("wifiWeight", 400, 500)),
+                listOf(VisualAdjustment(WIFI_WEIGHT_SETTING, 400, 500)),
                 listOf(VisualAdjustment("combinedScale", 1f, 1.1f)),
                 listOf(VisualAdjustment("dualSignal", false, true)),
-                listOf(VisualAdjustment("dualSignal", true, false), VisualAdjustment("combinedScale", 1.1f, 1f), VisualAdjustment("wifiWeight", 500, 400)),
+                listOf(VisualAdjustment("dualSignal", true, false), VisualAdjustment("combinedScale", 1.1f, 1f), VisualAdjustment(WIFI_WEIGHT_SETTING, 500, 400)),
             ),
             events,
         )
@@ -80,6 +82,7 @@ class VisualChangeLogTest {
         log.record(initial, true)
         assertEquals(listOf(listOf(VisualAdjustment("vpnNetworkColor", -1, -3, 2)), listOf(VisualAdjustment("vpnNetworkColor", -3, null))), events)
     }
+
     @Test
     fun discreteFontUpdatesKeepEndpointsAndMultiChangeIsOneEvent() {
         log.record(initial, true)
