@@ -246,7 +246,6 @@ internal object OuterGeometry {
     const val MIN_WEIGHT_SCALE = 0.60f
     const val MAX_WEIGHT_SCALE = 2.00f
 
-    private const val LOWER_OPENING_RIGHT_DEGREES = 150.0
     internal const val DOT_COUNT = 4
 
     data class Resolved(
