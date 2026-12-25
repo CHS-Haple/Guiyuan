@@ -8,7 +8,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.BuildConfig
@@ -124,8 +122,7 @@ internal fun ReleaseUpdateSheet(
     }
 }
 
-/** Choose the constrained-window layout from the full sheet viewport, not the
- * changing height of progress or install controls. */
+/** A single scrolling body keeps the OOBE-style layout and the action slot fixed. */
 @Composable
 private fun ReleaseSheetLayout(
     display: ReleaseSheetDisplay,
@@ -133,44 +130,31 @@ private fun ReleaseSheetLayout(
     modifier: Modifier,
     footer: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
-        val compact = maxHeight < 660.dp || LocalDensity.current.fontScale > 1.2f
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ReleaseSheetBody(display, scroll, compact, Modifier.weight(1f))
-            footer()
-        }
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ReleaseSheetBody(display, scroll, Modifier.weight(1f))
+        footer()
     }
 }
 
-/** The OOBE-style overview stays above the scrolling notes. A constrained window can
- * scroll the entire overview instead, without moving the download/install controls. */
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
-private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, compact: Boolean, modifier: Modifier) {
-    Column(modifier.widthIn(max = 440.dp).fillMaxWidth()) {
-        if (!compact) {
+private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, modifier: Modifier) {
+    Box(modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll)
+                .padding(bottom = 12.dp),
+        ) {
             ReleaseSheetOverview(display)
             ReleaseNotesHeading(display.cached)
+            ReleaseSheetNotes(display.release, checking = display.result == null)
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(scroll)
-                    .padding(bottom = 12.dp),
-            ) {
-                if (compact) {
-                    ReleaseSheetOverview(display)
-                    ReleaseNotesHeading(display.cached)
-                }
-                ReleaseSheetNotes(display.release, checking = display.result == null)
-            }
-            VerticalScrollBar(
-                adapter = rememberScrollBarAdapter(scroll),
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-            )
-        }
+        VerticalScrollBar(
+            adapter = rememberScrollBarAdapter(scroll),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
     }
 }
 
