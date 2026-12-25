@@ -1,17 +1,16 @@
 # Performance validation
 
 Use independent evidence for work counts, elapsed responsiveness, CPU and
-energy.
-A clean static analysis or high JVM coverage does not establish energy savings.
+energy. A clean static analysis or high JVM coverage does not establish
+energy savings.
 
 ## Current measurements
 
 The detailed diagnostic export summarizes existing current-SystemUI-session
 pipeline.latency events. It reports up to 1024 recent unique trace IDs, observed
 sample counts per stage and nearest-rank p50/p95/p99/max (microseconds).
-Negative
-durations and missing/malformed fields are counted separately. The current
-SystemUI PID and generation must be established. This is a bounded,
+Negative durations and missing/malformed fields are counted separately.
+The current SystemUI PID and generation must be established. This is a bounded,
 latest-visible-change-only diagnostic sample, not all native events, frame time,
 CPU time, an idle-work count or a representative energy measurement. A cap,
 log truncation or missing session limits interpretation. General diagnostics
@@ -25,11 +24,11 @@ charging-resource receipts now return before copying state.
 
 ## On-demand SystemUI resource measurement
 
-The companion app owns a single test session. The selectable protocol
-v8 fixed workloads are app-idle (60 s, one or three rounds) and Control Center
-over the app (30 s, one round). Historical v4 protocol identities remain
-readable. Retired Home protocols remain readable in historical
-reports but are not selectable. The test page temporarily keeps its view awake;
+The companion app owns a single test session. The selectable v8 fixed
+workloads are app-idle (60 s, one or three rounds) and Control Center over
+the app (30 s, one round). Retired protocols remain
+readable in historical reports with their original identities and semantics,
+but are not selectable. The test page temporarily keeps its view awake;
 leaving the host interrupts observation. Cancellation keeps admission closed
 until RootShell completes cleanup. Process death loses an unfinished sample.
 Fixed workloads do not use a foreground service. Manual reproduction uses a
@@ -100,7 +99,9 @@ measurement. Repeated redraws can
 be legitimate animation, and model changes across Home/Keyguard/CC do not
 share a single rendering owner. Preview-only RenderView drawing is excluded.
 
-The recorder is off by default. Its idle hot-path branch checks a nullable
+All selected module activity evidence uses the same on-demand lease; it does
+not install a new Hook, listener, persistent sampler or per-event log. The
+recorder is off by default. Its idle hot-path branch checks a nullable
 volatile session without reading a clock or allocating event records. During
 one bounded session it accumulates four AtomicLongArray counters, optional
 Control Center visibility receipt/pair evidence, and model/draw timing
@@ -184,8 +185,8 @@ rejects summaries finishing before the requested expiry. The producer and
 reader share the same observation-window rule: the start must precede expiry;
 the completion grace cannot authorize a late start. No wake lock,
 alarm or new background observer is added to force an exact deadline.
-The B2068 report in #2152 verifies one normal quick-mode transport and
-collection path, not all expiry, cancellation, reload or accuracy cases.
+The B2068 evidence cited above does not verify every expiry, cancellation,
+reload or accuracy case.
 
 ## User-facing test protocol
 
@@ -251,7 +252,7 @@ endpoint or between-round identity mismatch. Single returned observations remain
 visible independently of series admission, CPU availability or optional timing
 fields. CPU median/range requires a complete matched three-round series;
 v8 additionally requires the existing display-mode and temperature comparison
-gate. Historical protocols and captured reports retain their original identities.
+gate. Historical captured reports retain their original identities.
 The dedicated task route retains interrupted/cancelled results and permits a
 fresh preflight before retry. Native cumulative progress represents planned
 preparation and sample windows, not IO or evidence validity. The sampling
@@ -317,12 +318,11 @@ The model-change count can be narrowed to the actual Home, Control Center,
 Keyguard or AOD RenderController, and to differing rendered-model fields
 (battery, center indicator, network activity, signal, selected data SIM, VPN,
 initial model or preview). One changed model may include several fields.
-Collection is under
-the existing user-requested performance lease, with a fixed matrix of counters,
-no new Hook, callback, listener, persistent sampler or per-event log. The
-public report retains the complete surface-by-field matrix, and the detail
+Collection uses the existing user-requested performance lease and a fixed
+matrix of counters. The public report retains the complete surface-by-field
+matrix, and the detail
 page displays only surfaces with observed changes and identifies partial
-location coverage. Historical reports with no location evidence remain readable.
+location coverage; older records may lack it.
 
 This locates *which owned presentation path changed* and *what display fields
 differed*. It does not identify which native callback started the change,
@@ -386,7 +386,7 @@ scheduling and lock wait can contribute to the duration. Export the BOOTTIME
 anchor, relative start, duration, stable path name and TID for external trace
 correlation. Do not treat a timestamp overlap as causal attribution. Host tests
 may use a relative synthetic clock; unavailable clock/TID evidence stays absent.
-No payloads, stacks, per-frame logging, extra Hook or permanent listener.
+No payloads, stacks or per-frame logs.
 Eight primitive slots are allocated only during the explicit lease. This is
 a global top-eight selection, not a complete event history, and does not cover
 native proceed(), failed/incomplete calls or all module code. Actual Android
@@ -506,6 +506,9 @@ JANK-TRACE-30 and JANK-TRACE-30-V5 scenario/protocol IDs remain readable;
 retrying a retired trace record selects free reproduction with tracing enabled.
 The immutable plan retains the trace setting across scenario and mode changes.
 A standard test associates a distinct trace receipt with each recorded round.
+
+For offline integrity checks and queries, see
+[Perfetto trace analysis](PERFORMANCE_TRACE_ANALYSIS.md).
 
 The optional capture starts before the module request and CPU window, then
 requests native finalization at the accepted observation boundary. A rejected
@@ -642,9 +645,8 @@ the report for any failure; a screenshot alone is not sampling evidence.
 | SystemUI restart / Hot Reload | Changed process or observed generation prevents matched-series aggregation; old request cannot replay |
 | Result details, report, dark mode, English and larger fonts | Consistent tri-state endpoint evidence; readable native MIUIX layout; export matches stored data |
 
-Use the scenarios relevant to the changed behavior. The original candidate
-acceptance record is in [#2152](https://github.com/CHS-Haple/Guiyuan/pull/2152);
-the table is not a device result.
+Use the scenarios relevant to the changed behavior. The table is an
+acceptance checklist, not a device result.
 
 ### Report interaction acceptance
 
