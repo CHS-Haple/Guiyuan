@@ -18,7 +18,7 @@ execution ownership is in [architecture](../architecture/README.md).
   device, OTA/Framework, Hot Reload or unusual-host acceptance. The companion
   app has one current MIUIX interface; HyperOS 3 runtime is unsupported.
 - **Stable release:** [v1.2.0][stable-release]
-  was published on 2026-12-25 with a signed B2090 Release APK. The release tag,
+  was published on 2026-12-25 with a signed B2091 Release APK. The release tag,
   installed APK and current `main` or `dev` head are separate identities;
   compare their exact commits rather than assuming source equivalence.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
