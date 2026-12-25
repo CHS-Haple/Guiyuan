@@ -30,7 +30,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 - **Wi-Fi 标准标识：** 可选择关闭、跟随系统或始终显示，单独调节标识大小和字重。默认关闭，仅在能获取有效的 Wi-Fi 4 至 7 标识时显示。
 - **VPN 网络颜色：** 可为 VPN 开启时的 Wi-Fi 图标和移动网络制式指定共用颜色，默认沿用常规配色。
-- **字体与字重方案：** 电量数字和移动网络制式可选用系统字体、Mi Pro、MiSans 等字体。字重支持自动匹配、可变轴覆盖、可变轴设置和字体匹配，
+- **字体与字重方案：** 电量数字和移动网络制式支持跟随系统或选择设备可用的字体家族。字重支持自动匹配、可变轴覆盖、可变轴设置和字体匹配，
   按字体能力提供连续范围或可选档位。
 - **顶部充电图标位置：** 显示电量数字时，可将充电图标放在数字左侧或右侧。
 - **性能诊断：** 支持亮屏静置、控制中心交互和自由复现，可查看模块活动、处理与绘制耗时，以及 SystemUI 的 CPU 时间、内存和线程数。
@@ -93,8 +93,8 @@ This release summarizes the user-facing changes from **1.1.0 to 1.2.0**.
   valid Wi-Fi generation (4–7) is required.
 - **VPN network color:** Choose a shared color for the Wi-Fi icon and mobile
   network type while a VPN is active. Regular colors remain the default.
-- **Fonts and weight controls:** Choose a system font, Mi Pro, MiSans or another
-  available family for battery digits and mobile network type. Automatic
+- **Fonts and weight controls:** Follow the system or choose a font family
+  available on the device for battery digits and mobile network type. Automatic
   selection, variation axis override, variation settings and typeface matching
   offer continuous ranges or discrete weights where supported.
 - **Top charging icon position:** Place the charging icon to the left or right
