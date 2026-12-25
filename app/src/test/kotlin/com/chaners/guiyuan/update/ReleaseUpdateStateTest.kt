@@ -8,7 +8,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,14 +44,14 @@ class ReleaseUpdateStateTest {
         state.check(manual = false)
         assertEquals(1, requests)
         assertTrue(state.noticeVisible)
-        state.markNoticeShown(latest)
+        assertTrue(state.markNoticeShown(latest))
+        assertFalse(state.markNoticeShown(latest))
         state.dismissNotice()
         state.check(manual = false)
         assertEquals(1, requests)
         now += day
         val reopened = ReleaseUpdateState(prefs, fetch) { now }
         assertTrue(reopened.automatic)
-        assertEquals(latest, reopened.latest)
         reopened.check(manual = false)
         assertEquals(2, requests)
         assertFalse(reopened.noticeVisible)
@@ -66,27 +65,23 @@ class ReleaseUpdateStateTest {
     }
 
     @Test
-    fun disablesAutomaticResultWhileRequestIsInFlightAndManualFailureKeepsPublicNotes() = runBlocking {
+    fun disablesAutomaticResultWhileRequestIsInFlightAndReturnsManualResults() = runBlocking {
         prefs.edit().clear().commit()
         val entered = CompletableDeferred<Unit>()
         val result = CompletableDeferred<ReleaseCheck>()
         val state = ReleaseUpdateState(prefs, { entered.complete(Unit); result.await() }) { day }
         state.setAutomaticEnabled(true)
-        val job = launch { state.check(manual = false) }
+        val job = launch { assertNull(state.check(manual = false)) }
         entered.await()
         assertTrue(state.checking)
         state.setAutomaticEnabled(false)
         result.complete(ReleaseCheck.Success(latest))
         job.join()
         assertFalse(state.checking)
-        assertNull(state.latest)
         assertFalse(state.noticeVisible)
         val manual = ReleaseUpdateState(prefs, { ReleaseCheck.Success(latest) }) { day }
-        manual.check(manual = true)
-        assertNotNull(manual.latest)
+        assertEquals(ReleaseCheck.Success(latest), manual.check(manual = true))
         val failed = ReleaseUpdateState(prefs, { ReleaseCheck.Failed(UpdateFailure.Network) }) { day }
-        failed.check(manual = true)
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.Network), failed.result)
-        assertEquals(latest, failed.latest)
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.Network), failed.check(manual = true))
     }
 }

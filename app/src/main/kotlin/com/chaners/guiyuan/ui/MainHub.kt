@@ -26,7 +26,6 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.ScopeRestart
 import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.ui.screens.ReleaseUpdateNotice
-import com.chaners.guiyuan.ui.navigation.AppRoute
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
 import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
@@ -249,7 +248,6 @@ internal fun MainHub(
             canPresent = pageSelection.selectedPage == 0 &&
                 !restartDialog.pickerOpen && !restartInProgress && !scopeRequestFailed &&
                 !scopeBusy && !hotReloadInProgress,
-            onViewUpdate = { onNavigate(AppRoute.ReleaseUpdates) },
         )
 
         }

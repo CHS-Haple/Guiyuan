@@ -19,11 +19,13 @@ diagnostic preferences are stored locally.
 
 The app has no user accounts and disables Android automatic app backup.
 Internet access is used only to retrieve official GitHub Release metadata and
-notes over HTTPS. Checks are user-initiated or optional foreground checks
+notes, and to download the official APK when you request it. Checks are user-initiated or optional foreground checks
 (off by default); GitHub receives ordinary connection information such as the
 IP address. Guiyuan does not upload device identifiers, settings, runtime
-data, reports or traces. The last successful check time and public release
-information are stored locally. Downloads are handled by an external browser.
+data, reports or traces. The check preference, last attempt time, notified release identity and requested
+download are stored locally. Android DownloadManager saves the APK to Download/Guiyuan. Guiyuan verifies it
+and uses a private temporary copy for a user-initiated installation through the
+Android system installer. No silent installation or Root access is used.
 
 ### Article 2 — Permissions and system access
 
@@ -147,9 +149,9 @@ applicable law.
 
 归元在本机处理电量、网络连接等 SystemUI 状态，用于显示状态图标。外观、语言、桌面图标及诊断偏好等设置均保存在本机。
 
-归元不设用户账户，并已关闭 Android 自动应用备份。网络访问权限仅用于通过 HTTPS 获取 GitHub 正式版本信息及更新日志。
+归元不设用户账户，并已关闭 Android 自动应用备份。网络访问权限仅用于获取 GitHub 正式版本信息及更新日志，以及用户主动下载官方安装包。
 检查由用户主动发起，或由可选的前台自动检查发起（默认关闭）；GitHub 会接收 IP 地址等正常连接信息。
-归元不上传设备标识、用户设置、运行数据、报告或追踪文件。上次成功检查时间及公开版本信息保存在本机。下载由外部浏览器处理。
+归元不上传设备标识、用户设置、运行数据、报告或追踪文件。检查偏好、上次检查时间、已提示版本标识及用户发起的下载记录保存在本机。下载由 Android 下载管理器保存至 Download/Guiyuan；归元校验安装包，仅在用户主动安装时使用私有临时副本交由 Android 系统安装界面确认，不静默安装、不使用 Root。
 
 ### 第二条 权限与系统访问
 

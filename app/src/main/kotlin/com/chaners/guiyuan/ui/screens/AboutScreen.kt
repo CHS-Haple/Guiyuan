@@ -30,6 +30,7 @@ internal fun AboutScreen(
         context.applicationContext as GyApplication
     }
     val xposedStatus by app.xposedStatus.collectAsState()
+    val releaseCheck = rememberAboutReleaseCheck(app)
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val scroll = rememberAboutScrollState()
     // Match the upstream About page title reveal; hero motion remains scroll-driven.
@@ -62,9 +63,19 @@ internal fun AboutScreen(
             AboutHeroRipple(padding.calculateTopPadding(), ripple, scroll.collapse.third, heroBlur)
         },
         foreground = { padding -> AboutHeroForeground(scroll, padding, heroBlur, ripple) },
+        overlay = {
+            ReleaseUpdateSheet(
+                result = releaseCheck.result,
+                show = releaseCheck.visible,
+                onDismiss = releaseCheck::dismiss,
+                onRetry = releaseCheck::start,
+            )
+        },
         scrollContent = { padding ->
             AboutPageItems(scroll, padding) {
-                AboutPageContent(env, xposedStatus, actions)
+                AboutPageContent(env, xposedStatus, actions) {
+                    AboutReleaseCheckPreference(releaseCheck)
+                }
             }
         },
     )

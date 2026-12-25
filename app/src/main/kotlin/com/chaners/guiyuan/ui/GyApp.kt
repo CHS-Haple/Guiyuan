@@ -41,7 +41,6 @@ import com.chaners.guiyuan.ui.navigation.AppRoute
 import com.chaners.guiyuan.ui.navigation.appSwipeDismissDirection
 import com.chaners.guiyuan.ui.screens.AboutScreen
 import com.chaners.guiyuan.ui.screens.AboutPageActions
-import com.chaners.guiyuan.ui.screens.ReleaseUpdateScreen
 import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.ui.screens.AboutThirdPartyScreen
 import com.chaners.guiyuan.ui.screens.OnboardingFlow
@@ -247,7 +246,7 @@ private fun MainApp(
         registerHomeRoute(presentation, previewSelection, navigation, actions, updates)
         registerAppearanceRoute(presentation, navigation, swipeBack, actions)
         registerPreviewSandboxRoute(presentation, sandbox, previewSelection, navigation, swipeBack)
-        registerInformationRoutes(navigation, swipeBack, updates)
+        registerInformationRoutes(navigation, swipeBack)
         registerDiagnosticsRoutes(navigation, swipeBack, diagnostics, taskBusy)
         registerOnboardingRoute(presentation, navigation, swipeBack, actions)
     }
@@ -342,7 +341,6 @@ private fun NavEntryBuilder.registerPreviewSandboxRoute(
 private fun NavEntryBuilder.registerInformationRoutes(
     navigation: MainNavigation,
     swipeBack: NavSwipeDirection,
-    updates: ReleaseUpdateState,
 ) {
     entry<AppRoute.About>(swipeDismiss = swipeBack) {
         AboutScreen(
@@ -352,12 +350,8 @@ private fun NavEntryBuilder.registerInformationRoutes(
                 onOpenPrivacy = { navigation.navigate(AppRoute.PrivacyPolicy) },
                 onOpenTerms = { navigation.navigate(AppRoute.TermsOfUse) },
                 onOpenScopes = { navigation.navigate(AppRoute.StaticScopes) },
-                onOpenUpdates = { navigation.navigate(AppRoute.ReleaseUpdates) },
             ),
         )
-    }
-    entry<AppRoute.ReleaseUpdates>(swipeDismiss = swipeBack) {
-        ReleaseUpdateScreen(updates, navigation::back)
     }
     entry<AppRoute.PrivacyPolicy>(swipeDismiss = swipeBack) {
         PrivacyPolicyScreen(onBack = navigation::back)

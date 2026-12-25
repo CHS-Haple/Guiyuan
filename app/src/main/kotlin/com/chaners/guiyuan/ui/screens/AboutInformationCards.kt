@@ -18,18 +18,14 @@ internal fun AboutLinksCard(
     onOpenProject: () -> Unit,
     onOpenLicense: () -> Unit,
     actions: AboutPageActions,
+    checkUpdates: @Composable () -> Unit,
 ) {
     GlassCard(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
     ) {
-        ArrowPreference(
-            title = stringResource(R.string.update_title),
-            summary = stringResource(R.string.update_about_summary),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_refresh) },
-            onClick = actions.onOpenUpdates,
-        )
+        checkUpdates()
         ArrowPreference(
             title = stringResource(R.string.about_project_home_title),
             summary = stringResource(R.string.about_project_home_summary),

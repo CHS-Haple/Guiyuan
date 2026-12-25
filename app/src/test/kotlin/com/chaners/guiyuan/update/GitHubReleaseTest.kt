@@ -19,7 +19,7 @@ class GitHubReleaseTest {
           "prerelease": false,
           "html_url": "https://untrusted.invalid",
           "body": "### 简体中文\n\n#### 新增\n\n- 功能\n\n### English\n\n#### Added\n\n- Feature",
-          "assets": [{"name":"Guiyuan-1.2.0-HyperOS-20261225-2091-release.apk","state":"uploaded"}]
+          "assets": [{"name":"Guiyuan-1.2.0-HyperOS-20261225-2091-release.apk","state":"uploaded","size":6306046,"digest":"sha256:284d055ef3628ccaf0c173dc410fc0104dd43cecc13d58af070040b1d79e0496"}]
         }
     """.trimIndent()
 
@@ -29,6 +29,8 @@ class GitHubReleaseTest {
         assertEquals("1.2.0", release.version)
         assertEquals("20261225-2091", release.build.toString())
         assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.0", release.pageUrl)
+        assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.0/Guiyuan-1.2.0-HyperOS-20261225-2091-release.apk", release.downloadUrl())
+        assertEquals(6306046L, release.asset?.size)
         assertEquals(ReleaseComparison.UpdateAvailable, compareRelease(release.version, "20261225-2090", release))
         assertEquals(ReleaseComparison.Current, compareRelease(release.version, "20261225-2091", release))
         assertEquals(ReleaseComparison.InstalledNewer, compareRelease(release.version, "20261225-2094", release))
@@ -46,6 +48,16 @@ class GitHubReleaseTest {
         assertEquals(expected, parseStableRelease(stableJson.replace("v1.2.0", "v1.2.0-rc1")))
         assertEquals(expected, parseStableRelease(stableJson.replace("\"uploaded\"", "\"new\"")))
         assertEquals(expected, parseStableRelease("{invalid"))
+    }
+
+    @Test
+    fun downloadRequiresOfficialDigestAndAccessDenialIsNotAlwaysRateLimiting() {
+        val release = (parseStableRelease(stableJson.replace("sha256:", "invalid:")) as ReleaseCheck.Success).release
+        org.junit.Assert.assertNull(release.downloadUrl())
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403), classifyReleaseHttpFailure(403, "42", null, false))
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403), classifyReleaseHttpFailure(403, "0", null, false))
+        assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(403, "42", "60", false).reason)
+        assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(429, null, null, false).reason)
     }
 
     @Test

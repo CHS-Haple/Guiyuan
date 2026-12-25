@@ -18,9 +18,6 @@ internal sealed interface AppRoute : NavKey {
     data object About : AppRoute
 
     @Serializable
-    data object ReleaseUpdates : AppRoute
-
-    @Serializable
     data object Onboarding : AppRoute
 
     @Serializable

@@ -14,6 +14,8 @@ import org.json.JSONObject
 // A fixed HTTPS URL object, never derived from a release response, preferences or user input.
 private val releaseEndpoint = URI.create("https://api.github.com/repos/CHS-Haple/Guiyuan/releases/latest").toURL()
 private const val RELEASE_PAGE = "https://github.com/CHS-Haple/Guiyuan/releases/tag/"
+private const val RELEASE_DOWNLOAD = "https://github.com/CHS-Haple/Guiyuan/releases/download/"
+private val sha256Pattern = Regex("[0-9a-f]{64}")
 private const val MAX_RESPONSE_BYTES = 512 * 1024
 private val versionPattern = Regex("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")
 internal fun validReleaseVersion(version: String): Boolean = versionPattern.matches(version)
@@ -36,14 +38,34 @@ internal data class ReleaseBuild(val date: LocalDate, val sequence: Int) : Compa
     }
 }
 
+internal data class ReleaseAsset(val name: String, val size: Long, val sha256: String) {
+    companion object {
+        fun verified(name: String, size: Long, digest: String): ReleaseAsset? {
+            val hash = digest.removePrefix("sha256:")
+            if (!digest.startsWith("sha256:") || !sha256Pattern.matches(hash) || size <= 0L) return null
+            return ReleaseAsset(name, size, hash)
+        }
+    }
+}
+
 internal data class StableRelease(
     val version: String,
     val build: ReleaseBuild,
     val tag: String,
     val notes: String,
+    val asset: ReleaseAsset? = null,
 ) {
     val pageUrl: String get() = RELEASE_PAGE + tag
     val identity: String get() = "$tag/$build"
+    val assetName: String get() = "Guiyuan-$version-HyperOS-$build-release.apk"
+
+    /** Only construct the exact official GitHub asset path after validating all segments. */
+    fun downloadUrl(): String? {
+        if (!validReleaseVersion(version) || (tag != "v$version" && tag != version)) return null
+        val file = asset ?: return null
+        if (file.name != assetName || ReleaseAsset.verified(file.name, file.size, "sha256:${file.sha256}") == null) return null
+        return RELEASE_DOWNLOAD + tag + "/" + assetName
+    }
 }
 
 internal enum class ReleaseComparison { UpdateAvailable, Current, InstalledNewer, Unknown }
@@ -64,11 +86,11 @@ internal fun compareRelease(installedVersion: String, installedBuild: String, re
     }
 }
 
-internal enum class UpdateFailure { NoRelease, RateLimited, Network, InvalidRelease }
+internal enum class UpdateFailure { NoRelease, RateLimited, AccessDenied, Network, InvalidRelease }
 
 internal sealed interface ReleaseCheck {
     data class Success(val release: StableRelease) : ReleaseCheck
-    data class Failed(val reason: UpdateFailure) : ReleaseCheck
+    data class Failed(val reason: UpdateFailure, val httpStatus: Int? = null) : ReleaseCheck
 }
 
 /** Only the repository's public stable Release, never an arbitrary URL from its payload. */
@@ -88,16 +110,18 @@ private fun parseStableRelease(release: JSONObject): ReleaseCheck {
     val assets = release.getJSONArray("assets")
     val prefix = "Guiyuan-$version-HyperOS-"
     val suffix = "-release.apk"
-    val builds = (0 until assets.length()).mapNotNull { index ->
+    val matches = (0 until assets.length()).mapNotNull { index ->
         val asset = assets.getJSONObject(index)
         val name = asset.getString("name")
         if (asset.optString("state") == "uploaded" && name.startsWith(prefix) && name.endsWith(suffix)) {
-            ReleaseBuild.parse(name.removePrefix(prefix).removeSuffix(suffix))
+            ReleaseBuild.parse(name.removePrefix(prefix).removeSuffix(suffix))?.let { it to asset }
         } else null
     }
-    val build = builds.singleOrNull() ?: return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+    val (build, file) = matches.singleOrNull() ?: return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+    val download = ReleaseAsset.verified(file.getString("name"), file.optLong("size"), file.optString("digest"))
+
     val notes = if (release.isNull("body")) "" else release.optString("body")
-    return ReleaseCheck.Success(StableRelease(version, build, tag, notes))
+    return ReleaseCheck.Success(StableRelease(version, build, tag, notes, download))
 }
 
 internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispatchers.IO) {
@@ -117,9 +141,7 @@ internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispa
                     if (bytes.size > MAX_RESPONSE_BYTES) ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
                     else parseStableRelease(bytes.toString(Charsets.UTF_8))
                 }
-                HttpURLConnection.HTTP_NOT_FOUND -> ReleaseCheck.Failed(UpdateFailure.NoRelease)
-                HttpURLConnection.HTTP_FORBIDDEN, 429 -> ReleaseCheck.Failed(UpdateFailure.RateLimited)
-                else -> ReleaseCheck.Failed(UpdateFailure.Network)
+                else -> releaseHttpFailure(connection)
             }
         } finally {
             connection.disconnect()
@@ -127,6 +149,32 @@ internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispa
     } catch (_: IOException) {
         ReleaseCheck.Failed(UpdateFailure.Network)
     }
+}
+
+internal fun classifyReleaseHttpFailure(code: Int, remaining: String?, retryAfter: String?, secondaryLimit: Boolean): ReleaseCheck.Failed {
+    val reason = when {
+        code == 404 -> UpdateFailure.NoRelease
+        code == 429 || (code == 403 && (remaining == "0" || !retryAfter.isNullOrBlank() || secondaryLimit)) -> UpdateFailure.RateLimited
+        code == 403 -> UpdateFailure.AccessDenied
+        else -> UpdateFailure.Network
+    }
+    return ReleaseCheck.Failed(reason, code)
+}
+
+private fun releaseHttpFailure(connection: HttpsURLConnection): ReleaseCheck.Failed {
+    val code = connection.responseCode
+    val secondaryLimit = if (code == HttpURLConnection.HTTP_FORBIDDEN) {
+        try {
+            connection.errorStream?.use { it.readNBytes(4096).toString(Charsets.UTF_8) }
+                ?.contains("secondary rate limit", ignoreCase = true) == true
+        } catch (_: IOException) {
+            false
+        }
+    } else false
+    return classifyReleaseHttpFailure(
+        code, connection.getHeaderField("X-RateLimit-Remaining"),
+        connection.getHeaderField("Retry-After"), secondaryLimit,
+    )
 }
 
 /** The current release has bilingual sections; fall back to the original notes if either is absent. */

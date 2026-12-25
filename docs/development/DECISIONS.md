@@ -518,20 +518,23 @@ contract. No permanent scanner, global deletion service or storage permission
 is needed. Future transport changes need new exact
 recipient/device evidence.
 
-## Public release check, not a networked module
+## Official release updates stay in the app process
 
-**Decision:** offer manual and opt-in foreground checks using the public
-GitHub latest-release endpoint. Use Android HTTPS and JSON without an added
-network library, background worker, WebView, analytics or updater installer.
-Keep the single check/prefs owner in the app process, never the Xposed runtime;
-refuse redirects, bound responses and requests, and suppress checks during
-performance tests. The exact stable APK filename supplies the dated Build
-identity in addition to the version tag, so replacing a Release under the
-same tag is detectable without accepting a downgrade. Cache only the latest
-public release notes and check metadata locally. The MIUIX update page
-and dialog use inert notes, selected from the actual bilingual Release;
-the browser owns download and installation.
+**Decision:** check only the public GitHub latest-release endpoint, manually
+or at most once per day with optional foreground checking. The About action
+opens a MIUIX sheet directly and the automatic switch lives in app settings.
+The same sheet renders actual localized release notes, and a newer official
+APK can be downloaded explicitly with Android DownloadManager. No background
+polling, analytics, account, WebView, third-party mirror or Root access.
 
-**Why:** checking only tags misses same-version reissues; background polling
-and app-side installation exceed the sole purpose of INTERNET permission.
-The current release asset convention and native UI/HTTPS contracts suffice.
+**Safety:** compare versions and dated Build identities before downloads,
+including same-tag reissues; use the fixed repository asset path and require
+the official SHA-256 and size. Verify the APK package, version code and existing
+signing identity before handing user-initiated installation to Android.
+Persist only the check preference, attempt/notice identities and the Android
+download ID and official asset metadata, so process exit does not lose the
+transfer or force a new download. A foreground sheet observes actual progress.
+Keep completed public APKs in Download/Guiyuan, use a narrowly shared private
+verified copy for the installer, and delete only the app-owned partial file on
+confirmed cancellation. No silent installation or automatic download. Distinguish rate limits (403/429
+with rate-limit evidence) from access denial and ordinary failure.
