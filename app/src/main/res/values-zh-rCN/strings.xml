@@ -214,6 +214,7 @@
     <string name="font_family_monospace">系统等宽</string>
     <string name="font_family_mi_pro">Mi Pro</string>
     <string name="font_family_mi_sans">MiSans</string>
+    <string name="font_family_named_option">%1$s（%2$s）</string>
     <string name="font_family_missing_option">%1$s（不可用）</string>
     <string name="font_family_fallback">所选字体不可用，已使用系统字体</string>
     <string name="font_weight_mode_title">字重调节方案</string>

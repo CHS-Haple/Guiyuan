@@ -215,6 +215,7 @@
     <string name="font_family_monospace">System monospace</string>
     <string name="font_family_mi_pro">Mi Pro</string>
     <string name="font_family_mi_sans">MiSans</string>
+    <string name="font_family_named_option">%1$s (%2$s)</string>
     <string name="font_family_missing_option">%1$s (unavailable)</string>
     <string name="font_family_fallback">Selected font unavailable. Using the system font.</string>
     <string name="font_weight_mode_title">Font weight method</string>
