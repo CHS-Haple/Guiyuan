@@ -41,7 +41,7 @@ class ReleaseUpdateStateTest {
         assertFalse(state.automatic)
         state.check(manual = false)
         assertEquals(0, requests)
-        state.setAutomatic(true)
+        state.setAutomaticEnabled(true)
         state.check(manual = false)
         assertEquals(1, requests)
         assertTrue(state.noticeVisible)
@@ -56,7 +56,7 @@ class ReleaseUpdateStateTest {
         reopened.check(manual = false)
         assertEquals(2, requests)
         assertFalse(reopened.noticeVisible)
-        reopened.setAutomatic(false)
+        reopened.setAutomaticEnabled(false)
         now += day
         reopened.check(manual = false)
         assertEquals(2, requests)
@@ -71,11 +71,11 @@ class ReleaseUpdateStateTest {
         val entered = CompletableDeferred<Unit>()
         val result = CompletableDeferred<ReleaseCheck>()
         val state = ReleaseUpdateState(prefs, { entered.complete(Unit); result.await() }) { day }
-        state.setAutomatic(true)
+        state.setAutomaticEnabled(true)
         val job = launch { state.check(manual = false) }
         entered.await()
         assertTrue(state.checking)
-        state.setAutomatic(false)
+        state.setAutomaticEnabled(false)
         result.complete(ReleaseCheck.Success(latest))
         job.join()
         assertFalse(state.checking)

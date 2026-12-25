@@ -3,6 +3,7 @@ package com.chaners.guiyuan.update
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import javax.net.ssl.HttpsURLConnection
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
@@ -10,7 +11,8 @@ import kotlinx.coroutines.runInterruptible
 import org.json.JSONException
 import org.json.JSONObject
 
-private const val RELEASE_ENDPOINT = "https://api.github.com/repos/CHS-Haple/Guiyuan/releases/latest"
+// A fixed HTTPS URL object, never derived from a release response, preferences or user input.
+private val releaseEndpoint = URI.create("https://api.github.com/repos/CHS-Haple/Guiyuan/releases/latest").toURL()
 private const val RELEASE_PAGE = "https://github.com/CHS-Haple/Guiyuan/releases/tag/"
 private const val MAX_RESPONSE_BYTES = 512 * 1024
 private val versionPattern = Regex("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")
@@ -100,7 +102,7 @@ private fun parseStableRelease(release: JSONObject): ReleaseCheck {
 
 internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispatchers.IO) {
     try {
-        val connection = URI(RELEASE_ENDPOINT).toURL().openConnection() as HttpURLConnection
+        val connection = releaseEndpoint.openConnection() as HttpsURLConnection
         try {
             connection.requestMethod = "GET"
             connection.instanceFollowRedirects = false

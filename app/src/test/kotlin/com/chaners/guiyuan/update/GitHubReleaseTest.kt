@@ -29,10 +29,10 @@ class GitHubReleaseTest {
         assertEquals("1.2.0", release.version)
         assertEquals("20261225-2091", release.build.toString())
         assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.0", release.pageUrl)
-        assertEquals(ReleaseComparison.UpdateAvailable, compareRelease("1.2.0", "20261225-2090", release))
-        assertEquals(ReleaseComparison.Current, compareRelease("1.2.0", "20261225-2091", release))
-        assertEquals(ReleaseComparison.InstalledNewer, compareRelease("1.2.0", "20261225-2094", release))
-        assertEquals(ReleaseComparison.Unknown, compareRelease("1.2.0", "invalid", release))
+        assertEquals(ReleaseComparison.UpdateAvailable, compareRelease(release.version, "20261225-2090", release))
+        assertEquals(ReleaseComparison.Current, compareRelease(release.version, "20261225-2091", release))
+        assertEquals(ReleaseComparison.InstalledNewer, compareRelease(release.version, "20261225-2094", release))
+        assertEquals(ReleaseComparison.Unknown, compareRelease(release.version, "invalid", release))
         assertEquals(ReleaseComparison.InstalledNewer, compareRelease("1.10.0", "20261224-2090", release))
     }
 

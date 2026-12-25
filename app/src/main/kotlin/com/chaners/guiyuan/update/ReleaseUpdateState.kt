@@ -44,7 +44,7 @@ internal class ReleaseUpdateState(
     var noticeVisible by mutableStateOf(false)
         private set
 
-    fun setAutomatic(enabled: Boolean) {
+    fun setAutomaticEnabled(enabled: Boolean) {
         automatic = enabled
         prefs.edit().putBoolean(AUTO, enabled).apply()
         if (!enabled) dismissNotice()

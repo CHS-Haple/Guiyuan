@@ -45,54 +45,15 @@ internal fun ReleaseUpdateScreen(updates: ReleaseUpdateState, onBack: () -> Unit
     val release = updates.latest
     val app = LocalContext.current.applicationContext as GyApplication
     val performanceBusy = app.performanceSession.busy.collectAsState().value
-    val locale = LocalConfiguration.current.locales[0]
     SettingsPage(
         title = stringResource(R.string.update_title),
         onBack = onBack,
     ) {
         Section {
-            BasicComponent(
-                title = stringResource(R.string.update_current),
-                summary = stringResource(R.string.update_version_build, BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tag) },
-            )
-            BasicComponent(
-                title = stringResource(R.string.update_status_title),
-                summary = updateStatus(updates),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
-                endActions = {
-                    if (updates.checking) CircularProgressIndicator(size = 22.dp, strokeWidth = 2.dp)
-                },
-            )
-            if (release != null) {
-                BasicComponent(
-                    title = stringResource(R.string.update_latest),
-                    summary = stringResource(R.string.update_version_build, release.version, release.build.toString()),
-                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tag) },
-                )
+            ReleaseVersionRows(updates)
+            ReleaseCheckRows(updates, performanceBusy) {
+                if (!app.performanceSession.busy.value) scope.launch { updates.check(manual = true) }
             }
-            ArrowPreference(
-                title = stringResource(R.string.update_check),
-                summary = when {
-                    performanceBusy -> stringResource(R.string.update_performance_busy)
-                    updates.lastChecked > 0L -> stringResource(
-                        R.string.update_last_checked,
-                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
-                            .format(Date(updates.lastChecked)),
-                    )
-                    else -> stringResource(R.string.update_never_checked)
-                },
-                enabled = !updates.checking && !performanceBusy,
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_refresh, enabled = !updates.checking && !performanceBusy) },
-                onClick = { if (!app.performanceSession.busy.value) scope.launch { updates.check(manual = true) } },
-            )
-            SwitchPreference(
-                title = stringResource(R.string.update_auto),
-                summary = stringResource(R.string.update_auto_summary),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_schedule) },
-                checked = updates.automatic,
-                onCheckedChange = updates::setAutomatic,
-            )
         }
         if (release != null) {
             Section {
@@ -106,6 +67,58 @@ internal fun ReleaseUpdateScreen(updates: ReleaseUpdateState, onBack: () -> Unit
             item(key = release.identity) { ReleaseNotesCard(release) }
         }
     }
+}
+
+@Composable
+private fun ReleaseVersionRows(updates: ReleaseUpdateState) {
+    val release = updates.latest
+    BasicComponent(
+        title = stringResource(R.string.update_current),
+        summary = stringResource(R.string.update_version_build, BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tag) },
+    )
+    BasicComponent(
+        title = stringResource(R.string.update_status_title),
+        summary = updateStatus(updates),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_info) },
+        endActions = {
+            if (updates.checking) CircularProgressIndicator(size = 22.dp, strokeWidth = 2.dp)
+        },
+    )
+    if (release != null) {
+        BasicComponent(
+            title = stringResource(R.string.update_latest),
+            summary = stringResource(R.string.update_version_build, release.version, release.build.toString()),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_tag) },
+        )
+    }
+}
+
+@Composable
+private fun ReleaseCheckRows(updates: ReleaseUpdateState, performanceBusy: Boolean, onCheck: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    ArrowPreference(
+        title = stringResource(R.string.update_check),
+        summary = when {
+            performanceBusy -> stringResource(R.string.update_performance_busy)
+            updates.lastChecked > 0L -> stringResource(
+                R.string.update_last_checked,
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+                    .format(Date(updates.lastChecked)),
+            )
+            else -> stringResource(R.string.update_never_checked)
+        },
+        enabled = !updates.checking && !performanceBusy,
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_refresh, enabled = !updates.checking && !performanceBusy) },
+        onClick = onCheck,
+    )
+    SwitchPreference(
+        title = stringResource(R.string.update_auto),
+        summary = stringResource(R.string.update_auto_summary),
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_schedule) },
+        checked = updates.automatic,
+        onCheckedChange = updates::setAutomaticEnabled,
+    )
 }
 
 @Composable
