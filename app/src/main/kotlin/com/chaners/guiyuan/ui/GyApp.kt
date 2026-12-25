@@ -40,6 +40,9 @@ import com.chaners.guiyuan.system.DiagSnapshot
 import com.chaners.guiyuan.ui.navigation.AppRoute
 import com.chaners.guiyuan.ui.navigation.appSwipeDismissDirection
 import com.chaners.guiyuan.ui.screens.AboutScreen
+import com.chaners.guiyuan.ui.screens.AboutPageActions
+import com.chaners.guiyuan.ui.screens.ReleaseUpdateScreen
+import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.ui.screens.AboutThirdPartyScreen
 import com.chaners.guiyuan.ui.screens.OnboardingFlow
 import com.chaners.guiyuan.ui.screens.OnboardingConfig
@@ -208,6 +211,7 @@ private fun MainApp(
 
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
     val app = LocalContext.current.applicationContext as GyApplication
+    val updates = app.releaseUpdates
     val navigation = remember(backStack, app) {
         MainNavigation(backStack) {
             val session = app.performanceSession
@@ -240,10 +244,10 @@ private fun MainApp(
             backdropColor = MiuixTheme.colorScheme.surface,
         ),
     ) {
-        registerHomeRoute(presentation, previewSelection, navigation, actions)
+        registerHomeRoute(presentation, previewSelection, navigation, actions, updates)
         registerAppearanceRoute(presentation, navigation, swipeBack, actions)
         registerPreviewSandboxRoute(presentation, sandbox, previewSelection, navigation, swipeBack)
-        registerInformationRoutes(navigation, swipeBack)
+        registerInformationRoutes(navigation, swipeBack, updates)
         registerDiagnosticsRoutes(navigation, swipeBack, diagnostics, taskBusy)
         registerOnboardingRoute(presentation, navigation, swipeBack, actions)
     }
@@ -273,9 +277,11 @@ private fun NavEntryBuilder.registerHomeRoute(
     previewSelection: MutableState<PreviewSandboxUiState>,
     navigation: MainNavigation,
     actions: AppSettingsActions,
+    updates: ReleaseUpdateState,
 ) {
     entry<AppRoute.Home> {
         MainHub(
+            updates = updates,
             inputs = MainHubInputs(
                 presentation.appearance, presentation.dark, presentation.lang,
                 presentation.iconHidden, previewSelection.value.previewForPresentation(),
@@ -336,15 +342,22 @@ private fun NavEntryBuilder.registerPreviewSandboxRoute(
 private fun NavEntryBuilder.registerInformationRoutes(
     navigation: MainNavigation,
     swipeBack: NavSwipeDirection,
+    updates: ReleaseUpdateState,
 ) {
     entry<AppRoute.About>(swipeDismiss = swipeBack) {
         AboutScreen(
             onBack = navigation::back,
-            onOpenThirdParty = { navigation.navigate(AppRoute.AboutThirdParty) },
-            onOpenPrivacy = { navigation.navigate(AppRoute.PrivacyPolicy) },
-            onOpenTerms = { navigation.navigate(AppRoute.TermsOfUse) },
-            onOpenScopes = { navigation.navigate(AppRoute.StaticScopes) },
+            actions = AboutPageActions(
+                onOpenThirdParty = { navigation.navigate(AppRoute.AboutThirdParty) },
+                onOpenPrivacy = { navigation.navigate(AppRoute.PrivacyPolicy) },
+                onOpenTerms = { navigation.navigate(AppRoute.TermsOfUse) },
+                onOpenScopes = { navigation.navigate(AppRoute.StaticScopes) },
+                onOpenUpdates = { navigation.navigate(AppRoute.ReleaseUpdates) },
+            ),
         )
+    }
+    entry<AppRoute.ReleaseUpdates>(swipeDismiss = swipeBack) {
+        ReleaseUpdateScreen(updates, navigation::back)
     }
     entry<AppRoute.PrivacyPolicy>(swipeDismiss = swipeBack) {
         PrivacyPolicyScreen(onBack = navigation::back)

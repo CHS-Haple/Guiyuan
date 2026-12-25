@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.settings.FEATURE_PREFS
 import com.chaners.guiyuan.settings.COMBINED_STATUS_VISUAL_PREFS_NAME
 import com.chaners.guiyuan.settings.DIAG_PREFS
@@ -73,6 +74,7 @@ class GyApplication :
         )
     }
     internal val performanceSession by performanceSessionDelegate
+    internal val releaseUpdates by lazy { ReleaseUpdateState(this) }
 
     private val sandbox = SandboxClient { xposedService }
     internal val sandboxActive = sandbox.active

@@ -2,7 +2,7 @@
 
 [Terms of Use / 使用条款](TERMS.md)
 
-Last updated / 最后更新: **2026-12-07**
+Last updated / 最后更新: **2026-12-25**
 
 ## English
 
@@ -17,9 +17,13 @@ Guiyuan processes battery, network and related SystemUI states on the device
 to display status indicators. Appearance, language, launcher icon and
 diagnostic preferences are stored locally.
 
-The app has no user accounts, declares no Android INTERNET permission and
-disables Android automatic app backup. Guiyuan does not automatically upload
-user settings, runtime data, reports or traces to maintainers.
+The app has no user accounts and disables Android automatic app backup.
+Internet access is used only to retrieve official GitHub Release metadata and
+notes over HTTPS. Checks are user-initiated or optional foreground checks
+(off by default); GitHub receives ordinary connection information such as the
+IP address. Guiyuan does not upload device identifiers, settings, runtime
+data, reports or traces. The last successful check time and public release
+information are stored locally. Downloads are handled by an external browser.
 
 ### Article 2 — Permissions and system access
 
@@ -143,8 +147,9 @@ applicable law.
 
 归元在本机处理电量、网络连接等 SystemUI 状态，用于显示状态图标。外观、语言、桌面图标及诊断偏好等设置均保存在本机。
 
-归元不设用户账户，应用未声明 Android 的 INTERNET（网络访问）权限，并已关闭 Android 自动应用备份。
-归元不会自动向项目维护者上传用户设置、运行数据、报告或追踪文件。
+归元不设用户账户，并已关闭 Android 自动应用备份。网络访问权限仅用于通过 HTTPS 获取 GitHub 正式版本信息及更新日志。
+检查由用户主动发起，或由可选的前台自动检查发起（默认关闭）；GitHub 会接收 IP 地址等正常连接信息。
+归元不上传设备标识、用户设置、运行数据、报告或追踪文件。上次成功检查时间及公开版本信息保存在本机。下载由外部浏览器处理。
 
 ### 第二条 权限与系统访问
 

@@ -614,7 +614,7 @@
     <!-- First-run guide and offline privacy policy -->
     <string name="guide_continue">Continue</string>
     <string name="guide_privacy_title">Terms and statements</string>
-    <string name="guide_privacy_brief">Guiyuan processes status and settings locally, does not request internet permission, and does not upload them automatically.</string>
+    <string name="guide_privacy_brief">Guiyuan processes status and settings locally. Internet access is used only to check official GitHub releases; automatic checking is optional and off by default. No user data is uploaded.</string>
     <string name="guide_privacy_note_scope">Status indicators require a compatible module framework and SystemUI scope authorization.</string>
     <string name="guide_privacy_note_root">Root is optional. Used for diagnostic logs, performance tests and scoped process restarts</string>
     <string name="guide_privacy_note_diagnostics">Diagnostic and performance results are processed locally. System traces may include other apps\' activity.</string>
@@ -648,7 +648,7 @@
     <string name="guide_permissions_title">Permissions</string>
     <string name="guide_basic_title">Basic settings</string>
     <string name="terms_intro">These Terms of Use apply to installing, configuring, and using the Guiyuan app and module. They set out operating requirements, authorization boundaries, compatibility risks, and open-source licensing. Please pay particular attention to the risks in Article 3 and the liability limitations in Article 4. For information handling and diagnostics, see the separate Privacy Policy.</string>
-    <string name="privacy_local_body_2">The app has no user accounts, declares no Android INTERNET permission and disables Android automatic app backup. Guiyuan does not automatically upload user settings, runtime data, reports or traces to maintainers.</string>
+    <string name="privacy_local_body_2">The app has no user accounts and disables Android automatic app backup. Internet access is used only to retrieve official GitHub Release metadata and notes via HTTPS. Checks are user-initiated or optional foreground checks (off by default); GitHub receives ordinary connection information such as the IP address. No device identifiers, settings, runtime data, reports or traces are uploaded. The last successful check time and public release information are stored locally. Downloads are handled by an external browser.</string>
     <string name="privacy_scope_title">Article 2 — Permissions and system access</string>
     <string name="privacy_scope_body">SystemUI scope authorization is provided by the module framework. It is distinct from Android app permissions and Root authorization and can be managed in the module manager. Initial setup and indicator display do not require Root. Guiyuan uses Root to read diagnostic logs and system resource data, start and stop optional Perfetto tracing, and restart user-selected scoped processes.</string>
     <string name="privacy_scope_body_2">Opening the first-run Permissions page checks Root status; opening performance test preparation checks resource access and module connectivity. These checks may trigger Root authorization prompts. Opening diagnostics may read logs. Tests and scoped process restarts are user-initiated. Report export, sharing, backup and restore require user action.</string>
@@ -708,7 +708,7 @@
     <string name="guide_refresh_status">Refresh permission status</string>
     <string name="guide_item_details">About %1$s</string>
     <string name="privacy_choice_body_3">Where provided by applicable law, you may request access to, copies of, correction or deletion of relevant personal information, withdraw consent or exercise other applicable rights through the contact channel below. Withdrawal does not affect the lawfulness of prior processing based on consent. Maintainers generally cannot directly access or delete information stored solely on your device. For information submitted to third-party platforms, contact the relevant recipient as appropriate.</string>
-    <string name="privacy_last_updated">Last updated: 2026-12-07</string>
+    <string name="privacy_last_updated">Last updated: 2026-12-25</string>
     <string name="terms_last_updated">Last updated: 2026-12-06</string>
     <string name="guide_read_both_first">View the Terms of Use and Privacy Policy first</string>
     <string name="guide_read_terms_first">View the Terms of Use first</string>
@@ -1131,4 +1131,32 @@
     <string name="performance_guide_free_environment">Keep the screen on and reproduce the issue as needed. Do not restart SystemUI or disconnect the module</string>
     <string name="performance_observed_environment_changes">Observed environment changes</string>
     <string name="performance_no_observed_environment_changes">No changes detected by the event observer</string>
+    <string name="update_title">Software update</string>
+    <string name="update_about_summary">Check official GitHub releases</string>
+    <string name="update_current">Installed version</string>
+    <string name="update_latest">Latest release</string>
+    <string name="update_version_build">%1$s · Build %2$s</string>
+    <string name="update_status_title">Update status</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_last_checked">Last successful check: %1$s</string>
+    <string name="update_never_checked">No successful check yet</string>
+    <string name="update_auto">Automatically check for updates</string>
+    <string name="update_auto_summary">When enabled, check on entering the app foreground, at most once per day. Only GitHub is contacted.</string>
+    <string name="update_available">New version available</string>
+    <string name="update_up_to_date">You have the latest release</string>
+    <string name="update_installed_newer">Installed build is newer than the latest release</string>
+    <string name="update_unknown_comparison">Unable to compare this release with the installed version</string>
+    <string name="update_not_checked">Not checked</string>
+    <string name="update_no_release">No published release found</string>
+    <string name="update_rate_limited">GitHub denied or rate-limited the request. Try again later.</string>
+    <string name="update_failed">Unable to check. Check your connection and try again.</string>
+    <string name="update_invalid_release">Release information could not be verified</string>
+    <string name="update_changelog">Release notes</string>
+    <string name="update_no_notes">No release notes provided</string>
+    <string name="update_open_release">Open GitHub Release</string>
+    <string name="update_open_release_summary">View the official release and download its APK in your browser</string>
+    <string name="update_later">Later</string>
+    <string name="update_view">View update</string>
+    <string name="update_performance_busy">Available after the performance test ends</string>
 </resources>

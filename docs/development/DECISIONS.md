@@ -517,3 +517,21 @@ See [PERFORMANCE](PERFORMANCE.md) for the current storage and measurement
 contract. No permanent scanner, global deletion service or storage permission
 is needed. Future transport changes need new exact
 recipient/device evidence.
+
+## Public release check, not a networked module
+
+**Decision:** offer manual and opt-in foreground checks using the public
+GitHub latest-release endpoint. Use Android HTTPS and JSON without an added
+network library, background worker, WebView, analytics or updater installer.
+Keep the single check/prefs owner in the app process, never the Xposed runtime;
+refuse redirects, bound responses and requests, and suppress checks during
+performance tests. The exact stable APK filename supplies the dated Build
+identity in addition to the version tag, so replacing a Release under the
+same tag is detectable without accepting a downgrade. Cache only the latest
+public release notes and check metadata locally. The MIUIX update page
+and dialog use inert notes, selected from the actual bilingual Release;
+the browser owns download and installation.
+
+**Why:** checking only tags misses same-version reissues; background polling
+and app-side installation exceed the sole purpose of INTERNET permission.
+The current release asset convention and native UI/HTTPS contracts suffice.

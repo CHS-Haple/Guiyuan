@@ -613,7 +613,7 @@
     <!-- First-run guide and offline privacy policy -->
     <string name="guide_continue">继续</string>
     <string name="guide_privacy_title">协议与声明</string>
-    <string name="guide_privacy_brief">归元在本机处理状态信息及用户设置，未申请联网权限，也不会自动上传。</string>
+    <string name="guide_privacy_brief">归元在本机处理状态信息及用户设置。联网权限仅用于检查 GitHub 正式版本，自动检查可选且默认关闭，不上传用户数据。</string>
     <string name="guide_privacy_note_scope">状态图标需要兼容的模块框架及 SystemUI 作用域授权。</string>
     <string name="guide_privacy_note_root">Root 为可选权限，用于读取诊断日志、性能测试及重启作用域进程</string>
     <string name="guide_privacy_note_diagnostics">诊断和性能测试结果在本机处理，系统追踪可能包含其他应用的活动信息</string>
@@ -647,7 +647,7 @@
     <string name="guide_permissions_title">权限设置</string>
     <string name="guide_basic_title">基础设置</string>
     <string name="terms_intro">本使用条款适用于归元（Guiyuan）应用及模块的安装、配置和使用，明确使用条件、权限边界、兼容性风险及开源许可。请特别注意第三条关于使用风险及第四条关于责任限制的约定；有关设备信息及诊断数据的处理方式，请参阅《隐私政策》。</string>
-    <string name="privacy_local_body_2">归元不设用户账户，应用未声明 Android 的 INTERNET（网络访问）权限，并已关闭 Android 自动应用备份。归元不会自动向项目维护者上传用户设置、运行数据、报告或追踪文件。</string>
+    <string name="privacy_local_body_2">归元不设用户账户，并已关闭 Android 自动应用备份。网络访问权限仅用于通过 HTTPS 获取 GitHub 正式版本信息及更新日志。检查由用户主动发起，或由可选的前台自动检查发起（默认关闭）；GitHub 会接收 IP 地址等正常连接信息。归元不上传设备标识、用户设置、运行数据、报告或追踪文件。上次成功检查时间及公开版本信息保存在本机。下载由外部浏览器处理。</string>
     <string name="privacy_scope_title">第二条 权限与系统访问</string>
     <string name="privacy_scope_body">SystemUI 作用域由模块框架授权，与 Android 应用权限及 Root 授权相互独立，可在模块管理器中调整或停用。首次使用引导和图标显示无需 Root。归元使用 Root 读取诊断日志和系统资源数据、启停可选的 Perfetto 系统追踪，以及重启用户选定的作用域进程。</string>
     <string name="privacy_scope_body_2">进入首次使用引导的权限页面时，归元会检测 Root 状态；进入性能测试准备页时，会检查资源数据读取能力及模块连接状态。相关检测可能触发 Root 授权提示。进入运行诊断页面可能读取日志。性能测试及作用域进程重启由用户主动发起，报告导出、分享、备份和恢复均需用户操作。</string>
@@ -707,7 +707,7 @@
     <string name="guide_refresh_status">刷新权限状态</string>
     <string name="guide_item_details">%1$s说明</string>
     <string name="privacy_choice_body_3">在适用法律规定的范围内，您有权通过下述联系渠道请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。撤回同意不影响撤回前基于同意开展的个人信息处理活动的效力。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。</string>
-    <string name="privacy_last_updated">最后更新：2026-12-07</string>
+    <string name="privacy_last_updated">最后更新：2026-12-25</string>
     <string name="terms_last_updated">最后更新：2026-12-06</string>
     <string name="guide_read_both_first">请先查看使用条款和隐私政策</string>
     <string name="guide_read_terms_first">请先查看使用条款</string>
@@ -1130,4 +1130,32 @@
     <string name="performance_guide_free_environment">保持亮屏，按实际需求复现问题，避免重启 SystemUI 或断开模块连接</string>
     <string name="performance_observed_environment_changes">测试期间检测到的变化</string>
     <string name="performance_no_observed_environment_changes">未检测到相关变化事件</string>
+    <string name="update_title">软件更新</string>
+    <string name="update_about_summary">检查 GitHub 正式版本</string>
+    <string name="update_current">当前版本</string>
+    <string name="update_latest">最新正式版</string>
+    <string name="update_version_build">%1$s · 构建 %2$s</string>
+    <string name="update_status_title">更新状态</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_checking">正在检查更新…</string>
+    <string name="update_last_checked">上次成功检查：%1$s</string>
+    <string name="update_never_checked">尚未成功检查</string>
+    <string name="update_auto">自动检查更新</string>
+    <string name="update_auto_summary">开启后，在应用前台自动检查，每天最多一次。仅连接 GitHub。</string>
+    <string name="update_available">发现新版本</string>
+    <string name="update_up_to_date">已是最新正式版</string>
+    <string name="update_installed_newer">当前构建比最新正式版更新</string>
+    <string name="update_unknown_comparison">无法比较此正式版与当前版本</string>
+    <string name="update_not_checked">尚未检查</string>
+    <string name="update_no_release">未找到正式发布版本</string>
+    <string name="update_rate_limited">GitHub 拒绝请求或访问受限，请稍后重试。</string>
+    <string name="update_failed">检查失败，请确认网络连接后重试。</string>
+    <string name="update_invalid_release">无法核实正式版本信息</string>
+    <string name="update_changelog">更新日志</string>
+    <string name="update_no_notes">此版本未提供更新日志</string>
+    <string name="update_open_release">前往 GitHub</string>
+    <string name="update_open_release_summary">在浏览器中查看正式版本并下载 APK</string>
+    <string name="update_later">稍后</string>
+    <string name="update_view">查看更新</string>
+    <string name="update_performance_busy">性能测试结束后可检查</string>
 </resources>

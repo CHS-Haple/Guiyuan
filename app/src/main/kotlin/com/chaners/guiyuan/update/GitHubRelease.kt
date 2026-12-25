@@ -1,0 +1,159 @@
+package com.chaners.guiyuan.update
+
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import org.json.JSONException
+import org.json.JSONObject
+
+private const val RELEASE_ENDPOINT = "https://api.github.com/repos/CHS-Haple/Guiyuan/releases/latest"
+private const val RELEASE_PAGE = "https://github.com/CHS-Haple/Guiyuan/releases/tag/"
+private const val MAX_RESPONSE_BYTES = 512 * 1024
+private val versionPattern = Regex("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")
+internal fun validReleaseVersion(version: String): Boolean = versionPattern.matches(version)
+
+private val buildPattern = Regex("([0-9]{8})-([0-9]{1,8})")
+
+internal data class ReleaseBuild(val date: LocalDate, val sequence: Int) : Comparable<ReleaseBuild> {
+    override fun compareTo(other: ReleaseBuild): Int =
+        compareValuesBy(this, other, ReleaseBuild::date, ReleaseBuild::sequence)
+
+    override fun toString(): String = "${date.format(DateTimeFormatter.BASIC_ISO_DATE)}-$sequence"
+
+    companion object {
+        fun parse(value: String): ReleaseBuild? {
+            val match = buildPattern.matchEntire(value) ?: return null
+            val date = runCatching { LocalDate.parse(match.groupValues[1], DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull()
+                ?: return null
+            return ReleaseBuild(date, match.groupValues[2].toInt())
+        }
+    }
+}
+
+internal data class StableRelease(
+    val version: String,
+    val build: ReleaseBuild,
+    val tag: String,
+    val notes: String,
+) {
+    val pageUrl: String get() = RELEASE_PAGE + tag
+    val identity: String get() = "$tag/$build"
+}
+
+internal enum class ReleaseComparison { UpdateAvailable, Current, InstalledNewer, Unknown }
+
+internal fun compareRelease(installedVersion: String, installedBuild: String, release: StableRelease): ReleaseComparison {
+    val localBuild = ReleaseBuild.parse(installedBuild) ?: return ReleaseComparison.Unknown
+    if (!validReleaseVersion(installedVersion)) return ReleaseComparison.Unknown
+    if (release.build < localBuild) return ReleaseComparison.InstalledNewer
+    val local = installedVersion.split('.').map(String::toInt)
+    val remote = release.version.split('.').map(String::toInt)
+    val versionOrder = remote.zip(local).firstOrNull { (a, b) -> a != b }
+        ?.let { (a, b) -> a.compareTo(b) } ?: 0
+    return when {
+        versionOrder < 0 -> ReleaseComparison.InstalledNewer
+        release.build > localBuild -> ReleaseComparison.UpdateAvailable
+        versionOrder == 0 -> ReleaseComparison.Current
+        else -> ReleaseComparison.Unknown
+    }
+}
+
+internal enum class UpdateFailure { NoRelease, RateLimited, Network, InvalidRelease }
+
+internal sealed interface ReleaseCheck {
+    data class Success(val release: StableRelease) : ReleaseCheck
+    data class Failed(val reason: UpdateFailure) : ReleaseCheck
+}
+
+/** Only the repository's public stable Release, never an arbitrary URL from its payload. */
+internal fun parseStableRelease(json: String): ReleaseCheck = try {
+    parseStableRelease(JSONObject(json))
+} catch (_: JSONException) {
+    ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+}
+
+private fun parseStableRelease(release: JSONObject): ReleaseCheck {
+    if (release.getBoolean("draft") || release.getBoolean("prerelease")) {
+        return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+    }
+    val tag = release.getString("tag_name")
+    val version = tag.removePrefix("v")
+    if (!validReleaseVersion(version)) return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+    val assets = release.getJSONArray("assets")
+    val prefix = "Guiyuan-$version-HyperOS-"
+    val suffix = "-release.apk"
+    val builds = (0 until assets.length()).mapNotNull { index ->
+        val asset = assets.getJSONObject(index)
+        val name = asset.getString("name")
+        if (asset.optString("state") == "uploaded" && name.startsWith(prefix) && name.endsWith(suffix)) {
+            ReleaseBuild.parse(name.removePrefix(prefix).removeSuffix(suffix))
+        } else null
+    }
+    val build = builds.singleOrNull() ?: return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+    val notes = if (release.isNull("body")) "" else release.optString("body")
+    return ReleaseCheck.Success(StableRelease(version, build, tag, notes))
+}
+
+internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispatchers.IO) {
+    try {
+        val connection = URI(RELEASE_ENDPOINT).toURL().openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("User-Agent", "Guiyuan-UpdateCheck")
+            when (connection.responseCode) {
+                HttpURLConnection.HTTP_OK -> {
+                    val bytes = connection.inputStream.use { it.readNBytes(MAX_RESPONSE_BYTES + 1) }
+                    if (bytes.size > MAX_RESPONSE_BYTES) ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
+                    else parseStableRelease(bytes.toString(Charsets.UTF_8))
+                }
+                HttpURLConnection.HTTP_NOT_FOUND -> ReleaseCheck.Failed(UpdateFailure.NoRelease)
+                HttpURLConnection.HTTP_FORBIDDEN, 429 -> ReleaseCheck.Failed(UpdateFailure.RateLimited)
+                else -> ReleaseCheck.Failed(UpdateFailure.Network)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    } catch (_: IOException) {
+        ReleaseCheck.Failed(UpdateFailure.Network)
+    }
+}
+
+/** The current release has bilingual sections; fall back to the original notes if either is absent. */
+internal fun localizedReleaseNotes(notes: String, chinese: Boolean): String {
+    val lines = notes.lines()
+    val zh = lines.indexOfFirst { it.trim() == "### 简体中文" }
+    val en = lines.indexOfFirst { it.trim() == "### English" }
+    if (zh < 0 || en < 0) return notes.trim()
+    val start = if (chinese) zh else en
+    val other = if (chinese) en else zh
+    return lines.subList(start + 1, if (other > start) other else lines.size)
+        .joinToString("\n").trim().ifEmpty { notes.trim() }
+}
+
+/** Join GitHub's source-wrapped paragraphs, keeping section headings and individual bullets. */
+internal fun releaseNoteParagraphs(notes: String): List<String> = buildList {
+    val paragraph = StringBuilder()
+    fun flush() {
+        if (paragraph.isNotEmpty()) add(paragraph.toString())
+        paragraph.clear()
+    }
+    notes.lineSequence().forEach { raw ->
+        val line = raw.trim()
+        if (line.isEmpty() || line.startsWith("#") || line.startsWith("- ")) flush()
+        if (line.isNotEmpty()) {
+            if (paragraph.isNotEmpty()) paragraph.append(' ')
+            paragraph.append(line)
+            if (line.startsWith("#")) flush()
+        }
+    }
+    flush()
+}

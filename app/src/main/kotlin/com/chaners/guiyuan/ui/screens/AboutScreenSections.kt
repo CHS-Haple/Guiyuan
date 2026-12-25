@@ -26,6 +26,7 @@ internal data class AboutPageActions(
     val onOpenPrivacy: () -> Unit,
     val onOpenTerms: () -> Unit,
     val onOpenScopes: () -> Unit,
+    val onOpenUpdates: () -> Unit,
 )
 
 @Composable
@@ -106,10 +107,8 @@ internal fun AboutPageContent(
     val uriHandler = LocalUriHandler.current
     AboutLinksCard(
         onOpenProject = { uriHandler.openUri(ABOUT_PROJECT_URL) },
-        onOpenTerms = actions.onOpenTerms,
-        onOpenPrivacy = actions.onOpenPrivacy,
         onOpenLicense = { uriHandler.openUri(ABOUT_LICENSE_URL) },
-        onOpenThirdParty = actions.onOpenThirdParty,
+        actions = actions,
     )
     AboutEnvironmentCard(env, xposedStatus, actions.onOpenScopes)
 }

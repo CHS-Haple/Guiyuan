@@ -23,10 +23,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 @Composable
 internal fun AboutScreen(
     onBack: () -> Unit,
-    onOpenThirdParty: () -> Unit,
-    onOpenPrivacy: () -> Unit,
-    onOpenTerms: () -> Unit,
-    onOpenScopes: () -> Unit,
+    actions: AboutPageActions,
 ) {
     val context = LocalContext.current
     val app = remember(context.applicationContext) {
@@ -49,7 +46,6 @@ internal fun AboutScreen(
     val env by produceState(initialValue = RuntimeEnv.basic(), key1 = context.applicationContext) {
         value = RuntimeEnv.resolve(context.applicationContext)
     }
-    val actions = AboutPageActions(onOpenThirdParty, onOpenPrivacy, onOpenTerms, onOpenScopes)
     SettingsPage(
         title = stringResource(R.string.about_title),
         onBack = onBack,
