@@ -17,6 +17,20 @@ class RootShellTest {
     @get:Rule val temp = TemporaryFolder()
 
     @Test
+    fun recoveryDeletesOnlyRootOutputFiles() {
+        val dir = temp.newFolder()
+        val abandoned = File(dir, "guiyuan-root-abandoned.log").apply { writeText("old") }
+        val other = File(dir, "guiyuan-perfetto-abandoned.partial").apply { writeText("trace") }
+        val otherLog = File(dir, "user.log").apply { writeText("user") }
+        val folder = File(dir, "guiyuan-root-folder.log").apply { mkdir() }
+        RootShell.removeAbandonedRootOutputs(dir)
+        assertFalse(abandoned.exists())
+        assertTrue(other.exists())
+        assertTrue(otherLog.exists())
+        assertTrue(folder.isDirectory)
+    }
+
+    @Test
     fun childHoldingStandardOutputCannotBlockCompletedCommand() = runBlocking {
         val dir = temp.newFolder()
         val result =
@@ -30,6 +44,24 @@ class RootShellTest {
 
         assertTrue(result.isSuccess)
         assertEquals("ready\n", result.output)
+        assertTrue(dir.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun nonzeroExitRetainsOutputAndExitCode() = runBlocking {
+        val dir = temp.newFolder()
+        val result = RootShell.execute(
+            ProcessBuilder("sh", "-c", "printf 'failed\\n' >&2; exit 7"),
+            timeoutSeconds = 3,
+            cacheDir = dir,
+        )
+
+        assertEquals(7, result.exitCode)
+        assertEquals("failed\n", result.output)
+        assertFalse(result.timedOut)
+        assertFalse(result.truncated)
+        assertEquals(null, result.error)
+        assertFalse(result.isSuccess)
         assertTrue(dir.listFiles().isNullOrEmpty())
     }
 

@@ -34,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import com.chaners.guiyuan.ui.components.liquid.liquidRailVisibleLensOverhangPx
+import com.chaners.guiyuan.ui.components.liquid.liquidRailLocalLensOverhangPx
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.layout.layout
@@ -88,12 +88,12 @@ internal class RailLiquidLensLink {
     internal class Source(val scaleX: State<Float>, val rightEdge: State<(() -> Float)?>)
     private var source: Source? by mutableStateOf(null)
 
-    fun overhangPx(panelWidthPx: Float, panelScale: Float, lensGrowthPx: Float): Float {
+    fun overhangPx(panelWidthPx: Float, panelScale: Float, lensGrowthPx: Float, endInsetPx: Float): Float {
         val current = source ?: return 0f
         val right = current.rightEdge.value?.invoke() ?: return 0f
-        return liquidRailVisibleLensOverhangPx(
-            panelWidthPx, panelScale, right, current.scaleX.value, lensGrowthPx,
-        )
+        return liquidRailLocalLensOverhangPx(
+            panelWidthPx, right, current.scaleX.value, lensGrowthPx, endInsetPx,
+        ) * panelScale
     }
 
     internal fun attach(value: Source) { source = value }

@@ -1,0 +1,47 @@
+package com.chaners.guiyuan.ui.screens
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReportMenuInteractionTest {
+    @Test
+    fun selectedActionRunsOnceAfterDismissal() {
+        val menu = ReportMenuInteraction()
+        var calls = 0
+        assertTrue(menu.requestOpen())
+        assertFalse(menu.requestOpen())
+        menu.show()
+        assertTrue(menu.expanded)
+        menu.select { calls++ }
+        menu.select { calls += 10 }
+        assertEquals(0, calls)
+        assertFalse(menu.expanded)
+        assertTrue(menu.mounted.value)
+        assertFalse(menu.requestOpen())
+        menu.finishDismiss()
+        menu.finishDismiss()
+        assertEquals(1, calls)
+        assertFalse(menu.mounted.value)
+        assertTrue(menu.requestOpen())
+    }
+
+    @Test
+    fun cancelOrDisposeDoesNotDeliverStaleAction() {
+        val menu = ReportMenuInteraction()
+        var calls = 0
+        assertTrue(menu.requestOpen())
+        menu.show()
+        menu.dismiss()
+        menu.finishDismiss()
+        assertEquals(0, calls)
+        assertTrue(menu.requestOpen())
+        menu.show()
+        menu.select { calls++ }
+        menu.retire()
+        menu.finishDismiss()
+        assertEquals(0, calls)
+        assertFalse(menu.mounted.value)
+    }
+}

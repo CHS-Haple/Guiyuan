@@ -50,23 +50,6 @@ internal data class LogEntry(
                 append(':')
                 append(raw.hashCode())
             }
-
-    fun searchText(): String =
-        buildString {
-            append(raw)
-            append(' ')
-            append(event.orEmpty())
-            append(' ')
-            append(component.orEmpty())
-            append(' ')
-            append(state.orEmpty())
-            fields.forEach { (key, value) ->
-                append(' ')
-                append(key)
-                append(' ')
-                append(value)
-            }
-        }
 }
 
 internal object DiagLogParser {

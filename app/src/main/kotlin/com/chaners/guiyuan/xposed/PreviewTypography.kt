@@ -18,7 +18,7 @@ internal data class PreviewTypography(
             val key = Key(selection, configuration, face)
             cached?.takeIf { it.first == key }?.let { return it.second }
             val result = PreviewTypography(
-                mobile = NativeFontWeightProbe.mobile(face, NativeFontWeightProbe.mobileCoverage(""), selection),
+                mobile = NativeFontWeightProbe.mobile(face, NativeFontInputEvidence.mobileCoverage(""), selection),
                 battery = NativeFontWeightProbe.battery(face, selection),
             )
             cached = key to result

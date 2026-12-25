@@ -1,5 +1,6 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Guiyuan: retire unused background effect variant.
 
 package top.yukonga.miuix.kmp.effect.bg
 
@@ -27,16 +28,12 @@ import kotlin.math.sin
  * This class is **not** thread-safe. It is designed to be called exclusively from the
  * Compose draw phase (`ContentDrawScope.draw()`), which runs on the main thread.
  *
- * @param isOs3 `true` to use the HyperOS 3 shader variant, `false` for HyperOS 2.
  */
-internal class BgEffectPainter(
-    private val isOs3: Boolean = true,
-) {
+internal class BgEffectPainter {
 
     /** The underlying runtime shader, lazily initialized on first access. */
     val runtimeShader by lazy {
-        val shaderCode = if (isOs3) OS3_BG_FRAG else OS2_BG_FRAG
-        RuntimeShader(shaderCode).also {
+        RuntimeShader(OS3_BG_FRAG).also {
             initStaticUniforms(it)
         }
     }
@@ -228,7 +225,7 @@ internal class BgEffectPainter(
     }
 
     private fun applyPreset(deviceType: DeviceType, isDark: Boolean) {
-        val preset = BgEffectConfig.get(deviceType, isDark, isOs3)
+        val preset = BgEffectConfig.get(deviceType, isDark)
 
         runtimeShader.setFloatUniform("uPoints", preset.points)
         runtimeShader.setFloatUniform("uLightOffset", preset.lightOffset)

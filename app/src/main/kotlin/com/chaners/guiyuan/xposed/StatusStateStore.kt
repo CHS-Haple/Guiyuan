@@ -14,6 +14,7 @@ internal object StatusStateStore {
     @Synchronized
     fun updateBattery(state: BatteryState): Snapshot? {
         val previous = current.battery
+        if (previous == state) return null
         val next = state.withRetainedChargingIcon(previous)
         if (previous == next) return null
 
@@ -24,12 +25,9 @@ internal object StatusStateStore {
     @Synchronized
     fun updateBatteryChargingIcon(resourceId: Int): Snapshot? {
         val battery = current.battery ?: return null
-        if (!battery.charging || resourceId == 0) return null
+        if (!battery.charging || resourceId <= 0 || battery.chargingIconResId == resourceId) return null
 
         val next = battery.copy(chargingIconResId = resourceId)
-        if (battery == next) {
-            return null
-        }
 
         current = current.copy(battery = next)
         return current
@@ -210,11 +208,10 @@ internal object StatusStateStore {
         subscriptionId: Int,
         signal: SignalStrength,
     ): Snapshot? {
-        val previous = current.mobile[subscriptionId] ?: MobileState()
-        val next = previous.copy(signal = signal)
-        if (previous == next) {
-            return null
-        }
+        if (subscriptionId < 0) return null
+        val previous = current.mobile[subscriptionId]?.signal ?: SignalStrength.Unknown
+        if (previous == signal) return null
+        val next = MobileState(signal = signal)
 
         val mobile = current.mobile.toSortedMap()
         mobile[subscriptionId] = next

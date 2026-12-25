@@ -60,7 +60,7 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.per
     fun logicalX(position: Offset): Float =
         if (control.layoutDirection == LayoutDirection.Rtl) size.width - position.x else position.x
     if (down.position.y < pointer.headerBottom.value()) return
-    val initial = interaction.indexAt(logicalX(down.position), down.position.y)
+    val initial = navigationRailHitIndex(interaction.slots, logicalX(down.position), down.position.y)
     if (initial < 0) return
     val horizontal = !pointer.expanded.value
     val position = interaction.positionAt(initial, logicalX(down.position))

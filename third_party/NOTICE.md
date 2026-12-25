@@ -13,6 +13,7 @@ Resolved dependency versions come from Gradle, not this document.
 - [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization):
   Apache-2.0
 - [JUnit](https://github.com/junit-team/junit4): EPL-1.0
+- [Robolectric](https://github.com/robolectric/robolectric): MIT (JVM tests only)
 - [Gradle](https://github.com/gradle/gradle): Apache-2.0
 - [Android Gradle Plugin](https://developer.android.com/build): Apache-2.0
 - [Kotlin Gradle plugins](https://github.com/JetBrains/kotlin): Apache-2.0
@@ -32,7 +33,8 @@ Resolved dependency versions come from Gradle, not this document.
 - **MIUIX background effect:** Local source under
   `app/src/main/kotlin/top/yukonga/miuix/kmp/effect/bg/` is adapted from
   [MIUIX effect](https://github.com/compose-miuix-ui/miuix/pull/321),
-  Apache-2.0; [source attribution](miuix-effect/README.md).
+  Apache-2.0; [license copy](miuix-glass/LICENSE) and
+  [source attribution](miuix-effect/README.md).
 - **Liquid navigation optics:** Adapted from the
   [MIUIX Liquid Glass example](https://github.com/compose-miuix-ui/miuix),
   which credits

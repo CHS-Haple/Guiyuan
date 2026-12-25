@@ -27,7 +27,6 @@ internal object DiagEvidenceSummary {
         val summary = summarize(snapshot)
         return buildList {
             add("source=existing-session-events-only")
-            add("collectedNewNativeData=false")
             add("sessionId=" + (summary.session ?: "not-observed"))
             add("structuredEntries=" + summary.structured)
             add("warningEntries=" + summary.warnings)

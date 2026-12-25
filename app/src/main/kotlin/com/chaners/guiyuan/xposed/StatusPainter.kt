@@ -2382,7 +2382,7 @@ internal class StatusPainter(
                         method.apply(this, sample)
                     }
                         .getOrElse { error ->
-                            rethrowRenderFatal(error)
+                            SysUiFatal.rethrow(error)
                             false
                         }
                     if (!applied) {
@@ -2735,7 +2735,7 @@ internal class StatusPainter(
                         "drawable",
                         resource.packageName,
                     )
-                }.onFailure { rethrowRenderFatal(it) }.getOrDefault(0)
+                }.onFailure { SysUiFatal.rethrow(it) }.getOrDefault(0)
             }
         return referenceId
             .takeIf { it != 0 }
@@ -2764,7 +2764,7 @@ internal class StatusPainter(
                         "drawable",
                         resource.packageName,
                     )
-                }.onFailure { rethrowRenderFatal(it) }.getOrDefault(0)
+                }.onFailure { SysUiFatal.rethrow(it) }.getOrDefault(0)
             }
         return tintResourceId
             .takeIf { it != 0 }
@@ -2800,7 +2800,7 @@ internal class StatusPainter(
                     opticalComponents = visualProbe.opticalComponents,
                     inkCenterY = visualProbe.inkCenterY,
                 )
-            }.onFailure { rethrowRenderFatal(it) }.getOrNull()
+            }.onFailure { SysUiFatal.rethrow(it) }.getOrNull()
                 ?: return null
 
         nativeCenterAssets[resource] = asset
@@ -3124,7 +3124,7 @@ internal class StatusPainter(
                 val resources =
                     runCatching {
                         nativeResourceContext(actual.packageName).resources
-                    }.onFailure { rethrowRenderFatal(it) }.getOrNull()
+                    }.onFailure { SysUiFatal.rethrow(it) }.getOrNull()
                 val loaded = resources?.let { NativeVectorStroke.load(it, actual.resourceId) }
                 nativeStrokeSources[actual] = loaded
                 loaded
@@ -3164,7 +3164,7 @@ internal class StatusPainter(
                     "drawable",
                     SYSTEM_UI_PACKAGE,
                 )
-            }.onFailure { rethrowRenderFatal(it) }.getOrDefault(0)
+            }.onFailure { SysUiFatal.rethrow(it) }.getOrDefault(0)
         return cachedAirplaneResourceId.takeIf { it != 0 }
     }
 
@@ -4166,7 +4166,7 @@ internal class StatusPainter(
             runCatching {
                 val resourceContext = nativeResourceContext(SYSTEM_UI_PACKAGE)
                 resourceContext.resources.getIdentifier(name, "drawable", SYSTEM_UI_PACKAGE)
-            }.onFailure { rethrowRenderFatal(it) }.getOrDefault(0)
+            }.onFailure { SysUiFatal.rethrow(it) }.getOrDefault(0)
         }
         return id.takeIf { it > 0 }
     }

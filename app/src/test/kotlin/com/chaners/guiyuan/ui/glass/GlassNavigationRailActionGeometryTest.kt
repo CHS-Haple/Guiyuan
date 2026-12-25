@@ -77,7 +77,7 @@ class GlassNavigationRailActionGeometryTest {
         val halfWidth = 160f
         val scale = 1.05f
         val endOverhang = 9f
-        val correction = railLiquidGroupCenterCorrection(endOverhang, 1f)
+        val correction = railLiquidGroupCenterCorrection(endOverhang, 1f, 1f)
         val actionShift = railSearchActionPlannedShift(199f, halfWidth, scale, 1f, endOverhang)
 
         // Panel growth extends equally on both sides; the independent lens
@@ -90,9 +90,17 @@ class GlassNavigationRailActionGeometryTest {
         val idleGap = GlassNavigationBarDefaults.ActionSpacing.value
         assertEquals(idleGap, idleGap + actionRightEdgeShift - lensRightEdgeShift, 0.001f)
         assertEquals(-4.5f, correction, 0.001f)
-        assertEquals(-2.25f, railLiquidGroupCenterCorrection(endOverhang, 0.5f), 0.001f)
-        assertEquals(0f, railLiquidGroupCenterCorrection(endOverhang, 0f), 0.001f)
-        assertEquals(0f, railLiquidGroupCenterCorrection(-2f, 1f), 0.001f)
+        assertEquals(-2.25f, railLiquidGroupCenterCorrection(endOverhang, 0.5f, 1f), 0.001f)
+        assertEquals(0f, railLiquidGroupCenterCorrection(endOverhang, 0f, 1f), 0.001f)
+        assertEquals(0f, railLiquidGroupCenterCorrection(-2f, 1f, 1f), 0.001f)
+    }
+
+    @Test fun liquidGroupCenterCorrectionFollowsActionExitWithoutAJump() {
+        assertEquals(-4.5f, railLiquidGroupCenterCorrection(9f, 1f, 1f), 0.001f)
+        assertEquals(-2.25f, railLiquidGroupCenterCorrection(9f, 1f, 0.5f), 0.001f)
+        assertEquals(-0.045f, railLiquidGroupCenterCorrection(9f, 1f, 0.01f), 0.001f)
+        assertEquals(0f, railLiquidGroupCenterCorrection(9f, 1f, 0f), 0.001f)
+        assertEquals(-1.125f, railLiquidGroupCenterCorrection(9f, 0.5f, 0.5f), 0.001f)
     }
 
     @Test fun wideLiquidPressKeepsActionGapAndGroupCenterAwayFromWindowOrigin() {
@@ -110,10 +118,10 @@ class GlassNavigationRailActionGeometryTest {
             val lensScale = 1f +
                 (com.chaners.guiyuan.ui.components.liquid.LiquidFeedbackSpec.PressedLensScale - 1f) * press
             for (lensRight in listOf(150f, 246f, 314f)) {
-                val overhang = com.chaners.guiyuan.ui.components.liquid.liquidRailVisibleLensOverhangPx(
-                    panelWidth, scale, lensRight, lensScale, 22f,
-                )
-                val correction = railLiquidGroupCenterCorrection(overhang, 1f)
+                val overhang = com.chaners.guiyuan.ui.components.liquid.liquidRailLocalLensOverhangPx(
+                    panelWidth, lensRight, lensScale, 22f, RailCollapsedEndPadding.value,
+                ) * scale
+                val correction = railLiquidGroupCenterCorrection(overhang, 1f, 1f)
                 val visibleLeft = panelStart + correction - panelWidth * (scale - 1f) / 2f
                 val visibleRight = panelStart + panelWidth + correction +
                     panelWidth * (scale - 1f) / 2f + overhang

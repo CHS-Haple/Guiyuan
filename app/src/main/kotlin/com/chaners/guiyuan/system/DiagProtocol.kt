@@ -97,8 +97,7 @@ internal data class RuntimeEventSnapshot(
                     event.fields[SnapshotExcludeField].equals("false", ignoreCase = true)
                 }
                 .forEach { event ->
-                    latest[event.component] =
-                        event.copy(fields = event.fields - eventMetadataFields)
+                    latest[event.component] = event
                 }
 
             val events =
@@ -112,7 +111,7 @@ internal data class RuntimeEventSnapshot(
                         .forEach { component ->
                             add(latest.getValue(component))
                         }
-                }
+                }.map { event -> event.copy(fields = event.fields - eventMetadataFields) }
 
             return RuntimeEventSnapshot(
                 schemaVersion = scopedEvents.maxOfOrNull { event -> event.schemaVersion } ?: 0,

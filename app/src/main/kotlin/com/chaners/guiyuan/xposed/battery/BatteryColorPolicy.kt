@@ -37,51 +37,48 @@ internal data class BatteryColorPrefs(
 }
 
 internal object BatteryColorPolicy {
-    fun preferencesFor(
-        settings: VisualCfg,
-    ): BatteryColorPrefs {
-        fun presetSource(slot: BatteryColorSlot): BatteryColorSource =
-            when (settings.batteryColorPreset) {
-                BatteryColorPreset.RECOMMENDED ->
-                    RecommendedBatteryPalette.colorFor(slot)
-                        ?.let(BatteryColorSource::Custom)
-                        ?: BatteryColorSource.FollowStatusIcon
-                BatteryColorPreset.HYPEROS ->
-                    HyperOsBatteryPalette.colorFor(slot)
-                        ?.let(BatteryColorSource::Custom)
-                        ?: BatteryColorSource.FollowStatusIcon
-                BatteryColorPreset.IOS_STYLE ->
-                    IosStyleBatteryPalette.colorFor(slot)
-                        ?.let(BatteryColorSource::Custom)
-                        ?: BatteryColorSource.FollowStatusIcon
-            }
-
-        fun source(slot: BatteryColorSlot): BatteryColorSource =
-            when (settings.batteryColorModes.modeFor(slot)) {
-                BatteryColorMode.PRESET -> presetSource(slot)
-                BatteryColorMode.FOLLOW_SYSTEM ->
-                    BatteryColorSource.FollowStatusIcon
-                BatteryColorMode.CUSTOM ->
-                    settings.batteryColorOverrides.colorFor(slot)
-                        ?.let(BatteryColorSource::Custom)
-                        ?: presetSource(slot)
-            }
-
-        return BatteryColorPrefs(
-            normal = source(BatteryColorSlot.NORMAL),
-            charging = source(BatteryColorSlot.CHARGING),
-            powerSave = source(BatteryColorSlot.POWER_SAVE),
-            superPowerSave = source(BatteryColorSlot.SUPER_POWER_SAVE),
-            performance = source(BatteryColorSlot.PERFORMANCE),
-            low = source(BatteryColorSlot.LOW),
+    fun preferencesFor(settings: VisualCfg): BatteryColorPrefs =
+        BatteryColorPrefs(
+            normal = sourceFor(BatteryColorSlot.NORMAL, settings),
+            charging = sourceFor(BatteryColorSlot.CHARGING, settings),
+            powerSave = sourceFor(BatteryColorSlot.POWER_SAVE, settings),
+            superPowerSave = sourceFor(BatteryColorSlot.SUPER_POWER_SAVE, settings),
+            performance = sourceFor(BatteryColorSlot.PERFORMANCE, settings),
+            low = sourceFor(BatteryColorSlot.LOW, settings),
         )
+
+    /** The active CC slot is a Boolean query: don't materialize a color-source object. */
+    fun isTinted(state: BatterySemanticState, settings: VisualCfg): Boolean {
+        val slot = state.colorSlot
+        return when (settings.batteryColorModes.modeFor(slot)) {
+            BatteryColorMode.FOLLOW_SYSTEM -> false
+            BatteryColorMode.PRESET -> presetColor(slot, settings.batteryColorPreset) != null
+            BatteryColorMode.CUSTOM ->
+                settings.batteryColorOverrides.colorFor(slot) != null ||
+                    presetColor(slot, settings.batteryColorPreset) != null
+        }
     }
 
-    fun isTinted(
-        state: BatterySemanticState,
-        settings: VisualCfg,
-    ): Boolean =
-        preferencesFor(settings).sourceFor(state) is BatteryColorSource.Custom
+    private fun sourceFor(slot: BatteryColorSlot, settings: VisualCfg): BatteryColorSource =
+        when (settings.batteryColorModes.modeFor(slot)) {
+            BatteryColorMode.PRESET -> presetSource(slot, settings.batteryColorPreset)
+            BatteryColorMode.FOLLOW_SYSTEM -> BatteryColorSource.FollowStatusIcon
+            BatteryColorMode.CUSTOM ->
+                settings.batteryColorOverrides.colorFor(slot)
+                    ?.let(BatteryColorSource::Custom)
+                    ?: presetSource(slot, settings.batteryColorPreset)
+        }
+
+    private fun presetSource(slot: BatteryColorSlot, preset: BatteryColorPreset): BatteryColorSource =
+        presetColor(slot, preset)?.let(BatteryColorSource::Custom)
+            ?: BatteryColorSource.FollowStatusIcon
+
+    private fun presetColor(slot: BatteryColorSlot, preset: BatteryColorPreset): Int? =
+        when (preset) {
+            BatteryColorPreset.RECOMMENDED -> RecommendedBatteryPalette.colorFor(slot)
+            BatteryColorPreset.HYPEROS -> HyperOsBatteryPalette.colorFor(slot)
+            BatteryColorPreset.IOS_STYLE -> IosStyleBatteryPalette.colorFor(slot)
+        }
 
     fun resolve(
         state: BatterySemanticState,

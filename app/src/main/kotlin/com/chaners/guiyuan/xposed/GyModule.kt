@@ -107,12 +107,15 @@ class GyModule : XposedModule() {
     // Queued old-loader preference work must not regain native ownership after API 102 retirement.
     @Volatile private var retiredForHotReload = false
     private var runtimeSessionId = newRuntimeSessionId()
+    private var runtimeSessionBeganElapsedMs = SystemClock.elapsedRealtime()
     private val diagnosticSequence = AtomicLong(0L)
     private val renderTraceSequence = AtomicLong(0L)
     private val failNativeGate = RuntimeFailNativeGate()
 
     @Volatile
     private var detailedDiagnosticsEnabled = BuildConfig.DEVELOPMENT_PROBES
+
+    private val visualChangeLog = VisualChangeLog(::logVisualChange)
 
     private val deepDiagnosticsEnabled: Boolean
         get() = BuildConfig.DEEP_DIAGNOSTICS && detailedDiagnosticsEnabled
@@ -136,10 +139,10 @@ class GyModule : XposedModule() {
         inSettings = param.processName == SETTINGS_PACKAGE
         if (inSettings) return
 
-        bindRuntimeDiagnostics()
-        bindFeatureCfg()
-        bindVisualCfg()
-        bindSandbox()
+        measureLifecycleStage("cold.bindDiagnostics") { bindRuntimeDiagnostics() }
+        measureLifecycleStage("cold.bindFeatures") { bindFeatureCfg() }
+        measureLifecycleStage("cold.bindVisuals") { bindVisualCfg() }
+        measureLifecycleStage("cold.sandboxBindRequest") { bindSandbox() }
         logDiagnostic(
             level = Log.INFO,
             event = "module.loaded",
@@ -180,7 +183,9 @@ class GyModule : XposedModule() {
         }
         if (param.packageName != SYSTEM_UI_PACKAGE) return
 
-        val compatibility = SysUiCompatibilityProbe.inspect(param.classLoader)
+        val compatibility = measureLifecycleStage("cold.compatibility") {
+            SysUiCompatibilityProbe.inspect(param.classLoader)
+        }
         log(Log.INFO, TAG, compatibility.summary)
         val statusHostAvailable = compatibility.isAvailable("statusHost")
         logDiagnostic(
@@ -195,21 +200,27 @@ class GyModule : XposedModule() {
             return
         }
 
-        installHomePresentationOwner(
-            classLoader = param.classLoader,
-            source = "coldStart",
-        )
-        installStatusIconObserver(
-            classLoader = param.classLoader,
-            source = "coldStart",
-        )
+        measureLifecycleStage("cold.homePresentation") {
+            installHomePresentationOwner(
+                classLoader = param.classLoader,
+                source = "coldStart",
+            )
+        }
+        measureLifecycleStage("cold.statusIconObserver") {
+            installStatusIconObserver(
+                classLoader = param.classLoader,
+                source = "coldStart",
+            )
+        }
 
         runCatching {
-            SysUiHostHook.install(
-                module = this,
-                classLoader = param.classLoader,
-                onCaptured = ::onStatusHostCaptured,
-            )
+            measureLifecycleStage("cold.statusHostHook") {
+                SysUiHostHook.install(
+                    module = this,
+                    classLoader = param.classLoader,
+                    onCaptured = ::onStatusHostCaptured,
+                )
+            }
         }.onSuccess {
             logDiagnostic(
                 level = Log.INFO,
@@ -230,26 +241,36 @@ class GyModule : XposedModule() {
         }
 
         if (SysUiHostHook.isReady) {
-            installBatteryStateSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installNetworkStateSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installPresentationSources(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installCcSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
-            installIslandSource(
-                classLoader = param.classLoader,
-                source = "coldStart",
-            )
+            measureLifecycleStage("cold.batterySource") {
+                installBatteryStateSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.networkSource") {
+                installNetworkStateSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.presentationSources") {
+                installPresentationSources(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.controlCenterSource") {
+                installCcSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
+            measureLifecycleStage("cold.islandSource") {
+                installIslandSource(
+                    classLoader = param.classLoader,
+                    source = "coldStart",
+                )
+            }
         }
     }
 
@@ -269,7 +290,7 @@ class GyModule : XposedModule() {
                 false
             }
         }
-        val prepared = SysUiHotReload.prepare(param)
+        val prepared = measureLifecycleStage("reload.old.prepareTransfer") { SysUiHotReload.prepare(param) }
         if (prepared is SysUiHotReload.PrepareResult.Unavailable) {
             logDiagnostic(
                 level = Log.WARN,
@@ -318,7 +339,9 @@ class GyModule : XposedModule() {
 
         val retired =
             runCatching {
-                SysUiHotReload.retireOnMain(::teardownOldGeneration)
+                measureLifecycleStage("reload.old.retirement") {
+                    SysUiHotReload.retireOnMain(::teardownOldGeneration)
+                }
             }.onFailure { error ->
                 SysUiHotReload.rethrowFatal(error)
                 log(Log.ERROR, TAG, "Hot reload old-generation retirement failed", error)
@@ -352,7 +375,9 @@ class GyModule : XposedModule() {
         if (inSettings) return
         rotateDiagnosticSession()
         val restored =
-            runCatching { SysUiHotReload.restoreTransfer(param) }
+            runCatching {
+                measureLifecycleStage("reload.new.readTransfer") { SysUiHotReload.restoreTransfer(param) }
+            }
                 .onFailure { error ->
                     SysUiHotReload.rethrowFatal(error)
                     Log.w(TAG, "Hot reload transfer unavailable; restart SystemUI", error)
@@ -374,10 +399,12 @@ class GyModule : XposedModule() {
 
         val takeoverResult =
             runCatching {
-                SysUiHotReload.takeOverHooks(
-                    param = param,
-                    onCaptured = ::onStatusHostCaptured,
-                )
+                measureLifecycleStage("reload.new.takeoverHooks") {
+                    SysUiHotReload.takeOverHooks(
+                        param = param,
+                        onCaptured = ::onStatusHostCaptured,
+                    )
+                }
             }.onFailure(SysUiHotReload::rethrowFatal)
         val takeover = takeoverResult.getOrNull()
 
@@ -436,10 +463,10 @@ class GyModule : XposedModule() {
             SysUiKeyguardHostResolver.resetRuntimeState()
             SysUiPresentationOwner.resetRuntimeState("hotReload")
             NativeStatusObserver.resetRuntimeState()
-            bindRuntimeDiagnostics()
-            bindFeatureCfg()
-            bindVisualCfg()
-            bindSandbox()
+            measureLifecycleStage("reload.new.bindDiagnostics") { bindRuntimeDiagnostics() }
+            measureLifecycleStage("reload.new.bindFeatures") { bindFeatureCfg() }
+            measureLifecycleStage("reload.new.bindVisuals") { bindVisualCfg() }
+            measureLifecycleStage("reload.new.sandboxBindRequest") { bindSandbox() }
             logDiagnostic(
                 level = Log.INFO,
                 event = "module.reloaded",
@@ -469,34 +496,48 @@ class GyModule : XposedModule() {
             logCurrentDiagnosticsHealth()
 
             val classLoader = takeover.classLoader
-            installBatteryStateSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installNetworkStateSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installPresentationSources(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installHomePresentationOwner(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installStatusIconObserver(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installCcSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
-            installIslandSource(
-                classLoader = classLoader,
-                source = "hotReload",
-            )
+            measureLifecycleStage("reload.new.batterySource") {
+                installBatteryStateSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
+            measureLifecycleStage("reload.new.networkSource") {
+                installNetworkStateSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
+            measureLifecycleStage("reload.new.presentationSources") {
+                installPresentationSources(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
+            measureLifecycleStage("reload.new.homePresentation") {
+                installHomePresentationOwner(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
+            measureLifecycleStage("reload.new.statusIconObserver") {
+                installStatusIconObserver(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
+            measureLifecycleStage("reload.new.controlCenterSource") {
+                installCcSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
+            measureLifecycleStage("reload.new.islandSource") {
+                installIslandSource(
+                    classLoader = classLoader,
+                    source = "hotReload",
+                )
+            }
 
             logDiagnostic(
                 level = Log.INFO,
@@ -518,11 +559,13 @@ class GyModule : XposedModule() {
                         else -> null
                     }
                 if (reason == null) {
-                    restoreHotReloadRuntimeOnMain(
-                        capture = capture,
-                        restored = restored,
-                        removedHooks = removed,
-                    )
+                    measureLifecycleStage("reload.new.mainRestore") {
+                        restoreHotReloadRuntimeOnMain(
+                            capture = capture,
+                            restored = restored,
+                            removedHooks = removed,
+                        )
+                    }
                 } else {
                     logDiagnostic(
                         level = Log.WARN,
@@ -551,6 +594,30 @@ class GyModule : XposedModule() {
             reportHotReloadFailure(error)
             log(Log.ERROR, TAG, "Hot reload failed restartScope=true", error)
         }
+    }
+
+    /** Low-frequency lifecycle boundaries only; the timing excludes publishing its own record. */
+    private inline fun <T> measureLifecycleStage(stage: String, block: () -> T): T {
+        val started = SystemClock.elapsedRealtimeNanos()
+        val result = block()
+        val elapsed = SystemClock.elapsedRealtimeNanos() - started
+        if (elapsed >= 0L) {
+            runCatching {
+                logDiagnostic(
+                    level = Log.INFO,
+                    event = "performance.lifecycleStage",
+                    component = "performanceLifecycle",
+                    state = "returned",
+                    "stage" to stage,
+                    "startedBootNs" to started,
+                    "durationNs" to elapsed,
+                    "linuxTid" to Process.myTid(),
+                    "build" to BuildConfig.BUILD_ID,
+                    "healthSnapshot" to false,
+                )
+            }.onFailure { SysUiFatal.rethrow(it) }
+        }
+        return result
     }
 
     private fun reportHotReloadFailure(error: Throwable) {
@@ -890,7 +957,9 @@ class GyModule : XposedModule() {
                 sinks = SysUiNetworkSource.Sinks(
                     onWifiState = { state ->
                         val trace = beginRenderTrace("wifi")
-                        val changed = StatusStateStore.updateWifi(state)
+                        val changed = PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) {
+                            StatusStateStore.updateWifi(state)
+                        }
                         if (changed != null) {
                             val stateTrace = markStateCommitted(trace)
                             refreshStatusIconObservation("wifi-semantic")
@@ -911,11 +980,12 @@ class GyModule : XposedModule() {
                     },
                     onMobileSignal = { subscriptionId, signal ->
                         val trace = beginRenderTrace("mobile")
-                        val changed =
+                        val changed = PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) {
                             StatusStateStore.updateMobileSignal(
                                 subscriptionId = subscriptionId,
                                 signal = signal,
                             )
+                        }
                         val stateTrace =
                             if (changed != null) {
                                 markStateCommitted(trace)
@@ -1844,7 +1914,9 @@ class GyModule : XposedModule() {
                     onBatteryState = { state ->
                         val trace = beginRenderTrace("battery")
                         val previousCharging = StatusStateStore.snapshot().battery?.charging
-                        StatusStateStore.updateBattery(state)?.let { snapshot ->
+                        PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
+                            StatusStateStore.updateBattery(state)
+                        }?.let { snapshot ->
                             if (detailedDiagnosticsEnabled && previousCharging != state.charging) {
                                 logDiagnostic(
                                     level = Log.INFO,
@@ -2087,7 +2159,7 @@ class GyModule : XposedModule() {
     ): NativeMobileFont? {
         val host = SysUiHostRegistry.current() as? View ?: return null
         val face = networkType?.typeface
-        val coverage = NativeFontWeightProbe.mobileCoverage(networkType?.label.orEmpty())
+        val coverage = NativeFontInputEvidence.mobileCoverage(networkType?.label.orEmpty())
         val batteryFont = SysUiBatterySource.readHostNumberFont(host)
         val batteryFace = batteryFont?.first
         val configuration = host.resources.configuration.hashCode()
@@ -2129,7 +2201,7 @@ class GyModule : XposedModule() {
             else -> null
         }
 
-        val mobileFileAxis = NativeFontWeightProbe.fileAxis(mobileSource?.second, selection.mode)
+        val mobileFileAxis = NativeFontInputEvidence.fileAxis(mobileSource?.second, selection.mode)
         val mobileFont = if (sameMobile) reportedMobileFont else {
             NativeFontWeightProbe.mobile(mobileSource?.first, coverage, selection, mobileFileAxis)
         }
@@ -2140,7 +2212,7 @@ class GyModule : XposedModule() {
             val fileAxis = if (!sameMobile && batteryPath != null && batteryPath == mobileSource?.second) {
                 mobileFileAxis
             } else {
-                NativeFontWeightProbe.fileAxis(batteryPath, selection.mode)
+                NativeFontInputEvidence.fileAxis(batteryPath, selection.mode)
             }
             NativeFontWeightProbe.battery(batteryFace, selection, fileAxis)
         }
@@ -4183,6 +4255,7 @@ class GyModule : XposedModule() {
 
     private fun teardownOldGeneration() {
         retiredForHotReload = true
+        visualChangeLog.clear()
         clearHotReloadSceneState()
         homeAodTargetPrearmPending = false
         ccExpansion = 0f
@@ -4234,6 +4307,7 @@ class GyModule : XposedModule() {
         }
         release { unbindRuntimeDiagnostics() }
         release { FeaturePrefsOwner.unbind() }
+        release { PerformanceActivityHost.retire() }
         release { VisualPrefsOwner.unbind() }
         release { SandboxHost.unbind() }
 
@@ -4830,8 +4904,16 @@ class GyModule : XposedModule() {
     // Retain native host-first delivery, with Main Looper fallback on failure.
     private fun postSettingsChangeToMain(dispatch: Runnable): Boolean {
         val hostView = SysUiHostRegistry.current() as? android.view.View
-        return (hostView?.post(dispatch) == true) ||
-            Handler(Looper.getMainLooper()).post(dispatch)
+        if (hostView?.post(dispatch) == true) {
+            PerformanceOwnedWorkCounters.ownedActivity(com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HOST_ACCEPTED)
+            return true
+        }
+        val accepted = Handler(Looper.getMainLooper()).post(dispatch)
+        PerformanceOwnedWorkCounters.ownedActivity(
+            if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HANDLER_ACCEPTED
+            else com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_REJECTED,
+        )
+        return accepted
     }
 
     private fun onFeatureCfgChanged(
@@ -4847,7 +4929,9 @@ class GyModule : XposedModule() {
                         transportNs = transportNs,
                     )
                 }
-            if (postSettingsChangeToMain(dispatch)) return
+            if (postSettingsChangeToMain(PerformanceOwnedWorkCounters.wrapDispatch(
+                    com.chaners.guiyuan.performance.DispatchPath.FEATURE, dispatch,
+                ))) return
             logDiagnostic(
                 level = Log.ERROR,
                 event = "featureSettings.dispatch",
@@ -5019,11 +5103,61 @@ class GyModule : XposedModule() {
         }
     }
 
+    private fun onPerformanceActivityRequest(raw: String?) {
+        PerformanceActivityHost.onRequest(raw, runtimeSessionBeganElapsedMs) { summary ->
+            if (!retiredForHotReload) {
+                logDiagnostic(
+                    level = Log.INFO,
+                    event = "performance.activitySummary",
+                    component = "performance",
+                    state = "complete",
+                    "requestToken" to summary.token,
+                    "observedFromElapsedMs" to summary.observedFromElapsedMs,
+                    "observedUntilElapsedMs" to summary.observedUntilElapsedMs,
+                    "modelEvaluations" to summary.modelEvaluations,
+                    "modelChanges" to summary.modelChanges,
+                    com.chaners.guiyuan.performance.ModelLocationEvidence.FIELD to summary.modelLocations?.encode(summary.modelChanges),
+                    "redrawRequests" to summary.redrawRequests,
+                    "completedDraws" to summary.completedDraws,
+                    "modelTimingSamples" to summary.modelTiming?.samples,
+                    "modelTimingTotalNs" to summary.modelTiming?.totalNs,
+                    "modelTimingMaxNs" to summary.modelTiming?.maxNs,
+                    "drawTimingSamples" to summary.drawTiming?.samples,
+                    "drawTimingTotalNs" to summary.drawTiming?.totalNs,
+                    "drawTimingMaxNs" to summary.drawTiming?.maxNs,
+                    "modelTimingBandsV1" to summary.modelTiming?.verifiedBands()?.joinToString(","),
+                    "drawTimingBandsV1" to summary.drawTiming?.verifiedBands()?.joinToString(","),
+                    com.chaners.guiyuan.performance.StateReceiptEvidence.FIELD to summary.stateReceipts?.encode(),
+                    com.chaners.guiyuan.performance.StatePathTimingEvidence.FIELD to summary.statePathTiming?.encode(summary.stateReceipts, summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
+                    com.chaners.guiyuan.performance.SlowPathEvidence.FIELD to summary.slowPaths?.encode(summary.observedUntilElapsedMs - summary.observedFromElapsedMs),
+                    com.chaners.guiyuan.performance.OwnedWorkTiming.FIELD_V2 to summary.ownedWorkTiming?.encode(),
+                    com.chaners.guiyuan.performance.OwnedActivityEvidence.FIELD to summary.ownedActivity?.encode(),
+                    com.chaners.guiyuan.performance.DispatchTimingEvidence.FIELD to summary.dispatchTiming?.encode(),
+                    "ccVisibilityReceipts" to summary.ccVisibility?.receipts,
+                    "ccVisibleHiddenPairs" to summary.ccVisibility?.visibleHiddenPairs,
+                    "redrawSourceModel" to summary.redrawEvidence?.model,
+                    "redrawSourceTint" to summary.redrawEvidence?.tint,
+                    "redrawSourceVisual" to summary.redrawEvidence?.visual,
+                    "redrawSourceViewport" to summary.redrawEvidence?.viewport,
+                    "redrawSourceOther" to summary.redrawEvidence?.other,
+                    "redrawDirectTransition" to summary.redrawEvidence?.nativeTransition,
+                    "redrawVisibilityRevealed" to summary.redrawEvidence?.visibilityRevealed,
+                    "redrawVisibilityRedundant" to summary.redrawEvidence?.redundantVisible,
+                    "ccNativeFractionReceipts" to summary.ccExpansionEvidence?.fractionReceipts,
+                    "ccFullRangeVisibleHiddenPairs" to summary.ccExpansionEvidence?.fullRangeVisibleHiddenPairs,
+                    "build" to BuildConfig.BUILD_ID,
+                )
+            }
+        }
+    }
+
     private fun bindVisualCfg() {
+        visualChangeLog.clear()
         runCatching {
             VisualPrefsOwner.bind(
                 source = getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME),
                 onAxisRequest = ::onFontAxisRequest,
+                onPerformanceRequest = ::onPerformanceActivityRequest,
                 onChanged = ::onVisualCfgChanged,
             )
         }.onSuccess { settings ->
@@ -5059,12 +5193,21 @@ class GyModule : XposedModule() {
     private fun onFontAxisRequest() {
         if (retiredForHotReload) return
         if (Looper.myLooper() !== Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { onFontAxisRequest() }
+            val task = PerformanceOwnedWorkCounters.wrapDispatch(
+                com.chaners.guiyuan.performance.DispatchPath.FONT, Runnable { onFontAxisRequest() },
+            )
+            val accepted = Handler(Looper.getMainLooper()).post(task)
+            PerformanceOwnedWorkCounters.ownedActivity(
+                if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_ACCEPTED
+                else com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_REJECTED,
+            )
             return
         }
         // A request refreshes delivery, not a verified unchanged font.
         fontAxisReported = false
-        refreshMobilePresentation(forceRefresh = true)
+        PerformanceOwnedWorkCounters.measureOwnedWork(com.chaners.guiyuan.performance.OwnedWorkPath.FONT_REFRESH) {
+            refreshMobilePresentation(forceRefresh = true)
+        }
     }
 
     private fun onVisualCfgChanged(
@@ -5076,7 +5219,9 @@ class GyModule : XposedModule() {
                 Runnable {
                     onVisualCfgChanged(visual)
                 }
-            if (postSettingsChangeToMain(dispatch)) return
+            if (postSettingsChangeToMain(PerformanceOwnedWorkCounters.wrapDispatch(
+                    com.chaners.guiyuan.performance.DispatchPath.VISUAL, dispatch,
+                ))) return
             logDiagnostic(
                 level = Log.ERROR,
                 event = "visualSettings.dispatch",
@@ -5103,7 +5248,23 @@ class GyModule : XposedModule() {
         SysUiPresentationOwner.onVisualCfgChanged()
         // A changed SIM display preference needs no additional radio event.
         onPresentationStateChanged()
-        if (detailedDiagnosticsEnabled) {
+        visualChangeLog.record(visual, detailedDiagnosticsEnabled)
+    }
+
+    private fun logVisualChange(visual: VisualCfg, adjustment: VisualAdjustment?) {
+        if (retiredForHotReload || !detailedDiagnosticsEnabled) return
+        if (adjustment != null) {
+            logDiagnostic(
+                level = Log.INFO,
+                event = "visualSettings.changed",
+                component = "renderer",
+                "setting" to adjustment.setting,
+                "previousValue" to adjustment.from,
+                "finalValue" to adjustment.to,
+                "updates" to adjustment.updates,
+                "layout" to visual.layout.persistedValue,
+            )
+        } else {
             logDiagnostic(
                 level = Log.INFO,
                 event = "visualSettings.changed",
@@ -5147,6 +5308,7 @@ class GyModule : XposedModule() {
     private fun setDetailedDiagnosticsEnabled(enabled: Boolean) {
         val previous = detailedDiagnosticsEnabled
         detailedDiagnosticsEnabled = enabled
+        if (!enabled) visualChangeLog.cancelPending()
         if (previous != detailedDiagnosticsEnabled) {
             if (deepDiagnosticsEnabled) {
                 SysUiTintSource.resetDiagnosticProbes()
@@ -5155,6 +5317,7 @@ class GyModule : XposedModule() {
                 level = Log.INFO,
                 event = "diagnostics.level",
                 component = "diagnostics",
+                state = if (DiagPrefsOwner.isBound) "ready" else "unavailable",
                 "level" to if (detailedDiagnosticsEnabled) "detailed" else "general",
             )
         }
@@ -5162,6 +5325,7 @@ class GyModule : XposedModule() {
 
     private fun rotateDiagnosticSession() {
         runtimeSessionId = newRuntimeSessionId()
+        runtimeSessionBeganElapsedMs = SystemClock.elapsedRealtime()
         diagnosticSequence.set(0L)
         renderTraceSequence.set(0L)
         lastBatteryNumberProbeSummary = null

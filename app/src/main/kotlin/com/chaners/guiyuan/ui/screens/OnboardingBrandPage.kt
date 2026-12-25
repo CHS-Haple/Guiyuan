@@ -204,19 +204,19 @@ private fun ColumnScope.BrandGuideFinishAction(
     materials: BrandGuideMaterials,
 ) {
     Box(
-        Modifier.widthIn(max = 336.dp).fillMaxWidth().heightIn(min = 50.dp)
+        Modifier.widthIn(max = GuideActionDefaults.MaxWidth).fillMaxWidth().heightIn(min = GuideActionDefaults.MinHeight)
             .pressable(interactionSource = null, indication = SinkFeedback(), delay = null),
     ) {
         GuideBrandedActionBackdrop(
             modifier = Modifier.matchParentSize(),
-            cornerRadius = 16.dp,
+            cornerRadius = ButtonDefaults.CornerRadius,
             palette = materials.colors.action,
             material = materials.glass.action,
             enabled = materials.glass.enabled,
         )
         Button(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-            cornerRadius = 16.dp,
+            modifier = Modifier.fillMaxWidth().heightIn(min = GuideActionDefaults.MinHeight),
+            cornerRadius = ButtonDefaults.CornerRadius,
             colors = ButtonDefaults.buttonColors(
                 color = Color.Transparent,
                 contentColor = materials.colors.action.content,
@@ -229,7 +229,7 @@ private fun ColumnScope.BrandGuideFinishAction(
             )
         }
     }
-    Spacer(Modifier.height(44.dp))
+    Spacer(Modifier.height(GuideActionDefaults.BottomSpacing))
 }
 
 @Composable

@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.DiagLevel
+import com.chaners.guiyuan.ui.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -23,7 +24,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
@@ -176,7 +177,7 @@ internal fun LogFilterMenu(
         }
     }
 
-    DiagToolbarMenu(
+    SettingsToolbarMenu(
         title = title,
         entries = entries,
         collapseOnSelection = false,
@@ -186,7 +187,7 @@ internal fun LogFilterMenu(
 }
 
 @Composable
-private fun DiagToolbarMenu(
+internal fun SettingsToolbarMenu(
     title: String,
     entries: List<DropdownEntry>,
     collapseOnSelection: Boolean = true,
@@ -302,12 +303,12 @@ internal fun DiagMenu(
 
     val icon: @Composable () -> Unit = {
         Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle),
             contentDescription = title,
             modifier = Modifier.size(28.dp),
         )
     }
-    DiagToolbarMenu(title = title, entries = entries, content = icon)
+    SettingsToolbarMenu(title = title, entries = entries, content = icon)
 }
 
 /** Rendering only; the screen owns report capture, export and share lifecycles. */
@@ -318,10 +319,10 @@ internal fun DiagnosticsReportAction(
     onExport: () -> Unit,
     onShare: () -> Unit,
 ) {
-    DiagActionButton(
+    GlassIconButton(
         onClick = onExport,
         onLongClick = onShare,
-        longClickLabel = shareTitle,
+        onLongClickLabel = shareTitle,
         enabled = enabled,
     ) {
         Icon(

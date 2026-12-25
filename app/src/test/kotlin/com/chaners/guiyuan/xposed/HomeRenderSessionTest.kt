@@ -128,6 +128,27 @@ class HomeRenderSessionTest {
     }
 
     @Test
+    fun homeOverlayFollowsNativeIconGroupAndCarrierFade() {
+        val opacity = HomeRenderSession::nativeStatusIconOpacity
+        assertEquals(1f, opacity(true, 1f, true, 1f), 0f)
+        assertEquals(0.5f, opacity(true, 1f, true, 0.5f), 0f)
+        assertEquals(0.3f, opacity(true, 0.5f, true, 0.6f), 0.00001f)
+        assertEquals(0f, opacity(true, 0f, true, 1f), 0f)
+        assertEquals(0f, opacity(true, 1f, true, 0f), 0f)
+    }
+
+    @Test
+    fun homeOverlayYieldsWhenNativeGroupHiddenOrOpacityInvalid() {
+        val opacity = HomeRenderSession::nativeStatusIconOpacity
+        assertEquals(0f, opacity(false, 1f, true, 1f), 0f)
+        assertEquals(0f, opacity(true, 1f, false, 1f), 0f)
+        assertEquals(0f, opacity(true, Float.NaN, true, 1f), 0f)
+        assertEquals(0f, opacity(true, 1f, true, Float.POSITIVE_INFINITY), 0f)
+        assertEquals(1f, opacity(true, 2f, true, 2f), 0f)
+        assertEquals(0f, opacity(true, -1f, true, 1f), 0f)
+    }
+
+    @Test
     fun transferredTintWinsWithoutReadingTransientLiveState() {
         var liveReads = 0
         val transferred =

@@ -11,21 +11,21 @@ class WeightSnapTest {
     @Test
     fun verifiedAxisRoundsInwardAndDoesNotInventUnavailableBounds() {
         val fractional = NativeFontAxis.State.Variable(FontWeightAxis(251.2f, 400f, 749.8f))
-        assertEquals(252..749, fractional.adjustableWeightRange())
-        assertNull(NativeFontAxis.State.Pending.adjustableWeightRange())
-        assertNull(NativeFontAxis.State.Unavailable.adjustableWeightRange())
+        assertEquals(252..749, fractional.adjustableSupport()?.range)
+        assertNull(NativeFontAxis.State.Pending.adjustableSupport()?.range)
+        assertNull(NativeFontAxis.State.Unavailable.adjustableSupport()?.range)
 
         // The native axis can exist but have no full integer range usable by the slider.
         val tooNarrow = NativeFontAxis.State.Variable(FontWeightAxis(400.2f, 400.5f, 400.8f))
-        assertNull(tooNarrow.adjustableWeightRange())
+        assertNull(tooNarrow.adjustableSupport()?.range)
     }
 
     @Test
     fun discreteReportRetainsBothVerifiedChoices() {
         val state = NativeFontAxis.State.Discrete(listOf(400, 700))
-        assertEquals(400..700, state.adjustableWeightRange())
-        assertNull(NativeFontAxis.State.Discrete(listOf(400)).adjustableWeightRange())
-        assertEquals(100..1000, NativeFontAxis.State.Requested.adjustableWeightRange())
+        assertEquals(400..700, state.adjustableSupport()?.range)
+        assertNull(NativeFontAxis.State.Discrete(listOf(400)).adjustableSupport()?.range)
+        assertEquals(100..1000, NativeFontAxis.State.Requested.adjustableSupport()?.range)
     }
 
     @Test

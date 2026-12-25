@@ -29,7 +29,7 @@ internal object DiagReport {
         return buildString {
             appendLine("Guiyuan Diagnostic Report")
             appendLine()
-            appendAppInfo(level)
+            appendAppInfo()
             appendDiagnosticsState(snapshot)
             appendDeviceInfo(snapshot.env)
             appendLine("[Runtime snapshot]")
@@ -40,6 +40,9 @@ internal object DiagReport {
                 appendLine("[Diagnostic evidence]")
                 DiagEvidenceSummary.reportLines(snapshot).forEach(::appendLine)
                 appendLine()
+                appendLine("[Render latency summary]")
+                RenderLatencySummary.reportLines(snapshot).forEach(::appendLine)
+                appendLine()
             }
             appendRuntimeLog(log, logLines, omitted)
             appendLine("[Report]")
@@ -47,14 +50,13 @@ internal object DiagReport {
         }
     }
 
-    private fun StringBuilder.appendAppInfo(level: DiagLevel) {
+    private fun StringBuilder.appendAppInfo() {
         appendLine("[App]")
         appendLine("version=" + BuildConfig.VERSION_NAME)
         appendLine("build=" + BuildConfig.BUILD_ID)
         appendLine("package=" + BuildConfig.APPLICATION_ID)
         appendLine("buildType=" + BuildConfig.BUILD_TYPE)
         appendLine("channel=" + BuildConfig.BUILD_CHANNEL)
-        appendLine("diagnosticsPreference=" + level.name.lowercase())
         appendLine(
             "diagnosticsCapability=" +
                 when {
@@ -71,28 +73,9 @@ internal object DiagReport {
         val log = snapshot.log
         val level = snapshot.level
         val requested = level.name.lowercase()
-        // The newest bind/snapshot supersedes older level evidence even when its level is absent.
-        // A level-only event does not supersede the last observed binding.
-        var levelEvent: LogEntry? = null
-        var bindingEvent: LogEntry? = null
-        for (entry in snapshot.entries.asReversed()) {
-            if (!entry.structured ||
-                entry.component != "diagnostics" ||
-                (runtimeEvents.sessionId != null &&
-                    entry.fields["sessionId"] != runtimeEvents.sessionId)
-            ) continue
-
-            when (entry.event) {
-                "diagnostics.bind", "diagnostics.snapshot" -> {
-                    if (levelEvent == null) levelEvent = entry
-                    if (bindingEvent == null) bindingEvent = entry
-                }
-                "diagnostics.level" -> if (levelEvent == null) levelEvent = entry
-            }
-            if (levelEvent != null && bindingEvent != null) break
-        }
-        val runtimeLevel = levelEvent?.fields?.get("level") ?: "not-observed"
-        val runtimeBinding = bindingEvent?.state ?: "not-observed"
+        val observed = snapshot.observedDiagnosticState()
+        val runtimeLevel = observed.level ?: "not-observed"
+        val runtimeBinding = observed.binding ?: "not-observed"
         appendLine("[Diagnostics state]")
         appendLine("requestedLevel=" + requested)
         appendLine("runtimeLevel=" + runtimeLevel)
@@ -103,7 +86,7 @@ internal object DiagReport {
             appendLine("historyClearScope=guiyuan-view-and-report-only")
         }
         appendLine("schemaVersion=" + runtimeEvents.schemaVersion)
-        appendLine("sessionId=" + (runtimeEvents.sessionId ?: "unavailable"))
+        appendLine("sessionId=" + (snapshot.stateSessionId ?: "unavailable"))
         appendLine()
     }
 

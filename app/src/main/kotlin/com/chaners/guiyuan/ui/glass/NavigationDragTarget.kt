@@ -50,6 +50,25 @@ internal fun navigationDragTarget(
     )
 }
 
+/** Pure slot hit testing. Overlapping rows select the nearest visible centre. */
+internal fun navigationRailHitIndex(slots: List<NavigationRailSlot>, x: Float, y: Float): Int {
+    var nearest = -1
+    var distance = Float.POSITIVE_INFINITY
+    for (index in slots.indices) {
+        val slot = slots[index]
+        if (x < slot.left || x >= slot.left + slot.width || y < slot.top || y >= slot.top + slot.height) continue
+        // Flying rows can cross. Prefer the visible slot centre, never the hidden icon column.
+        val dx = (x - slot.left - slot.width / 2f) / slot.width.coerceAtLeast(1f)
+        val dy = (y - slot.top - slot.height / 2f) / slot.height.coerceAtLeast(1f)
+        val candidate = dx * dx + dy * dy
+        if (candidate < distance) {
+            nearest = index
+            distance = candidate
+        }
+    }
+    return nearest
+}
+
 /** Limits rendered edges to the outermost items without stopping the underlying spring. */
 internal fun navigationIndicatorBounds(
     left: Float,

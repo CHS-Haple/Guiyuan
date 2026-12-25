@@ -1,15 +1,10 @@
 # Security Policy / 安全政策
 
-Guiyuan's stable release line began at 1.0.0; the currently supported stable
-version is the latest signed stable release published on GitHub Releases. The
-officially supported OS family is Xiaomi HyperOS 4 with a compatible LSPosed /
-Modern Xposed API 102 environment. See the [README](README.md) for the
-current compatibility baseline and supported scope. Compatibility is not
-guaranteed across all HyperOS 4 devices or SystemUI builds. Reports may
-concern the latest signed stable release or the active `dev` line.
-Unsupported platforms
-can be reported, but are not automatically within the supported
-security-maintenance scope.
+Guiyuan supports Xiaomi HyperOS 4 with compatible LSPosed / Modern Xposed
+API 102. See the [README](README.md) for the current compatibility baseline;
+not every HyperOS 4 device or SystemUI build is verified. Reports may concern
+the latest signed stable release or active `dev`. Reports on other platforms
+are accepted, but security maintenance is not guaranteed.
 
 ## Reporting a vulnerability
 
@@ -85,5 +80,5 @@ Issue 中发布账户凭据、签名材料、漏洞利用细节或私人诊断�
 
 请给予维护者合理时间复现并修复已确认的安全漏洞，再公开细节。当前正式版以
 [GitHub Releases](https://github.com/CHS-Haple/Guiyuan/releases)
-最新已发布的签名稳定版为准；1.0.0 为首个正式版本。修复将按所支持的 HyperOS 4 / API 102
+最新已发布的签名稳定版为准。修复将按所支持的 HyperOS 4 / API 102
 环境评估。旧开发构建、其他系统及框架不承诺固定修复时限，本政策可能随正式版更新。

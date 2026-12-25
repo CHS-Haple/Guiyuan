@@ -6,17 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import com.chaners.guiyuan.ui.glass.GlassIconButton
 import com.chaners.guiyuan.ui.glass.GlassIconDropdownMenu
@@ -36,20 +34,15 @@ internal fun Os4CascadingMenu(
     val backdrop = LocalGlassBackdrop.current
     val haptic = LocalHapticFeedback.current
     val anchor = rememberGlassPopupAnchor()
-    var expanded by remember { mutableStateOf(false) }
-    val mounted = remember { mutableStateOf(false) }
+    val state = remember { ReportMenuInteraction() }
+    DisposableEffect(state) { onDispose { state.retire() } }
+    val menuEntries = if (collapseOnSelection) entries.map { entry ->
+        entry.copy(items = entry.items.map { deferredMenuItem(it, state) })
+    } else entries
     GlassIconButton(
         onClick = {
-            if (expanded) {
-                expanded = false
-            } else {
-                if (mounted.value) {
-                    expanded = true
-                } else {
-                    mounted.value = true
-                }
-                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-            }
+            if (state.expanded) state.dismiss()
+            else if (state.requestOpen()) haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
         },
         backdrop = backdrop,
         modifier = Modifier.glassPopupAnchor(anchor, cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2, floating = true),
@@ -57,9 +50,9 @@ internal fun Os4CascadingMenu(
         Box(Modifier.glassPopupAnchorContent(anchor)) { content() }
     }
 
-    if (mounted.value) {
+    if (state.mounted.value) {
         PopupLayout(
-            visible = mounted,
+            visible = state.mounted,
             enableWindowDim = false,
             enableBackHandler = false,
             enterTransition = EnterTransition.None,
@@ -69,22 +62,27 @@ internal fun Os4CascadingMenu(
             Box(Modifier.fillMaxSize()) {
                 LaunchedEffect(Unit) {
                     // Record the opening request before publishing its visible state.
-                    expanded = true
+                    state.show()
                 }
                 GlassIconDropdownMenu(
-                    show = expanded,
-                    onDismissRequest = { expanded = false },
+                    show = state.expanded,
+                    onDismissRequest = state::dismiss,
                     anchor = anchor,
                     anchorContent = content,
-                    entries = entries,
+                    entries = menuEntries,
                     backdrop = backdrop,
                     collapseOnSelection = collapseOnSelection,
                     horizontalAlignment = horizontalAlignment,
-                    onDismissFinished = {
-                        if (!expanded) mounted.value = false
-                    },
+                    onDismissFinished = state::finishDismiss,
                 )
             }
         }
     }
 }
+
+/** Keep the anchor mounted until the MIUIX cascade has completely closed. */
+private fun deferredMenuItem(item: DropdownItem, state: ReportMenuInteraction): DropdownItem =
+    item.copy(
+        children = item.children?.map { deferredMenuItem(it, state) },
+        onClick = item.onClick?.let { action -> { state.select(action) } },
+    )

@@ -99,7 +99,7 @@ internal object HotReloadSnapshotCodec {
                 charging = bundle.getBoolean(KEY_BATTERY_CHARGING),
                 chargingIconResId =
                     bundle.getInt(KEY_BATTERY_CHARGING_ICON_RES_ID)
-                        .takeIf { it != 0 },
+                        .takeIf { it > 0 },
                 semanticState =
                     bundle.getString(KEY_BATTERY_SEMANTIC)?.let { name ->
                         runCatching {
@@ -124,7 +124,7 @@ internal object HotReloadSnapshotCodec {
             WIFI_KIND_HIDDEN -> WifiState.Hidden
             WIFI_KIND_VISIBLE ->
                 WifiState.Visible(
-                    iconResId = bundle.getInt(KEY_WIFI_RES_ID).takeIf { it != 0 },
+                    iconResId = bundle.getInt(KEY_WIFI_RES_ID).takeIf { it > 0 },
                     signal = decodeSignal(bundle.getInt(KEY_WIFI_SIGNAL, SIGNAL_UNKNOWN)),
                     internetValidated =
                         when (
@@ -154,10 +154,12 @@ internal object HotReloadSnapshotCodec {
         var offset = 0
         while (offset + MOBILE_STRIDE <= flattened.size) {
             val subscriptionId = flattened[offset]
-            mobile[subscriptionId] =
-                MobileState(
-                    signal = decodeSignal(flattened[offset + 2]),
-                )
+            if (subscriptionId >= 0) {
+                mobile[subscriptionId] =
+                    MobileState(
+                        signal = decodeSignal(flattened[offset + 2]),
+                    )
+            }
             offset += MOBILE_STRIDE
         }
 
@@ -195,11 +197,13 @@ internal object HotReloadSnapshotCodec {
             is SignalStrength.Level -> signal.value.coerceIn(0, 4)
         }
 
-    private fun decodeSignal(value: Int): SignalStrength =
+    // Unrecognized wire values are not evidence of a strong native signal.
+    internal fun decodeSignal(value: Int): SignalStrength =
         when (value) {
             SIGNAL_UNKNOWN -> SignalStrength.Unknown
             SIGNAL_UNAVAILABLE -> SignalStrength.Unavailable
-            else -> SignalStrength.Level(value.coerceIn(0, 4))
+            in 0..4 -> SignalStrength.Level(value)
+            else -> SignalStrength.Unknown
         }
 
     private const val KEY_BATTERY_PRESENT = "batteryPresent"

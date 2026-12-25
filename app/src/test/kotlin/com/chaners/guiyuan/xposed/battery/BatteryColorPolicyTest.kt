@@ -254,6 +254,47 @@ class BatteryColorSourceSelectionTest {
     }
 
     @Test
+    fun transitionTintProbeMatchesAllSixSlotPreferences() {
+        val states = listOf(
+            BatterySemanticState.NORMAL to BatteryColorSlot.NORMAL,
+            BatterySemanticState.CHARGING to BatteryColorSlot.CHARGING,
+            BatterySemanticState.POWER_SAVE to BatteryColorSlot.POWER_SAVE,
+            BatterySemanticState.SUPER_POWER_SAVE to BatteryColorSlot.SUPER_POWER_SAVE,
+            BatterySemanticState.PERFORMANCE to BatteryColorSlot.PERFORMANCE,
+            BatterySemanticState.LOW to BatteryColorSlot.LOW,
+        )
+        fun assertCase(
+            state: BatterySemanticState,
+            slot: BatteryColorSlot,
+            preset: BatteryColorPreset,
+            mode: BatteryColorMode,
+            custom: Int?,
+        ) {
+            val settings = VisualCfg(
+                batteryColorPreset = preset,
+                batteryColorModes = BatteryColorModes().withMode(slot, mode),
+                batteryColorOverrides = BatteryColorOverrides().withColor(slot, custom),
+            )
+            val expected = BatteryColorPolicy.preferencesFor(settings)
+                .sourceFor(state) is BatteryColorSource.Custom
+            assertEquals(
+                "preset=$preset mode=$mode state=$state override=$custom",
+                expected,
+                BatteryColorPolicy.isTinted(state, settings),
+            )
+        }
+
+        for (preset in BatteryColorPreset.entries) {
+            for (mode in BatteryColorMode.entries) {
+                for ((state, slot) in states) {
+                    assertCase(state, slot, preset, mode, null)
+                    assertCase(state, slot, preset, mode, 0xFF2468AC.toInt())
+                }
+            }
+        }
+    }
+
+    @Test
     fun tintedStateTracksActualCustomOrPresetColorSource() {
         val defaultSettings = VisualCfg()
         assertTrue(

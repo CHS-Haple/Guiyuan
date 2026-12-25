@@ -3,14 +3,11 @@
 
 package com.chaners.guiyuan.ui.glass
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.util.fastCoerceAtLeast
@@ -25,13 +22,10 @@ import top.yukonga.miuix.kmp.blur.effect
 import top.yukonga.miuix.kmp.blur.noiseDither
 import com.chaners.guiyuan.ui.glass.internal.GLASS_COLOR_BLEND_SHADER_KEY
 import com.chaners.guiyuan.ui.glass.internal.buildColorBlendEffect
-import top.yukonga.miuix.kmp.material.GlassColorBlendMode
-import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.drawGlassShadow
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShape
@@ -148,7 +142,7 @@ internal fun Modifier.glassShadow(
 }
 
 /** Draw-based fallback uses a different blur kernel from the runtime shader. */
-internal fun Modifier.fallbackGlassShadow(
+private fun Modifier.fallbackGlassShadow(
     shape: GlassShape,
     shadow: GlassShadow,
     alpha: () -> Float,
@@ -158,18 +152,4 @@ internal fun Modifier.fallbackGlassShadow(
     offset = Offset(shadow.offsetX * sourceScale, shadow.offsetY * sourceScale)
     color = shadow.color
     this.alpha = alpha().fastCoerceIn(0f, 1f)
-}
-
-/** Tint floating glass with the active dynamic colour scheme; static themes retain their material. */
-@Composable
-internal fun dynamicGlassMaterial(
-    base: GlassMaterial,
-    tint: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
-    alpha: Float = 0.6f,
-): GlassMaterial = if (MiuixTheme.isDynamicColor) {
-    remember(base, tint, alpha) {
-        base.copy(third = GlassColorLayer(tint.copy(alpha = alpha), GlassColorBlendMode.SrcOver))
-    }
-} else {
-    base
 }

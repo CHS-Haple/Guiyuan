@@ -48,7 +48,7 @@ private fun LogCardMeta(entry: LogEntry, category: String) {
         Text(
             text = category,
             modifier = Modifier.weight(1f),
-            style = MiuixTheme.textStyles.footnote2,
+            style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -56,7 +56,7 @@ private fun LogCardMeta(entry: LogEntry, category: String) {
         entry.time?.let { time ->
             Text(
                 text = time,
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             )
         }
@@ -71,7 +71,6 @@ private fun LogCardExpanded(entry: LogEntry, expanded: Boolean) {
         exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
     ) {
         Column {
-            Spacer(modifier = Modifier.height(10.dp))
             LogDetail(
                 label = "event",
                 value = entry.event ?: "—",
@@ -133,16 +132,13 @@ internal fun LogCard(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = title,
-            style =
-                MiuixTheme.textStyles.headline1.copy(
-                    fontWeight = FontWeight.Medium,
-                ),
+            style = MiuixTheme.textStyles.headline1,
             color = MiuixTheme.colorScheme.onSurfaceContainer,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (summary.isNotBlank()) {
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = summary,
                 modifier = Modifier.animateContentSize(),
@@ -220,7 +216,7 @@ private fun LogLevelTag(level: LogLevel) {
                 text = levelLabel(level),
                 style =
                     MiuixTheme.textStyles.footnote2.copy(
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Medium,
                     ),
                 color = contentColor,
                 maxLines = 1,
@@ -242,16 +238,13 @@ private fun LogDetail(
     ) {
         Text(
             text = label,
-            style =
-                MiuixTheme.textStyles.footnote2.copy(
-                    fontWeight = FontWeight.Medium,
-                ),
+            style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
         )
-        Spacer(modifier = Modifier.height(1.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = value,
-            style = MiuixTheme.textStyles.footnote1,
+            style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceContainer,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,

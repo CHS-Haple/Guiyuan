@@ -21,7 +21,6 @@ internal class DiagnosticsFilteredLog(
 /** Capture completeness and detail availability, derived without writing snapshot state. */
 internal class DiagnosticsCaptureStatus(
     val showRootGuide: Boolean,
-    val captureTruncated: Boolean,
     val detailStatus: String?,
     val detailActive: Boolean,
     val integrityNotice: String,
@@ -107,7 +106,6 @@ internal fun diagnosticsCaptureStatus(
         ).joinToString("\n")
     return DiagnosticsCaptureStatus(
         showRootGuide = showRootGuide,
-        captureTruncated = captureTruncated,
         detailStatus = detailStatus,
         detailActive = detailActive,
         integrityNotice = integrityNotice,

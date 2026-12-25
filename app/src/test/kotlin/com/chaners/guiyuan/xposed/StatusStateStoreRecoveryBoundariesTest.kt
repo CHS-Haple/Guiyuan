@@ -109,4 +109,15 @@ class StatusStateStoreRecoveryBoundariesTest {
         assertNull(StatusStateStore.updateWifi(StatusStateStore.WifiState.Hidden))
         assertTrue(hidden === StatusStateStore.snapshot())
     }
+
+    @Test
+    fun invalidMobileSubscriptionCannotPublishAnAuthoritativeSignal() {
+        StatusStateStore.restoreHotReloadState(null)
+        val before = StatusStateStore.snapshot()
+        for (invalid in listOf(-1, -2, Int.MIN_VALUE)) {
+            assertNull(StatusStateStore.updateMobileSignal(invalid, SignalStrength.Level(4)))
+        }
+        assertTrue(before === StatusStateStore.snapshot())
+        assertTrue(StatusStateStore.snapshot().mobile.isEmpty())
+    }
 }

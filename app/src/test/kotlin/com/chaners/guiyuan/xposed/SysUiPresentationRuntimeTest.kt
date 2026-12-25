@@ -123,6 +123,7 @@ class SysUiPresentationRuntimeTest {
                 }.exceptionOrNull(),
             )
         }
+        SysUiFatal.rethrow(IllegalArgumentException(OPTIONAL_FAILURE_MESSAGE))
         SysUiFatal.rethrow(InvocationTargetException(NoSuchMethodException(OPTIONAL_FAILURE_MESSAGE)))
     }
 

@@ -222,7 +222,6 @@ internal fun GuidePolicyDocumentSheet(
         modifier = Modifier.fillMaxHeight(0.85f),
         title = stringResource((document ?: AgreementDocument.Privacy).titleRes()),
         backgroundColor = MiuixTheme.colorScheme.background,
-        progressiveBlur = true,
         scrollOffset = scrollOffset,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,

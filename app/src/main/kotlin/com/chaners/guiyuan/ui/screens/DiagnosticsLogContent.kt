@@ -122,12 +122,8 @@ private fun LazyListScope.diagnosticsHistoryItems(
     item(key = "diagnostics-history-end") {
         Text(
             text = stringResource(
-                when {
-                    view.captureStatus.captureTruncated && view.filteredLog.filterActive -> R.string.diagnostics_events_end_truncated_filtered
-                    view.captureStatus.captureTruncated -> R.string.diagnostics_events_end_truncated
-                    view.filteredLog.filterActive -> R.string.diagnostics_events_end_filtered
-                    else -> R.string.diagnostics_events_end
-                },
+                if (view.filteredLog.filterActive) R.string.diagnostics_events_end_filtered
+                else R.string.diagnostics_events_end,
             ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
             style = MiuixTheme.textStyles.footnote1,
@@ -238,7 +234,7 @@ private fun LazyListScope.diagnosticsLogHeader(view: DiagnosticsLogPresentation)
                         Text(
                             text = status,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                            style = if (active) MiuixTheme.textStyles.footnote1 else MiuixTheme.textStyles.body2,
+                            style = MiuixTheme.textStyles.footnote1,
                             color = if (active) {
                                 MiuixTheme.colorScheme.onSurfaceVariantSummary
                             } else {
@@ -251,7 +247,7 @@ private fun LazyListScope.diagnosticsLogHeader(view: DiagnosticsLogPresentation)
                     Text(
                         text = view.captureStatus.integrityNotice,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
-                        style = MiuixTheme.textStyles.body2,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     )
                 }

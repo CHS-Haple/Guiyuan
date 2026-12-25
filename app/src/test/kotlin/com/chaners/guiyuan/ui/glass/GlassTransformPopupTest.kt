@@ -59,4 +59,18 @@ class GlassTransformPopupTest {
             0f,
         )
     }
+
+    @Test
+    fun retainedExitAndStackedPopupCannotReceiveInput() {
+        assertEquals(true, isTransformPopupInteractive(show = true, stacked = false))
+        assertEquals(false, isTransformPopupInteractive(show = false, stacked = false))
+        assertEquals(false, isTransformPopupInteractive(show = true, stacked = true))
+        assertEquals(false, isTransformPopupInteractive(show = false, stacked = true))
+    }
+
+    @Test
+    fun floatingPanelClampsGeometryOvershootToVisibilityEndpoints() {
+        assertEquals(0.25f, transformPanelAlpha(true, 0.25f, -0.1f, 0f), 0f)
+        assertEquals(1f, transformPanelAlpha(true, 0.25f, 1.1f, 0f), 0f)
+    }
 }

@@ -10,6 +10,7 @@ grouped here by ownership, not by build number.
 | [AI coding assistants](../AGENTS.md) | Assistant-only evidence, communications, permissions and verification boundaries |
 | [Current state](development/CURRENT.md) | The accepted runtime architecture, verified constraints and outstanding work (not a build diary) |
 | [Decisions](development/DECISIONS.md) | Stable design decisions and their technical rationale |
+| [Performance validation](development/PERFORMANCE.md) | Reproducible work-count, latency and device resource measurements |
 | [Architecture](architecture/README.md) | Runtime ownership, layout, scene, and native fallback contracts |
 | [SystemUI reference](reference/systemui-contracts.md) | Public and reusable host contracts; sensitive binary analysis remains private |
 | [MIUIX Glass integration](../third_party/miuix-glass/README.md) | Pinned upstream provenance, adaptation boundary and license upkeep |

@@ -24,8 +24,8 @@ val miuixDisplayRevision =
     if (miuixSourceDir == null) miuixRevision
     else miuixSourceRevision ?: "unverified local source"
 val libxposedVersion = "102.0.0"
-val coreVersion = "1.19.1"
-val activityComposeVersion = "1.13.0"
+val coreVersion = "1.20.0"
+val activityComposeVersion = "1.13.1"
 val navigationEventComposeVersion = "1.2.0"
 val dataStorePreferencesVersion = "1.3.0"
 val kotlinxSerializationCoreVersion = "1.13.0"
@@ -140,6 +140,34 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.jvmArgs(
+                    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                    "--add-opens=java.base/java.util=ALL-UNNAMED",
+                    "--add-opens=java.base/java.io=ALL-UNNAMED",
+                    "--add-opens=java.base/java.net=ALL-UNNAMED",
+                    "--add-opens=java.base/java.security=ALL-UNNAMED",
+                    "--add-opens=java.base/java.text=ALL-UNNAMED",
+                    "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                )
+                // Robolectric loads app classes in a sandbox without a code-source URL.
+                // JaCoCo omits those executions unless this agent option is enabled.
+                if (providers.gradleProperty("gy.coverage").orNull == "true") {
+                    it.extensions.configure(
+                        org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java,
+                    ) {
+                        isIncludeNoLocationClasses = true
+                        // JDK-generated serialization accessors cannot be instrumented safely.
+                        excludes = listOf("jdk.internal.*")
+                    }
+                }
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -161,6 +189,7 @@ dependencies {
     implementation("io.github.libxposed:service:$libxposedVersion")
 
     testImplementation("junit:junit:$junitVersion")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 
     implementation("androidx.core:core:$coreVersion")
     implementation("androidx.activity:activity-compose:$activityComposeVersion")

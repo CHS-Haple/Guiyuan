@@ -222,8 +222,8 @@ class CcTransitionGeometryTest {
         )
         assertEquals(1279.5f, carried[0], 0.0001f)
         assertEquals(105f, carried[2], 0.0001f)
-        assertNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(host, 710, 169, 1220, false))
-        assertNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(host, 710, 169, 1220, true))
+        assertNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(CcCarrierGeometryPolicy.SlotHostFrame(host, 710, 169), 1220, false))
+        assertNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(CcCarrierGeometryPolicy.SlotHostFrame(host, 710, 169), 1220, true))
     }
 
     @Test

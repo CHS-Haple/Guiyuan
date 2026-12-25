@@ -54,11 +54,11 @@ an app/build dependency.
 - Native Padding is consumed by parent/peer measurement and layout. Treat it as
   layout ownership, separate from Guiyuan drawing width, optical offset,
   capacity leasing and transition motion.
-- The inspected target Framework `View.setPaddingRelative` updates internal
-  user/resolved Padding state before returning. `ViewGroup` delegates internal
-  Padding updates to `View`, which may request layout synchronously. This is a
-  **write-before-return opportunity**, **not** a verified exception, nested
-  Guiyuan callback or competing same-View mutation.
+- An earlier inspected Framework implements `View.setPaddingRelative` through
+  internal Padding writes followed by a possible synchronous layout request.
+  The installed Framework identity has not been verified for the current
+  target. This establishes a possible write-before-return path, not an
+  observed exception, reentry or competing writer.
 - Record an owned Padding application only after the setter returns and the live
   values match; restore only when the live value still matches the session-owned
   receipt. A foreign or ambiguous write must never be overwritten by an
@@ -104,13 +104,7 @@ an app/build dependency.
 
 ## Fail-native and evidence limits
 
-All ownership, suppression, capacity, visibility and projection changes must
-restore or yield appropriately on disable, host replacement/detach, SystemUI
-recreation, scene exit, transition failure and Hot Reload. Restore **only
-Guiyuan-owned state**; when the owner or host is uncertain, fail native on the
-smallest affected surface.
-
-These are implementation guardrails for the accepted target, not a promise of
-tested exceptional setter behavior, cross-device compatibility or support for
-arbitrary third-party modules. Preserve those limits in future code review and
-1.0.0 release qualification.
+Apply the ownership and restoration rules in
+[layout-policy.md](../architecture/layout-policy.md) and
+[scene-policy.md](../architecture/scene-policy.md). This reference does not
+establish cross-device compatibility or exceptional setter behavior.

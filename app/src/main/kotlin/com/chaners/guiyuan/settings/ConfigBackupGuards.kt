@@ -75,11 +75,6 @@ internal object ConfigBackupGuards {
             }) { "Visual colors must be opaque" }
         }
 
-        // Reject invalid active profile selections even when a complete bank exists.
-        require(backup.visual.singleLayout in ContentLayout.entries &&
-            backup.visual.dualLayout in ContentLayout.entries) {
-            "Invalid selected content layout"
-        }
     }
 
     internal fun validateBatterySchemes(backup: ConfigBackup) {

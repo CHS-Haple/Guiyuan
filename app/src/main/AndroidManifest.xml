@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <queries>
         <package android:name="com.android.systemui" />
         <package android:name="com.android.settings" />
@@ -41,6 +44,16 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.STATUS_BAR" />
+
+        <service
+            android:name=".system.PerformanceCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="true">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated performance diagnostics" />
+        </service>
 
         <activity-alias
             android:name=".LauncherAlias"

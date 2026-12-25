@@ -24,11 +24,18 @@ internal object NativeFontReportCodec {
             values[prefix + DEFAULT] as? Float ?: Float.NaN,
             values[prefix + MAX] as? Float ?: Float.NaN,
         )
-        val steps = (values[prefix + STEPS] as? String)?.split(',')?.mapNotNull(String::toIntOrNull).orEmpty()
+        // An invalid entry invalidates the whole reported domain; partial parsing
+        // would turn corrupted evidence into a different set of usable weights.
+        val stepKey = prefix + STEPS
+        val encodedSteps = (values[stepKey] as? String)?.split(',')
+        val parsedSteps = encodedSteps?.mapNotNull(String::toIntOrNull).orEmpty()
+        val malformedSteps = values.containsKey(stepKey) && encodedSteps?.size != parsedSteps.size
+        val steps = parsedSteps.takeUnless { malformedSteps }.orEmpty()
         val method = actualMethod(values[prefix + METHOD] as? String)
         return Report(
             state = NativeFontAxisPolicy.state(
-                observed, axis, steps, values[prefix + REQUESTED] == true, method,
+                observed, axis.takeUnless { malformedSteps }, steps,
+                values[prefix + REQUESTED] == true, method,
             ),
             method = method,
             family = actualFamily(values[prefix + FAMILY] as? String),

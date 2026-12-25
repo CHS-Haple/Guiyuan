@@ -3,9 +3,8 @@ package com.chaners.guiyuan.settings
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import com.chaners.guiyuan.BuildConfig
+import com.chaners.guiyuan.system.GeneratedFileNames
 import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -16,8 +15,7 @@ internal class ConfigBackupFiles(private val context: Context) {
     private val schemes = BatterySchemeRepo(context)
 
     fun fileName(now: OffsetDateTime = OffsetDateTime.now()): String =
-        "Guiyuan-Config-" + BuildConfig.BUILD_ID + "-" +
-            now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json"
+        GeneratedFileNames.create("Guiyuan-Config-", ".json", now)
 
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
         // ACTION_CREATE_DOCUMENT must not become an arbitrary local-file write.

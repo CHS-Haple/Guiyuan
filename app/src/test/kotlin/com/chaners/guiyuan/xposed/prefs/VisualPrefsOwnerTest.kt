@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
+import com.chaners.guiyuan.performance.PERFORMANCE_REQUEST_KEY
 import com.chaners.guiyuan.settings.DUAL_SIGNAL_ENABLED_KEY
 import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.VisualCfg
@@ -67,73 +68,12 @@ class VisualPrefsOwnerTest {
         prefs.notify(DUAL_SIGNAL_ENABLED_KEY)
         assertEquals(listOf(false, true), observed.map { it.dualSignal })
     }
+}
 
-    @Test
-    fun fontAxisRequestOnlyNotifiesTheBoundGeneration() {
-        val old = FakePreferences(dual = false)
-        val next = FakePreferences(dual = false)
-        val seen = mutableListOf<VisualCfg>()
-        var requests = 0
-        VisualPrefsOwner.bind(old, onAxisRequest = { requests++ }, onChanged = seen::add)
-
-        old.requestAxis(100L)
-        old.notify(NativeFontAxis.REQUEST_KEY)
-        assertEquals(1, requests)
-        assertEquals(1, seen.size)
-
-        val stale = old.lastListener
-        VisualPrefsOwner.bind(next, onAxisRequest = { requests++ }, onChanged = seen::add)
-        old.requestAxis(101L)
-        stale?.onSharedPreferenceChanged(old, NativeFontAxis.REQUEST_KEY)
-        assertEquals(1, requests)
-
-        next.requestAxis(102L)
-        assertEquals(2, requests)
-        assertEquals(2, seen.size)
-    }
-
-    @Test
-    fun requestWrittenBeforeBindIsDeliveredOnce() {
-        val prefs = FakePreferences(dual = false)
-        prefs.requestAxis(200L)
-        var requests = 0
-
-        VisualPrefsOwner.bind(prefs, onAxisRequest = { requests++ }, onChanged = {})
-        assertEquals(1, requests)
-
-        prefs.notify(NativeFontAxis.REQUEST_KEY)
-        assertEquals(1, requests)
-
-        prefs.requestAxis(201L)
-        assertEquals(2, requests)
+class VisualPrefsRetirementTest {
+    @After
+    fun tearDown() {
         VisualPrefsOwner.unbind()
-
-        // Rebinding must resynchronize a pending request in this new owner generation.
-        VisualPrefsOwner.bind(prefs, onAxisRequest = { requests++ }, onChanged = {})
-        assertEquals(3, requests)
-    }
-
-    @Test
-    fun failedAxisRequestCanRetrySameId() {
-        val prefs = FakePreferences(dual = false)
-        val failure = IllegalStateException("axis-request")
-        var deliveries = 0
-        VisualPrefsOwner.bind(
-            prefs,
-            onAxisRequest = {
-                deliveries++
-                if (deliveries == 1) throw failure
-            },
-            onChanged = {},
-        )
-        assertSame(
-            failure,
-            runCatching { prefs.requestAxis(300L) }.exceptionOrNull(),
-        )
-        prefs.notify(NativeFontAxis.REQUEST_KEY)
-        assertEquals(2, deliveries)
-        prefs.notify(NativeFontAxis.REQUEST_KEY)
-        assertEquals(2, deliveries)
     }
 
     @Test
@@ -207,69 +147,230 @@ class VisualPrefsOwnerTest {
         assertEquals(0, prefs.listenerCount)
     }
 
-    // Android SharedPreferences requires this full method surface in a test double.
-    @Suppress("TooManyFunctions")
-    private class FakePreferences(private var dual: Boolean) : SharedPreferences {
-        private val listeners =
-            linkedSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
-
-        var lastListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
-            private set
-
-        var unregisterFailure: Throwable? = null
-        private var requestId = 0L
-
-        fun requestAxis(id: Long) {
-            requestId = id
-            notify(NativeFontAxis.REQUEST_KEY)
+    @Test
+    fun ordinaryCleanupFailureIsSuppressedAndRetirementCanRetry() {
+        val prefs = FakePreferences(dual = true)
+        val failure = IllegalStateException("initial-receiver")
+        val cleanup = IllegalStateException("unregister")
+        prefs.unregisterFailure = cleanup
+        try {
+            assertSame(
+                failure,
+                runCatching { VisualPrefsOwner.bind(prefs, onChanged = { throw failure }) }
+                    .exceptionOrNull(),
+            )
+            assertEquals(listOf(cleanup), failure.suppressed.toList())
+            assertEquals(VisualCfg(), VisualPrefsOwner.current())
+            assertEquals(1, prefs.listenerCount)
+        } finally {
+            prefs.unregisterFailure = null
+            VisualPrefsOwner.unbind()
         }
-
-        val listenerCount: Int
-            get() = listeners.size
-
-        fun setDual(value: Boolean) {
-            dual = value
-            notify(DUAL_SIGNAL_ENABLED_KEY)
-        }
-
-        fun notify(key: String?) {
-            listeners.toList().forEach { it.onSharedPreferenceChanged(this, key) }
-        }
-
-        override fun registerOnSharedPreferenceChangeListener(
-            listener: SharedPreferences.OnSharedPreferenceChangeListener?,
-        ) {
-            if (listener != null) {
-                listeners += listener
-                lastListener = listener
-            }
-        }
-
-        override fun unregisterOnSharedPreferenceChangeListener(
-            listener: SharedPreferences.OnSharedPreferenceChangeListener?,
-        ) {
-            unregisterFailure?.let { throw it }
-            if (listener != null) listeners -= listener
-        }
-
-        override fun getBoolean(key: String?, defValue: Boolean): Boolean =
-            if (key == DUAL_SIGNAL_ENABLED_KEY) dual else defValue
-
-        override fun getAll(): MutableMap<String, *> =
-            mutableMapOf<String, Any>(DUAL_SIGNAL_ENABLED_KEY to dual)
-
-        override fun contains(key: String?): Boolean = key == DUAL_SIGNAL_ENABLED_KEY
-        override fun getString(key: String?, defValue: String?): String? = defValue
-        override fun getStringSet(
-            key: String?,
-            defValues: MutableSet<String>?,
-        ): MutableSet<String>? = defValues
-
-        override fun getInt(key: String?, defValue: Int): Int = defValue
-        override fun getLong(key: String?, defValue: Long): Long =
-            if (key == NativeFontAxis.REQUEST_KEY) requestId else defValue
-        override fun getFloat(key: String?, defValue: Float): Float = defValue
-        override fun edit(): SharedPreferences.Editor =
-            throw UnsupportedOperationException("Not required")
+        assertEquals(0, prefs.listenerCount)
     }
+}
+
+class VisualPrefsRequestTest {
+    @After
+    fun tearDown() {
+        VisualPrefsOwner.unbind()
+    }
+
+    @Test
+    fun fontAxisRequestOnlyNotifiesTheBoundGeneration() {
+        val old = FakePreferences(dual = false)
+        val next = FakePreferences(dual = false)
+        val seen = mutableListOf<VisualCfg>()
+        var requests = 0
+        VisualPrefsOwner.bind(old, onAxisRequest = { requests++ }, onChanged = seen::add)
+
+        old.requestAxis(100L)
+        old.notify(NativeFontAxis.REQUEST_KEY)
+        assertEquals(1, requests)
+        assertEquals(1, seen.size)
+
+        val stale = old.lastListener
+        VisualPrefsOwner.bind(next, onAxisRequest = { requests++ }, onChanged = seen::add)
+        old.requestAxis(101L)
+        stale?.onSharedPreferenceChanged(old, NativeFontAxis.REQUEST_KEY)
+        assertEquals(1, requests)
+
+        next.requestAxis(102L)
+        assertEquals(2, requests)
+        assertEquals(2, seen.size)
+    }
+
+    @Test
+    fun requestWrittenBeforeBindIsDeliveredOnce() {
+        val prefs = FakePreferences(dual = false)
+        prefs.requestAxis(200L)
+        var requests = 0
+
+        VisualPrefsOwner.bind(prefs, onAxisRequest = { requests++ }, onChanged = {})
+        assertEquals(1, requests)
+
+        prefs.notify(NativeFontAxis.REQUEST_KEY)
+        assertEquals(1, requests)
+
+        prefs.requestAxis(201L)
+        assertEquals(2, requests)
+        VisualPrefsOwner.unbind()
+
+        // Rebinding must resynchronize a pending request in this new owner generation.
+        VisualPrefsOwner.bind(prefs, onAxisRequest = { requests++ }, onChanged = {})
+        assertEquals(3, requests)
+    }
+
+    @Test
+    fun failedAxisRequestCanRetrySameId() {
+        val prefs = FakePreferences(dual = false)
+        val failure = IllegalStateException("axis-request")
+        var deliveries = 0
+        VisualPrefsOwner.bind(
+            prefs,
+            onAxisRequest = {
+                deliveries++
+                if (deliveries == 1) throw failure
+            },
+            onChanged = {},
+        )
+        assertSame(
+            failure,
+            runCatching { prefs.requestAxis(300L) }.exceptionOrNull(),
+        )
+        prefs.notify(NativeFontAxis.REQUEST_KEY)
+        assertEquals(2, deliveries)
+        prefs.notify(NativeFontAxis.REQUEST_KEY)
+        assertEquals(2, deliveries)
+    }
+
+    @Test
+    fun performanceRequestsUseExistingPreferenceListenerAndIgnoreRetiredOwners() {
+        val old = FakePreferences(dual = false)
+        val next = FakePreferences(dual = true)
+        val received = mutableListOf<String?>()
+        val beforeBind = "before-bind"
+        val firstRequest = "first"
+        old.setPerformance(beforeBind)
+
+        VisualPrefsOwner.bind(
+            old,
+            onPerformanceRequest = received::add,
+            onChanged = {},
+        )
+        assertEquals(listOf(beforeBind), received)
+        assertEquals(1, old.listenerCount)
+
+        old.setPerformance(firstRequest)
+        assertEquals(listOf(beforeBind, firstRequest), received)
+        val stale = old.lastListener
+        VisualPrefsOwner.bind(
+            next,
+            onPerformanceRequest = received::add,
+            onChanged = {},
+        )
+        assertEquals(0, old.listenerCount)
+        assertEquals(1, next.listenerCount)
+        assertEquals(listOf(beforeBind, firstRequest, null), received)
+
+        stale?.onSharedPreferenceChanged(old, PERFORMANCE_REQUEST_KEY)
+        assertEquals(listOf(beforeBind, firstRequest, null), received)
+        next.setPerformance("second")
+        assertEquals(listOf(beforeBind, firstRequest, null, "second"), received)
+    }
+
+    @Test
+    fun performanceRequestClearDoesNotEmitVisualChange() {
+        val prefs = FakePreferences(dual = false)
+        val received = mutableListOf<String?>()
+        val observed = mutableListOf<VisualCfg>()
+        var axes = 0
+        VisualPrefsOwner.bind(
+            prefs,
+            onAxisRequest = { axes++ },
+            onPerformanceRequest = received::add,
+            onChanged = observed::add,
+        )
+
+        prefs.setPerformance("start")
+        prefs.setPerformance(null)
+
+        assertEquals(listOf(null, "start", null), received)
+        assertEquals(1, observed.size)
+        assertEquals(0, axes)
+        assertEquals(1, prefs.listenerCount)
+    }
+}
+
+// Android SharedPreferences requires this full method surface in a test double.
+@Suppress("TooManyFunctions")
+private class FakePreferences(private var dual: Boolean) : SharedPreferences {
+    private val listeners =
+        linkedSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
+
+    var lastListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+        private set
+
+    var unregisterFailure: Throwable? = null
+    private var requestId = 0L
+    private var performanceRequest: String? = null
+
+    fun setPerformance(value: String?) {
+        performanceRequest = value
+        notify(PERFORMANCE_REQUEST_KEY)
+    }
+
+    fun requestAxis(id: Long) {
+        requestId = id
+        notify(NativeFontAxis.REQUEST_KEY)
+    }
+
+    val listenerCount: Int
+        get() = listeners.size
+
+    fun setDual(value: Boolean) {
+        dual = value
+        notify(DUAL_SIGNAL_ENABLED_KEY)
+    }
+
+    fun notify(key: String?) {
+        listeners.toList().forEach { it.onSharedPreferenceChanged(this, key) }
+    }
+
+    override fun registerOnSharedPreferenceChangeListener(
+        listener: SharedPreferences.OnSharedPreferenceChangeListener?,
+    ) {
+        if (listener != null) {
+            listeners += listener
+            lastListener = listener
+        }
+    }
+
+    override fun unregisterOnSharedPreferenceChangeListener(
+        listener: SharedPreferences.OnSharedPreferenceChangeListener?,
+    ) {
+        unregisterFailure?.let { throw it }
+        if (listener != null) listeners -= listener
+    }
+
+    override fun getBoolean(key: String?, defValue: Boolean): Boolean =
+        if (key == DUAL_SIGNAL_ENABLED_KEY) dual else defValue
+
+    override fun getAll(): MutableMap<String, *> =
+        mutableMapOf<String, Any>(DUAL_SIGNAL_ENABLED_KEY to dual)
+
+    override fun contains(key: String?): Boolean = key == DUAL_SIGNAL_ENABLED_KEY
+    override fun getString(key: String?, defValue: String?): String? =
+        if (key == PERFORMANCE_REQUEST_KEY) performanceRequest else defValue
+    override fun getStringSet(
+        key: String?,
+        defValues: MutableSet<String>?,
+    ): MutableSet<String>? = defValues
+
+    override fun getInt(key: String?, defValue: Int): Int = defValue
+    override fun getLong(key: String?, defValue: Long): Long =
+        if (key == NativeFontAxis.REQUEST_KEY) requestId else defValue
+    override fun getFloat(key: String?, defValue: Float): Float = defValue
+    override fun edit(): SharedPreferences.Editor =
+        throw UnsupportedOperationException("Not required")
 }
