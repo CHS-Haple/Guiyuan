@@ -82,6 +82,9 @@ internal fun SettingsHubScreen(
                 PreferenceCardItem("settings-entry") {
                     AppSettingsEntryRows(entryState)
                 },
+                PreferenceCardItem("automatic-updates") {
+                    AutomaticReleaseUpdatePreference()
+                },
             ),
         )
         settingsHubMaintenanceSection(entryState, actions.onRestart, actions.onNavigate)

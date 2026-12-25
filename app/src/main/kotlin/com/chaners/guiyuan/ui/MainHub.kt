@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.ScopeRestart
+import com.chaners.guiyuan.update.ReleaseUpdateState
+import com.chaners.guiyuan.ui.screens.ReleaseUpdateNotice
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
 import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
@@ -46,6 +48,7 @@ internal val LocalGlassRailProgress = staticCompositionLocalOf<() -> Float> { { 
 internal fun MainHub(
     inputs: MainHubInputs,
     callbacks: MainHubCallbacks,
+    updates: ReleaseUpdateState,
 ) {
     val (appearance, dark, lang, iconHidden, previewState) = inputs
     val (onHotReload, onLangChange, onIconHiddenChange, onSwipeBackChange, onNavigate) = callbacks
@@ -239,6 +242,13 @@ internal fun MainHub(
         }
 
         RestartFailureDialog(restartState)
+        ReleaseUpdateNotice(
+            updates = updates,
+            foreground = inputs.foreground,
+            canPresent = pageSelection.selectedPage == 0 &&
+                !restartDialog.pickerOpen && !restartInProgress && !scopeRequestFailed &&
+                !scopeBusy && !hotReloadInProgress,
+        )
 
         }
     }

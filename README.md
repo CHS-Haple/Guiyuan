@@ -70,6 +70,8 @@ A customizable, unified status indicator for HyperOS 4.
   顶栏渐进模糊，以及标准、模糊、柔光玻璃和液态玻璃导航样式。
 - **配置管理：** 功能搜索、备份与恢复、重置设置。
 - **诊断与维护：** 按需诊断、日志导出、兼容框架下的热重载，以及可选的系统设置快捷入口。
+- **软件更新：** 在应用内检查 GitHub 正式版本并按需下载安装包，自动检查默认关闭。
+  联网仅用于此更新服务，其余功能在本机运行。
 
 ### 兼容性
 
@@ -150,6 +152,9 @@ Available controls depend on the layout, icon state and font capabilities.
 - **Configuration:** feature search, backup, restore and reset.
 - **Maintenance:** on-demand diagnostics, log export, Hot Reload with a
   compatible framework, and an optional system Settings shortcut.
+- **Software updates:** in-app GitHub stable release checks and requested APK
+  downloads, with automatic checks off by default. Internet access is limited
+  to this update service; other features operate locally.
 
 ### Compatibility
 

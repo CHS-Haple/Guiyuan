@@ -102,14 +102,14 @@ internal fun AboutPageContent(
     env: RuntimeEnv,
     xposedStatus: XposedStatus,
     actions: AboutPageActions,
+    checkUpdates: @Composable () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     AboutLinksCard(
         onOpenProject = { uriHandler.openUri(ABOUT_PROJECT_URL) },
-        onOpenTerms = actions.onOpenTerms,
-        onOpenPrivacy = actions.onOpenPrivacy,
         onOpenLicense = { uriHandler.openUri(ABOUT_LICENSE_URL) },
-        onOpenThirdParty = actions.onOpenThirdParty,
+        actions = actions,
+        checkUpdates = checkUpdates,
     )
     AboutEnvironmentCard(env, xposedStatus, actions.onOpenScopes)
 }

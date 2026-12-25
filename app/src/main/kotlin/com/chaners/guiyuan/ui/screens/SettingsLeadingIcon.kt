@@ -38,12 +38,21 @@ internal fun SemanticLeadingIcon(
     @DrawableRes detailRes: Int? = null,
     detailAtTop: Boolean = false,
 ) {
+    SemanticLeadingIcon(painterResource(iconRes), enabled, detailRes, detailAtTop)
+}
+
+@Composable
+internal fun SemanticLeadingIcon(
+    main: Painter,
+    enabled: Boolean = true,
+    @DrawableRes detailRes: Int? = null,
+    detailAtTop: Boolean = false,
+) {
     val tint = ColorFilter.tint(
         MiuixTheme.colorScheme.onSurfaceContainer.copy(
             alpha = if (enabled) 1f else 0.38f,
         ),
     )
-    val main = painterResource(iconRes)
     Box(
         modifier = Modifier.size(24.dp),
         contentAlignment = Alignment.Center,

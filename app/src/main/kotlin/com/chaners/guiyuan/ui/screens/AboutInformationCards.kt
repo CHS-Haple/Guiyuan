@@ -16,16 +16,16 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 @Composable
 internal fun AboutLinksCard(
     onOpenProject: () -> Unit,
-    onOpenTerms: () -> Unit,
-    onOpenPrivacy: () -> Unit,
     onOpenLicense: () -> Unit,
-    onOpenThirdParty: () -> Unit,
+    actions: AboutPageActions,
+    checkUpdates: @Composable () -> Unit,
 ) {
     GlassCard(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
     ) {
+        checkUpdates()
         ArrowPreference(
             title = stringResource(R.string.about_project_home_title),
             summary = stringResource(R.string.about_project_home_summary),
@@ -42,7 +42,7 @@ internal fun AboutLinksCard(
             startAction = {
                 SemanticLeadingIcon(iconRes = R.drawable.ic_material_symbol_contract)
             },
-            onClick = onOpenTerms,
+            onClick = actions.onOpenTerms,
         )
         ArrowPreference(
             title = stringResource(R.string.privacy_title),
@@ -52,7 +52,7 @@ internal fun AboutLinksCard(
                     iconRes = R.drawable.ic_material_symbol_policy,
                 )
             },
-            onClick = onOpenPrivacy,
+            onClick = actions.onOpenPrivacy,
         )
         ArrowPreference(
             title = stringResource(R.string.about_open_source_license_title),
@@ -72,7 +72,7 @@ internal fun AboutLinksCard(
                     iconRes = R.drawable.ic_material_symbol_account_tree,
                 )
             },
-            onClick = onOpenThirdParty,
+            onClick = actions.onOpenThirdParty,
         )
     }
 }

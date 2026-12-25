@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -65,13 +66,18 @@ internal fun GuideStageHeading(step: Int) {
 
 @Composable
 internal fun TaskStageHeading(title: String, illustration: Int, summary: String? = null) {
+    TaskStageHeading(title, painterResource(illustration), summary)
+}
+
+@Composable
+internal fun TaskStageHeading(title: String, illustration: Painter, summary: String? = null) {
     Spacer(Modifier.height(10.dp))
     Box(
         modifier = Modifier.fillMaxWidth().height(82.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(illustration),
+            painter = illustration,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MiuixTheme.colorScheme.primary,
