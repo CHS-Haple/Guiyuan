@@ -44,7 +44,6 @@
     <string name="section_battery">电池</string>
     <string name="section_management">配置管理</string>
     <string name="content_layout_title">内容布局</string>
-    <string name="content_layout_summary">三种布局分别记忆设置</string>
     <string name="content_layout_network_center">网络信息居中</string>
     <string name="content_layout_battery_center">电量数字居中</string>
     <string name="content_layout_mobile_center">信号强度居中</string>
@@ -64,7 +63,6 @@
     <string name="section_appearance_interaction">外观与交互</string>
     <string name="section_app">应用</string>
     <string name="section_diagnostics_maintenance">工具与维护</string>
-    <string name="section_other">其他</string>
     <string name="language_title">语言</string>
     <string name="language_summary">跟随系统或选择应用语言</string>
     <string name="language_system">跟随系统</string>
@@ -85,8 +83,6 @@
     <string name="battery_charging_position_unavailable">显示电量数字后可调整位置</string>
     <string name="battery_top_charging_icon_size">充电图标大小</string>
     <string name="battery_charging_size_summary">同时适用于常规充电图标和双侧分布的底部充电闪电</string>
-    <string name="battery_top_scale_value">%1$d%%</string>
-    <string name="battery_top_offset_value">%1$d</string>
     <string name="keyguard_combined_status_title">锁屏显示</string>
     <string name="keyguard_combined_status_summary">在锁屏状态栏显示</string>
     <string name="aod_combined_status_title">AOD 显示</string>
@@ -115,22 +111,14 @@
     <string name="performance_guide_idle_title">桌面静置</string>
     <string name="performance_guide_interaction_title">控制中心交互</string>
     <string name="performance_guide_interaction_summary">停留在测试页面，准备约 %1$d 秒后按指引完成 %3$d 个操作阶段，每阶段 %2$d 秒</string>
-    <string name="performance_guide_common_title">开始前须知</string>
     <string name="performance_guide_common_summary">测试期间保持供电状态和归元设置不变，避免重启 SystemUI</string>
-    <string name="performance_guide_running_title">操作指引</string>
-    <string name="performance_guide_running_summary">静置时勿触摸屏幕，交互时按提示操作</string>
-    <string name="performance_guide_running_finish_title">自动结束</string>
-    <string name="performance_guide_running_finish_summary">采样 %1$d 秒后整理结果\n应用进程终止可能导致报告丢失</string>
     <string name="performance_guide_cancelling_summary">正在结束采集并释放资源</string>
-    <string name="performance_guide_finished_title">接下来</string>
-    <string name="performance_guide_finished_summary">比较相同测试方案及环境下的记录</string>
     <string name="performance_test_title">性能诊断</string>
     <string name="performance_test_summary">采集模块活动和 SystemUI 资源数据</string>
     <string name="performance_configuration">测试配置</string>
     <string name="performance_duration">测试时长</string>
     <string name="performance_seconds">%1$d 秒</string>
     <string name="performance_cpu_title">SystemUI 资源</string>
-    <string name="performance_cpu_description">测量 CPU 时间、驻留内存及线程数，需要 Root 权限</string>
     <string name="performance_start">开始测试</string>
     <string name="performance_repeat">再次测试</string>
     <string name="performance_cancel">取消测试</string>
@@ -146,12 +134,7 @@
     <string name="performance_guide_quick_environment">保持亮屏并按指引测试，电源状态变化将被记录</string>
     <string name="performance_avoided_visibility">跳过的重复可见性刷新</string>
     <string name="performance_findings_count">%1$d 次</string>
-    <string name="performance_findings_timing">%1$d 个完整样本 · 累计 %2$.3f ms\n最长 %3$.3f ms</string>
     <string name="performance_findings_scope">已记录 %1$d 轮</string>
-    <string name="performance_empty">暂无测试结果</string>
-    <string name="performance_empty_summary">开始测试后查看模块活动及资源数据</string>
-    <string name="performance_cpu_sampling">正在测试…</string>
-    <string name="performance_cpu_sampling_info">按页面指引操作，采样结束后自动整理结果</string>
     <string name="performance_cpu_failed">测量不可用</string>
     <string name="performance_cpu_read_failed">无法读取 SystemUI 数据，请检查 Root 权限</string>
     <string name="performance_cpu_restarted">测试期间 SystemUI 进程发生变化</string>
@@ -163,7 +146,6 @@
     <string name="performance_rss">驻留内存（RSS）</string>
     <string name="performance_threads">线程数</string>
     <string name="performance_actual_window">实际采样时长</string>
-    <string name="performance_window_value">%1$d ms · 起止读取耗时 %2$d ms</string>
     <string name="performance_milliseconds">%1$d ms</string>
     <string name="performance_mebibytes">%1$.1f MiB</string>
     <string name="performance_before_after">%1$s → %2$s</string>
@@ -184,7 +166,6 @@
     <string name="performance_activity_redraws">重绘请求</string>
     <string name="performance_activity_draws">完成绘制</string>
     <string name="performance_cpu_scope_title">采集范围</string>
-    <string name="performance_cpu_scope_summary">系统资源：整个 SystemUI 进程的 CPU、内存和线程\n模块活动：归元指定路径的操作次数及耗时\nRSS：采样时点的驻留内存，以 MiB（1,048,576 字节）计</string>
     <string name="debug_onboarding_title">首次使用引导（OOBE）</string>
     <string name="debug_onboarding_summary">查看首次使用引导，不重置完成状态</string>
     <string name="restart_scope">重启作用域</string>
@@ -258,8 +239,6 @@
     <string name="theme_dark">深色</string>
     <string name="dynamic_color">动态颜色</string>
     <string name="dynamic_color_summary">跟随系统动态配色，或根据所选颜色生成应用配色</string>
-    <string name="dynamic_color_on">动态配色</string>
-    <string name="dynamic_color_off">默认配色</string>
     <string name="theme_palette_source">配色方式</string>
     <string name="theme_palette_source_summary">选择配色来源与生成方式</string>
     <string name="theme_palette_source_system">跟随系统</string>
@@ -271,7 +250,6 @@
     <string name="theme_color_spec">色彩规范</string>
     <string name="theme_color_spec_summary">选择当前配色风格支持的色彩规范</string>
     <string name="theme_palette_style">配色风格</string>
-    <string name="theme_palette_style_summary">选择用于生成配色的风格</string>
     <string name="theme_palette_tonal_spot">色调点缀（Tonal Spot）</string>
     <string name="theme_palette_neutral">中性色调（Neutral）</string>
     <string name="theme_palette_vibrant">高彩度（Vibrant）</string>
@@ -319,7 +297,6 @@
 
     <string name="swipe_back">页面滑动返回</string>
     <string name="swipe_back_summary">横向滑动页面返回上一级</string>
-    <string name="section_about_project">项目</string>
     <string name="about_project_home_title">项目主页</string>
     <string name="about_project_home_summary">查看源代码与项目说明</string>
     <string name="about_open_source_license_title">开源许可</string>
@@ -333,16 +310,9 @@
     <string name="section_development_dependencies">测试与构建</string>
     <string name="about_value_unavailable">不可用</string>
     <string name="product_name">归元</string>
-    <string name="target_platform_value">HyperOS SystemUI 模块</string>
-    <string name="version_value">版本：%1$s</string>
-    <string name="build_value">构建：%1$s</string>
-    <string name="diagnostics_version_label">版本</string>
-    <string name="diagnostics_build_label">构建</string>
-    <string name="diagnostics_package_label">应用包名</string>
 
     <string name="section_device_system">设备与环境</string>
     <string name="device_name_label">设备</string>
-    <string name="device_model_label">设备型号</string>
     <string name="android_version_label">Android 版本</string>
     <string name="os_version_label">HyperOS 版本</string>
 
@@ -363,21 +333,16 @@
     <string name="static_scope_installed_version">已安装版本 %1$s</string>
     <string name="static_scope_version_unavailable">版本不可用</string>
     <string name="runtime_scope_settings">设置</string>
-    <string name="runtime_scope_connected">已连接</string>
     <string name="runtime_scope_authorized">已授权</string>
     <string name="runtime_scope_disabled">未授权</string>
     <string name="runtime_scope_not_installed">未安装</string>
     <string name="runtime_scope_error">上次异常</string>
     <string name="diagnostics_mode_title">诊断等级</string>
-    <string name="diagnostics_mode_summary">选择模块运行时诊断信息的详细程度</string>
     <string name="diagnostics_mode_basic">一般</string>
     <string name="diagnostics_mode_detailed">详细</string>
     <string name="diagnostics_detail_confirmed">详细诊断已生效</string>
-    <string name="diagnostics_detail_pending">正在确认详细诊断…</string>
     <string name="diagnostics_detail_unconfirmed">尚未确认 SystemUI 中的详细诊断状态，可下拉刷新</string>
     <string name="diagnostics_detail_unavailable">当前构建不支持详细诊断</string>
-    <string name="section_diagnostic_logs">日志</string>
-    <string name="diagnostics_log_loading">正在刷新诊断…</string>
     <string name="diagnostics_log_clipboard_label">诊断日志条目</string>
     <string name="diagnostics_log_copied">已复制到剪贴板</string>
     <string name="diagnostics_log_category_module">模块</string>
@@ -487,7 +452,6 @@
     <string name="diagnostics_log_state_error">错误</string>
     <string name="diagnostics_log_state_scheduled">已计划</string>
     <string name="diagnostics_log_state_restart_required">需要重启</string>
-    <string name="diagnostics_actions">诊断操作</string>
     <string name="diagnostics_more_actions">更多操作</string>
     <string name="diagnostics_filter">筛选</string>
     <string name="diagnostics_filter_levels">日志等级</string>
@@ -502,12 +466,10 @@
     <string name="diagnostics_filter_settings_maintenance">设置与维护</string>
     <string name="diagnostics_filter_other">其他</string>
     <string name="diagnostics_filter_reset">重置筛选</string>
-    <string name="diagnostics_filter_done">完成</string>
     <string name="diagnostics_filter_empty">暂无符合当前筛选条件的日志</string>
     <string name="diagnostics_pull_to_refresh">下拉刷新</string>
     <string name="diagnostics_release_to_refresh">松开刷新</string>
     <string name="diagnostics_refreshing">正在刷新</string>
-    <string name="diagnostics_loading">正在读取日志…</string>
     <string name="diagnostics_refresh_complete">刷新完成</string>
     <string name="diagnostics_scroll_top">滚动到顶部</string>
     <string name="diagnostics_scroll_bottom">滚动到底部</string>
@@ -518,10 +480,7 @@
     <string name="diagnostics_history_clear_failed">无法清空此前日志</string>
     <string name="diagnostics_history_refresh_failed">此前日志已清空，但刷新失败</string>
     <string name="diagnostics_history_empty">此前日志已清空，刷新后可查看新日志</string>
-    <string name="section_diagnostics_events">关键事件</string>
     <string name="diagnostics_events_end">本次采集的关键事件已全部显示</string>
-    <string name="diagnostics_events_end_truncated">本次采集已显示完毕，较早日志未收录</string>
-    <string name="diagnostics_events_end_truncated_filtered">匹配事件已全部显示，较早日志未收录</string>
     <string name="diagnostics_events_end_filtered">本次采集的匹配事件已全部显示</string>
     <string name="diagnostics_log_source_none">无网络</string>
     <string name="diagnostics_log_source_other">其他网络</string>
@@ -541,14 +500,6 @@
     <string name="diagnostics_capture_truncated">本次采集超出读取上限，较早日志未收录</string>
     <string name="diagnostics_report_lines_omitted">导出时将省略较早的 %1$d 条日志</string>
     <string name="diagnostics_capture_and_report_limited">本次采集超出读取上限，较早日志未收录\n导出时还将省略较早的 %1$d 条日志</string>
-    <string name="diagnostics_component_module">模块</string>
-    <string name="diagnostics_component_compatibility">兼容性</string>
-    <string name="diagnostics_component_status_host">状态栏宿主</string>
-    <string name="diagnostics_component_network">网络状态</string>
-    <string name="diagnostics_component_presentation">展示运行时</string>
-    <string name="diagnostics_component_renderer">渲染器</string>
-    <string name="diagnostics_component_session">运行会话</string>
-    <string name="diagnostics_component_other">组件</string>
     <string name="diagnostics_root_unavailable_title">无法读取运行日志</string>
     <string name="diagnostics_root_unavailable_message">读取运行日志需要 Root 权限，请在 Root 管理器中检查归元的授权状态。</string>
     <string name="diagnostics_root_unavailable_export">无需 Root 也可导出基础报告，但不包含运行日志。</string>
@@ -557,11 +508,8 @@
     <string name="diagnostics_unavailable_hint">请检查归元的运行状态，然后重试</string>
     <string name="diagnostics_retry_logs">重新读取日志</string>
     <string name="diagnostics_events_empty">暂无关键诊断事件</string>
-    <string name="section_diagnostic_report">诊断与报告</string>
     <string name="export_diagnostic_report">导出诊断报告</string>
-    <string name="export_diagnostic_report_summary">保存为文本文件，便于记录或反馈问题</string>
     <string name="share_diagnostic_report">分享诊断报告</string>
-    <string name="share_diagnostic_report_summary">将诊断报告作为文本附件分享</string>
     <string name="diagnostic_report_exported">诊断报告已导出</string>
     <string name="diagnostic_report_export_failed">诊断报告导出失败</string>
     <string name="diagnostic_report_share_failed">诊断报告分享失败</string>
@@ -571,25 +519,13 @@
     <string name="low_battery_threshold_summary">电量低于设定值时使用低电量颜色</string>
     <string name="battery_colors">电量颜色</string>
     <string name="battery_color_scheme_summary">当前方案：%1$s</string>
-    <string name="battery_color_scheme">配色方案</string>
     <string name="battery_color_scheme_apply">应用</string>
     <string name="battery_color_scheme_applied">已应用</string>
-    <string name="battery_color_scheme_previous">切换至上一样式</string>
-    <string name="battery_color_scheme_next">切换至下一样式</string>
     <string name="battery_scheme_go_to">查看%1$s</string>
     <string name="battery_color_preset_recommended">低饱和</string>
     <string name="battery_color_preset_hyperos">HyperOS</string>
     <string name="battery_color_preset_ios">iOS</string>
-    <string name="battery_color_preset_recommended_summary">低饱和语义配色</string>
-    <string name="battery_color_preset_hyperos_summary">使用 HyperOS 电量语义色</string>
-    <string name="battery_color_preset_ios_summary">使用 iOS 系统色</string>
-    <string name="battery_mode_colors">模式颜色</string>
     <string name="battery_color_source">配色样式</string>
-    <string name="battery_color_source_preset">方案颜色</string>
-    <string name="battery_color_source_preset_summary">使用 %1$s 方案颜色</string>
-    <string name="battery_color_source_preset_short">%1$s 方案</string>
-    <string name="battery_color_source_system">跟随系统</string>
-    <string name="battery_color_source_system_summary">使用状态栏实时前景色</string>
     <string name="battery_color_source_custom">自定义</string>
     <string name="battery_color_custom_unset">尚未设置自定义颜色</string>
     <string name="battery_mode_normal">普通</string>
@@ -600,11 +536,6 @@
     <string name="battery_mode_low">低电量</string>
 
 
-    <string name="battery_color_custom_title">%1$s · 自定义颜色</string>
-    <string name="battery_color_restore_mode">恢复此模式默认</string>
-    <string name="battery_color_restore_mode_summary">恢复方案颜色并清除该模式自定义色</string>
-    <string name="battery_color_current">当前颜色</string>
-    <string name="battery_color_opaque_summary">状态栏颜色始终以不透明方式应用</string>
     <string name="battery_color_visual_picker">可视化选色</string>
     <string name="battery_color_common">常用色</string>
     <string name="battery_common_color_red">红色</string>
@@ -625,10 +556,6 @@
     <string name="battery_color_follow_inversion">跟随系统前景色</string>
     <string name="battery_color_no_fixed_color">无固定颜色</string>
     <string name="battery_color_no_fixed_color_summary">先选择固定颜色或使用取色器，再调节这些参数</string>
-    <string name="battery_color_settings">颜色设置</string>
-    <string name="battery_color_edit_auto_custom">修改任意参数后自动切换为“自定义”</string>
-    <string name="battery_color_restore_from_scheme">将此模式恢复为 %1$s 方案颜色</string>
-    <string name="battery_custom_mode_title">%1$s · %2$s</string>
     <string name="battery_mode_editor_title">%1$s颜色</string>
     <string name="battery_scheme_initial_palette">基于 HyperOS 默认配色创建</string>
     <string name="battery_scheme_capacity">自定义样式</string>
@@ -684,13 +611,8 @@
     <string name="top_bar_progressive_blur_summary">滚动页面或底部弹层时渐进模糊顶栏背景</string>
 
     <!-- First-run guide and offline privacy policy -->
-    <string name="guide_progress">%1$d / %2$d</string>
-    <string name="guide_language_title">选择语言</string>
-    <string name="guide_language_description">欢迎使用归元，选择您习惯的界面语言。</string>
-    <string name="guide_language_system">跟随系统</string>
     <string name="guide_continue">继续</string>
     <string name="guide_privacy_title">协议与声明</string>
-    <string name="guide_privacy_description">请阅读使用条款与隐私政策，了解使用风险、责任限制和数据处理方式。</string>
     <string name="guide_privacy_brief">归元在本机处理状态信息及用户设置，未申请联网权限，也不会自动上传。</string>
     <string name="guide_privacy_note_scope">状态图标需要兼容的模块框架及 SystemUI 作用域授权。</string>
     <string name="guide_privacy_note_root">Root 为可选权限，用于读取诊断日志、性能测试及重启作用域进程</string>
@@ -698,8 +620,6 @@
     <string name="guide_privacy_note_sharing">导出和分享由您主动发起，分享前请检查文件中的敏感信息</string>
     <string name="guide_privacy_ack">我已阅读并同意《使用条款》和《隐私政策》</string>
     <string name="guide_agree_continue">同意并继续</string>
-    <string name="guide_scope_title">模块设置</string>
-    <string name="guide_scope_description">归元通过兼容的模块框架调整系统状态信息的显示方式。</string>
     <string name="guide_framework">框架服务</string>
     <string name="guide_framework_purpose">用于确认模块框架是否可用，并读取模块与作用域状态</string>
     <string name="guide_sysui_scope_purpose">授权后可调整状态栏、锁屏、息屏显示及控制中心的状态图标</string>
@@ -707,15 +627,9 @@
     <string name="guide_framework_checking">检查中</string>
     <string name="guide_framework_offline">未连接</string>
     <string name="guide_framework_connected">已连接</string>
-    <string name="guide_status_unknown">未知</string>
     <string name="guide_sysui_scope">SystemUI 作用域</string>
-    <string name="guide_scope_ready">已配置</string>
-    <string name="guide_scope_not_ready">未配置</string>
-    <string name="guide_api_unsupported">API 不兼容</string>
-    <string name="guide_request_scope">申请 SystemUI 作用域</string>
     <string name="guide_scope_requesting">正在等待作用域授权…</string>
     <string name="guide_scope_request_failed">作用域申请未完成，请检查框架服务及模块管理器后重试</string>
-    <string name="guide_scope_note">请在兼容的模块框架管理器中启用归元，并将 SystemUI 添加到作用域。暂时无法设置时，可以稍后完成。</string>
     <string name="guide_done_title">欢迎使用</string>
     <string name="guide_start">进入归元</string>
     <string name="privacy_title">隐私政策</string>
@@ -730,14 +644,8 @@
     <string name="guide_root_granted">已授权</string>
     <string name="guide_root_unavailable">未授权或不可用</string>
     <string name="guide_root_not_checked">待检测</string>
-    <string name="guide_root_check_action">检测 Root 权限</string>
-    <string name="guide_root_explanation">进入权限页会检测 Root 状态，可能出现授权提示</string>
-    <string name="guide_diagnostics_optional">Root 权限 · 可选</string>
     <string name="guide_permissions_title">权限设置</string>
     <string name="guide_basic_title">基础设置</string>
-    <string name="guide_module_group">模块</string>
-    <string name="guide_permissions_note">SystemUI 作用域与 Root 权限都可以稍后设置</string>
-    <string name="guide_desktop_icon">显示桌面图标</string>
     <string name="terms_intro">本使用条款适用于归元（Guiyuan）应用及模块的安装、配置和使用，明确使用条件、权限边界、兼容性风险及开源许可。请特别注意第三条关于使用风险及第四条关于责任限制的约定；有关设备信息及诊断数据的处理方式，请参阅《隐私政策》。</string>
     <string name="privacy_local_body_2">归元不设用户账户，应用未声明 Android 的 INTERNET（网络访问）权限，并已关闭 Android 自动应用备份。归元不会自动向项目维护者上传用户设置、运行数据、报告或追踪文件。</string>
     <string name="privacy_scope_title">第二条 权限与系统访问</string>
@@ -779,9 +687,6 @@
     <string name="terms_title">使用条款</string>
     <string name="about_terms_summary">了解使用责任与兼容性说明</string>
     <string name="guide_permission_later">以下为可选权限</string>
-    <string name="guide_permission_hint">已授权的项目会显示勾号</string>
-    <string name="guide_terms_summary">查看软件使用条件与使用责任</string>
-    <string name="guide_policy_summary">了解本地数据、日志和导出方式</string>
     <string name="guide_important_note">重要提示</string>
     <string name="guide_framework_read_failed">状态读取失败</string>
     <string name="guide_framework_help">请在模块管理器中启用归元，并确认框架服务正常运行</string>
@@ -798,10 +703,8 @@
     <string name="guide_permission_warning_summary">框架服务或 SystemUI 作用域尚未确认就绪，归元图标可能无法生效。您可以稍后完成配置。Root 为可选权限。</string>
     <string name="guide_permission_return">返回配置</string>
     <string name="guide_permission_continue">仍然继续</string>
-    <string name="guide_purpose_label">作用说明</string>
     <string name="guide_guidance_label">处理建议</string>
     <string name="guide_refresh_status">刷新权限状态</string>
-    <string name="guide_permission_details">权限说明</string>
     <string name="guide_item_details">%1$s说明</string>
     <string name="privacy_choice_body_3">在适用法律规定的范围内，您有权通过下述联系渠道请求查阅、复制、更正或删除相关个人信息、撤回同意及行使其他法定权利。撤回同意不影响撤回前基于同意开展的个人信息处理活动的效力。维护者通常无法直接访问或删除仅保存在您设备上的信息。对于已提交至第三方平台的信息，您可根据实际情况联系相应接收方。</string>
     <string name="privacy_last_updated">最后更新：2026-12-07</string>
@@ -812,9 +715,6 @@
     <string name="guide_open_required_document">查看待阅读文件</string>
     <string name="performance_scenario">测试项目</string>
     <string name="performance_prepare_title">准备测试</string>
-    <string name="performance_prepare_duration">准备 %1$d 秒 · 采样 %2$d 秒</string>
-    <string name="performance_prepare_running">正在准备…</string>
-    <string name="performance_scenario_unverified">场景未确认</string>
     <string name="performance_app_idle">亮屏静置</string>
     <string name="performance_app_idle_guide">停留在测试页面即可，无需修改系统息屏时间</string>
     <string name="performance_app_idle_active">停留在测试页面，不要触摸屏幕</string>
@@ -831,16 +731,12 @@
     <string name="performance_mode_quick">快速测试</string>
     <string name="performance_mode_standard">标准测试</string>
     <string name="performance_round_duration">每轮准备 %1$d 秒 · 采样 %2$d 秒 × %3$d 轮</string>
-    <string name="performance_round_active">第 %1$d / %2$d 轮\n保持页面静置至测试结束</string>
     <string name="performance_round_number">第 %1$d 轮</string>
-    <string name="performance_repeatability">CPU 采样重复性</string>
-    <string name="performance_repeatability_value">中位数 %1$s · 范围 %2$s–%3$s</string>
     <string name="performance_environment_changed">测试环境或归元配置发生变化</string>
     <string name="performance_runtime_changed">测试期间模块运行实例发生变化</string>
     <string name="performance_environment_unavailable">缺少必要的环境信息，无法合并标准测试结果</string>
     <string name="performance_recorded_rounds">已记录轮次</string>
     <string name="performance_round_count">%1$d / %2$d</string>
-    <string name="performance_round_measured">已采集 CPU 数据，场景校验有限</string>
     <string name="performance_charging_changed">供电状态发生变化</string>
     <string name="performance_power_mode_changed">省电模式发生变化</string>
     <string name="performance_orientation_changed">屏幕方向发生变化</string>
@@ -850,7 +746,6 @@
     <string name="performance_home_launch_failed">无法打开系统桌面，未开始采样</string>
     <string name="performance_preflight_conditions">测试条件</string>
     <string name="performance_preflight_conditions_ready">符合要求</string>
-    <string name="performance_preflight_not_checked">未检查</string>
     <string name="performance_details">测试详情</string>
     <string name="performance_details_summary">模块活动、系统资源及采集环境</string>
     <string name="performance_round_status">轮次状态</string>
@@ -863,7 +758,6 @@
     <string name="performance_refresh_value">%1$.3f Hz</string>
     <string name="performance_temperature_value">%1$.1f °C</string>
     <string name="performance_window_overlap">采样重合时长（估算）</string>
-    <string name="performance_scope_help">测量范围说明</string>
     <string name="performance_host_still_visible">准备结束后归元仍处于可见状态，未接受外部场景采样</string>
     <string name="performance_host_returned">测试结束前返回归元，本轮已中断</string>
     <string name="performance_collecting">正在整理结果</string>
@@ -872,13 +766,8 @@
     <string name="performance_stop_after_round">结束后续测试</string>
     <string name="performance_activity_count_rate">%1$d 次 · %2$.2f 次/秒</string>
     <string name="performance_endpoints_changed">采样前后存在变化</string>
-    <string name="performance_interaction_cycle">交互步骤</string>
-    <string name="performance_interaction_cycle_summary">完整展开控制中心，短暂停留后收起，再等待下一次提示</string>
     <string name="performance_redraw_sources">重绘请求来源</string>
-    <string name="performance_redraw_sources_value">模型 %1$d · 颜色 %2$d · 配置 %3$d · 视口 %4$d · 其他 %5$d</string>
     <string name="performance_redraw_direct">动画与显示状态</string>
-    <string name="performance_redraw_direct_value">动画 %1$d · 恢复显示 %2$d · 已略过的重复显示 %3$d</string>
-    <string name="performance_redraw_evidence_note">重复可见性更新已跳过重绘请求</string>
     <string name="performance_cc_native_fraction">控制中心展开与收起</string>
     <string name="performance_cc_native_fraction_unavailable">未记录原生展开比例</string>
     <string name="performance_cc_native_fraction_value">展开→收起序列 %1$d 组 · 比例回调 %2$d 次</string>
@@ -888,7 +777,6 @@
     <string name="performance_cc_visibility_value">可见/隐藏 %1$d 组 · 回调 %2$d 次，非完整操作次数</string>
     <string name="performance_scope_resources">整个 SystemUI 进程的 CPU、内存和线程</string>
     <string name="performance_scope_activity">状态回调、模型与绘制耗时，以及跳过的重复刷新</string>
-    <string name="performance_last_result">最近一次测试</string>
     <string name="performance_open_running">查看测试</string>
     <string name="performance_estimated_time">预计用时</string>
     <string name="performance_variable_duration">以实际复现用时为准</string>
@@ -902,16 +790,11 @@
     <string name="performance_conditions_purpose">核对亮屏状态与测试方案</string>
     <string name="performance_conditions_standard_purpose">核对亮屏、温控和归元运行配置</string>
     <string name="performance_instruction_idle">保持静置</string>
-    <string name="performance_instruction_bright">保持亮屏</string>
-    <string name="performance_screen_auto">测试期间自动保持亮屏</string>
     <string name="performance_instruction_wait">等待开始采集</string>
     <string name="performance_cc_active">采集开始后按指引完成 %2$d 次展开与收起，每次 %1$d 秒</string>
     <string name="performance_instruction_cycle">展开与收起控制中心</string>
     <string name="performance_progress">测试进度</string>
-    <string name="performance_sampling_progress">采样进度</string>
-    <string name="performance_remaining_time">预计剩余时间</string>
     <string name="performance_waiting_boundary">等待采样结束</string>
-    <string name="performance_screen_status">屏幕状态</string>
     <string name="performance_trace_finished">测试已结束</string>
     <string name="performance_capture_results">采集结果</string>
     <string name="performance_finished">测试已完成</string>
@@ -934,7 +817,6 @@
     <string name="performance_history_status">%1$s · %2$s</string>
     <string name="performance_history_loading">正在加载测试记录…</string>
     <string name="performance_history_failed">无法读取或保存测试记录</string>
-    <string name="performance_history_retention">保留最近 %1$d 条测试记录</string>
     <string name="performance_details_elapsed">测试总耗时</string>
     <string name="performance_details_app_build">应用版本</string>
     <string name="performance_details_scope_note">系统资源按整个 SystemUI 进程统计\n模块活动按归元指定路径统计</string>
@@ -942,16 +824,12 @@
     <string name="performance_details_systemui_version">SystemUI 版本</string>
     <string name="performance_hold_still">请保持静置</string>
     <string name="performance_preparation_wait">采集开始后按下一步提示操作</string>
-    <string name="performance_prepare_remaining">准备剩余时间</string>
-    <string name="performance_round_remaining">本轮剩余时间</string>
     <string name="performance_round_label">测试轮次</string>
     <string name="performance_overall_progress">整体进度</string>
     <string name="performance_phase_status">当前状态</string>
-    <string name="performance_sampling_complete">采样结束</string>
     <string name="performance_detail_close">关闭</string>
     <string name="performance_detail_more">报告操作</string>
     <string name="performance_result_median">中位数</string>
-    <string name="performance_result_single">测量值</string>
     <string name="performance_result_min">最小值</string>
     <string name="performance_result_max">最大值</string>
     <string name="performance_history_all">全部</string>
@@ -980,15 +858,11 @@
     <string name="performance_state_receipts">状态调用与提交</string>
     <string name="performance_receipts_wifi">Wi-Fi</string>
     <string name="performance_receipts_mobile">移动信号</string>
-    <string name="performance_state_receipts_value">%1$s：完成 %2$d 次 · 提交 %3$d 次</string>
     <string name="performance_state_path_timing">状态处理耗时</string>
     <string name="performance_slow_paths">慢调用</string>
     <string name="performance_lifecycle_stages">启动与重载</string>
-    <string name="performance_lifecycle_stage_count">已记录 %1$d 个阶段</string>
     <string name="performance_lifecycle_stage_note">当前模块实例保留的阶段耗时，可能早于本次测试</string>
-    <string name="performance_slow_paths_value">保留 %1$d 条 · 达到采集阈值 %2$d 次</string>
     <string name="performance_slow_paths_note">最多保留指定路径中耗时达到 4 ms 的最长 8 次调用</string>
-    <string name="performance_state_path_timing_value">%1$s · 提交 %2$.3f ms / 未提交 %3$.3f ms</string>
     <string name="performance_state_receipts_note">统计指定状态路径的完成次数及提交次数</string>
     <string name="performance_history_delete_single_confirm">删除此测试记录？\n不再关联记录的自动追踪文件将一并清理，手动导出的文件保留</string>
     <string name="performance_history_sort">排序方式</string>
@@ -996,8 +870,6 @@
     <string name="performance_draw_timing">绘制逻辑耗时</string>
     <string name="performance_timing_scope_note">耗时为操作开始至完成的经过时间</string>
     <string name="performance_timing_no_samples">无调用样本</string>
-    <string name="performance_timing_value">%1$d 次 · 累计 %2$.3f ms\n平均 %3$.3f ms · 最长 %4$.3f ms</string>
-    <string name="performance_timing_bands_value">不足 1 ms：%1$d · 1–&lt;4 ms：%2$d\n4–&lt;8 ms：%3$d · 8 ms 及以上：%4$d</string>
     <string name="performance_timing_bands_unavailable">耗时分布不可用</string>
     <string name="performance_compare">对比记录</string>
     <string name="performance_compare_earlier">较早记录</string>
@@ -1017,7 +889,6 @@
     <string name="performance_compare_environment_differs">测试环境不同，仅展示数据</string>
     <string name="performance_compare_workload_unknown">交互次数未确认，仅展示数据</string>
     <string name="performance_compare_scope">标准测试取各轮中位数\n每轮 CPU 与模块采样窗口重合达到计划时长的 95% 时显示模块变化量\n耗时变化还要求各轮计时样本完整\n比较依据为已记录的测试条件</string>
-    <string name="performance_mode_cc_fixed">控制中心按指引采集一轮</string>
     <string name="performance_free_reproduction">自由复现</string>
     <string name="performance_review_results">查看测试结果</string>
     <string name="performance_trace_prepare_title">采集开始后复现卡顿</string>
@@ -1031,7 +902,6 @@
     <string name="performance_trace_manual_limits">系统追踪最长 10 分钟，文件大小上限为 256 MiB\n达到任一上限后，自由复现仍可继续</string>
     <string name="performance_trace_round_limits">每轮单独保存追踪文件，文件大小上限为 256 MiB</string>
     <string name="performance_task_with_trace">%1$s · 系统追踪</string>
-    <string name="performance_trace_saved_count">已保存 %1$d/%2$d 个追踪文件</string>
     <string name="performance_trace_native_ended">系统追踪在测试收尾前已结束</string>
     <string name="performance_trace_waiting">等待启动</string>
     <string name="performance_trace_starting">正在启动</string>
@@ -1041,8 +911,6 @@
     <string name="performance_trace_releasing">正在释放</string>
     <string name="performance_trace_attach_unavailable">无法重新连接追踪会话，结束状态未知</string>
     <string name="performance_trace_flush_failed">追踪数据刷新失败，部分事件可能缺失</string>
-    <string name="performance_trace_ftrace_span">调度事件跨度：%1$.1f 秒</string>
-    <string name="performance_trace_frame_span">帧时间线跨度：%1$.1f 秒</string>
     <string name="performance_explain_trace">亮屏复现卡顿 30 秒，尝试采集 20 秒系统追踪</string>
     <string name="performance_trace_guide">保持亮屏，按执行页提示操作</string>
     <string name="performance_trace_active">保持亮屏并复现卡顿</string>
@@ -1050,7 +918,6 @@
     <string name="performance_trace_privacy">系统追踪会增加采集开销，可能包含其他应用的活动信息。关联追踪文件不按时间过期，最多保留 20 份，总容量上限为 1 GiB。删除记录时清理不再关联记录的自动追踪文件</string>
     <string name="performance_trace_result">系统追踪文件</string>
     <string name="performance_trace_directory">保存目录：Download/Guiyuan</string>
-    <string name="performance_trace_saved">已保存：%1$s</string>
     <string name="performance_trace_not_saved">未保存：%1$s</string>
     <string name="performance_trace_unavailable">无追踪记录</string>
     <string name="performance_trace_start_failed">无法启动系统追踪</string>
@@ -1065,7 +932,6 @@
     <string name="performance_trace_sources_missing">缺少调度事件或帧时间线数据</string>
     <string name="performance_trace_completeness_unverified">追踪文件检查未完成</string>
     <string name="performance_explain_free">自由复现问题并记录模块活动，手动结束测试</string>
-    <string name="performance_mode_free_fixed">手动结束采集</string>
     <string name="performance_free_guide">保持亮屏，可切换应用复现问题</string>
     <string name="performance_free_active_title">现在复现问题</string>
     <string name="performance_free_active">保持亮屏，复现后返回归元结束测试</string>
@@ -1119,7 +985,6 @@
     <string name="performance_metric_retained_count">保留记录</string>
     <string name="performance_metric_before">测试前</string>
     <string name="performance_metric_after">测试后</string>
-    <string name="performance_metric_delta">变化量</string>
     <string name="performance_metric_memory_delta">%1$+.1f MiB</string>
     <string name="performance_metric_duration">采样时长</string>
     <string name="performance_metric_endpoint_read">采样时间不确定度</string>
