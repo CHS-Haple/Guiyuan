@@ -1135,7 +1135,7 @@
     <string name="update_about_summary">Check official GitHub releases</string>
     <string name="update_checking">Checking for updates</string>
     <string name="update_auto">Automatically check for updates</string>
-    <string name="update_auto_summary">Check official GitHub releases in the foreground, once per day at most</string>
+    <string name="update_auto_summary">Check for new releases when opening the app, at least 24 hours apart</string>
     <string name="update_available">New version available</string>
     <string name="update_up_to_date">You have the latest release</string>
     <string name="update_installed_newer">Installed build is newer than the latest release</string>
