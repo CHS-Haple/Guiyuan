@@ -51,6 +51,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private fun comparisonOf(result: ReleaseCheck?): ReleaseComparison? =
     (result as? ReleaseCheck.Success)?.release?.let {
@@ -142,9 +143,12 @@ private fun ReleaseSheetLayout(
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
 private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, modifier: Modifier) {
+    val canScroll = scroll.canScrollBackward || scroll.canScrollForward
     Box(modifier.widthIn(max = 440.dp).fillMaxWidth()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(scroll)
+            Modifier.fillMaxSize()
+                .then(if (canScroll) Modifier.scrollEndHaptic() else Modifier)
+                .verticalScroll(scroll)
                 .padding(bottom = 12.dp),
         ) {
             ReleaseSheetOverview(display)
