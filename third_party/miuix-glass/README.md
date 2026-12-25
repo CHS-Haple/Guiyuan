@@ -7,17 +7,17 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The accepted graph targets `0.9.5-7073c7f3-SNAPSHOT` at
-  `7073c7f327e3cbc220f137ab2691fdcd34d76538`.
-  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51075783550),
-  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51075783658)
-  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51075783500)
-  were checked at this revision: publication and example succeeded; full tests
-  failed overall (Android assembly passed, macOS job cancelled). Published
-  Android package listings match the snapshot. Independent Maven compilation,
-  source-matched Guiyuan CI and focused device acceptance passed in
-  [#2232](https://github.com/CHS-Haple/Guiyuan/pull/2232); see
-  [CURRENT](../../docs/development/CURRENT.md) for device evidence and limits.
+- The pinned graph targets `0.9.5-07186eb1-SNAPSHOT` at
+  `07186eb17090a5a4f8e49c4819cf0a4fd5039466`.
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51739151239),
+  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51739151364)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51739151309)
+  succeeded at this revision. The nine Android package listings correspond to
+  the same snapshot. Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
+  fixes dismissal during bottom-sheet drag rebound in the shared layout;
+  only an already off-screen sheet skips the slide and scrim fade.
+  Guiyuan uses the published overlay host without a local dismissal patch.
+  See [CURRENT](../../docs/development/CURRENT.md) for device evidence and limits.
   The graph retains backdrop self-sampling and
   detach guards, public named `onDrawUnderlay`, smooth Glass corners and
   Pager accessibility. Keep capture/consumer ownership and do not bypass
