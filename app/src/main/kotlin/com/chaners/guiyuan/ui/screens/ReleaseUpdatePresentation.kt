@@ -39,8 +39,8 @@ import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.UpdateFailure
 import com.chaners.guiyuan.update.compareRelease
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
@@ -189,13 +189,13 @@ private fun ReleaseSheetOverview(display: ReleaseSheetDisplay) {
 private fun ReleaseVersionCard(display: ReleaseSheetDisplay) {
     val release = display.release
     val comparison = comparisonOf(display.result)
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
             title = stringResource(R.string.update_installed_identity),
             summary = fullAppVersion(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID),
         )
         if (release != null && (display.cached || comparison != ReleaseComparison.Current)) {
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            ReleaseSectionDivider(Modifier.padding(horizontal = 16.dp))
             BasicComponent(
                 title = stringResource(
                     when {
@@ -220,11 +220,15 @@ private fun ReleaseRequestDetails(failure: ReleaseCheck.Failed?) {
         stringResource(R.string.update_retry_at,
             DateFormat.getDateFormat(context).format(date), DateFormat.getTimeFormat(context).format(date))
     }
-    val status = failure.httpStatus
-    if (status != null) {
-        BasicComponent(title = stringResource(R.string.update_http_status, status), summary = retryAt)
-    } else if (retryAt != null) {
-        BasicComponent(title = retryAt)
+    val status = failure.httpStatus?.let { stringResource(R.string.update_http_status, it) }
+    val detail = listOfNotNull(status, retryAt).joinToString(" · ")
+    if (detail.isNotEmpty()) {
+        Text(
+            text = detail,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }
 

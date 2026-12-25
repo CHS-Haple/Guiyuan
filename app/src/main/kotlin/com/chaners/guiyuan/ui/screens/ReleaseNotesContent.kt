@@ -29,10 +29,20 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** A visible theme-aware separator on translucent sheet/card backgrounds. */
+@Composable
+internal fun ReleaseSectionDivider(modifier: Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        thickness = 1.dp,
+        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+    )
+}
+
 @Composable
 internal fun ReleaseNotesHeading(cached: Boolean) {
     Spacer(Modifier.height(24.dp))
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
+    ReleaseSectionDivider(Modifier.padding(horizontal = 8.dp))
     Spacer(Modifier.height(20.dp))
     Text(
         text = stringResource(if (cached) R.string.update_cached_changelog else R.string.update_changelog),
