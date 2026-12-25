@@ -110,7 +110,6 @@
     <string name="performance_guide">测试指引</string>
     <string name="performance_guide_idle_title">桌面静置</string>
     <string name="performance_guide_interaction_title">控制中心交互</string>
-    <string name="performance_guide_interaction_summary">停留在测试页面，准备约 %1$d 秒后按指引完成 %3$d 个操作阶段，每阶段 %2$d 秒</string>
     <string name="performance_guide_common_summary">测试期间保持供电状态和归元设置不变，避免重启 SystemUI</string>
     <string name="performance_guide_cancelling_summary">正在结束采集并释放资源</string>
     <string name="performance_test_title">性能诊断</string>
@@ -716,7 +715,6 @@
     <string name="performance_scenario">测试项目</string>
     <string name="performance_prepare_title">准备测试</string>
     <string name="performance_app_idle">亮屏静置</string>
-    <string name="performance_app_idle_guide">停留在测试页面即可，无需修改系统息屏时间</string>
     <string name="performance_app_idle_active">停留在测试页面，不要触摸屏幕</string>
     <string name="performance_protocol_unavailable">当前息屏时间不足，请选择亮屏静置</string>
     <string name="performance_interrupted">测试已中断</string>
