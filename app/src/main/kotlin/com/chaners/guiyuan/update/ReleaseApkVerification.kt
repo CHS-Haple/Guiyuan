@@ -7,6 +7,8 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -27,8 +29,8 @@ internal fun verifyDownloadedRelease(
     val privateFile = releaseInstallFile(context, id)
     val valid = runCatching {
         privateFile.parentFile?.mkdirs()
-        if (!copyDownloadedApk(manager, id, privateFile, asset.size)) return@runCatching false
-        privateFile.length() == asset.size && matchesDigest(privateFile, asset.sha256) &&
+        copyDownloadedApk(manager, id, privateFile, asset.size) &&
+            privateFile.length() == asset.size && matchesDigest(privateFile, asset.sha256) &&
             matchesInstalledPackage(context, privateFile, release.version)
     }.getOrDefault(false)
     if (!valid) {
@@ -40,19 +42,21 @@ internal fun verifyDownloadedRelease(
 
 private fun copyDownloadedApk(manager: DownloadManager, id: Long, file: File, expectedSize: Long): Boolean {
     return ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(id)).use { input ->
-        file.outputStream().use { output ->
-            var written = 0L
-            val buffer = ByteArray(32 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                written += count
-                if (written > expectedSize) return false
-                output.write(buffer, 0, count)
-            }
-            written == expectedSize
-        }
+        file.outputStream().use { output -> copyExpectedSize(input, output, expectedSize) }
     }
+}
+
+private fun copyExpectedSize(input: InputStream, output: OutputStream, expectedSize: Long): Boolean {
+    var written = 0L
+    val buffer = ByteArray(32 * 1024)
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        written += count
+        if (written > expectedSize) return false
+        output.write(buffer, 0, count)
+    }
+    return written == expectedSize
 }
 
 private fun matchesInstalledPackage(context: Context, file: File, version: String): Boolean {
@@ -67,18 +71,20 @@ private fun matchesInstalledPackage(context: Context, file: File, version: Strin
 }
 
 internal fun matchesDigest(file: File, expected: String): Boolean {
-    val digest = MessageDigest.getInstance("SHA-256")
     return try {
-        file.inputStream().use { stream ->
-            val buffer = ByteArray(32 * 1024)
-            while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        HexFormat.of().formatHex(digest.digest()) == expected
+        file.inputStream().use { stream -> sha256(stream) } == expected
     } catch (_: IOException) {
         false
     }
+}
+
+private fun sha256(stream: InputStream): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(32 * 1024)
+    while (true) {
+        val count = stream.read(buffer)
+        if (count < 0) break
+        digest.update(buffer, 0, count)
+    }
+    return HexFormat.of().formatHex(digest.digest())
 }
