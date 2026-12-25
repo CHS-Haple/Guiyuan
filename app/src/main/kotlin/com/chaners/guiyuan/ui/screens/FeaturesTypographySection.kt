@@ -11,6 +11,7 @@ import com.chaners.guiyuan.settings.FontFamilyChoice
 import com.chaners.guiyuan.settings.FontWeightMode
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
+import com.chaners.guiyuan.settings.resolvedDisplayFamily
 
 internal fun LazyListScope.featureTypographySection(
     search: PageSearch,
@@ -40,15 +41,23 @@ internal fun LazyListScope.featureTypographySection(
 private fun FontFamilyPreference(selected: FontFamilyChoice, repo: VisualRepo, enabled: Boolean) {
     val configuration = LocalConfiguration.current
     val available = remember(configuration) {
-        FontFamilyChoice.entries.filter { it == FontFamilyChoice.SYSTEM || it.resolve() != null }
+        FontFamilyChoice.entries.mapNotNull { choice ->
+            if (choice == FontFamilyChoice.SYSTEM) choice to null
+            else choice.resolve()?.let { choice to it.resolvedDisplayFamily() }
+        }.toMap()
     }
     val choices = remember(available, selected) {
-        if (selected in available) available else available + selected
+        if (selected in available) available.keys.toList() else available.keys.toList() + selected
     }
     UiDropdownPreference(
         items = choices.map {
             val label = stringResource(fontFamilyLabel(it))
-            if (it in available) label else stringResource(R.string.font_family_missing_option, label)
+            val familyName = available[it]
+            when {
+                it !in available -> stringResource(R.string.font_family_missing_option, label)
+                familyName == null || familyName.equals(label, ignoreCase = true) -> label
+                else -> stringResource(R.string.font_family_named_option, label, familyName)
+            }
         },
         selectedIndex = choices.indexOf(selected),
         title = stringResource(R.string.font_family_title),
