@@ -107,7 +107,7 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The MIUIX candidate in `gradle.properties` pins published snapshot `7073c7f3`.
+The accepted MIUIX graph in `gradle.properties` pins snapshot `7073c7f3`.
 Its convex squircle contours keep curved card sources eligible for Expansion.
 Local Liquid, Glass touch and preview geometry follow the upstream floating-bar
 corner-derived minimum inset (12–28 dp, 21 dp for unknown corners).
@@ -153,21 +153,16 @@ acceptance across all devices or HyperOS 4.0.100.
   implementation, retaining native title slots and popup Back lifecycle.
   The progressive-blur switch applies to app bars and eligible Sheet headers,
   including onboarding. All seven app Sheet callers supply actual scroll
-  offsets; the wrapper derives header layout and action material from the
-  same preference and leaves dim to the native default. Fixed headers use
-  native ordinary actions. The card More remains ordinary regardless of the
-  setting.
+  offsets; layout and action material use that same preference, and dim
+  remains native. Fixed headers use ordinary actions.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
   and preserves the scheme/editor hierarchy. Navigation-level battery colour
   and performance report Sheets sample the original page backdrop independently,
   using native dim and preserving the local backdrop for owned menus and dialogs.
-  The individual surface/background roles remain unchanged. Its custom-scheme More control
-  uses upstream `basic.IconButton` without the floating glass shadow.
-  Progressive Sheet header Glass actions inherit the scroll-linked material
-  and shadow; fixed non-overlay Sheet headers use ordinary actions as in the
-  pinned upstream half-sheet example.
+  The custom-scheme More control remains an ordinary `basic.IconButton`; see
+  the Glass integration boundary for header and material details.
 - Scroll ownership follows the public MIUIX scrollbar APIs: measured columns
   use ScrollState; lazy log lists use the native estimated indicator. Hub
   browsing and search lists with heterogeneous card heights retain the
@@ -216,11 +211,11 @@ acceptance across all devices or HyperOS 4.0.100.
   code paths and CI rather than dated issue exports, and resolve coherent
   batches without changing accepted behavior for cosmetic cleanup.
 
-Historical signed candidates, rejected experiments and release qualification
-are available in [Releases](https://github.com/CHS-Haple/Guiyuan/releases),
+Historical qualification and experiments belong in
+[Releases](https://github.com/CHS-Haple/Guiyuan/releases),
 [CHANGELOG](../../CHANGELOG.md), related PRs/issues, CI and the
-[previous handoff](https://github.com/CHS-Haple/Guiyuan/blob/1f9b428cce5eb2be54ff6c97b9637d0e2d9c9909/docs/development/CURRENT.md).
-They are not separate current baselines.
+[previous handoff](https://github.com/CHS-Haple/Guiyuan/blob/1f9b428cce5eb2be54ff6c97b9637d0e2d9c9909/docs/development/CURRENT.md),
+not separate current baselines.
 
 [stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.0
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
