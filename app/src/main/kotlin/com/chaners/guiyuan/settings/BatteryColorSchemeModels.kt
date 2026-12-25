@@ -102,6 +102,18 @@ internal data class BatteryColorSchemeEntries(
         }
 }
 
+/** Construct all six persisted entries in their declared field order. */
+internal inline fun batteryColorSchemeEntries(
+    entry: (BatteryColorSlot) -> BatteryColorSchemeEntry,
+): BatteryColorSchemeEntries = BatteryColorSchemeEntries(
+    normal = entry(BatteryColorSlot.NORMAL),
+    powerSave = entry(BatteryColorSlot.POWER_SAVE),
+    performance = entry(BatteryColorSlot.PERFORMANCE),
+    superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
+    charging = entry(BatteryColorSlot.CHARGING),
+    low = entry(BatteryColorSlot.LOW),
+)
+
 @Serializable
 internal data class BatteryCustomColorScheme(
     val id: Int,

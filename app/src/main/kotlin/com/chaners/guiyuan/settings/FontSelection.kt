@@ -43,22 +43,27 @@ internal data class FontSelection(
 
 // Resolve the actual family of the selected face for the relevant numeric/Latin glyphs.
 // A generic Android family alias is not necessarily the installed font's family name.
-internal fun Typeface.resolvedDisplayFamily(): String? = runCatching {
-    val sample = "0123456789G"
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = this@resolvedDisplayFamily
-        textSize = 32f
-    }
-    val glyphs = TextRunShaper.shapeTextRun(sample, 0, sample.length, 0, sample.length, 0f, 0f, false, paint)
-    if (glyphs.glyphCount() == 0) return@runCatching null
-    val font = glyphs.getFont(0)
-    if ((0 until glyphs.glyphCount()).any {
-            val actual = glyphs.getFont(it)
-            glyphs.getGlyphId(it) == 0 || actual.sourceIdentifier != font.sourceIdentifier ||
-                actual.ttcIndex != font.ttcIndex
+internal fun Typeface.resolvedDisplayFamily(): String? {
+    return try {
+        val sample = "0123456789G"
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = this@resolvedDisplayFamily
+            textSize = 32f
         }
-    ) return@runCatching null
-    val buffer = font.buffer.duplicate()
-    if (buffer.remaining() !in 1..64 * 1024 * 1024) return@runCatching null
-    FontFamilyNames.displayName(buffer, font.ttcIndex)
-}.onFailure(NativeFontAxis::rethrowFatal).getOrNull()
+        val glyphs = TextRunShaper.shapeTextRun(sample, 0, sample.length, 0, sample.length, 0f, 0f, false, paint)
+        if (glyphs.glyphCount() == 0) return null
+        val font = glyphs.getFont(0)
+        if ((0 until glyphs.glyphCount()).any {
+                val actual = glyphs.getFont(it)
+                glyphs.getGlyphId(it) == 0 || actual.sourceIdentifier != font.sourceIdentifier ||
+                    actual.ttcIndex != font.ttcIndex
+            }
+        ) return null
+        val buffer = font.buffer.duplicate()
+        if (buffer.remaining() !in 1..64 * 1024 * 1024) return null
+        FontFamilyNames.displayName(buffer, font.ttcIndex)
+    } catch (error: Throwable) {
+        NativeFontAxis.rethrowFatal(error)
+        null
+    }
+}
