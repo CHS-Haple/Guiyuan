@@ -1,7 +1,8 @@
 package com.chaners.guiyuan.ui.screens
 
+import android.widget.Toast
+
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,7 +10,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.update.ReleaseCheck
@@ -19,7 +19,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 /** About owns its transient check result and sheet visibility. The app owns the actual request. */
@@ -31,7 +30,14 @@ internal class AboutReleaseCheck(private val app: GyApplication, private val sco
         private set
 
     fun start() {
-        if (app.performanceSession.busy.value || updates.checking) return
+        if (app.performanceSession.busy.value) {
+            Toast.makeText(app, R.string.update_performance_busy, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (updates.checking) {
+            Toast.makeText(app, R.string.update_checking, Toast.LENGTH_SHORT).show()
+            return
+        }
         result = null
         visible = true
         scope.launch {
@@ -56,9 +62,12 @@ internal fun rememberAboutReleaseCheck(app: GyApplication): AboutReleaseCheck {
 
 @Composable
 internal fun AboutReleaseCheckPreference(check: AboutReleaseCheck) {
-    val app = LocalContext.current.applicationContext as GyApplication
-    val busy by app.performanceSession.busy.collectAsState()
-    ReleaseCheckPreference(check.updates.checking, busy, check::start)
+    BasicComponent(
+        title = stringResource(R.string.update_title),
+        summary = stringResource(R.string.update_about_summary),
+        startAction = { SemanticLeadingIcon(rememberSymbolPainter(MiuixIcons.Symbol.Update)) },
+        onClick = check::start,
+    )
 }
 
 @Composable
@@ -72,24 +81,5 @@ internal fun AutomaticReleaseUpdatePreference() {
         },
         checked = updates.automatic,
         onCheckedChange = updates::setAutomaticEnabled,
-    )
-}
-
-@Composable
-internal fun ReleaseCheckPreference(checking: Boolean, performanceBusy: Boolean, onCheck: () -> Unit) {
-    val enabled = !checking && !performanceBusy
-    BasicComponent(
-        title = stringResource(R.string.update_title),
-        summary = stringResource(
-            when {
-                checking -> R.string.update_checking
-                performanceBusy -> R.string.update_performance_busy
-                else -> R.string.update_about_summary
-            },
-        ),
-        startAction = { SemanticLeadingIcon(rememberSymbolPainter(MiuixIcons.Symbol.Update), enabled = enabled) },
-        endActions = { if (checking) CircularProgressIndicator(size = 22.dp, strokeWidth = 2.dp) },
-        enabled = enabled,
-        onClick = onCheck,
     )
 }
