@@ -240,6 +240,12 @@ private fun logLifecycleSummary(context: Context, entry: LogEntry, separator: St
             EVENT_VISUAL_SETTINGS_CHANGED -> visualSettingChangeSummary(context, entry, separator)
                 ?: joinLogSummaryParts(separator, state, reason)
 
+            EVENT_PRESENTATION_RESOLVE -> joinLogSummaryParts(separator,
+                fields["tint"] ?: fields["networkType"],
+                fields["tintAuthority"] ?: fields["mode"],
+                reason,
+            ).ifBlank { joinLogSummaryParts(separator, state, reason) }
+
             EVENT_DIAGNOSTICS_LEVEL -> joinLogSummaryParts(separator,
                 when (fields[LOG_FIELD_LEVEL]) {
                     "detailed" -> context.getString(R.string.diagnostics_mode_detailed)
@@ -279,15 +285,6 @@ private fun logLifecycleSummary(context: Context, entry: LogEntry, separator: St
             }
         }
     return summary
-}
-
-/** A completed visual adjustment reports its localized setting and endpoint values. */
-private fun visualSettingChangeSummary(context: Context, entry: LogEntry, separator: String): String? {
-    val from = entry.fields["previousValue"] ?: return null
-    val to = entry.fields["finalValue"] ?: return null
-    val key = entry.fields["setting"]
-    val label = key?.let { visualSettingLabels[it] }?.let { context.getString(it) } ?: key
-    return joinLogSummaryParts(separator, label, "$from → $to")
 }
 
 private fun formatMicros(micros: Long): String =
@@ -332,31 +329,3 @@ internal val RUNTIME_EVENTS =
         EVENT_AOD_STATE,
         EVENT_AOD_TARGET,
     )
-
-private val visualSettingLabels = mapOf(
-    "bothSidesActivityScale" to R.string.both_sides_activity_size,
-    "bothSidesActivityOffsetY" to R.string.both_sides_activity_vertical_offset,
-    "bothSidesChargingOffsetY" to R.string.both_sides_charging_vertical_offset,
-    "mobileTypeBottomOffsetY" to R.string.mobile_type_bottom_offset,
-    "topTextScale" to R.string.battery_top_text_size,
-    "topTextWeight" to R.string.battery_top_text_weight,
-    "topOffsetY" to R.string.top_info_vertical_offset,
-    "wifiOffsetY" to R.string.wifi_vertical_offset,
-    "mobileTypeOffsetY" to R.string.mobile_type_vertical_offset,
-    "curvedSignalDotOffsetY" to R.string.mobile_signal_dot_vertical_offset,
-    "horizontalSignalDotOffsetY" to R.string.mobile_signal_dot_vertical_offset,
-    "bothSidesSignalDotOffsetY" to R.string.mobile_signal_dot_vertical_offset,
-    "topChargingIconScale" to R.string.battery_top_charging_icon_size,
-    "combinedScale" to R.string.combined_size,
-    "outerWeightScale" to R.string.outer_weight,
-    "wifiScale" to R.string.wifi_size,
-    "wifiWeight" to R.string.wifi_weight,
-    "airplaneScale" to R.string.airplane_size,
-    "airplaneWeight" to R.string.airplane_weight,
-    "noSimScale" to R.string.no_sim_size,
-    "mobileTypeScale" to R.string.mobile_type_size,
-    "mobileTypeWeight" to R.string.mobile_type_weight,
-    "wifiStandardScale" to R.string.wifi_standard_size,
-    "wifiStandardWeight" to R.string.wifi_standard_weight,
-    "vpnNetworkColor" to R.string.vpn_network_color,
-)

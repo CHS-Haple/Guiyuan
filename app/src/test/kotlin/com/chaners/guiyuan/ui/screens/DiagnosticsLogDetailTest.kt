@@ -16,6 +16,7 @@ private const val DETAIL_REASON = "reason"
 private const val DETAIL_TRACE_ID = "traceId"
 private const val DETAIL_OWNER = "owner"
 private const val DETAIL_FALSE = "false"
+private const val DETAIL_READY = "ready"
 
 class DiagnosticsLogDetailTest {
     @Test
@@ -63,17 +64,34 @@ class DiagnosticsLogDetailTest {
     }
 
     @Test
+    fun mergedStatusEvidencePrioritizesTintAndAuthority() {
+        val entry = diagTestLogcat(DiagProtocol.format(
+            EVENT_PRESENTATION_RESOLVE, "statusIcons", DETAIL_READY,
+            mapOf(
+                DETAIL_SOURCE to "observerAttach", "tint" to "bf000000",
+                "tintAuthority" to "dispatcher-location-aware", "tintAnchorSlot" to "volume",
+                "noSimVisible" to DETAIL_FALSE, "peerTint" to "bf000000", "vpnVisible" to "true",
+            ),
+        ))
+        assertEquals(
+            listOf("tint", "tintAuthority", "noSimVisible", "tintAnchorSlot", DETAIL_SOURCE),
+            logDetailFields(entry).map { it.first },
+        )
+        assertTrue(entry.raw.contains("peerTint=bf000000"))
+    }
+
+    @Test
     fun compactLogSummaryElidesOnlyUnqualifiedRepeatedLifecycleStates() {
         fun entry(event: String, state: String) =
             diagTestLogcat(DiagProtocol.format(event = event, component = "runtime", state = state))
-        val ready = entry("module.loaded", "ready")
+        val ready = entry("module.loaded", DETAIL_READY)
         assertTrue(shouldElideLogSummaryState(ready, null, false))
         assertFalse(shouldElideLogSummaryState(ready, "native-read", false))
         assertFalse(shouldElideLogSummaryState(ready, null, true))
         assertFalse(shouldElideLogSummaryState(entry("module.loaded", "pending"), null, false))
         assertTrue(shouldElideLogSummaryState(entry("runtime.teardown", "released"), null, false))
         assertTrue(shouldElideLogSummaryState(entry("hotReload.prepare", "preparing"), null, false))
-        assertFalse(shouldElideLogSummaryState(entry("connectivity", "ready"), null, false))
+        assertFalse(shouldElideLogSummaryState(entry("connectivity", DETAIL_READY), null, false))
     }
 
     @Test

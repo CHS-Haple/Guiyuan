@@ -4,17 +4,18 @@ import android.os.Handler
 import android.os.Looper
 import com.chaners.guiyuan.settings.BatteryColorSlot
 import com.chaners.guiyuan.settings.VisualCfg
+import kotlin.reflect.KProperty1
 
 internal data class VisualAdjustment(
     val setting: String,
-    val from: Number,
-    val to: Number,
+    val from: Any?,
+    val to: Any?,
     val updates: Int = 1,
 )
 
 // Only diagnostic emission waits for idle. Rendering has already consumed each snapshot.
 internal class VisualChangeLog(
-    private val emit: (VisualCfg, VisualAdjustment?) -> Unit,
+    private val emit: (List<VisualAdjustment>) -> Unit,
 ) : Runnable {
     private val handler by lazy { Handler(Looper.getMainLooper()) }
     private var last: VisualCfg? = null
@@ -29,7 +30,12 @@ internal class VisualChangeLog(
             return
         }
         if (before == next) return
-        val change = before.adjustmentTo(next)
+        val changes = before.changesTo(next)
+        if (changes.isEmpty()) {
+            last = next
+            return
+        }
+        val change = changes.singleOrNull()?.takeIf { it.from is Number && it.to is Number }
         val active = pending
         if (active != null) {
             handler.removeCallbacks(this)
@@ -37,7 +43,7 @@ internal class VisualChangeLog(
         }
         last = next
         if (change == null) {
-            emit(next, null)
+            emit(changes)
         } else {
             pending = pending?.let { it.copy(to = change.to, updates = it.updates + 1) } ?: change
             if (!handler.postDelayed(this, 350L)) run()
@@ -48,7 +54,7 @@ internal class VisualChangeLog(
     override fun run() {
         val change = pending ?: return
         pending = null
-        last?.let { emit(it, change) }
+        emit(listOf(change))
     }
 
     @Synchronized
@@ -64,80 +70,41 @@ internal class VisualChangeLog(
     }
 }
 
-// Compare applied snapshots, not preference keys. A profile switch or a multi-key
-// restore must never be attributed to just the first changed slider.
-private fun VisualCfg.adjustmentTo(next: VisualCfg): VisualAdjustment? {
-    fun single(name: String, from: Number, to: Number, candidate: VisualCfg) =
-        if (candidate == next) VisualAdjustment(name, from, to) else null
+// Compare applied snapshots using their typed getters. Only single numeric adjustments
+// are coalesced; switches and multi-setting restores keep the full change record.
+private val visualFields: List<KProperty1<VisualCfg, *>> = listOf(
+    VisualCfg::layout, VisualCfg::dualSignal, VisualCfg::dualRowDotArrangement,
+    VisualCfg::bothSidesShowActivity, VisualCfg::bothSidesHideIdleActivity,
+    VisualCfg::bothSidesBottomCharging, VisualCfg::bothSidesActivityScale,
+    VisualCfg::bothSidesActivityOffsetY, VisualCfg::bothSidesChargingOffsetY,
+    VisualCfg::singleRowDotArrangement, VisualCfg::fixedLowerOpening,
+    VisualCfg::mobileTypeBottomOffsetY, VisualCfg::mobileFollowsBatteryColor,
+    VisualCfg::centerFollowsBatteryColor, VisualCfg::showTopReadout,
+    VisualCfg::topTextFollowsBatteryColor, VisualCfg::showChargingIcon,
+    VisualCfg::topChargingIconOnLeft, VisualCfg::topChargingIconFollowsBatteryColor,
+    VisualCfg::fillFollowsRetract, VisualCfg::ccTintTransition,
+    VisualCfg::topTextScale, VisualCfg::topTextWeight, VisualCfg::topOffsetY,
+    VisualCfg::wifiOffsetY, VisualCfg::mobileTypeOffsetY, VisualCfg::curvedSignalDotOffsetY,
+    VisualCfg::horizontalSignalDotOffsetY, VisualCfg::bothSidesSignalDotOffsetY,
+    VisualCfg::topChargingIconScale, VisualCfg::combinedScale, VisualCfg::outerWeightScale,
+    VisualCfg::wifiScale, VisualCfg::wifiWeight, VisualCfg::airplaneScale,
+    VisualCfg::airplaneWeight, VisualCfg::noSimScale, VisualCfg::mobileTypeScale,
+    VisualCfg::mobileTypeWeight, VisualCfg::wifiStandardMode, VisualCfg::wifiStandardScale,
+    VisualCfg::wifiStandardWeight, VisualCfg::vpnNetworkColor, VisualCfg::batteryColorPreset,
+)
 
-    return when {
-        bothSidesActivityScale != next.bothSidesActivityScale ->
-            single("bothSidesActivityScale", bothSidesActivityScale, next.bothSidesActivityScale, copy(bothSidesActivityScale = next.bothSidesActivityScale))
-        bothSidesActivityOffsetY != next.bothSidesActivityOffsetY ->
-            single("bothSidesActivityOffsetY", bothSidesActivityOffsetY, next.bothSidesActivityOffsetY, copy(bothSidesActivityOffsetY = next.bothSidesActivityOffsetY))
-        bothSidesChargingOffsetY != next.bothSidesChargingOffsetY ->
-            single("bothSidesChargingOffsetY", bothSidesChargingOffsetY, next.bothSidesChargingOffsetY, copy(bothSidesChargingOffsetY = next.bothSidesChargingOffsetY))
-        mobileTypeBottomOffsetY != next.mobileTypeBottomOffsetY ->
-            single("mobileTypeBottomOffsetY", mobileTypeBottomOffsetY, next.mobileTypeBottomOffsetY, copy(mobileTypeBottomOffsetY = next.mobileTypeBottomOffsetY))
-        topTextScale != next.topTextScale ->
-            single("topTextScale", topTextScale, next.topTextScale, copy(topTextScale = next.topTextScale))
-        topTextWeight != next.topTextWeight ->
-            single("topTextWeight", topTextWeight, next.topTextWeight, copy(topTextWeight = next.topTextWeight))
-        topOffsetY != next.topOffsetY ->
-            single("topOffsetY", topOffsetY, next.topOffsetY, copy(topOffsetY = next.topOffsetY))
-        wifiOffsetY != next.wifiOffsetY ->
-            single("wifiOffsetY", wifiOffsetY, next.wifiOffsetY, copy(wifiOffsetY = next.wifiOffsetY))
-        mobileTypeOffsetY != next.mobileTypeOffsetY ->
-            single("mobileTypeOffsetY", mobileTypeOffsetY, next.mobileTypeOffsetY, copy(mobileTypeOffsetY = next.mobileTypeOffsetY))
-        curvedSignalDotOffsetY != next.curvedSignalDotOffsetY ->
-            single("curvedSignalDotOffsetY", curvedSignalDotOffsetY, next.curvedSignalDotOffsetY, copy(curvedSignalDotOffsetY = next.curvedSignalDotOffsetY))
-        horizontalSignalDotOffsetY != next.horizontalSignalDotOffsetY ->
-            single("horizontalSignalDotOffsetY", horizontalSignalDotOffsetY, next.horizontalSignalDotOffsetY, copy(horizontalSignalDotOffsetY = next.horizontalSignalDotOffsetY))
-        bothSidesSignalDotOffsetY != next.bothSidesSignalDotOffsetY ->
-            single("bothSidesSignalDotOffsetY", bothSidesSignalDotOffsetY, next.bothSidesSignalDotOffsetY, copy(bothSidesSignalDotOffsetY = next.bothSidesSignalDotOffsetY))
-        topChargingIconScale != next.topChargingIconScale ->
-            single("topChargingIconScale", topChargingIconScale, next.topChargingIconScale, copy(topChargingIconScale = next.topChargingIconScale))
-        combinedScale != next.combinedScale ->
-            single("combinedScale", combinedScale, next.combinedScale, copy(combinedScale = next.combinedScale))
-        outerWeightScale != next.outerWeightScale ->
-            single("outerWeightScale", outerWeightScale, next.outerWeightScale, copy(outerWeightScale = next.outerWeightScale))
-        wifiScale != next.wifiScale ->
-            single("wifiScale", wifiScale, next.wifiScale, copy(wifiScale = next.wifiScale))
-        wifiWeight != next.wifiWeight ->
-            single("wifiWeight", wifiWeight, next.wifiWeight, copy(wifiWeight = next.wifiWeight))
-        airplaneScale != next.airplaneScale ->
-            single("airplaneScale", airplaneScale, next.airplaneScale, copy(airplaneScale = next.airplaneScale))
-        airplaneWeight != next.airplaneWeight ->
-            single("airplaneWeight", airplaneWeight, next.airplaneWeight, copy(airplaneWeight = next.airplaneWeight))
-        noSimScale != next.noSimScale ->
-            single("noSimScale", noSimScale, next.noSimScale, copy(noSimScale = next.noSimScale))
-        mobileTypeScale != next.mobileTypeScale ->
-            single("mobileTypeScale", mobileTypeScale, next.mobileTypeScale, copy(mobileTypeScale = next.mobileTypeScale))
-        mobileTypeWeight != next.mobileTypeWeight ->
-            single("mobileTypeWeight", mobileTypeWeight, next.mobileTypeWeight, copy(mobileTypeWeight = next.mobileTypeWeight))
-        wifiStandardScale != next.wifiStandardScale ->
-            single("wifiStandardScale", wifiStandardScale, next.wifiStandardScale, copy(wifiStandardScale = next.wifiStandardScale))
-        wifiStandardWeight != next.wifiStandardWeight ->
-            single("wifiStandardWeight", wifiStandardWeight, next.wifiStandardWeight, copy(wifiStandardWeight = next.wifiStandardWeight))
-        else -> colorAdjustmentTo(next)
+// vpnNetworkLastColor is remembered picker state, not an applied appearance.
+internal fun VisualCfg.changesTo(next: VisualCfg): List<VisualAdjustment> = buildList {
+    fun addChange(key: String, before: Any?, after: Any?) {
+        if (before != after) add(VisualAdjustment(key, before, after))
     }
-}
-
-private fun VisualCfg.colorAdjustmentTo(next: VisualCfg): VisualAdjustment? {
-    fun single(name: String, from: Number, to: Number, candidate: VisualCfg) =
-        if (candidate == next) VisualAdjustment(name, from, to) else null
-
-    return when {
-        vpnNetworkColor != null && next.vpnNetworkColor != null && vpnNetworkColor != next.vpnNetworkColor ->
-            single("vpnNetworkColor", vpnNetworkColor, next.vpnNetworkColor, copy(vpnNetworkColor = next.vpnNetworkColor))
-        batteryColorOverrides != next.batteryColorOverrides -> {
-            val slot = BatteryColorSlot.entries.singleOrNull {
-                batteryColorOverrides.colorFor(it) != next.batteryColorOverrides.colorFor(it)
-            } ?: return null
-            val from = batteryColorOverrides.colorFor(slot) ?: return null
-            val to = next.batteryColorOverrides.colorFor(slot) ?: return null
-            single("batteryColor.$slot", from, to, copy(batteryColorOverrides = batteryColorOverrides.withColor(slot, to)))
-        }
-        else -> null
+    for (field in visualFields) {
+        addChange(field.name, field.get(this@changesTo), field.get(next))
+    }
+    addChange("fontFamily", typography.family, next.typography.family)
+    addChange("fontWeightMode", typography.mode, next.typography.mode)
+    for (slot in BatteryColorSlot.entries) {
+        addChange("batteryMode.$slot", batteryColorModes.modeFor(slot), next.batteryColorModes.modeFor(slot))
+        addChange("batteryColor.$slot", batteryColorOverrides.colorFor(slot), next.batteryColorOverrides.colorFor(slot))
     }
 }
