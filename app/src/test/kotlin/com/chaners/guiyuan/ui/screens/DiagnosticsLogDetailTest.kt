@@ -63,6 +63,23 @@ class DiagnosticsLogDetailTest {
     }
 
     @Test
+    fun mergedStatusEvidencePrioritizesTintAndAuthority() {
+        val entry = diagTestLogcat(DiagProtocol.format(
+            "presentation.resolve", "statusIcons", "ready",
+            mapOf(
+                "source" to "observerAttach", "tint" to "bf000000",
+                "tintAuthority" to "dispatcher-location-aware", "tintAnchorSlot" to "volume",
+                "noSimVisible" to "false", "peerTint" to "bf000000", "vpnVisible" to "true",
+            ),
+        ))
+        assertEquals(
+            listOf("tint", "tintAuthority", "noSimVisible", "tintAnchorSlot", "source"),
+            logDetailFields(entry).map { it.first },
+        )
+        assertTrue(entry.raw.contains("peerTint=bf000000"))
+    }
+
+    @Test
     fun compactLogSummaryElidesOnlyUnqualifiedRepeatedLifecycleStates() {
         fun entry(event: String, state: String) =
             diagTestLogcat(DiagProtocol.format(event = event, component = "runtime", state = state))

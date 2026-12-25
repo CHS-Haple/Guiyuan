@@ -1,18 +1,18 @@
 package com.chaners.guiyuan.ui.screens
 
 import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import com.chaners.guiyuan.R
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
 class DiagnosticsVisualSummaryTest {
-    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val context: Application get() = RuntimeEnvironment.getApplication()
 
     @Test
     fun fontChangeNamesAndEndpointsAreVisible() {
