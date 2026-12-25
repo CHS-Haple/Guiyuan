@@ -614,7 +614,7 @@
     <!-- First-run guide and offline privacy policy -->
     <string name="guide_continue">Continue</string>
     <string name="guide_privacy_title">Terms and statements</string>
-    <string name="guide_privacy_brief">Guiyuan processes status and settings locally. Internet access is used only to check official GitHub releases and download the official APK on request; automatic checking is optional and off by default. Installation requires Android confirmation. No user data is uploaded.</string>
+    <string name="guide_privacy_brief">Local status and settings, internet only for official GitHub release checks and requested APK downloads, automatic checks off by default, Android-confirmed installation, no user data uploads</string>
     <string name="guide_privacy_note_scope">Status indicators require a compatible module framework and SystemUI scope authorization.</string>
     <string name="guide_privacy_note_root">Root is optional. Used for diagnostic logs, performance tests and scoped process restarts</string>
     <string name="guide_privacy_note_diagnostics">Diagnostic and performance results are processed locally. System traces may include other apps\' activity.</string>
@@ -648,7 +648,7 @@
     <string name="guide_permissions_title">Permissions</string>
     <string name="guide_basic_title">Basic settings</string>
     <string name="terms_intro">These Terms of Use apply to installing, configuring, and using the Guiyuan app and module. They set out operating requirements, authorization boundaries, compatibility risks, and open-source licensing. Please pay particular attention to the risks in Article 3 and the liability limitations in Article 4. For information handling and diagnostics, see the separate Privacy Policy.</string>
-    <string name="privacy_local_body_2">The app has no user accounts and disables Android automatic app backup. Internet access is used only to retrieve official GitHub Release metadata and notes, and to download the official APK when you request it. Checks are user-initiated or optional foreground checks (off by default); GitHub receives ordinary connection information such as the IP address. No device identifiers, settings, runtime data, reports or traces are uploaded. The app stores the check preference, last attempt time, notified release identity and requested download locally. Android DownloadManager saves the APK to Download/Guiyuan; Guiyuan verifies it and uses a private temporary copy for a user-initiated installation through the Android system installer. No silent installation or Root access is used.</string>
+    <string name="privacy_local_body_2">The app has no user accounts and disables Android automatic app backup. Internet access is used only to retrieve official GitHub Release metadata and notes, and to download the official APK when you request it. Checks are user-initiated or optional foreground checks (off by default); GitHub receives ordinary connection information such as the IP address. No device identifiers, settings, runtime data, reports or traces are uploaded. The app stores the check preference, last attempt and retry times, notified release identity, last retrieved public release notes and requested download locally. Android DownloadManager saves the APK to Download/Guiyuan; Guiyuan verifies it and uses a private temporary copy for a user-initiated installation through the Android system installer. No silent installation or Root access is used.</string>
     <string name="privacy_scope_title">Article 2 — Permissions and system access</string>
     <string name="privacy_scope_body">SystemUI scope authorization is provided by the module framework. It is distinct from Android app permissions and Root authorization and can be managed in the module manager. Initial setup and indicator display do not require Root. Guiyuan uses Root to read diagnostic logs and system resource data, start and stop optional Perfetto tracing, and restart user-selected scoped processes.</string>
     <string name="privacy_scope_body_2">Opening the first-run Permissions page checks Root status; opening performance test preparation checks resource access and module connectivity. These checks may trigger Root authorization prompts. Opening diagnostics may read logs. Tests and scoped process restarts are user-initiated. Report export, sharing, backup and restore require user action.</string>
@@ -708,7 +708,7 @@
     <string name="guide_refresh_status">Refresh permission status</string>
     <string name="guide_item_details">About %1$s</string>
     <string name="privacy_choice_body_3">Where provided by applicable law, you may request access to, copies of, correction or deletion of relevant personal information, withdraw consent or exercise other applicable rights through the contact channel below. Withdrawal does not affect the lawfulness of prior processing based on consent. Maintainers generally cannot directly access or delete information stored solely on your device. For information submitted to third-party platforms, contact the relevant recipient as appropriate.</string>
-    <string name="privacy_last_updated">Last updated: 2026-12-25</string>
+    <string name="privacy_last_updated">Last updated: 2026-12-26</string>
     <string name="terms_last_updated">Last updated: 2026-12-06</string>
     <string name="guide_read_both_first">View the Terms of Use and Privacy Policy first</string>
     <string name="guide_read_terms_first">View the Terms of Use first</string>
@@ -1133,7 +1133,7 @@
     <string name="performance_no_observed_environment_changes">No changes detected by the event observer</string>
     <string name="update_title">Software update</string>
     <string name="update_about_summary">Check official GitHub releases</string>
-    <string name="update_checking">Checking for updates…</string>
+    <string name="update_checking">Checking for updates</string>
     <string name="update_auto">Automatically check for updates</string>
     <string name="update_auto_summary">Check official GitHub releases in the foreground, once per day at most</string>
     <string name="update_available">New version available</string>
@@ -1157,10 +1157,10 @@
     <string name="update_download_failed">Download or verification failed</string>
     <string name="update_asset_unverified">Unable to verify the official APK</string>
     <string name="update_download">Download update (%1$s)</string>
-    <string name="update_download_pending">Waiting to download…</string>
+    <string name="update_download_pending">Waiting to download</string>
     <string name="update_download_paused">Download paused</string>
-    <string name="update_verifying">Verifying APK…</string>
-    <string name="update_downloading">Downloading…</string>
+    <string name="update_verifying">Verifying APK</string>
+    <string name="update_downloading">Downloading</string>
     <string name="update_download_percent">%1$d%%</string>
     <string name="update_download_bytes">%1$s / %2$s</string>
     <string name="update_download_complete">Download complete and verified</string>
@@ -1171,7 +1171,7 @@
     <string name="update_new_identity">New version</string>
     <string name="update_cancel_confirm">The partial file will be deleted</string>
     <string name="update_continue_download">Continue download</string>
-    <string name="update_cancel_title">Cancel download?</string>
+    <string name="update_cancel_title">Cancel download</string>
     <string name="update_saved_toast">APK saved to Download/Guiyuan</string>
     <string name="update_saved_file">Saved to %1$s</string>
     <string name="update_notes_unavailable">Update notes are currently unavailable</string>
