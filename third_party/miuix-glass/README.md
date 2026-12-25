@@ -25,6 +25,9 @@ source checkout in `.github/actions/miuix-source/action.yml`.
   (corner radius × 0.38 clamped to 12–28 dp, unknown radius 21 dp,
   navigation bars, cutout and animated caption inset) for
   Liquid, preview and Glass touch extension; the native bar owns its layout.
+  The optional extra hit strip intersects Compose safe-content insets in window
+  coordinates, preserves the 4 dp bottom buffer and 12 dp cap, and waits for
+  the trailing action slot to settle rather than taking over its motion.
   Cascading menus record the primary backdrop only while a submenu is active
   or exiting. Controlled search still uses public defaults and its local
   query/underlay boundary. Future revisions require independent published-Maven
