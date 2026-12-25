@@ -15,6 +15,9 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.update.ReleaseCheck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -82,7 +85,7 @@ internal fun ReleaseCheckPreference(checking: Boolean, performanceBusy: Boolean,
                 else -> R.string.update_about_summary
             },
         ),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_refresh, enabled = enabled) },
+        startAction = { SemanticLeadingIcon(rememberSymbolPainter(MiuixIcons.Symbol.Update), enabled = enabled) },
         endActions = { if (checking) CircularProgressIndicator(size = 22.dp, strokeWidth = 2.dp) },
         enabled = enabled,
         onClick = onCheck,
