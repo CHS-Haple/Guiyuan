@@ -77,7 +77,7 @@ internal fun fontWeightMethodLabel(mode: FontWeightMode): Int = when (mode) {
 }
 
 @StringRes
-private fun fontFamilyLabel(family: FontFamilyChoice): Int = when (family) {
+internal fun fontFamilyLabel(family: FontFamilyChoice): Int = when (family) {
     FontFamilyChoice.SYSTEM -> R.string.font_family_system
     FontFamilyChoice.SANS -> R.string.font_family_sans
     FontFamilyChoice.CONDENSED -> R.string.font_family_condensed

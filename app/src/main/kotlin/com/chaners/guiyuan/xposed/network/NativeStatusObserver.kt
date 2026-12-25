@@ -29,7 +29,7 @@ internal object NativeStatusObserver {
 
     private inline fun reportEvent(message: () -> String) {
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            eventSink?.takeIf { diagnosticsEnabled() }?.invoke(message())
+            diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onEvent?.invoke(message())
         }
     }
 
@@ -61,8 +61,7 @@ internal object NativeStatusObserver {
     private var pendingObservationHost: WeakReference<View>? = null
     private var pendingObservationSource: String? = null
     private var observationAttachedSink: ((String) -> Unit)? = null
-    private var eventSink: ((String) -> Unit)? = null
-    private var diagnosticsEnabled: () -> Boolean = { false }
+    private var diagnostics: HookDiagnostics? = null
     private var statusPresentationSink:
         ((PresentationStore.StatusIconPresentation) -> Unit)? = null
     private var airplaneSlotAccessor: Method? = null
@@ -83,8 +82,7 @@ internal object NativeStatusObserver {
         onObservationAttached: ((String) -> Unit)?,
         onStatusPresentationChanged: ((PresentationStore.StatusIconPresentation) -> Unit)?,
     ) {
-        eventSink = diagnostics.onEvent
-        diagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        this.diagnostics = diagnostics
         observationAttachedSink = onObservationAttached
         statusPresentationSink = onStatusPresentationChanged
     }
@@ -320,8 +318,7 @@ internal object NativeStatusObserver {
         deactivate()
         installedHandles.clear()
         installIncomplete = false
-        eventSink = null
-        diagnosticsEnabled = { false }
+        diagnostics = null
         observationAttachedSink = null
         statusPresentationSink = null
         airplaneSlotAccessor = null
@@ -535,20 +532,30 @@ internal object NativeStatusObserver {
             )
         val sink = statusPresentationSink
         if (sink != null && deliverPresentation(presentation, sink)) {
-            reportEvent {
-                val authority = when {
-                    locationAwareTint != null -> "dispatcher-location-aware"
-                    peerTint != null -> "peer-static-applied"
-                    managerFallbackTint != null -> "manager-global-fallback"
-                    else -> "cached-fallback"
+            SysUiPresentationRuntime.emitPassiveDiagnostic {
+                val emit = diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onStatusPresentation
+                if (emit != null) {
+                    val authority = when {
+                        locationAwareTint != null -> "dispatcher-location-aware"
+                        peerTint != null -> "peer-static-applied"
+                        managerFallbackTint != null -> "manager-global-fallback"
+                        else -> "cached-fallback"
+                    }
+                    emit(arrayOf(
+                        "source" to source,
+                        "tint" to tintText(presentation.appliedTint),
+                        "tintAuthority" to authority,
+                        "locationAwareTint" to tintText(locationAwareTint),
+                        "peerTint" to tintText(peerTint),
+                        "managerFallbackTint" to tintText(managerFallbackTint),
+                        "tintAnchorSlot" to (tintAnchor?.let(NativeStatusSlots::slotOf) ?: "none"),
+                        "tintAnchorClass" to (tintAnchor?.javaClass?.simpleName ?: "none"),
+                        "noSimVisible" to presentation.noSimVisible,
+                        "noSimPackage" to presentation.noSimIcon?.packageName,
+                        "noSimResId" to presentation.noSimIcon?.resourceId,
+                        "vpnVisible" to presentation.vpnVisible,
+                    ))
                 }
-                "statusIconPresentation source=$source tint=${tintText(presentation.appliedTint)}" +
-                    " tintAuthority=$authority locationAwareTint=${tintText(locationAwareTint)}" +
-                    " peerTint=${tintText(peerTint)} managerFallbackTint=${tintText(managerFallbackTint)}" +
-                    " tintAnchorSlot=${tintAnchor?.let(NativeStatusSlots::slotOf) ?: "none"}" +
-                    " tintAnchorClass=${tintAnchor?.javaClass?.simpleName ?: "none"}" +
-                    " noSimVisible=${presentation.noSimVisible}" +
-                    " noSimResource=${presentation.noSimIcon?.packageName}:${presentation.noSimIcon?.resourceId}"
             }
         }
 
