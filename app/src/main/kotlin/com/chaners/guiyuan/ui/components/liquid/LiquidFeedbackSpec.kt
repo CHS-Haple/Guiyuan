@@ -48,10 +48,9 @@ internal fun liquidOuterReachPx(panel: Float, lens: Float, band: Float): Float {
     } else outer
 }
 
-/** Only the live selection lens, not a hypothetical last-tab lens, can extend past the panel. */
-internal fun liquidRailVisibleLensOverhangPx(
+/** Local overhang of the live selection lens, before the panel's placement transform. */
+internal fun liquidRailLocalLensOverhangPx(
     panelWidthPx: Float,
-    panelScale: Float,
     lensRightPx: Float,
     animatedLensX: Float,
     lensGrowthPx: Float,
@@ -61,7 +60,7 @@ internal fun liquidRailVisibleLensOverhangPx(
     val extension = lensGrowthPx / 2f * ((animatedLensX - 1f) / range)
     val reach = lensRightPx + extension - panelWidthPx
     val band = minOf(extension.coerceAtLeast(0f), endInsetPx.coerceAtLeast(0f))
-    return liquidOuterReachPx(0f, reach, band) * panelScale
+    return liquidOuterReachPx(0f, reach, band)
 }
 
 /** Portrait-width panel press growth, kept bounded by the long side of a wide rail. */

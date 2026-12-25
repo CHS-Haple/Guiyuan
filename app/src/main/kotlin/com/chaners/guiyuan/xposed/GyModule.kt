@@ -957,7 +957,7 @@ class GyModule : XposedModule() {
                 sinks = SysUiNetworkSource.Sinks(
                     onWifiState = { state ->
                         val trace = beginRenderTrace("wifi")
-                        val changed = PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.WIFI) {
+                        val changed = PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) {
                             StatusStateStore.updateWifi(state)
                         }
                         if (changed != null) {
@@ -980,7 +980,7 @@ class GyModule : XposedModule() {
                     },
                     onMobileSignal = { subscriptionId, signal ->
                         val trace = beginRenderTrace("mobile")
-                        val changed = PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) {
+                        val changed = PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) {
                             StatusStateStore.updateMobileSignal(
                                 subscriptionId = subscriptionId,
                                 signal = signal,
@@ -1914,7 +1914,7 @@ class GyModule : XposedModule() {
                     onBatteryState = { state ->
                         val trace = beginRenderTrace("battery")
                         val previousCharging = StatusStateStore.snapshot().battery?.charging
-                        PerformanceActivityCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
+                        PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
                             StatusStateStore.updateBattery(state)
                         }?.let { snapshot ->
                             if (detailedDiagnosticsEnabled && previousCharging != state.charging) {
@@ -4905,11 +4905,11 @@ class GyModule : XposedModule() {
     private fun postSettingsChangeToMain(dispatch: Runnable): Boolean {
         val hostView = SysUiHostRegistry.current() as? android.view.View
         if (hostView?.post(dispatch) == true) {
-            PerformanceActivityCounters.ownedActivity(com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HOST_ACCEPTED)
+            PerformanceOwnedWorkCounters.ownedActivity(com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HOST_ACCEPTED)
             return true
         }
         val accepted = Handler(Looper.getMainLooper()).post(dispatch)
-        PerformanceActivityCounters.ownedActivity(
+        PerformanceOwnedWorkCounters.ownedActivity(
             if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_HANDLER_ACCEPTED
             else com.chaners.guiyuan.performance.OwnedActivityEvent.MAIN_DISPATCH_REJECTED,
         )
@@ -4929,7 +4929,7 @@ class GyModule : XposedModule() {
                         transportNs = transportNs,
                     )
                 }
-            if (postSettingsChangeToMain(PerformanceActivityCounters.wrapDispatch(
+            if (postSettingsChangeToMain(PerformanceOwnedWorkCounters.wrapDispatch(
                     com.chaners.guiyuan.performance.DispatchPath.FEATURE, dispatch,
                 ))) return
             logDiagnostic(
@@ -5193,11 +5193,11 @@ class GyModule : XposedModule() {
     private fun onFontAxisRequest() {
         if (retiredForHotReload) return
         if (Looper.myLooper() !== Looper.getMainLooper()) {
-            val task = PerformanceActivityCounters.wrapDispatch(
+            val task = PerformanceOwnedWorkCounters.wrapDispatch(
                 com.chaners.guiyuan.performance.DispatchPath.FONT, Runnable { onFontAxisRequest() },
             )
             val accepted = Handler(Looper.getMainLooper()).post(task)
-            PerformanceActivityCounters.ownedActivity(
+            PerformanceOwnedWorkCounters.ownedActivity(
                 if (accepted) com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_ACCEPTED
                 else com.chaners.guiyuan.performance.OwnedActivityEvent.FONT_DISPATCH_REJECTED,
             )
@@ -5205,7 +5205,7 @@ class GyModule : XposedModule() {
         }
         // A request refreshes delivery, not a verified unchanged font.
         fontAxisReported = false
-        PerformanceActivityCounters.measureOwnedWork(com.chaners.guiyuan.performance.OwnedWorkPath.FONT_REFRESH) {
+        PerformanceOwnedWorkCounters.measureOwnedWork(com.chaners.guiyuan.performance.OwnedWorkPath.FONT_REFRESH) {
             refreshMobilePresentation(forceRefresh = true)
         }
     }
@@ -5219,7 +5219,7 @@ class GyModule : XposedModule() {
                 Runnable {
                     onVisualCfgChanged(visual)
                 }
-            if (postSettingsChangeToMain(PerformanceActivityCounters.wrapDispatch(
+            if (postSettingsChangeToMain(PerformanceOwnedWorkCounters.wrapDispatch(
                     com.chaners.guiyuan.performance.DispatchPath.VISUAL, dispatch,
                 ))) return
             logDiagnostic(

@@ -48,7 +48,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     var viewingLast by rememberSaveable { mutableStateOf(showResult) }
     var started by rememberSaveable { mutableStateOf(busy) }
     var attempt by remember { mutableIntStateOf(0) }
-    val plan = remember(attempt) { session.proposedPlan() }
+    val plan = remember(attempt) { session.checks.proposedPlan() }
     var retainedTerminal by remember { mutableStateOf(last) }
     val terminal = if (viewingLast && !busy) last?.state ?: retainedTerminal?.state
         else if (started && !busy && state !is PerformanceState.Idle) state else null
@@ -89,8 +89,8 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
         if (session.busy.value || session.historyAccess.historyBusy.value || help.show || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             nav.role != NavRole.Top || nav.isRunning
         ) return
-        val issue = session.preflightIssue(plan)
-        if (issue != null && session.proposedPlan() != plan) {
+        val issue = session.checks.preflightIssue(plan)
+        if (issue != null && session.checks.proposedPlan() != plan) {
             attempt++
             return
         }

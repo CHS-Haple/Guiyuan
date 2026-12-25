@@ -8,7 +8,7 @@ import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.isFeatureKey
 import com.chaners.guiyuan.settings.readFeatureCfg
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
-import com.chaners.guiyuan.xposed.PerformanceActivityCounters
+import com.chaners.guiyuan.xposed.PerformanceOwnedWorkCounters
 import com.chaners.guiyuan.performance.OwnedWorkPath
 import java.util.concurrent.atomic.AtomicReference
 
@@ -59,7 +59,7 @@ internal object FeaturePrefsOwner {
             }
 
         source.registerOnSharedPreferenceChangeListener(listener)
-        PerformanceActivityCounters.ownedActivity(OwnedActivityEvent.FEATURE_LISTENER_REGISTERED)
+        PerformanceOwnedWorkCounters.ownedActivity(OwnedActivityEvent.FEATURE_LISTENER_REGISTERED)
         state.set(State(source, token, initial))
         this.listener = listener
         return try {
@@ -132,7 +132,7 @@ internal object FeaturePrefsOwner {
     }
 
     private fun readConfig(source: SharedPreferences): FeatureCfg =
-        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { source.readFeatureCfg() }
+        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { source.readFeatureCfg() }
 
     internal fun transportLatencyNs(
         changedAtNs: Long,

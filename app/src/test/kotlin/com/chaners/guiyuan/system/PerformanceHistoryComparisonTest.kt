@@ -8,38 +8,38 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PerformanceHistoryComparisonTest {
-    private fun record(
-        percent: Double,
-        config: String? = "v1:fixture",
-        mode: PerformanceMode = PerformanceMode.QUICK,
-        activityStart: Long = 1L,
-        cpuStart: Long? = 1L,
-    ): PerformanceResultSnapshot {
-        val plan = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, mode)
-        val rounds = List(mode.rounds) {
-            PerformanceRound(
-                outcome = CpuOutcome.Measured(measuredPerformanceFixture(percent).value.copy(
-                    startElapsedMs = cpuStart, endElapsedMs = cpuStart?.plus(60_000L),
-                )),
-                before = stablePerformanceConditions, after = stablePerformanceConditions, configMatched = true,
-                activity = ModuleActivityOutcome.Measured(ModuleActivitySample(
-                    ActivitySummary("test", activityStart, 60_001L, 120L, 30L, 24L, 12L),
-                    "build", "build-20-fixture",
-                )),
-            )
-        }
-        return PerformanceResultSnapshot(
-            PerformanceState.Finished(plan, rounds),
-            PerformanceReportContext(
-                startedAt = "2026-12-05T00:00:00Z",
-                device = RuntimeEnv("maker", "name", "model", "code", "17", 37, "OS4", "SystemUI", 10L),
-                protocolVersion = requireNotNull(plan.protocol).version,
-                appConfigFingerprint = config,
-            ),
+private fun record(
+    percent: Double,
+    config: String? = "v1:fixture",
+    mode: PerformanceMode = PerformanceMode.QUICK,
+    activityStart: Long = 1L,
+    cpuStart: Long? = 1L,
+): PerformanceResultSnapshot {
+    val plan = planPerformance(PerformanceScenario.IDLE_APP, 120_000L, mode)
+    val rounds = List(mode.rounds) {
+        PerformanceRound(
+            outcome = CpuOutcome.Measured(measuredPerformanceFixture(percent).value.copy(
+                startElapsedMs = cpuStart, endElapsedMs = cpuStart?.plus(60_000L),
+            )),
+            before = stablePerformanceConditions, after = stablePerformanceConditions, configMatched = true,
+            activity = ModuleActivityOutcome.Measured(ModuleActivitySample(
+                ActivitySummary("test", activityStart, 60_001L, 120L, 30L, 24L, 12L),
+                "build", "build-20-fixture",
+            )),
         )
     }
+    return PerformanceResultSnapshot(
+        PerformanceState.Finished(plan, rounds),
+        PerformanceReportContext(
+            startedAt = "2026-12-05T00:00:00Z",
+            device = RuntimeEnv("maker", "name", "model", "code", "17", 37, "OS4", "SystemUI", 10L),
+            protocolVersion = requireNotNull(plan.protocol).version,
+            appConfigFingerprint = config,
+        ),
+    )
+}
 
+class PerformanceHistoryComparisonTest {
     @Test
     fun comparesMatchingRecordedConditionsAndNormalizesRates() {
         val comparison = comparePerformanceHistory(record(2.0), record(1.0))
@@ -122,7 +122,9 @@ class PerformanceHistoryComparisonTest {
         assertFalse(eligible(record(1.0, activityStart = 3_002L)))
         assertFalse(eligible(record(1.0, cpuStart = null)))
     }
+}
 
+class PerformanceHistoryComparisonAdmissionTest {
     private fun guidedRecord(activityStart: Long, hasFullRangeEvidence: Boolean = true): PerformanceResultSnapshot {
         val source = record(2.0)
         val plan = planPerformance(PerformanceScenario.CONTROL_CENTER, 120_000L)

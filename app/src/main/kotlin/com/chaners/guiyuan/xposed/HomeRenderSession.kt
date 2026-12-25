@@ -53,15 +53,6 @@ internal object HomeRenderSession {
         val onNativeConfigurationChanged: (() -> Unit)? = null,
     )
 
-    /** Resolved host identity is transient; Session retains only weak references. */
-    private class HomeNativeViews(
-        val host: ViewGroup,
-        val batteryContainer: ViewGroup,
-        val statusIcons: ViewGroup,
-        val batteryView: ViewGroup,
-        val batteryCarrier: View,
-    )
-
     /** Initial native/feature facts are sampled once at attachment, never replayed as live state. */
     private class HomeSessionSeed(
         val controlCenterAllowsHome: Boolean,
@@ -287,11 +278,7 @@ internal object HomeRenderSession {
     ) : View.OnAttachStateChangeListener {
         private val initialTintState = seed.tintState
         private val allowLiveTintSeed = seed.allowLiveTintSeed
-        private val host = WeakReference(native.host)
-        private val batteryContainer = WeakReference(native.batteryContainer)
-        private val statusIcons = WeakReference(native.statusIcons)
-        private val batteryView = WeakReference(native.batteryView)
-        private val batteryCarrier = WeakReference(native.batteryCarrier)
+        private val nativeViews = HomeNativeAttachment(native)
         private var lastCompletedDrawElapsedRealtimeMs = 0L
         private var lastDrawnCharging: Boolean? = null
         private var lastDrawnBatterySemantic: BatterySemanticState? = null
@@ -331,7 +318,7 @@ internal object HomeRenderSession {
                             modelReady &&
                             tintReady &&
                             layoutReady &&
-                            this@Session.host.get()?.isShown == true
+                            nativeViews.host.get()?.isShown == true
                         ) {
                             homeFrameDrawnAfterPanel = true
                             sinks.onHomeFrameDrawn?.invoke()
@@ -371,9 +358,6 @@ internal object HomeRenderSession {
         private var homeFrameDrawnAfterPanel = false
         private val anchorRect = Rect()
         private val observedAnchorRect = Rect()
-        private val carrierWindowLocation = IntArray(2)
-        private val hostWindowLocation = IntArray(2)
-        private var nativeDrawObserver: ViewTreeObserver? = null
         private var deferredNativeAnchor = false
         private val nativeMove = moveContract.bind(probeView)
         private val moveReceipt = HomeLayoutMoveReceipt()
@@ -382,7 +366,7 @@ internal object HomeRenderSession {
         private var anchorParent = WeakReference<ViewParent>(null)
         private var anchorDirection = View.LAYOUT_DIRECTION_LTR
 
-        fun ownsStatusIcons(group: ViewGroup): Boolean = statusIcons.get() === group
+        fun ownsStatusIcons(group: ViewGroup): Boolean = nativeViews.statusIcons.get() === group
 
         fun <T> observeNativeLayout(block: () -> T): T = moveReceipt.observeLayout(block)
 
@@ -391,18 +375,6 @@ internal object HomeRenderSession {
         private fun canFollowNativeMove(): Boolean =
             !moveFailed && layoutReady && featureEnabled && controlCenterAllowsHome &&
                 !nativeHandoffActive && probeView.visibility == View.VISIBLE
-
-        private fun syncNativeIconOpacity() {
-            val carrier = batteryContainer.get()
-            val iconGroup = statusIcons.get()
-            val nativeOpacity = nativeStatusIconOpacity(
-                carrierShown = carrier?.isShown == true,
-                carrierAlpha = carrier?.alpha ?: 0f,
-                iconGroupShown = iconGroup?.isShown == true,
-                iconGroupAlpha = iconGroup?.alpha ?: 0f,
-            )
-            if (probeView.alpha != nativeOpacity) probeView.alpha = nativeOpacity
-        }
 
         private fun anchorFrameChanged(overlayHost: View): Boolean =
             anchorHostLeft != overlayHost.left || anchorParent.get() !== overlayHost.parent ||
@@ -425,11 +397,11 @@ internal object HomeRenderSession {
             ViewTreeObserver.OnPreDrawListener {
                 if (
                     featureEnabled && !moveFailed &&
-                    this@Session.host.get()?.isAttachedToWindow == true
+                    nativeViews.host.get()?.isAttachedToWindow == true
                 ) {
-                    syncNativeIconOpacity()
-                    val resolved = resolveNativeAnchor(observedAnchorRect)
-                    val frameChanged = this@Session.host.get()?.let(::anchorFrameChanged) == true
+                    nativeViews.syncNativeIconOpacity(probeView)
+                    val resolved = nativeViews.resolveNativeAnchor(observedAnchorRect)
+                    val frameChanged = nativeViews.host.get()?.let(::anchorFrameChanged) == true
                     // Recheck an interrupted native layout even when the
                     // previous invalidation already yielded to native.
                     // The old nativeHandoffActive guard stranded that path
@@ -445,49 +417,25 @@ internal object HomeRenderSession {
                 true
             }
 
-        private fun registerNativeDrawListener() {
-            val observer = host.get()
-                ?.takeIf { it.isAttachedToWindow }
-                ?.viewTreeObserver
-                ?.takeIf { it.isAlive }
-                ?: return
-            if (nativeDrawObserver === observer) return
-            unregisterNativeDrawListener()
-            nativeDrawObserver = observer
-            observer.addOnPreDrawListener(nativeDrawListener)
-        }
-
-        private fun unregisterNativeDrawListener() {
-            nativeDrawObserver?.let { observer ->
-                if (observer.isAlive) observer.removeOnPreDrawListener(nativeDrawListener)
-            }
-            nativeDrawObserver = null
-        }
-
-        fun matches(native: HomeNativeViews): Boolean =
-            this.host.get() === native.host &&
-                this.batteryContainer.get() === native.batteryContainer &&
-                this.statusIcons.get() === native.statusIcons &&
-                this.batteryView.get() === native.batteryView &&
-                this.batteryCarrier.get() === native.batteryCarrier
+        fun matches(native: HomeNativeViews): Boolean = nativeViews.matches(native)
 
         fun start() {
-            val overlayHost = host.get() ?: return
-            val nativeContainer = batteryContainer.get() ?: return
-            val battery = batteryView.get() ?: return
-            val carrier = batteryCarrier.get() ?: return
+            val overlayHost = nativeViews.host.get() ?: return
+            val nativeContainer = nativeViews.batteryContainer.get() ?: return
+            val battery = nativeViews.batteryView.get() ?: return
+            val carrier = nativeViews.batteryCarrier.get() ?: return
 
             overlayHost.addOnAttachStateChangeListener(this)
             overlayHost.addOnLayoutChangeListener(nativeLayoutListener)
             nativeContainer.addOnLayoutChangeListener(nativeLayoutListener)
             battery.addOnLayoutChangeListener(nativeLayoutListener)
             carrier.addOnLayoutChangeListener(nativeLayoutListener)
-            statusIcons.get()?.addOnLayoutChangeListener(nativeLayoutListener)
-            registerNativeDrawListener()
+            nativeViews.statusIcons.get()?.addOnLayoutChangeListener(nativeLayoutListener)
+            nativeViews.registerNativeDrawListener(nativeDrawListener)
             probeView.visibility = View.GONE
             // Keep the visual outside the native battery child's hide/layout lifecycle.
             overlayHost.overlay.add(probeView)
-            syncNativeIconOpacity()
+            nativeViews.syncNativeIconOpacity(probeView)
             renderController.updateVisualCfg(
                 VisualPrefsOwner.current(),
             )
@@ -508,18 +456,7 @@ internal object HomeRenderSession {
         fun currentTintState(): TintState? =
             renderController.currentTintState()
 
-        fun transitionSourceWitness(): TransitionSourceWitness? {
-            val motion = statusIcons.get() ?: return null
-            val witness = probeView.captureTransitionWitness(motion, host) {
-                SysUiPresentationOwner.homeSlots()
-            } ?: return null
-            val normalLeft = if (witness.positionHost.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
-                0
-            } else {
-                witness.positionHost.width - witness.logicalWidthPx
-            }
-            return witness.copy(positionOffsetX = probeView.left + probeView.translationX - normalLeft)
-        }
+        fun transitionSourceWitness(): TransitionSourceWitness? = nativeViews.transitionSourceWitness(probeView)
 
         fun stop(
             removeVisual: Boolean = true,
@@ -528,16 +465,16 @@ internal object HomeRenderSession {
             layoutReady = false
             releaseAll(
                 { if (notifyReadinessOnStop) dispatchPresentationReadiness("stop") },
-                { host.get()?.removeOnAttachStateChangeListener(this) },
-                { host.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
-                { batteryContainer.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
-                { batteryView.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
-                { batteryCarrier.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
-                { statusIcons.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
-                { unregisterNativeDrawListener() },
+                { nativeViews.host.get()?.removeOnAttachStateChangeListener(this) },
+                { nativeViews.host.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
+                { nativeViews.batteryContainer.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
+                { nativeViews.batteryView.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
+                { nativeViews.batteryCarrier.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
+                { nativeViews.statusIcons.get()?.removeOnLayoutChangeListener(nativeLayoutListener) },
+                { nativeViews.unregisterNativeDrawListener(nativeDrawListener) },
                 { moveReceipt.clear() },
                 { nativeMove.clear(preservePosition = !removeVisual) },
-                { if (removeVisual) host.get()?.overlay?.remove(probeView) },
+                { if (removeVisual) nativeViews.host.get()?.overlay?.remove(probeView) },
             )
         }
 
@@ -546,7 +483,7 @@ internal object HomeRenderSession {
             source: String,
         ) {
             if (Looper.myLooper() !== Looper.getMainLooper()) {
-                host.get()?.post {
+                nativeViews.host.get()?.post {
                     updateControlCenterHomeEligibility(
                         homeEligible = homeEligible,
                         source = source,
@@ -581,14 +518,14 @@ internal object HomeRenderSession {
                 layoutReady &&
                 probeView.visibility == View.VISIBLE &&
                 homeFrameDrawnAfterPanel &&
-                host.get()?.isAttachedToWindow == true &&
-                batteryContainer.get()?.isAttachedToWindow == true &&
-                batteryCarrier.get()?.isAttachedToWindow == true &&
-                host.get()?.isShown == true
+                nativeViews.host.get()?.isAttachedToWindow == true &&
+                nativeViews.batteryContainer.get()?.isAttachedToWindow == true &&
+                nativeViews.batteryCarrier.get()?.isAttachedToWindow == true &&
+                nativeViews.host.get()?.isShown == true
 
         fun visibilityWitness(): String {
-            val root = host.get()
-            val nativeContainer = batteryContainer.get()
+            val root = nativeViews.host.get()
+            val nativeContainer = nativeViews.batteryContainer.get()
             return "renderVisibility=${probeView.visibility}" +
                 " renderShown=${probeView.isShown}" +
                 " renderShownSemantics=overlay-parent-unparented" +
@@ -606,10 +543,10 @@ internal object HomeRenderSession {
                 " rootBounds=${root?.left}..${root?.right}" +
                 " rootAttached=${root?.isAttachedToWindow}" +
                 " nativeContainerShown=${nativeContainer?.isShown}" +
-                " statusIconsShown=${statusIcons.get()?.isShown}" +
-                " statusIconsAlpha=${statusIcons.get()?.alpha}" +
+                " statusIconsShown=${nativeViews.statusIcons.get()?.isShown}" +
+                " statusIconsAlpha=${nativeViews.statusIcons.get()?.alpha}" +
                 " nativeContainerSize=${nativeContainer?.width}x${nativeContainer?.height}" +
-                " nativeBatteryWidth=${batteryView.get()?.width}" +
+                " nativeBatteryWidth=${nativeViews.batteryView.get()?.width}" +
                 " nativeHide=${SysUiPresentationOwner.homeBatteryNativeHidden()}" +
                 " handoff=$nativeHandoffActive" +
                 " homeEligible=$controlCenterAllowsHome" +
@@ -618,7 +555,7 @@ internal object HomeRenderSession {
 
         fun setFeatureEnabled(enabled: Boolean) {
             if (Looper.myLooper() !== Looper.getMainLooper()) {
-                host.get()?.post {
+                nativeViews.host.get()?.post {
                     setFeatureEnabled(enabled)
                 }
                 return
@@ -660,7 +597,7 @@ internal object HomeRenderSession {
         }
 
         fun updateTint(update: SysUiTintSource.TintUpdate) {
-            val battery = batteryView.get() ?: return
+            val battery = nativeViews.batteryView.get() ?: return
             if (update.sourceView !== battery) {
                 return
             }
@@ -754,12 +691,12 @@ internal object HomeRenderSession {
         }
 
         override fun onViewAttachedToWindow(view: View) {
-            registerNativeDrawListener()
+            nativeViews.registerNativeDrawListener(nativeDrawListener)
             layoutProbe()
         }
 
         override fun onViewDetachedFromWindow(view: View) {
-            unregisterNativeDrawListener()
+            nativeViews.unregisterNativeDrawListener(nativeDrawListener)
             moveReceipt.clear()
             runMove { nativeMove.clear() }
             if (layoutReady) {
@@ -769,12 +706,12 @@ internal object HomeRenderSession {
         }
 
         private fun layoutProbe(source: String = "native-layout") =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
+            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
         private fun updateAnchorLayout(source: String) {
             if (moveFailed) return
-            val overlayHost = host.get() ?: return
-            if (!resolveNativeAnchor(observedAnchorRect)) {
+            val overlayHost = nativeViews.host.get() ?: return
+            if (!nativeViews.resolveNativeAnchor(observedAnchorRect)) {
                 if (source == SOURCE_NATIVE_PRE_DRAW) moveReceipt.clear()
                 handleUnresolvedAnchor(source)
                 return
@@ -800,18 +737,7 @@ internal object HomeRenderSession {
                 newHostLeft = overlayHost.left,
             )
             val animate = moved && sameFrame && canFollowNativeMove() && decision == true
-            if (moved) {
-                anchorRect.set(observedAnchorRect)
-                if (layoutLogged) {
-                    emitEvent {
-                        "homeRenderNativeAnchor source=" + source +
-                            " carrierLeft=" + anchorRect.left +
-                            " carrierRight=" + anchorRect.right +
-                            " carrierWidth=" + anchorRect.width() +
-                            " hostWidth=" + (host.get()?.width ?: -1)
-                    }
-                }
-            }
+            if (moved) commitObservedAnchorRect(source)
             probeView.layoutAtAnchor(anchorRect)
             anchorHostLeft = overlayHost.left
             if (anchorParent.get() !== overlayHost.parent) {
@@ -835,8 +761,25 @@ internal object HomeRenderSession {
                     }
                 }
             }
-            layoutReady = true
+            publishAnchorLayoutReady()
+        }
 
+        private fun commitObservedAnchorRect(source: String) {
+            anchorRect.set(observedAnchorRect)
+            if (layoutLogged) {
+                emitEvent {
+                    "homeRenderNativeAnchor source=" + source +
+                        " carrierLeft=" + anchorRect.left +
+                        " carrierRight=" + anchorRect.right +
+                        " carrierWidth=" + anchorRect.width() +
+                        " hostWidth=" + (nativeViews.host.get()?.width ?: -1)
+                }
+            }
+        }
+
+        /** Called only after the anchor, probe frame and inherited move have been committed. */
+        private fun publishAnchorLayoutReady() {
+            layoutReady = true
             if (!layoutLogged) {
                 layoutLogged = true
                 emitEvent {
@@ -854,12 +797,12 @@ internal object HomeRenderSession {
 
         private fun handleUnresolvedAnchor(source: String) {
             val nativeLayoutPending =
-                host.get()?.isLayoutRequested == true ||
-                    batteryContainer.get()?.isLayoutRequested == true ||
-                    statusIcons.get()?.isLayoutRequested == true ||
-                    batteryCarrier.get()?.isLayoutRequested == true
-            val hostAttached = batteryContainer.get()?.isAttachedToWindow == true
-            val carrierAttached = batteryCarrier.get()?.isAttachedToWindow == true
+                nativeViews.host.get()?.isLayoutRequested == true ||
+                    nativeViews.batteryContainer.get()?.isLayoutRequested == true ||
+                    nativeViews.statusIcons.get()?.isLayoutRequested == true ||
+                    nativeViews.batteryCarrier.get()?.isLayoutRequested == true
+            val hostAttached = nativeViews.batteryContainer.get()?.isAttachedToWindow == true
+            val carrierAttached = nativeViews.batteryCarrier.get()?.isAttachedToWindow == true
             if (
                 shouldRetireUnresolvedAnchor(
                     wasReady = layoutReady,
@@ -922,7 +865,7 @@ internal object HomeRenderSession {
                     modelReady = modelReady,
                     tintReady = tintReady,
                     layoutReady = layoutReady,
-                    hostAttached = batteryContainer.get()?.isAttachedToWindow == true,
+                    hostAttached = nativeViews.batteryContainer.get()?.isAttachedToWindow == true,
                 )
             if (ownerReady == lastPresentationReady) {
                 return
@@ -946,69 +889,6 @@ internal object HomeRenderSession {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
                 if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message())
             }
-        }
-
-        private fun resolveNativeAnchor(out: Rect): Boolean {
-            val overlayHost = host.get() ?: return false
-            val nativeContainer = batteryContainer.get() ?: return false
-            val carrier = batteryCarrier.get() ?: return false
-            if (!overlayHost.isAttachedToWindow || !nativeContainer.isAttachedToWindow ||
-                !carrier.isAttachedToWindow
-            ) return false
-            val hostWidth = overlayHost.width
-            val hostHeight = overlayHost.height
-            val baseCarrierWidth =
-                SysUiCarrierMetrics
-                    .resolveWidthPx(carrier)
-                    ?.coerceAtMost(hostWidth)
-                    ?: return false
-            if (
-                !overlayHost.isLaidOut ||
-                hostWidth <= 0 ||
-                hostHeight <= 0 ||
-                baseCarrierWidth <= 0
-            ) {
-                return false
-            }
-
-            val isRtl = overlayHost.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            val privacyOccupiesEnd =
-                SysUiPresentationOwner.homePrivacyOccupiesEnd(nativeContainer)
-            val resolved =
-                if (privacyOccupiesEnd == true) {
-                    val nativeIcons = statusIcons.get() ?: return false
-                    if (nativeIcons.parent !== nativeContainer ||
-                        !nativeIcons.isAttachedToWindow || !nativeIcons.isLaidOut ||
-                        nativeIcons.width <= 0
-                    ) return false
-                    nativeIcons.getLocationInWindow(carrierWindowLocation)
-                    overlayHost.getLocationInWindow(hostWindowLocation)
-                    val iconStart = carrierWindowLocation[0] - hostWindowLocation[0]
-                    HomePrivacyAnchorPolicy.resolve(
-                        hostWidthPx = hostWidth,
-                        hostHeightPx = hostHeight,
-                        baseCarrierWidthPx = baseCarrierWidth,
-                        statusIconsEndPx =
-                            if (isRtl) iconStart else iconStart + nativeIcons.width,
-                        isRtl = isRtl,
-                    )
-                } else {
-                    // Width is already resolved by resolveWidthPx above,
-                    // which accepts a valid native measuredWidth while the
-                    // battery_icon_container's laid-out width is transiently
-                    // zero during the charging-island layout traversal.
-                    // system_icon_area owns Home placement and island motion.
-                    // Battery child translation/fade on island exit must not
-                    // invalidate or move the independently hosted overlay.
-                    SteadyLayoutResolver.resolve(
-                        hostWidthPx = hostWidth,
-                        hostHeightPx = hostHeight,
-                        baseCarrierWidthPx = baseCarrierWidth,
-                        isRtl = isRtl,
-                    )
-                } ?: return false
-            out.set(resolved.left, 0, resolved.right, hostHeight)
-            return out.width() > 0 && out.height() > 0
         }
     }
 

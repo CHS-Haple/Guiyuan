@@ -245,17 +245,26 @@ private fun MainApp(
         registerPreviewSandboxRoute(presentation, sandbox, previewSelection, navigation, swipeBack)
         registerInformationRoutes(navigation, swipeBack)
         registerDiagnosticsRoutes(navigation, swipeBack, diagnostics, taskBusy)
-        entry<AppRoute.Onboarding>(swipeDismiss = swipeBack) {
-            OnboardingFlow(
-                config = OnboardingConfig(presentation.lang, presentation.iconHidden, presentation.appearance.swipeBack),
-                handlers = OnboardingHandlers(
-                    onLangChange = actions.onLangChange,
-                    onIconHiddenChange = actions.onIconHiddenChange,
-                    onComplete = navigation::back,
-                    onExit = navigation::back,
-                ),
-            )
-        }
+        registerOnboardingRoute(presentation, navigation, swipeBack, actions)
+    }
+}
+
+private fun NavEntryBuilder.registerOnboardingRoute(
+    presentation: AppPresentation,
+    navigation: MainNavigation,
+    swipeBack: NavSwipeDirection,
+    actions: AppSettingsActions,
+) {
+    entry<AppRoute.Onboarding>(swipeDismiss = swipeBack) {
+        OnboardingFlow(
+            config = OnboardingConfig(presentation.lang, presentation.iconHidden, presentation.appearance.swipeBack),
+            handlers = OnboardingHandlers(
+                onLangChange = actions.onLangChange,
+                onIconHiddenChange = actions.onIconHiddenChange,
+                onComplete = navigation::back,
+                onExit = navigation::back,
+            ),
+        )
     }
 }
 

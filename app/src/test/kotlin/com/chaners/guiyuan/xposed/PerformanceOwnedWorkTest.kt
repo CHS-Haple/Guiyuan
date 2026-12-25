@@ -24,11 +24,11 @@ class PerformanceOwnedWorkTest {
         val token = "123e4567-e89b-42d3-a456-426614174000"
         PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
         val result = Any()
-        assertSame(result, PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.VISUAL_CONFIG) {
+        assertSame(result, PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.VISUAL_CONFIG) {
             now += 6_000_000L
             result
         })
-        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { now += 500_000L }
+        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { now += 500_000L }
         val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
         val timing = requireNotNull(summary.ownedWorkTiming)
         assertEquals(listOf(1L, 1L, 0L, 0L), timing.paths.take(4).map { it.samples })
@@ -38,7 +38,7 @@ class PerformanceOwnedWorkTest {
         assertEquals(SlowPath.VISUAL_CONFIG, summary.slowPaths?.events?.single()?.path)
         assertEquals(42, summary.slowPaths?.events?.single()?.linuxTid)
         val endedReads = reads
-        assertSame(result, PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.FONT_REFRESH) { result })
+        assertSame(result, PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FONT_REFRESH) { result })
         assertEquals(endedReads, reads)
     }
 
@@ -56,9 +56,9 @@ class PerformanceOwnedWorkTest {
             now += 7_000_000L
             return true
         }
-        val proceed = PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) { coordinate() }
+        val proceed = PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) { coordinate() }
         assertEquals(true, proceed)
-        PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { now += 5_000_000L }
+        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { now += 5_000_000L }
         val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
         val timing = requireNotNull(summary.ownedWorkTiming)
         assertEquals(7_000_000L, timing.paths[OwnedWorkPath.CC_PRE_DRAW.ordinal].maxNs)

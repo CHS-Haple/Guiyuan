@@ -56,7 +56,7 @@ internal object SandboxHost {
             }
         listener = observer
         prefs.registerOnSharedPreferenceChangeListener(observer)
-        PerformanceActivityCounters.ownedActivity(OwnedActivityEvent.SANDBOX_LISTENER_REGISTERED)
+        PerformanceOwnedWorkCounters.ownedActivity(OwnedActivityEvent.SANDBOX_LISTENER_REGISTERED)
         refresh()
     }
 

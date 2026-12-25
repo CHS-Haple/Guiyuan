@@ -620,7 +620,7 @@ internal object KeyguardRenderSession {
         }
 
         private fun layoutProbe() =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
+            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
 
         private fun updateAnchorLayout() {
             if (!resolveNativeAnchor(anchorRect)) {

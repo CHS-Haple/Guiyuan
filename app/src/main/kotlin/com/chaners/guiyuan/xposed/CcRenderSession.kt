@@ -888,7 +888,7 @@ internal object CcRenderSession {
         }
 
         private fun layoutProjection() =
-            PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
+            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
 
         private fun updateProjectionLayout() {
             if (retired) return

@@ -22,16 +22,16 @@ internal class PerformanceCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val request = intent?.getStringExtra(EXTRA_TOKEN)
         val session = (application as GyApplication).performanceSession
-        if (request == null || !session.acceptsForeground(request)) {
+        if (request == null || !session.foreground.accepts(request)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
         try {
             startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             token = request
-            session.foregroundReady(request, true)
+            session.foreground.ready(request, true)
         } catch (_: RuntimeException) {
-            session.foregroundReady(request, false)
+            session.foreground.ready(request, false)
             stopSelf(startId)
         }
         return START_NOT_STICKY
@@ -60,7 +60,7 @@ internal class PerformanceCaptureService : Service() {
         val request = token
         token = null
         stopForeground(STOP_FOREGROUND_REMOVE)
-        if (request != null) (application as GyApplication).performanceSession.foregroundLost(request)
+        if (request != null) (application as GyApplication).performanceSession.foreground.lost(request)
         super.onDestroy()
     }
 

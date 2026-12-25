@@ -375,7 +375,7 @@ internal object CcTransitionOwner {
         private val preDrawListener =
             ViewTreeObserver.OnPreDrawListener {
                 if (!started) return@OnPreDrawListener true
-                PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
+                PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
                     val rootView = rootRef.get()
                     val fake = fakeRootRef.get()
                     val final = finalRootRef.get()
@@ -4225,9 +4225,11 @@ internal object CcTransitionOwner {
                                 ) ?: return@let null
                             val positionGeometry =
                                 CcCarrierGeometryPolicy.endAnchoredSlotGeometry(
-                                    hostGeometry = positionHostGeometry,
-                                    hostWidth = witness.positionHost.width,
-                                    hostHeight = witness.positionHost.height,
+                                    host = CcCarrierGeometryPolicy.SlotHostFrame(
+                                        positionHostGeometry,
+                                        witness.positionHost.width,
+                                        witness.positionHost.height,
+                                    ),
                                     slotWidth = witness.logicalWidthPx,
                                     positionOffsetX = witness.positionOffsetX,
                                     isRtl =
@@ -4378,7 +4380,7 @@ internal object CcTransitionOwner {
             val save = canvas.save()
             try {
                 session.get()?.let { owner ->
-                    PerformanceActivityCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { owner.draw(canvas) }
+                    PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { owner.draw(canvas) }
                 }
             } finally {
                 canvas.restoreToCount(save)

@@ -84,8 +84,8 @@ class HomeLayoutMovePolicyTest {
     @Test
     fun ccSourceOffsetUsesNativeHostBasisWithoutChangingSize() {
         val host = floatArrayOf(300f, 54f, 600f, 0f, 0f, 108f)
-        val normal = requireNotNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(host, 600, 108, 105, false))
-        val moving = requireNotNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(host, 600, 108, 105, false, -30f))
+        val normal = requireNotNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(CcCarrierGeometryPolicy.SlotHostFrame(host, 600, 108), 105, false))
+        val moving = requireNotNull(CcCarrierGeometryPolicy.endAnchoredSlotGeometry(CcCarrierGeometryPolicy.SlotHostFrame(host, 600, 108), 105, false, -30f))
         assertEquals(normal[0] - 30f, moving[0], 0f)
         for (index in 1..5) assertEquals(normal[index], moving[index], 0f)
     }

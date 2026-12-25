@@ -1,10 +1,25 @@
 package com.chaners.guiyuan.system
 
+import androidx.annotation.MainThread
 import com.chaners.guiyuan.settings.RuntimeSnapshot
 
 /** Read-only checks; the session remains the sole owner of state transitions. */
-internal class PerformanceSessionChecks(private val environment: PerformanceSessionEnvironment) {
-    fun preflightIssue(plan: PerformancePlan, proposedPlan: () -> PerformancePlan): PerformanceInterruption? {
+internal class PerformanceSessionChecks(
+    private val environment: PerformanceSessionEnvironment,
+    private val selectedPlan: () -> PerformancePlan,
+    private val activityClient: PerformanceActivityClient?,
+) {
+    /** Refresh only on an explicit preparation action; never rewrite a completed result. */
+    @MainThread
+    fun proposedPlan(): PerformancePlan = selectedPlan().let { plan ->
+        planPerformance(plan.scenario, environment.readTimeout(), plan.mode, plan.systemTrace)
+    }
+
+    /** Read-only service/scope check, not a claim that a running module received a lease. */
+    suspend fun canCollectModuleActivity(): Boolean = activityClient?.canRequest() == true
+
+    @MainThread
+    fun preflightIssue(plan: PerformancePlan): PerformanceInterruption? {
         if (plan != proposedPlan()) return PerformanceInterruption.PLAN_CHANGED
         if (plan.protocol == null) return PerformanceInterruption.PROTOCOL_UNAVAILABLE
         if (!environment.interactive()) return PerformanceInterruption.SCREEN_NONINTERACTIVE
@@ -17,10 +32,7 @@ internal class PerformanceSessionChecks(private val environment: PerformanceSess
         }
     }
 
-    fun readinessIssue(
-        plan: PerformancePlan,
-        proposedPlan: () -> PerformancePlan,
-    ): PerformanceInterruption? = when {
+    fun readinessIssue(plan: PerformancePlan): PerformanceInterruption? = when {
         !environment.interactive() -> PerformanceInterruption.SCREEN_NONINTERACTIVE
         !sameExecutionPlan(plan, proposedPlan()) -> PerformanceInterruption.PLAN_CHANGED
         else -> null

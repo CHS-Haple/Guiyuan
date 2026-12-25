@@ -54,10 +54,10 @@ class PerformanceTraceSelectionTest {
         val selected = session.state.value.plan
         timeout = 15_000L
         assertEquals(PerformanceProtocol.CC_APP_30_V8, selected.protocol)
-        val refreshed = session.proposedPlan()
+        val refreshed = session.checks.proposedPlan()
         assertEquals(null, refreshed.protocol)
         assertTrue(refreshed.systemTrace)
-        assertEquals(PerformanceInterruption.PLAN_CHANGED, session.preflightIssue(selected))
+        assertEquals(PerformanceInterruption.PLAN_CHANGED, session.checks.preflightIssue(selected))
         assertEquals(selected, session.state.value.plan)
     }
 }

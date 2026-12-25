@@ -69,10 +69,8 @@ internal fun PerformanceTerminalFooter(state: PerformanceState, onRetry: () -> U
         TaskStageButton(stringResource(R.string.performance_done), onClick = onBack)
     } else {
         TaskStageActionPair(
-            secondaryText = stringResource(R.string.performance_back),
-            primaryText = stringResource(R.string.performance_repeat),
-            onSecondary = onBack,
-            onPrimary = onRetry,
+            secondary = TaskStageAction(stringResource(R.string.performance_back), onBack),
+            primary = TaskStageAction(stringResource(R.string.performance_repeat), onRetry),
         )
     }
 }

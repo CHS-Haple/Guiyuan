@@ -6,8 +6,6 @@ import com.chaners.guiyuan.performance.ActivitySummary
 import com.chaners.guiyuan.performance.CcVisibilityEvidence
 import com.chaners.guiyuan.performance.CcExpansionEvidence
 import com.chaners.guiyuan.performance.RedrawOriginEvidence
-import com.chaners.guiyuan.performance.SlowPath
-import com.chaners.guiyuan.performance.SlowPathEvidence
 import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.performance.OwnedWorkTiming
 import com.chaners.guiyuan.performance.OwnedActivityEvent
@@ -54,150 +52,21 @@ internal object PerformanceActivityCounters {
         val dispatchTiming = Array(DispatchPath.entries.size * 2) { PerformancePathTimingAccumulator() }
         val slowPaths = PerformanceSlowPaths(clock)
         val beganNanos = slowPaths.anchorNs
+
+        // BOOTTIME is only available in production; relative host clocks are not
+        // interpreted as absolute elapsedRealtime. Grace bounds late main expiry.
+        fun withinLease(nowNs: Long): Boolean =
+            !clock.bootTime || (nowNs >= beganNanos &&
+                nowNs / 1_000_000L - request.expiresElapsedMs <= ACTIVITY_FINISH_GRACE_MS)
+
+        fun receiptAllowed(): Boolean = !clock.bootTime || withinLease(clock.nowNs())
     }
 
     @Volatile
     private var active: Active? = null
 
-    internal inline fun <T> measureModel(surface: ModelSurface? = null, block: () -> T): T =
-        measurePath(ActivityMetric.MODEL_EVALUATIONS, surface, block)
-
-    fun modelChanged(surface: ModelSurface, before: RenderModel?, after: RenderModel?, preview: Boolean) {
-        val session = active ?: return
-        if (!session.receiptAllowed()) return
-        session.values.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
-        session.modelSurfaces.incrementAndGet(surface.ordinal)
-        val flags = changedModelFields(before, after, preview)
-        for (field in ModelField.entries) {
-            if ((flags and (1 shl field.ordinal)) != 0) {
-                session.modelFields.incrementAndGet(surface.ordinal * ModelField.entries.size + field.ordinal)
-            }
-        }
-    }
-
-    fun redrawRequested(origin: RedrawOrigin = RedrawOrigin.OTHER) {
-        val session = active ?: return
-        if (!session.receiptAllowed()) return
-        session.values.incrementAndGet(ActivityMetric.REDRAW_REQUESTS.ordinal)
-        session.redrawOrigins.incrementAndGet(origin.ordinal)
-    }
-
-    fun directTransitionInvalidation() {
-        active?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size)
-    }
-
-    fun visibilityRedraw(revealed: Boolean) {
-        active?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
-    }
-
-    internal inline fun <T> measureDraw(surface: ModelSurface? = null, block: () -> T): T =
-        measurePath(ActivityMetric.COMPLETED_DRAWS, surface, block)
-
-    private val modelSlowPaths = arrayOf(SlowPath.MODEL_HOME, SlowPath.MODEL_CONTROL_CENTER,
-        SlowPath.MODEL_KEYGUARD, SlowPath.MODEL_AOD)
-    private val drawSlowPaths = arrayOf(SlowPath.DRAW_HOME, SlowPath.DRAW_CONTROL_CENTER,
-        SlowPath.DRAW_KEYGUARD, SlowPath.DRAW_AOD)
-
-    // The disabled path never reads the clock or allocates a lambda.
-    private inline fun <T> measurePath(metric: ActivityMetric, surface: ModelSurface?, block: () -> T): T {
-        val session = active ?: return block()
-        val started = session.clock.nowNs()
-        if (!session.withinLease(started)) return block()
-        val model = metric == ActivityMetric.MODEL_EVALUATIONS
-        if (model) session.values.incrementAndGet(metric.ordinal)
-        val result = block()
-        val ended = session.clock.nowNs()
-        val elapsed = ended - started
-        if (active === session && session.withinLease(ended)) {
-            if (!model) session.values.incrementAndGet(metric.ordinal)
-            (if (model) session.modelTiming else session.drawTiming).record(elapsed)
-            if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
-                val paths = if (model) modelSlowPaths else drawSlowPaths
-                val path = surface?.let { paths[it.ordinal] } ?: if (model) SlowPath.MODEL else SlowPath.DRAW
-                session.slowPaths.record(path, started, elapsed)
-            }
-        }
-        return result
-    }
-
-    /** Observe the existing call result without changing native/collector behavior. */
-    internal inline fun <T : Any> observeStateReceipt(source: StateReceiptSource, block: () -> T?): T? {
-        val session = active ?: return block()
-        val started = session.clock.nowNs()
-        if (!session.withinLease(started)) return block()
-        val result = block()
-        val ended = session.clock.nowNs()
-        val elapsed = ended - started
-        if (active === session && session.withinLease(ended)) {
-            session.stateReceipts.record(source, result != null, elapsed, started - session.beganNanos)
-            if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
-                val path = SlowPath.entries[2 + source.ordinal * 2 + if (result != null) 0 else 1]
-                session.slowPaths.record(path, started, elapsed)
-            }
-        }
-        return result
-    }
-
-    /** Existing owned work only; no new callback, task or listener. */
-    internal inline fun <T> measureOwnedWork(path: OwnedWorkPath, block: () -> T): T {
-        val session = active ?: return block()
-        val started = session.clock.nowNs()
-        if (!session.withinLease(started)) return block()
-        val result = block()
-        val ended = session.clock.nowNs()
-        val elapsed = ended - started
-        if (active === session && session.withinLease(ended)) {
-            session.ownedWork[path.ordinal].record(elapsed)
-            if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {
-                session.slowPaths.record(path.slowPath, started, elapsed)
-            }
-        }
-        return result
-    }
-
-    /**
-     * The disabled path returns the original Runnable. A queued wrapper retains
-     * only its token and enqueue time, never the observation's storage or clock.
-     */
-    fun wrapDispatch(path: DispatchPath, task: Runnable): Runnable {
-        val session = active ?: return task
-        val queued = session.clock.nowNs()
-        if (!session.withinLease(queued)) return task
-        val token = session.request.token
-        return Runnable { runDispatched(path, token, queued, task) }
-    }
-
-    private fun runDispatched(path: DispatchPath, token: String, queued: Long, task: Runnable) {
-        val session = active
-        if (session == null || session.request.token != token) {
-            task.run()
-            return
-        }
-        val started = session.clock.nowNs()
-        if (!session.withinLease(started)) {
-            task.run()
-            return
-        }
-        val index = path.ordinal * 2
-        session.dispatchTiming[index].record(started - queued)
-        task.run()
-        val ended = session.clock.nowNs()
-        if (active === session && session.withinLease(ended)) {
-            session.dispatchTiming[index + 1].record(ended - started)
-        }
-    }
-
-    // BOOTTIME is only available in production; relative host clocks are not
-    // interpreted as absolute elapsedRealtime. Grace bounds late main expiry.
-    private fun Active.withinLease(nowNs: Long): Boolean =
-        !clock.bootTime || (nowNs >= beganNanos &&
-            nowNs / 1_000_000L - request.expiresElapsedMs <= ACTIVITY_FINISH_GRACE_MS)
-
-    private fun Active.receiptAllowed(): Boolean = !clock.bootTime || withinLease(clock.nowNs())
-
-    fun ownedActivity(event: OwnedActivityEvent) {
-        active?.takeIf { it.receiptAllowed() }?.ownedActivity?.incrementAndGet(event.ordinal)
-    }
+    /** Read-only access for existing probe paths; begin/advance/finish/retire remain the sole writers. */
+    val currentObservation: Active? get() = active
 
     fun ccVisibilityReceived(visible: Boolean) {
         active?.takeIf { it.receiptAllowed() }?.recordVisibility(visible)

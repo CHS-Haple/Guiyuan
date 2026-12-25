@@ -45,12 +45,12 @@ internal fun rememberPerformancePreparationCheck(
     var check by remember(plan, attempt) { mutableStateOf(PreparationCheck()) }
     LaunchedEffect(plan, attempt) {
         awaitReady()
-        val issue = session.preflightIssue(plan)
+        val issue = session.checks.preflightIssue(plan)
         check = if (issue != null) PreparationCheck(issue = issue, checking = false)
         else {
             val access = SystemUiCpuSampler.canRead(context)
-            val moduleAccess = session.canCollectModuleActivity()
-            PreparationCheck(access, session.preflightIssue(plan), checking = false, moduleAccess = moduleAccess)
+            val moduleAccess = session.checks.canCollectModuleActivity()
+            PreparationCheck(access, session.checks.preflightIssue(plan), checking = false, moduleAccess = moduleAccess)
         }
     }
     return check

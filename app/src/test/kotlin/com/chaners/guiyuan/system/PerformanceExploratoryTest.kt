@@ -186,9 +186,18 @@ class PerformanceExploratoryTest {
             this.timeout = { timeout }
         }
         val session = PerformanceSession(
-            { _, _ -> error("fixed sampler must not run") }, this,
+            measure = object : PerformanceCpuMeasurement {
+                override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
+                    error("fixed sampler must not run")
+
+                override suspend fun manual(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome {
+                    onWindowStarted()
+                    awaitEnd()
+                    return measuredPerformanceFixture(2.0)
+                }
+            },
+            scope = this,
             environment = environment, prepare = {},
-            measureManual = { started, end -> started(); end(); measuredPerformanceFixture(2.0) },
         )
         session.select(PerformanceScenario.FREE_REPRODUCTION)
         session.start()
@@ -216,16 +225,20 @@ class PerformanceExploratoryTest {
     fun explicitFinishProducesFinishedRecordInsteadOfCancellation() = runBlocking {
         var completedEndpoint = false
         val session = PerformanceSession(
-            { _, _ -> error("fixed sampler must not run") },
-            this,
+            measure = object : PerformanceCpuMeasurement {
+                override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
+                    error("fixed sampler must not run")
+
+                override suspend fun manual(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome {
+                    onWindowStarted()
+                    awaitEnd()
+                    completedEndpoint = true
+                    return measuredPerformanceFixture(2.0)
+                }
+            },
+            scope = this,
             prepare = {},
             environment = TestPerformanceEnvironment(),
-            measureManual = { started, end ->
-                started()
-                end()
-                completedEndpoint = true
-                measuredPerformanceFixture(2.0)
-            },
         )
         session.select(PerformanceScenario.FREE_REPRODUCTION)
         session.start()

@@ -237,17 +237,8 @@ private fun logLifecycleSummary(context: Context, entry: LogEntry, separator: St
                 reason,
             ).ifBlank { joinLogSummaryParts(separator, state, reason) }
 
-            EVENT_VISUAL_SETTINGS_CHANGED -> {
-                val from = fields["previousValue"]
-                val to = fields["finalValue"]
-                if (from != null && to != null) {
-                    val key = fields["setting"]
-                    val label = key?.let { visualSettingLabels[it] }?.let { context.getString(it) } ?: key
-                    joinLogSummaryParts(separator, label, "$from → $to")
-                } else {
-                    joinLogSummaryParts(separator, state, reason)
-                }
-            }
+            EVENT_VISUAL_SETTINGS_CHANGED -> visualSettingChangeSummary(context, entry, separator)
+                ?: joinLogSummaryParts(separator, state, reason)
 
             EVENT_DIAGNOSTICS_LEVEL -> joinLogSummaryParts(separator,
                 when (fields[LOG_FIELD_LEVEL]) {
@@ -288,6 +279,15 @@ private fun logLifecycleSummary(context: Context, entry: LogEntry, separator: St
             }
         }
     return summary
+}
+
+/** A completed visual adjustment reports its localized setting and endpoint values. */
+private fun visualSettingChangeSummary(context: Context, entry: LogEntry, separator: String): String? {
+    val from = entry.fields["previousValue"] ?: return null
+    val to = entry.fields["finalValue"] ?: return null
+    val key = entry.fields["setting"]
+    val label = key?.let { visualSettingLabels[it] }?.let { context.getString(it) } ?: key
+    return joinLogSummaryParts(separator, label, "$from → $to")
 }
 
 private fun formatMicros(micros: Long): String =
