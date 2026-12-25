@@ -614,11 +614,10 @@
     <!-- First-run guide and privacy policy -->
     <string name="guide_continue">Continue</string>
     <string name="guide_privacy_title">Terms and statements</string>
-    <string name="guide_privacy_brief">Local status and settings, internet only for official GitHub release checks and requested APK downloads, automatic checks off by default, Android-confirmed installation, no user data uploads</string>
-    <string name="guide_privacy_note_scope">Status indicators require a compatible module framework and SystemUI scope authorization.</string>
-    <string name="guide_privacy_note_root">Root is optional. Used for diagnostic logs, performance tests and scoped process restarts</string>
-    <string name="guide_privacy_note_diagnostics">Diagnostic and performance results are processed locally. System traces may include other apps\' activity.</string>
-    <string name="guide_privacy_note_sharing">Export and sharing are user-initiated. Check files for sensitive information before sharing.</string>
+    <string name="guide_privacy_brief">User settings and runtime data are processed locally and are not uploaded by the app</string>
+    <string name="guide_privacy_note_scope">Guiyuan supports HyperOS 4 only and requires the module to be enabled with SystemUI scope authorization</string>
+    <string name="guide_privacy_note_root">Basic features need no Root access, while some diagnostic and maintenance functions require Root authorization</string>
+    <string name="guide_privacy_note_updates">Internet access is limited to checking and downloading official GitHub releases</string>
     <string name="guide_privacy_ack">I have read and agree to the Terms of Use and Privacy Policy</string>
     <string name="guide_agree_continue">Agree and continue</string>
     <string name="guide_framework">Framework service</string>

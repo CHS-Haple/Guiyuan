@@ -613,11 +613,10 @@
     <!-- First-run guide and privacy policy -->
     <string name="guide_continue">继续</string>
     <string name="guide_privacy_title">协议与声明</string>
-    <string name="guide_privacy_brief">本机处理状态信息及设置，联网仅用于 GitHub 正式版本检查和用户主动下载官方安装包，自动检查默认关闭，安装由 Android 系统确认，不上传用户数据</string>
-    <string name="guide_privacy_note_scope">状态图标需要兼容的模块框架及 SystemUI 作用域授权。</string>
-    <string name="guide_privacy_note_root">Root 为可选权限，用于读取诊断日志、性能测试及重启作用域进程</string>
-    <string name="guide_privacy_note_diagnostics">诊断和性能测试结果在本机处理，系统追踪可能包含其他应用的活动信息</string>
-    <string name="guide_privacy_note_sharing">导出和分享由您主动发起，分享前请检查文件中的敏感信息</string>
+    <string name="guide_privacy_brief">用户设置及运行数据均在本机处理，不主动上传</string>
+    <string name="guide_privacy_note_scope">归元仅支持 HyperOS 4，使用时需启用模块并授权 SystemUI 作用域</string>
+    <string name="guide_privacy_note_root">基础功能无需 Root，部分诊断与维护功能需 Root 授权</string>
+    <string name="guide_privacy_note_updates">联网仅用于检查和下载 GitHub 正式版本</string>
     <string name="guide_privacy_ack">我已阅读并同意《使用条款》和《隐私政策》</string>
     <string name="guide_agree_continue">同意并继续</string>
     <string name="guide_framework">框架服务</string>
