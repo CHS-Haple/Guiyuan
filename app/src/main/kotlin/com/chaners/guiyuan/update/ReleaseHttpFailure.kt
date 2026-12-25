@@ -8,23 +8,27 @@ internal fun isRateLimitMessage(message: String): Boolean =
     message.contains("API rate limit exceeded", ignoreCase = true) ||
         message.contains("secondary rate limit", ignoreCase = true)
 
+internal data class ReleaseRateLimitHeaders(
+    val remaining: String? = null,
+    val retryAfter: String? = null,
+    val resetEpoch: String? = null,
+)
+
 internal fun classifyReleaseHttpFailure(
     code: Int,
-    remaining: String?,
-    retryAfter: String?,
+    headers: ReleaseRateLimitHeaders,
     rateLimitMessage: Boolean,
-    resetEpoch: String? = null,
     nowMillis: Long = System.currentTimeMillis(),
 ): ReleaseCheck.Failed {
     val reason = when {
         code == 404 -> UpdateFailure.NoRelease
-        code == 429 || (code == 403 && (remaining == "0" || !retryAfter.isNullOrBlank() || rateLimitMessage)) ->
+        code == 429 || (code == 403 && (headers.remaining == "0" || !headers.retryAfter.isNullOrBlank() || rateLimitMessage)) ->
             UpdateFailure.RateLimited
         code == 403 -> UpdateFailure.AccessDenied
         else -> UpdateFailure.Network
     }
     val retryAt = if (reason == UpdateFailure.RateLimited) {
-        rateLimitRetryAt(retryAfter, resetEpoch, nowMillis)
+        rateLimitRetryAt(headers.retryAfter, headers.resetEpoch, nowMillis)
     } else null
     return ReleaseCheck.Failed(reason, code, retryAt)
 }
@@ -45,8 +49,13 @@ internal fun releaseHttpFailure(connection: HttpsURLConnection): ReleaseCheck.Fa
     val message = if (code == HttpURLConnection.HTTP_FORBIDDEN) readErrorBody(connection) else ""
     val primaryLimit = remaining == "0" || message.contains("API rate limit exceeded", ignoreCase = true)
     return classifyReleaseHttpFailure(
-        code, remaining, connection.getHeaderField("Retry-After"), isRateLimitMessage(message),
-        resetEpoch = connection.getHeaderField("X-RateLimit-Reset").takeIf { primaryLimit },
+        code,
+        ReleaseRateLimitHeaders(
+            remaining = remaining,
+            retryAfter = connection.getHeaderField("Retry-After"),
+            resetEpoch = connection.getHeaderField("X-RateLimit-Reset").takeIf { primaryLimit },
+        ),
+        isRateLimitMessage(message),
     )
 }
 

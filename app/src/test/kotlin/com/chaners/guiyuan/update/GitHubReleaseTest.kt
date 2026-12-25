@@ -54,10 +54,10 @@ class GitHubReleaseTest {
     fun downloadRequiresOfficialDigestAndAccessDenialIsNotAlwaysRateLimiting() {
         val release = (parseStableRelease(stableJson.replace("sha256:", "invalid:")) as ReleaseCheck.Success).release
         org.junit.Assert.assertNull(release.downloadUrl())
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403), classifyReleaseHttpFailure(403, "42", null, false))
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403), classifyReleaseHttpFailure(403, "0", null, false))
-        assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(403, "42", "60", false).reason)
-        assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(429, null, null, false).reason)
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403), classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(remaining = "42"), false))
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403), classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(remaining = "0"), false))
+        assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders("42", "60"), false).reason)
+        assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(429, ReleaseRateLimitHeaders(), false).reason)
     }
 
     @Test
@@ -66,14 +66,14 @@ class GitHubReleaseTest {
         assertTrue(isRateLimitMessage("API rate limit exceeded for this address."))
         assertTrue(isRateLimitMessage("You have exceeded a secondary rate limit."))
         assertFalse(isRateLimitMessage("Access denied"))
-        val primary = classifyReleaseHttpFailure(403, null, null, true, "1300", now)
+        val primary = classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(resetEpoch = "1300"), true, now)
         assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, 1_300_000L), primary)
-        val secondary = classifyReleaseHttpFailure(429, null, "120", false, null, now)
+        val secondary = classifyReleaseHttpFailure(429, ReleaseRateLimitHeaders(retryAfter = "120"), false, now)
         assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 429, 1_120_000L), secondary)
         assertEquals(ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403),
-            classifyReleaseHttpFailure(403, null, null, false, "1300", now))
+            classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(resetEpoch = "1300"), false, now))
         assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 429),
-            classifyReleaseHttpFailure(429, null, Long.MAX_VALUE.toString(), false, null, now))
+            classifyReleaseHttpFailure(429, ReleaseRateLimitHeaders(retryAfter = Long.MAX_VALUE.toString()), false, now))
     }
 
     @Test
