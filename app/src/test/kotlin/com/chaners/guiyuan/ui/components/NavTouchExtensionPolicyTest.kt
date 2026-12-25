@@ -2,7 +2,6 @@ package com.chaners.guiyuan.ui.components
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -11,12 +10,30 @@ import org.junit.Test
 
 class NavTouchExtensionPolicyTest {
     @Test
-    fun safeExtensionOnlyUsesWhitespaceAboveGestureInset() {
-        assertEquals(12.dp, navTouchExtensionHeight(40.dp, 24.dp))
-        assertEquals(8.dp, navTouchExtensionHeight(36.dp, 24.dp))
-        assertEquals(0.dp, navTouchExtensionHeight(24.dp, 24.dp))
-        assertEquals(0.dp, navTouchExtensionHeight(0.dp, 24.dp))
-        assertEquals(12.dp, navTouchExtensionHeight(56.dp, 0.dp))
+    fun actualWindowSafeAreaExcludesBottomAndSideSystemInsets() {
+        val window = Rect(10f, 20f, 410f, 820f)
+        val safe = navTouchSafeBounds(window, left = 32, top = 20, right = 40, bottom = 48, safety = 4f)
+        assertEquals(Rect(42f, 40f, 370f, 768f), safe)
+        assertFalse(safe.contains(Offset(41f, 760f)))
+        assertFalse(safe.contains(Offset(370f, 760f)))
+        assertFalse(safe.contains(Offset(200f, 768f)))
+        assertTrue(safe.contains(Offset(200f, 767f)))
+    }
+
+    @Test
+    fun buttonNavigationLeavesNoExtensionWhenBarAlreadyTouchesItsInset() {
+        val safe = navTouchSafeBounds(Rect(0f, 0f, 400f, 800f), 0, 24, 0, 48, 4f)
+        assertFalse(safe.contains(Offset(200f, 752f)))
+        assertFalse(safe.contains(Offset(200f, 759f)))
+    }
+
+    @Test
+    fun partiallyScaledOrDisplacedActionDoesNotCertifySettledSlots() {
+        assertTrue(navTouchActionSettled(Rect(298f, 0f, 352f, 54f), 352f, 0f, 54f, false))
+        assertFalse(navTouchActionSettled(Rect(325f, 14f, 352f, 41f), 352f, 0f, 54f, false))
+        assertFalse(navTouchActionSettled(Rect(290f, 0f, 344f, 54f), 352f, 0f, 54f, false))
+        assertTrue(navTouchActionSettled(Rect(24f, 0f, 78f, 54f), 400f, 24f, 54f, true))
+        assertFalse(navTouchActionSettled(Rect(24f, 10f, 64f, 50f), 400f, 24f, 54f, true))
     }
 
     @Test

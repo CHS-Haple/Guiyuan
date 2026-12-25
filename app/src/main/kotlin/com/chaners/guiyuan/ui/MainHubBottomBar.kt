@@ -32,6 +32,7 @@ import com.chaners.guiyuan.settings.Appearance
 import com.chaners.guiyuan.settings.NavContent
 import com.chaners.guiyuan.ui.components.NavContentItem
 import com.chaners.guiyuan.ui.components.NavContentDisplay
+import com.chaners.guiyuan.ui.components.NavTouchActionBounds
 import com.chaners.guiyuan.ui.components.NavTouchStripGeometry
 import com.chaners.guiyuan.ui.components.NavTouchTrailingAction
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavBar
@@ -100,7 +101,8 @@ internal fun HubGlassBottomBar(
             )
         }
     }
-    val touchExtension = glassTouchExtension(bar, barVisible)
+    val actionBounds = remember { NavTouchActionBounds() }
+    val touchExtension = glassTouchExtension(bar, barVisible, actionBounds)
     GlassNavigationBar(
         items = glassItems,
         selectedIndex = selectedPage,
@@ -116,6 +118,7 @@ internal fun HubGlassBottomBar(
                         navBackdrop, null, dark, GlassNavigationBarDefaults.Height,
                     ),
                     controls = actionControls,
+                    modifier = actionBounds.modifier(),
                 )
             }
         },
@@ -127,7 +130,7 @@ internal fun HubGlassBottomBar(
 
 /** Only Guiyuan's extra hit strip; MIUIX retains the navigation surface and motion. */
 @Composable
-private fun glassTouchExtension(bar: HubNavigation, visible: Boolean): Modifier {
+private fun glassTouchExtension(bar: HubNavigation, visible: Boolean, actionBounds: NavTouchActionBounds): Modifier {
     // The published MIUIX bar owns drawing, dragging, item motion and show/hide transitions.
     // Only the extra bottom hit strip belongs to Guiyuan; it is outside the bar's capsule.
     return if (bar.appearance.navTouchExtension && visible) {
@@ -148,6 +151,7 @@ private fun glassTouchExtension(bar: HubNavigation, visible: Boolean): Modifier 
                     onTap = bar.actionControls.callbackFor(action),
                 )
             } ?: NavTouchTrailingAction(),
+            actionBounds = actionBounds,
         )
     } else {
         Modifier
@@ -187,6 +191,7 @@ internal fun HubLiquidBottomBar(
     val liquidBottomPadding = navigationBottomPadding()
     val (appearance, dark, _, _, navigationAction, actionControls) = bar
     val liquidPressLink = remember { LiquidNavPressLink() }
+    val actionBounds = remember { NavTouchActionBounds() }
     val barVisible = rememberBottomBarVisible(bar.foreground)
     val entrance = rememberLiquidNavEntranceState(barVisible)
     Column(
@@ -197,7 +202,11 @@ internal fun HubLiquidBottomBar(
                     WindowInsets.displayCutout.union(WindowInsets.navigationBars)
                         .only(WindowInsetsSides.Horizontal),
                 )
-                .then(liquidTouchExtension(bar, liquidBottomPadding, barVisible))
+                .then(
+                    liquidTouchExtension(bar, liquidBottomPadding, barVisible, actionBounds) {
+                        entrance.scale.value == 1f
+                    },
+                )
                 .padding(
                     start = HubBottomBarSpacing.horizontal,
                     end = HubBottomBarSpacing.horizontal,
@@ -218,6 +227,7 @@ internal fun HubLiquidBottomBar(
                         ),
                         controls = actionControls,
                         pressLink = liquidPressLink,
+                        modifier = actionBounds.modifier(),
                     )
                 }
             },
@@ -257,7 +267,10 @@ private fun HubLiquidNavItems(
 
 /** The optional extended hit strip stays separate from MIUIX's visual/press owner. */
 @Composable
-private fun liquidTouchExtension(bar: HubNavigation, bottomPadding: Dp, visible: Boolean): Modifier {
+private fun liquidTouchExtension(
+    bar: HubNavigation, bottomPadding: Dp, visible: Boolean,
+    actionBounds: NavTouchActionBounds, ready: () -> Boolean,
+): Modifier {
     if (!bar.appearance.navTouchExtension || !visible) return Modifier
     val action = bar.navigationAction
     val actionSize = LiquidNavSpec.height
@@ -275,6 +288,8 @@ private fun liquidTouchExtension(bar: HubNavigation, bottomPadding: Dp, visible:
             size = if (action != null) actionSize else 0.dp,
             onTap = action?.let { bar.actionControls.callbackFor(it) },
         ),
+        actionBounds = actionBounds,
+        ready = ready,
     )
 }
 

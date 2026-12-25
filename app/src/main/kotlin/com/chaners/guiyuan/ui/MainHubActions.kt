@@ -154,6 +154,7 @@ internal fun NavigationTrailingAction(
     surface: NavigationActionSurface,
     controls: NavigationActionControls,
     pressLink: LiquidNavPressLink? = null,
+    modifier: Modifier = Modifier,
 ) {
     val reload = action == NavigationAction.HotReload
     val label = stringResource(if (reload) R.string.hot_reload else R.string.feature_search)
@@ -161,7 +162,7 @@ internal fun NavigationTrailingAction(
     val enabled = !reload || controls.hotReloadEnabled
     val holdDown = reload && controls.hotReloadInProgress
     val onClick = controls.callbackFor(action)
-    TooltipBox(text = label) {
+    TooltipBox(text = label, modifier = modifier) {
         val mode = surface.liquidMode
         if (mode != null) {
             LiquidNavigationAction(

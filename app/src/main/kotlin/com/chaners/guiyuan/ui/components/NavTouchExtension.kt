@@ -1,34 +1,93 @@
 package com.chaners.guiyuan.ui.components
 
+import android.view.View
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.mandatorySystemGestures
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.safeContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.platform.LocalDensity
-import kotlinx.coroutines.withTimeoutOrNull
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlinx.coroutines.withTimeoutOrNull
 
-@Composable
-private fun bottomSystemGestureInset(): Dp =
-    maxOf(
-        WindowInsets.systemGestures.only(WindowInsetsSides.Bottom)
-            .asPaddingValues().calculateBottomPadding(),
-        WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)
-            .asPaddingValues().calculateBottomPadding(),
-    )
+// Read the actual window-space safe area at both ends of the tap, not a host-relative inset.
+private class NavTouchSafeArea(
+    private val view: View,
+    private val insets: WindowInsets,
+) {
+    var host: LayoutCoordinates? = null
+
+    fun contains(position: Offset, density: Density, direction: LayoutDirection): Boolean {
+        val decor = view.rootView
+        if (decor.width <= 0 || decor.height <= 0) return false
+        val location = IntArray(2)
+        decor.getLocationInWindow(location)
+        val window = Rect(
+            location[0].toFloat(), location[1].toFloat(),
+            location[0] + decor.width.toFloat(), location[1] + decor.height.toFloat(),
+        )
+        val bounds = navTouchSafeBounds(
+            window, insets.getLeft(density, direction), insets.getTop(density),
+            insets.getRight(density, direction), insets.getBottom(density),
+            with(density) { 4.dp.toPx() },
+        )
+        return bounds.contains(position)
+    }
+}
+
+internal fun navTouchSafeBounds(window: Rect, left: Int, top: Int, right: Int, bottom: Int, safety: Float): Rect =
+    Rect(window.left + left, window.top + top, window.right - right, window.bottom - bottom - safety)
+
+/** The upstream action slot remains composed throughout its exit; do not infer its absence from the page. */
+internal class NavTouchActionBounds {
+    private var coordinates: LayoutCoordinates? = null
+    private var presented = false
+
+    @Composable
+    fun modifier(): Modifier {
+        DisposableEffect(this) {
+            presented = true
+            onDispose {
+                presented = false
+                coordinates = null
+            }
+        }
+        return Modifier.onPlaced { coordinates = it }
+    }
+
+    fun matches(host: LayoutCoordinates, width: Float, padding: Float, actionSize: Float, rtl: Boolean): Boolean {
+        if (actionSize <= 0f) return !presented
+        if (!presented) return false
+        val action = coordinates?.takeIf { it.isAttached } ?: return false
+        val bounds = host.localBoundingBoxOf(action, clipBounds = false)
+        return navTouchActionSettled(bounds, width, padding, actionSize, rtl)
+    }
+}
+
+internal fun navTouchActionSettled(bounds: Rect, width: Float, padding: Float, actionSize: Float, rtl: Boolean): Boolean {
+    // A partially reserved or scaled action does not certify the upstream capsule's steady slots.
+    val outer = if (rtl) bounds.left else bounds.right
+    val expected = if (rtl) padding else width - padding
+    return abs(bounds.width - actionSize) <= 0.01f && abs(bounds.height - actionSize) <= 0.01f &&
+        abs(outer - expected) <= 0.01f
+}
 
 // The existing empty bottom margin is hit-test space; the bar and system gestures keep their geometry.
 internal data class NavTouchStripGeometry(
@@ -50,61 +109,66 @@ internal fun Modifier.navTouchExtension(
     geometry: NavTouchStripGeometry,
     onSelect: (Int) -> Unit,
     trailing: NavTouchTrailingAction = NavTouchTrailingAction(),
+    actionBounds: NavTouchActionBounds,
+    ready: () -> Boolean = { true },
 ): Modifier {
     val (bottomPadding, horizontalPadding, contentPadding, itemCount, rtl) = geometry
-    val trailingActionWidth = trailing.width
-    val trailingActionSize = trailing.size
     val onTrailingAction = trailing.onTap
     if (itemCount <= 0) return this
 
-    val bottomGestureInset = bottomSystemGestureInset()
-    val extension = navTouchExtensionHeight(bottomPadding, bottomGestureInset)
-    if (extension == 0.dp) return this
-
-    val select = rememberUpdatedState(onSelect)
-    val trailingTap = rememberUpdatedState(onTrailingAction)
-    return this.pointerInput(
-        bottomPadding, extension, horizontalPadding, contentPadding, itemCount, rtl,
-        trailingActionWidth, trailingActionSize,
-    ) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val (left, right) = navTouchHorizontalBounds(
-                width = size.width.toFloat(),
-                padding = horizontalPadding.toPx(),
-                trailingActionWidth = trailingActionWidth.toPx(),
-                rtl = rtl,
-            )
+    return navTouchTap(
+        keys = listOf(geometry, trailing.width, trailing.size, onTrailingAction, actionBounds),
+        target = { position, size, host ->
             val top = size.height - bottomPadding.toPx()
-            val bottom = top + extension.toPx()
-            val start = down.position
-            if (start.y >= top && start.y < bottom) {
-                val bounds = left to right
-                val reserved = trailingActionWidth.toPx()
-                val actionSize = trailingActionSize.toPx()
-                val geometry = NavTouchIndexGeometry(
-                    left, right, contentPadding.toPx(), itemCount, rtl,
+            val bottom = top + minOf(bottomPadding, 12.dp).toPx()
+            if (position.y < top || position.y >= bottom || !ready() ||
+                !actionBounds.matches(host, size.width.toFloat(), horizontalPadding.roundToPx().toFloat(),
+                    trailing.size.roundToPx().toFloat(), rtl)
+            ) null else {
+                val actionSize = trailing.size.roundToPx().toFloat()
+                val reserved = actionSize + (trailing.width - trailing.size).toPx().toInt()
+                val bounds = navTouchHorizontalBounds(
+                    size.width.toFloat(), horizontalPadding.roundToPx().toFloat(), reserved, rtl,
                 )
-                val startIndex = navTouchIndex(start.x, geometry)
-                val startedOnAction = trailingTap.value != null &&
-                    navTouchActionHit(start.x, bounds, reserved, actionSize, rtl)
-                if (startIndex != null || startedOnAction) {
-                    val up = awaitShortTapUp(down)
-                    if (up != null && up.position.y >= top && up.position.y < bottom) {
-                        if (startedOnAction) {
-                            if (navTouchActionHit(up.position.x, bounds, reserved, actionSize, rtl)) {
-                                trailingTap.value?.let { action ->
-                                    up.consume()
-                                    action()
-                                }
-                            }
-                        } else if (startIndex != null && navTouchIndex(up.position.x, geometry) == startIndex
-                        ) {
-                            up.consume()
-                            select.value(startIndex)
-                        }
-                    }
+                val slots = NavTouchIndexGeometry(bounds.first, bounds.second, contentPadding.toPx(), itemCount, rtl)
+                navTouchIndex(position.x, slots) ?: TrailingActionTarget.takeIf {
+                    onTrailingAction != null && navTouchActionHit(position.x, bounds, reserved, actionSize, rtl)
                 }
+            }
+        },
+        onTap = { if (it == TrailingActionTarget) onTrailingAction?.invoke() else onSelect(it) },
+    )
+}
+
+private const val TrailingActionTarget = -1
+
+/** Both floating styles share a single release-committed tap and live window-safety check. */
+@Composable
+private fun Modifier.navTouchTap(
+    keys: List<Any?>,
+    target: Density.(Offset, IntSize, LayoutCoordinates) -> Int?,
+    onTap: (Int) -> Unit,
+): Modifier {
+    val insets = WindowInsets.safeContent
+    val view = LocalView.current
+    val direction = LocalLayoutDirection.current
+    val safeArea = remember(insets, view) { NavTouchSafeArea(view, insets) }
+    val resolve = rememberUpdatedState(target)
+    val tap = rememberUpdatedState(onTap)
+    return this.onPlaced { safeArea.host = it }.pointerInput(keys, safeArea, direction) {
+        awaitEachGesture {
+            fun hit(position: Offset): Int? {
+                val coordinates = safeArea.host?.takeIf { it.isAttached } ?: return null
+                val index = resolve.value(this, position, size, coordinates) ?: return null
+                return index.takeIf { safeArea.contains(coordinates.localToWindow(position), this, direction) }
+            }
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val startSize = size
+            val index = if (!down.isConsumed) hit(down.position) else null
+            val up = if (index != null) awaitShortTapUp(down) else null
+            if (up != null && index != null && size == startSize && hit(up.position) == index) {
+                up.consume()
+                tap.value(index)
             }
         }
     }
@@ -142,9 +206,6 @@ internal fun navTouchActionHit(
     else x >= edge - actionSize && x < edge
 }
 
-internal fun navTouchExtensionHeight(bottomPadding: Dp, gestureInset: Dp): Dp =
-    (bottomPadding - gestureInset - 4.dp).coerceIn(0.dp, 12.dp)
-
 internal data class NavTouchIndexGeometry(
     val left: Float,
     val right: Float,
@@ -176,34 +237,15 @@ internal fun Modifier.measuredNavTouchExtension(
         itemBounds.any { it == null }
     ) return this
 
-    val gestureInset = bottomSystemGestureInset()
-    val density = LocalDensity.current
-    val gesturePx = with(density) { gestureInset.toPx() }
-    val extensionPx = with(density) { 12.dp.toPx() }
-    val safetyPx = with(density) { 4.dp.toPx() }
-    val select = rememberUpdatedState(onSelect)
     val measuredItems = itemBounds.filterNotNull()
-    return this.pointerInput(hostBounds, barBounds, measuredItems, gesturePx) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val start = down.position + hostBounds.topLeft
-            val safeBottom = minOf(
-                barBounds.bottom + extensionPx,
-                hostBounds.bottom - gesturePx - safetyPx,
-            )
-            val index = measuredNavTouchTarget(start, barBounds, measuredItems, safeBottom)
-            val up = if (index != null) awaitShortTapUp(down) else null
-            if (up != null && index != null) {
-                val end = up.position + hostBounds.topLeft
-                if (
-                    measuredNavTouchTarget(end, barBounds, measuredItems, safeBottom) == index
-                ) {
-                    up.consume()
-                    select.value(index)
-                }
-            }
-        }
-    }
+    return navTouchTap(
+        keys = listOf(hostBounds, barBounds, measuredItems),
+        target = { position, _, host ->
+            val safeBottom = minOf(barBounds.bottom + 12.dp.toPx(), hostBounds.bottom)
+            measuredNavTouchTarget(host.localToRoot(position), barBounds, measuredItems, safeBottom)
+        },
+        onTap = onSelect,
+    )
 }
 
 internal fun measuredNavTouchTarget(
