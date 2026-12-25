@@ -43,17 +43,19 @@ private class NavTouchSafeArea(
             location[0].toFloat(), location[1].toFloat(),
             location[0] + decor.width.toFloat(), location[1] + decor.height.toFloat(),
         )
-        val bounds = navTouchSafeBounds(
-            window, insets.getLeft(density, direction), insets.getTop(density),
-            insets.getRight(density, direction), insets.getBottom(density),
-            with(density) { 4.dp.toPx() },
-        )
-        return bounds.contains(position)
+        return navTouchSafeBounds(window, insets, density, direction).contains(position)
     }
 }
 
-internal fun navTouchSafeBounds(window: Rect, left: Int, top: Int, right: Int, bottom: Int, safety: Float): Rect =
-    Rect(window.left + left, window.top + top, window.right - right, window.bottom - bottom - safety)
+internal fun navTouchSafeBounds(window: Rect, insets: WindowInsets, density: Density, direction: LayoutDirection): Rect =
+    with(density) {
+        Rect(
+            window.left + insets.getLeft(this, direction),
+            window.top + insets.getTop(this),
+            window.right - insets.getRight(this, direction),
+            window.bottom - insets.getBottom(this) - 4.dp.toPx(),
+        )
+    }
 
 /** The upstream action slot remains composed throughout its exit; do not infer its absence from the page. */
 internal class NavTouchActionBounds {
