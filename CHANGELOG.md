@@ -44,7 +44,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
   预览单卡、双卡与飞行模式下的显示效果。
 - **信号点位置：** 将弧形、横向信号点的上下偏移合并为当前布局下的统一调节项，双侧分布保持固定位置。切换布局或恢复旧配置时保留可调位置设置。
 - **动态配色：** 支持跟随系统，或以系统主题色、预设颜色生成配色。先选配色风格，再选择该风格支持的色彩规范，CMF 风格使用 2026 规范。
-- **导航与交互：** 统一悬浮导航栏的文字标签设置，升级时沿用原界面风格的选择。优化液态玻璃滑动、松手回弹、触控区域和样式预览，悬浮底栏间距适配屏幕圆角。
+- **导航与交互：** 统一悬浮导航栏的文字标签设置，升级时沿用原界面风格的选择。优化液态玻璃滑动、松手回弹、触控区域和样式预览，悬浮底栏间距适配屏幕圆角；扩展触控区避开系统占用区域，避免导航按钮进出动画期间的误触。
 - **界面与滚动：** 更新 MIUIX 玻璃材质、图标、搜索框、菜单和弹层。顶栏渐进模糊延伸至可滚动的底部弹层，优化页面回弹、菜单定位和列表滚动条的稳定性。
 - **电量配色：** 调整配色卡片、分页指示和自定义样式菜单，改善二级取色弹层的背景与滚动体验。
 - **诊断与调试：** 集中提供运行诊断、性能诊断和首次使用引导入口。优化日志摘要、展开详情、刷新和清空提示，明确标示读取不完整或导出时省略的日志。
@@ -125,7 +125,9 @@ This release summarizes the user-facing changes from **1.1.0 to 1.2.0**.
 - **Navigation and gestures:** All floating navigation styles share one label
   preference, inherited from the previously active interface on upgrade. Refined
   Liquid Glass dragging, release motion, touch areas and previews; floating
-  bottom navigation spacing adapts to screen corners.
+  bottom navigation spacing adapts to screen corners. Extended touch areas avoid
+  system-occupied regions and unintended selection while trailing actions enter
+  or exit.
 - **Interface and scrolling:** Updated MIUIX glass surfaces, icons, search
   fields, menus and overlays. Progressive header blur now extends to scrollable
   bottom sheets. Refined overscroll, popup positioning and list scrollbar
