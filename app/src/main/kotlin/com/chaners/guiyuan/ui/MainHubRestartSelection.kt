@@ -47,8 +47,8 @@ internal class RestartScopeDialogState {
         private set
     private var queuedRestart by mutableStateOf(emptySet<RestartTarget>())
 
-    fun openIfAllowed(app: GyApplication, blocked: Boolean) {
-        if (blocked || !app.canRestartScopes()) return
+    fun openIfAllowed(app: GyApplication) {
+        if (!app.canRestartScopes()) return
         val scopes = app.enabledScopes()
         availableTargets = RestartTarget.entries.filterTo(mutableSetOf()) {
             scopes != null && it.pkg in scopes

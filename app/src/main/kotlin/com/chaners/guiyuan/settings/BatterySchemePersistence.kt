@@ -9,8 +9,6 @@ internal fun isBatterySchemeStorageKey(key: String): Boolean =
 private const val BATTERY_COLOR_SCHEME_SCHEMA_KEY = BATTERY_COLOR_SCHEME_PREFIX + "schema"
 private const val BATTERY_COLOR_SCHEME_SCHEMA_CURRENT = 1
 internal const val BATTERY_COLOR_SCHEME_ACTIVE_KEY = BATTERY_COLOR_SCHEME_PREFIX + "active"
-// Legacy test builds stored a dual applied selection; never write it again.
-internal const val BATTERY_COLOR_SCHEME_DUAL_ACTIVE_KEY = BATTERY_COLOR_SCHEME_PREFIX + "dual_active"
 private const val BATTERY_COLOR_SCHEME_ORDER_KEY = BATTERY_COLOR_SCHEME_PREFIX + "custom_order"
 
 internal object BatterySchemePersistence {
@@ -104,14 +102,7 @@ internal object BatterySchemePersistence {
                 }
             return BatteryColorSchemeEntry(source, color).normalized()
         }
-        val entries = BatteryColorSchemeEntries(
-            normal = entry(BatteryColorSlot.NORMAL),
-            powerSave = entry(BatteryColorSlot.POWER_SAVE),
-            performance = entry(BatteryColorSlot.PERFORMANCE),
-            superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
-            charging = entry(BatteryColorSlot.CHARGING),
-            low = entry(BatteryColorSlot.LOW),
-        )
+        val entries = batteryColorSchemeEntries { entry(it) }
         return BatteryCustomColorScheme(
             id = id,
             // Old names may contain control characters that backup files reject.
@@ -186,14 +177,7 @@ internal object BatterySchemePersistence {
             val color = storedCustom ?: batteryBuiltInColor(builtIn, slot)
             return BatteryColorSchemeEntry(source, color).normalized()
         }
-        return BatteryColorSchemeEntries(
-            normal = entry(BatteryColorSlot.NORMAL),
-            powerSave = entry(BatteryColorSlot.POWER_SAVE),
-            performance = entry(BatteryColorSlot.PERFORMANCE),
-            superPowerSave = entry(BatteryColorSlot.SUPER_POWER_SAVE),
-            charging = entry(BatteryColorSlot.CHARGING),
-            low = entry(BatteryColorSlot.LOW),
-        )
+        return batteryColorSchemeEntries { entry(it) }
     }
 }
 
