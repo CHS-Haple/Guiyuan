@@ -210,14 +210,6 @@ internal object SysUiPresentationOwner {
         }
 
     @Synchronized
-    internal fun aodSlots(): Set<String> =
-        if (keyguardFamilySurface == KeyguardFamilySurface.AOD) {
-            keyguardFamilyCurrent?.ownedRepresentedSlots() ?: emptySet()
-        } else {
-            emptySet()
-        }
-
-    @Synchronized
     internal fun keyguardClaimed(): Boolean =
         keyguardFamilySurface == KeyguardFamilySurface.KEYGUARD &&
             keyguardFamilyCurrent?.hasPresentationClaim() == true

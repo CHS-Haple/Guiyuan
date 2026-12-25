@@ -111,7 +111,6 @@
     <string name="performance_guide">How to test</string>
     <string name="performance_guide_idle_title">Home screen idle</string>
     <string name="performance_guide_interaction_title">Control Center interaction</string>
-    <string name="performance_guide_interaction_summary">Stay on the test page. After about %1$d seconds, follow %3$d action stages of %2$d seconds each</string>
     <string name="performance_guide_common_summary">Keep the power connection and Guiyuan settings unchanged, and do not restart SystemUI</string>
     <string name="performance_guide_cancelling_summary">Stopping collection and releasing resources</string>
     <string name="performance_test_title">Performance diagnostics</string>
@@ -717,7 +716,6 @@
     <string name="performance_scenario">Test scenario</string>
     <string name="performance_prepare_title">Prepare test</string>
     <string name="performance_app_idle">Screen-on idle</string>
-    <string name="performance_app_idle_guide">Stay on the test page\nNo screen timeout change is needed</string>
     <string name="performance_app_idle_active">Stay on the test page without touching the screen</string>
     <string name="performance_protocol_unavailable">The screen timeout is too short. Choose screen-on idle</string>
     <string name="performance_interrupted">Test interrupted</string>
