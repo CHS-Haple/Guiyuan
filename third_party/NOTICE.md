@@ -35,11 +35,11 @@ Resolved dependency versions come from Gradle, not this document.
   [MIUIX effect](https://github.com/compose-miuix-ui/miuix/pull/321),
   Apache-2.0; [license copy](miuix-glass/LICENSE) and
   [source attribution](miuix-effect/README.md).
-- **Liquid navigation optics:** Adapted from the
-  [MIUIX Liquid Glass example](https://github.com/compose-miuix-ui/miuix),
-  which credits
-  [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
-  Apache-2.0; source attribution is retained.
+- **Liquid navigation optics and gestures:** Local adaptations from the
+  [historical MIUIX Liquid Glass example](https://github.com/compose-miuix-ui/miuix/tree/2a19fa6d32c4fba58cf79a1e839beaa1ee7911a2/example/shared/src/commonMain/kotlin/component/liquid)
+  and [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
+  Apache-2.0; source attribution is retained. AndroidLiquidGlass is a
+  source attribution, not a direct Gradle dependency.
 - **Embedded Material Symbols:**
   [Material Symbols](https://github.com/google/material-design-icons),
   Apache-2.0; original attribution is retained in local vector assets.

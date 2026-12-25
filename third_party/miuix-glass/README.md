@@ -339,8 +339,12 @@ published search dimensions and the native muted-colour selection. Liquid
 bottom navigation uses content-driven minimum height and deferred measured
 lens/capture layers, with upstream tab insets, instead of allowing a backdrop
 child to expand the Scaffold. The public regular Glass bar owns its own
-layout. No upstream Liquid lens API exists in this revision. The retained
-Liquid adaptation uses the final upstream example's input/capture separation,
+layout. No public upstream Liquid lens API exists in this revision. MIUIX removed
+its iOS-like floating navigation example in
+[4d051792](https://github.com/compose-miuix-ui/miuix/commit/4d051792b82233215d33abbb8f54a6c56ba3ad84).
+Guiyuan retains its adapted Liquid implementation and source attribution;
+AndroidLiquidGlass is not a direct dependency. The retained Liquid
+adaptation uses the final upstream example's input/capture separation,
 Axial lighting and outline reuse. Its position spring supplies optical
 velocity directly; a bounded smooth outer-edge envelope maintains clearance
 in portrait and collapsed Rail without adding another motion owner.
