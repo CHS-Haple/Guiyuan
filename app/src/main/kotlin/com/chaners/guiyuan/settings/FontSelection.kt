@@ -44,7 +44,7 @@ internal data class FontSelection(
 // Resolve the actual family of the selected face for the relevant numeric/Latin glyphs.
 // A generic Android family alias is not necessarily the installed font's family name.
 internal fun Typeface.resolvedDisplayFamily(): String? {
-    return try {
+    return runCatching {
         val sample = "0123456789G"
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = this@resolvedDisplayFamily
@@ -62,8 +62,5 @@ internal fun Typeface.resolvedDisplayFamily(): String? {
         val buffer = font.buffer.duplicate()
         if (buffer.remaining() !in 1..64 * 1024 * 1024) return null
         FontFamilyNames.displayName(buffer, font.ttcIndex)
-    } catch (error: Throwable) {
-        NativeFontAxis.rethrowFatal(error)
-        null
-    }
+    }.onFailure(NativeFontAxis::rethrowFatal).getOrNull()
 }
