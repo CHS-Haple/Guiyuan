@@ -90,7 +90,11 @@ internal enum class UpdateFailure { NoRelease, RateLimited, AccessDenied, Networ
 
 internal sealed interface ReleaseCheck {
     data class Success(val release: StableRelease) : ReleaseCheck
-    data class Failed(val reason: UpdateFailure, val httpStatus: Int? = null) : ReleaseCheck
+    data class Failed(
+        val reason: UpdateFailure,
+        val httpStatus: Int? = null,
+        val retryAtMillis: Long? = null,
+    ) : ReleaseCheck
 }
 
 /** Only the repository's public stable Release, never an arbitrary URL from its payload. */
@@ -149,32 +153,6 @@ internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispa
     } catch (_: IOException) {
         ReleaseCheck.Failed(UpdateFailure.Network)
     }
-}
-
-internal fun classifyReleaseHttpFailure(code: Int, remaining: String?, retryAfter: String?, secondaryLimit: Boolean): ReleaseCheck.Failed {
-    val reason = when {
-        code == 404 -> UpdateFailure.NoRelease
-        code == 429 || (code == 403 && (remaining == "0" || !retryAfter.isNullOrBlank() || secondaryLimit)) -> UpdateFailure.RateLimited
-        code == 403 -> UpdateFailure.AccessDenied
-        else -> UpdateFailure.Network
-    }
-    return ReleaseCheck.Failed(reason, code)
-}
-
-private fun releaseHttpFailure(connection: HttpsURLConnection): ReleaseCheck.Failed {
-    val code = connection.responseCode
-    val secondaryLimit = if (code == HttpURLConnection.HTTP_FORBIDDEN) {
-        try {
-            connection.errorStream?.use { it.readNBytes(4096).toString(Charsets.UTF_8) }
-                ?.contains("secondary rate limit", ignoreCase = true) == true
-        } catch (_: IOException) {
-            false
-        }
-    } else false
-    return classifyReleaseHttpFailure(
-        code, connection.getHeaderField("X-RateLimit-Remaining"),
-        connection.getHeaderField("Retry-After"), secondaryLimit,
-    )
 }
 
 /** The current release has bilingual sections; fall back to the original notes if either is absent. */

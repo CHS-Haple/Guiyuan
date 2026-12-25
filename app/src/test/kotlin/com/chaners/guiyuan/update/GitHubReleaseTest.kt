@@ -61,6 +61,22 @@ class GitHubReleaseTest {
     }
 
     @Test
+    fun rateLimitBodyAndServerRetryDeadline() {
+        val now = 1_000_000L
+        assertTrue(isRateLimitMessage("API rate limit exceeded for this address."))
+        assertTrue(isRateLimitMessage("You have exceeded a secondary rate limit."))
+        assertFalse(isRateLimitMessage("Access denied"))
+        val primary = classifyReleaseHttpFailure(403, null, null, true, "1300", now)
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, 1_300_000L), primary)
+        val secondary = classifyReleaseHttpFailure(429, null, "120", false, null, now)
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 429, 1_120_000L), secondary)
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403),
+            classifyReleaseHttpFailure(403, null, null, false, "1300", now))
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 429),
+            classifyReleaseHttpFailure(429, null, Long.MAX_VALUE.toString(), false, null, now))
+    }
+
+    @Test
     fun releaseNotesSelectActualLanguageWithoutTranslation() {
         val notes = (parseStableRelease(stableJson) as ReleaseCheck.Success).release.notes
         val chinese = localizedReleaseNotes(notes, true)

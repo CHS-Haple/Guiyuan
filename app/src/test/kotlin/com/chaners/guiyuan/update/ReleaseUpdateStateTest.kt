@@ -84,4 +84,50 @@ class ReleaseUpdateStateTest {
         val failed = ReleaseUpdateState(prefs, { ReleaseCheck.Failed(UpdateFailure.Network) }) { day }
         assertEquals(ReleaseCheck.Failed(UpdateFailure.Network), failed.check(manual = true))
     }
+    @Test
+    fun rateLimitKeepsPresentationCacheAndSuppressesRequestsUntilDeadline() = runBlocking {
+        prefs.edit().clear().commit()
+        var now = day
+        var requests = 0
+        val official = latest.copy(asset = ReleaseAsset.verified(latest.assetName, 10L, "sha256:" + "a".repeat(64)))
+        val state = ReleaseUpdateState(prefs, {
+            requests++
+            if (requests == 1) ReleaseCheck.Success(official)
+            else ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 120_000L)
+        }) { now }
+        assertEquals(ReleaseCheck.Success(official), state.check(manual = true))
+        assertEquals(official.notes, state.lastKnownRelease?.notes)
+        assertNull(state.lastKnownRelease?.downloadUrl())
+        val limited = state.check(manual = true) as ReleaseCheck.Failed
+        assertEquals(now + 120_000L, limited.retryAtMillis)
+        val reopened = ReleaseUpdateState(prefs, { requests++; ReleaseCheck.Success(official) }) { now }
+        assertEquals(official.notes, reopened.lastKnownRelease?.notes)
+        assertNull(reopened.lastKnownRelease?.asset)
+        val blocked = reopened.check(manual = true) as ReleaseCheck.Failed
+        assertEquals(limited.retryAtMillis, blocked.retryAtMillis)
+        assertNull(blocked.httpStatus)
+        assertEquals(2, requests)
+        now += 120_000L
+        assertEquals(ReleaseCheck.Success(official), reopened.check(manual = true))
+        assertEquals(3, requests)
+    }
+
+    @Test
+    fun rateLimitWithoutRetryHeaderUsesBoundedLocalWait() = runBlocking {
+        prefs.edit().clear().commit()
+        var now = day
+        var requests = 0
+        val state = ReleaseUpdateState(prefs, {
+            requests++
+            ReleaseCheck.Failed(UpdateFailure.RateLimited, 403)
+        }) { now }
+        val limited = state.check(manual = true) as ReleaseCheck.Failed
+        assertEquals(now + 60_000L, limited.retryAtMillis)
+        now += 59_000L
+        state.check(manual = true)
+        assertEquals(1, requests)
+        now += 1_000L
+        state.check(manual = true)
+        assertEquals(2, requests)
+    }
 }

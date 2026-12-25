@@ -1,6 +1,8 @@
 package com.chaners.guiyuan.ui.screens
 
 import android.content.Context
+import android.text.format.DateFormat
+import java.util.Date
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ScrollState
@@ -33,6 +35,7 @@ import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import com.chaners.guiyuan.update.ReleaseCheck
 import com.chaners.guiyuan.update.ReleaseDownloadState
 import com.chaners.guiyuan.update.ReleaseComparison
+import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.UpdateFailure
 import com.chaners.guiyuan.update.compareRelease
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -73,6 +76,12 @@ private fun checkResultLabel(result: ReleaseCheck, comparison: ReleaseComparison
     }
 }
 
+/** The article may use public cached notes; only a fresh Success is a download candidate. */
+private data class ReleaseSheetDisplay(val result: ReleaseCheck?, val cachedRelease: StableRelease?) {
+    val release = (result as? ReleaseCheck.Success)?.release ?: cachedRelease
+    val cached = result !is ReleaseCheck.Success && release != null
+}
+
 /** A manual check opens the sheet immediately; an automatic check opens it only for a newer release. */
 @Composable
 internal fun ReleaseUpdateSheet(
@@ -80,11 +89,12 @@ internal fun ReleaseUpdateSheet(
     show: Boolean,
     onDismiss: () -> Unit,
     onRetry: (() -> Unit)? = null,
+    cachedRelease: StableRelease? = null,
 ) {
-    val release = (result as? ReleaseCheck.Success)?.release
+    val display = ReleaseSheetDisplay(result, cachedRelease)
     val download = (LocalContext.current.applicationContext as GyApplication).releaseDownload
     ObserveReleaseDownload(download, show)
-    val scroll = key(release?.identity) { rememberScrollState() }
+    val scroll = key(display.release?.identity) { rememberScrollState() }
     val sheetColor = MiuixTheme.colorScheme.background
     val sheetBackdrop = if (isRuntimeShaderSupported()) {
         rememberLayerBackdrop(onDrawUnderlay = { drawRect(sheetColor) })
@@ -100,7 +110,7 @@ internal fun ReleaseUpdateSheet(
     ) { padding ->
         CompositionLocalProvider(LocalGlassBackdrop provides sheetBackdrop) {
             ReleaseSheetLayout(
-                result = result,
+                display = display,
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize().padding(padding)
                     .padding(horizontal = BottomSheetDefaults.insideMargin.width)
@@ -115,7 +125,7 @@ internal fun ReleaseUpdateSheet(
  * changing height of progress or install controls. */
 @Composable
 private fun ReleaseSheetLayout(
-    result: ReleaseCheck?,
+    display: ReleaseSheetDisplay,
     scroll: ScrollState,
     modifier: Modifier,
     footer: @Composable () -> Unit,
@@ -126,7 +136,7 @@ private fun ReleaseSheetLayout(
             Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ReleaseSheetBody(result, scroll, compact, Modifier.weight(1f))
+            ReleaseSheetBody(display, scroll, compact, Modifier.weight(1f))
             footer()
         }
     }
@@ -136,11 +146,11 @@ private fun ReleaseSheetLayout(
  * scroll the entire overview instead, without moving the download/install controls. */
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
-private fun ReleaseSheetBody(result: ReleaseCheck?, scroll: ScrollState, compact: Boolean, modifier: Modifier) {
+private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, compact: Boolean, modifier: Modifier) {
     Column(modifier.widthIn(max = 440.dp).fillMaxWidth()) {
         if (!compact) {
-            ReleaseSheetOverview(result)
-            ReleaseNotesHeading()
+            ReleaseSheetOverview(display)
+            ReleaseNotesHeading(display.cached)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(
@@ -148,10 +158,10 @@ private fun ReleaseSheetBody(result: ReleaseCheck?, scroll: ScrollState, compact
                     .padding(bottom = 12.dp),
             ) {
                 if (compact) {
-                    ReleaseSheetOverview(result)
-                    ReleaseNotesHeading()
+                    ReleaseSheetOverview(display)
+                    ReleaseNotesHeading(display.cached)
                 }
-                ReleaseSheetNotes(result)
+                ReleaseSheetNotes(display.release, checking = display.result == null)
             }
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(scroll),
@@ -162,7 +172,8 @@ private fun ReleaseSheetBody(result: ReleaseCheck?, scroll: ScrollState, compact
 }
 
 @Composable
-private fun ReleaseSheetOverview(result: ReleaseCheck?) {
+private fun ReleaseSheetOverview(display: ReleaseSheetDisplay) {
+    val result = display.result
     val status = if (result == null) R.string.update_checking else checkResultLabel(result, comparisonOf(result))
     Column(Modifier.fillMaxWidth().animateContentSize(GlassMotion.default())) {
         TaskStageHeading(
@@ -170,32 +181,50 @@ private fun ReleaseSheetOverview(result: ReleaseCheck?) {
             illustration = R.drawable.ic_material_symbol_refresh,
             summary = stringResource(status),
         )
-        ReleaseVersionCard(result)
+        ReleaseVersionCard(display)
     }
 }
 
 @Composable
-private fun ReleaseVersionCard(result: ReleaseCheck?) {
-    val release = (result as? ReleaseCheck.Success)?.release
-    val comparison = comparisonOf(result)
+private fun ReleaseVersionCard(display: ReleaseSheetDisplay) {
+    val release = display.release
+    val comparison = comparisonOf(display.result)
     Card(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
             title = stringResource(R.string.update_installed_identity),
             summary = fullAppVersion(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID),
         )
-        if (release != null && comparison != ReleaseComparison.Current) {
+        if (release != null && (display.cached || comparison != ReleaseComparison.Current)) {
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             BasicComponent(
                 title = stringResource(
-                    if (comparison == ReleaseComparison.UpdateAvailable) R.string.update_new_identity
-                    else R.string.update_release_identity,
+                    when {
+                        display.cached -> R.string.update_cached_identity
+                        comparison == ReleaseComparison.UpdateAvailable -> R.string.update_new_identity
+                        else -> R.string.update_release_identity
+                    },
                 ),
                 summary = fullAppVersion(release.version, release.build.toString()),
             )
         }
-        if (result is ReleaseCheck.Failed && result.httpStatus != null) {
-            BasicComponent(title = stringResource(R.string.update_http_status, result.httpStatus))
-        }
+        ReleaseRequestDetails(display.result as? ReleaseCheck.Failed)
+    }
+}
+
+@Composable
+private fun ReleaseRequestDetails(failure: ReleaseCheck.Failed?) {
+    if (failure == null) return
+    val retryAt = failure.retryAtMillis?.let { millis ->
+        val context = LocalContext.current
+        val date = Date(millis)
+        stringResource(R.string.update_retry_at,
+            DateFormat.getDateFormat(context).format(date), DateFormat.getTimeFormat(context).format(date))
+    }
+    val status = failure.httpStatus
+    if (status != null) {
+        BasicComponent(title = stringResource(R.string.update_http_status, status), summary = retryAt)
+    } else if (retryAt != null) {
+        BasicComponent(title = retryAt)
     }
 }
 

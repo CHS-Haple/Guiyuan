@@ -22,7 +22,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.update.ReleaseCheck
 import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.localizedReleaseNotes
 import com.chaners.guiyuan.update.releaseNoteParagraphs
@@ -31,12 +30,12 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun ReleaseNotesHeading() {
+internal fun ReleaseNotesHeading(cached: Boolean) {
     Spacer(Modifier.height(24.dp))
     HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
     Spacer(Modifier.height(20.dp))
     Text(
-        text = stringResource(R.string.update_changelog),
+        text = stringResource(if (cached) R.string.update_cached_changelog else R.string.update_changelog),
         modifier = Modifier.padding(horizontal = 12.dp).semantics { heading() },
         style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.SemiBold),
         color = MiuixTheme.colorScheme.onSurface,
@@ -45,11 +44,10 @@ internal fun ReleaseNotesHeading() {
 }
 
 @Composable
-internal fun ReleaseSheetNotes(result: ReleaseCheck?) {
-    val release = (result as? ReleaseCheck.Success)?.release
+internal fun ReleaseSheetNotes(release: StableRelease?, checking: Boolean) {
     if (release != null) {
         ReleaseNotesArticle(release)
-    } else if (result != null) {
+    } else if (!checking) {
         Text(
             stringResource(R.string.update_notes_unavailable),
             modifier = Modifier.padding(horizontal = 12.dp),

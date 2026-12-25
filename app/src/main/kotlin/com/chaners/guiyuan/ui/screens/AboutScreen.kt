@@ -66,6 +66,7 @@ internal fun AboutScreen(
         overlay = {
             ReleaseUpdateSheet(
                 result = releaseCheck.result,
+                cachedRelease = releaseCheck.updates.lastKnownRelease,
                 show = releaseCheck.visible,
                 onDismiss = releaseCheck::dismiss,
                 onRetry = releaseCheck::start,

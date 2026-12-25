@@ -11,6 +11,8 @@ private const val PREFS = "guiyuan_release_updates"
 private const val AUTO = "automatic"
 private const val LAST_ATTEMPT = "last_attempt"
 private const val LAST_PROMPTED = "last_prompted"
+private const val RETRY_AT = "retry_at"
+private const val DEFAULT_RETRY_DELAY_MS = 60_000L
 private const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
 
 internal fun automaticCheckDue(enabled: Boolean, now: Long, previous: Long): Boolean =
@@ -32,6 +34,8 @@ internal class ReleaseUpdateState(
         private set
     var noticeVisible by mutableStateOf(false)
         private set
+    var lastKnownRelease by mutableStateOf(readCachedReleaseNotes(prefs))
+        private set
 
     fun setAutomaticEnabled(enabled: Boolean) {
         automatic = enabled
@@ -52,24 +56,41 @@ internal class ReleaseUpdateState(
     suspend fun check(manual: Boolean): ReleaseCheck? {
         val now = clock()
         if (checking || (!manual && !automaticCheckDue(automatic, now, prefs.getLong(LAST_ATTEMPT, 0L)))) return null
+        val blockedUntil = prefs.getLong(RETRY_AT, 0L)
+        if (blockedUntil > now) {
+            return if (manual) ReleaseCheck.Failed(UpdateFailure.RateLimited, retryAtMillis = blockedUntil) else null
+        }
         checking = true
         prefs.edit().putLong(LAST_ATTEMPT, now).apply()
         try {
             val checked = fetch()
+            val result = if (checked is ReleaseCheck.Failed) rememberFailure(checked) else checked
             if (!manual && !automatic) return null
-            if (checked is ReleaseCheck.Success) {
-                val available = comparison(checked.release) == ReleaseComparison.UpdateAvailable
-                if (manual || !available) dismissNotice()
-                if (manual && available) markNoticeShown(checked.release)
-                if (!manual && available && prefs.getString(LAST_PROMPTED, null) != checked.release.identity) {
-                    autoNotice = checked.release
-                    noticeVisible = true
-                }
-            }
-            return checked
+            if (result is ReleaseCheck.Success) acceptSuccess(result.release, manual)
+            return result
         } finally {
             checking = false
         }
+    }
+
+    private fun acceptSuccess(release: StableRelease, manual: Boolean) {
+        prefs.edit().remove(RETRY_AT).apply()
+        lastKnownRelease = storeCachedReleaseNotes(prefs, release)
+        val available = comparison(release) == ReleaseComparison.UpdateAvailable
+        if (manual || !available) dismissNotice()
+        if (manual && available) markNoticeShown(release)
+        if (!manual && available && prefs.getString(LAST_PROMPTED, null) != release.identity) {
+            autoNotice = release
+            noticeVisible = true
+        }
+    }
+
+    private fun rememberFailure(failure: ReleaseCheck.Failed): ReleaseCheck.Failed {
+        if (failure.reason != UpdateFailure.RateLimited) return failure
+        val now = clock()
+        val retryAt = failure.retryAtMillis?.takeIf { it > now } ?: (now + DEFAULT_RETRY_DELAY_MS)
+        prefs.edit().putLong(RETRY_AT, retryAt).apply()
+        return failure.copy(retryAtMillis = retryAt)
     }
 
     fun comparison(release: StableRelease): ReleaseComparison =

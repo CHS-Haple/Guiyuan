@@ -1174,4 +1174,7 @@
     <string name="update_saved_toast">安装包已保存至 Download/Guiyuan</string>
     <string name="update_saved_file">保存位置：%1$s</string>
     <string name="update_notes_unavailable">暂时无法获取更新日志</string>
+    <string name="update_cached_identity">上次获取版本</string>
+    <string name="update_cached_changelog">上次获取的更新日志</string>
+    <string name="update_retry_at">请于 %1$s %2$s 后重试</string>
 </resources>

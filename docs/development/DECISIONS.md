@@ -531,11 +531,13 @@ polling, analytics, account, WebView, third-party mirror or Root access.
 including same-tag reissues; use the fixed repository asset path and require
 the official SHA-256 and size. Verify the APK package, version code and existing
 signing identity before handing user-initiated installation to Android.
-Persist only the check preference, attempt/notice identities and the Android
-download ID and official asset metadata, so process exit does not lose the
+Persist only the check preference, attempt/notice identities, rate-limit
+retry deadline, last retrieved public notes and the Android download ID and
+official asset metadata, so process exit does not lose the
 transfer or force a new download. A foreground sheet observes actual progress.
 Keep completed public APKs in Download/Guiyuan, use a narrowly shared private
 verified copy for the installer, and delete only the app-owned partial file on
 confirmed cancellation. No silent installation or automatic download.
 Distinguish rate limits (403/429 with rate-limit evidence) from access denial
-and ordinary failure.
+and ordinary failure; respect the retry deadline and mark cached notes as
+previously retrieved, never permitting downloads from cached release data.
