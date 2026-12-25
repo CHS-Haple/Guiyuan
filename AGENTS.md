@@ -42,8 +42,7 @@ security standard is [CONTRIBUTING.md](CONTRIBUTING.md).
   secrets.
 - Follow CONTRIBUTING branch and CI boundaries. Stable releases and privileged
   signing require explicit maintainer authorization beyond ordinary development.
-  Historical IT was retired after v1.0.0; normal development does not authorize
-  IT synchronization, new IT work or IT signing.
+  Do not synchronize, develop or sign the retired IT channel (CONTRIBUTING).
 - First check supplied attachments and authorized sources. If a proposed
   operation requires a specific artifact, device observation, or permission that
   remains unavailable, stop only that dependent operation; state the missing
