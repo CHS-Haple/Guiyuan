@@ -70,6 +70,9 @@ internal fun ReleaseDownloadActions(
 ) {
     val state = download.progress
     val (phase, candidate, separateActive) = selection
+    var installProblem by remember { mutableStateOf(R.string.update_download_missing) }
+    var showInstallProblem by remember { mutableStateOf(false) }
+    InstallValidationDialog(showInstallProblem, installProblem) { showInstallProblem = false }
     if (!phase.ownsAction && phase != DownloadPhase.AssetUnavailable && candidate == null) return
     val context = LocalContext.current
     val app = context.applicationContext as GyApplication
@@ -106,7 +109,12 @@ internal fun ReleaseDownloadActions(
                     secondary = TaskStageAction(stringResource(R.string.update_install_later), onDismiss),
                     primary = TaskStageAction(stringResource(R.string.update_install_now), {
                         scope.launch {
-                            download.install()?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                            download.install()?.let { message ->
+                                if (message in installValidationMessages) {
+                                    installProblem = message
+                                    showInstallProblem = true
+                                } else Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }, enabled = !performanceBusy),
                 )
@@ -118,6 +126,27 @@ internal fun ReleaseDownloadActions(
                 if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload)
             }
         }
+    }
+}
+
+private val installValidationMessages = setOf(
+    R.string.update_download_missing, R.string.update_download_unreadable, R.string.update_verification_failed,
+)
+
+@Composable
+private fun InstallValidationDialog(show: Boolean, @StringRes title: Int, onDismiss: () -> Unit) {
+    UiOverlayDialog(
+        show = show,
+        title = stringResource(title),
+        summary = stringResource(R.string.update_retry_download_hint),
+        onDismissRequest = onDismiss,
+    ) {
+        UiDialogButton(
+            text = stringResource(R.string.confirm),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onDismiss,
+            role = GlassDialogButtonRole.Primary,
+        )
     }
 }
 
@@ -209,11 +238,10 @@ private fun DownloadPhase.statusLabel(): Int = when (this) {
     DownloadPhase.Verifying -> R.string.update_verifying
     DownloadPhase.Ready -> R.string.update_download_complete
     DownloadPhase.Failed -> R.string.update_download_failed
-    DownloadPhase.Missing -> R.string.update_download_missing
     DownloadPhase.Unreadable -> R.string.update_download_unreadable
     DownloadPhase.VerificationFailed -> R.string.update_verification_failed
     DownloadPhase.AssetUnavailable -> R.string.update_asset_unavailable
-    DownloadPhase.Idle -> error("Idle has no download status")
+    DownloadPhase.Idle, DownloadPhase.Missing -> error("Inactive phase has no download status")
 }
 
 @Composable

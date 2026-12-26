@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.update
 
+import com.chaners.guiyuan.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,7 +49,7 @@ class ReleaseDownloadTest {
 
     @Test
     fun onlyFailureStatesPermitRetry() {
-        assertTrue(DownloadPhase.Missing.canRetry)
+        assertFalse(DownloadPhase.Missing.canRetry)
         assertTrue(DownloadPhase.Unreadable.canRetry)
         assertTrue(DownloadPhase.VerificationFailed.canRetry)
         assertTrue(DownloadPhase.Failed.canRetry)
@@ -59,7 +60,7 @@ class ReleaseDownloadTest {
 
     @Test
     fun aFailedDownloadRequiresAnAuthorizedMatchingReleaseWhileOwnedActionsRemainAvailable() {
-        for (failure in listOf(DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable)) {
+        for (failure in listOf(DownloadPhase.Failed, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable)) {
             assertEquals(DownloadPhase.Idle, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = false))
             assertEquals(failure, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = true))
         }
@@ -71,6 +72,17 @@ class ReleaseDownloadTest {
         assertTrue(assetUnavailableHttpStatus(410))
         assertTrue(assetUnavailableHttpStatus(403))
         assertFalse(assetUnavailableHttpStatus(503))
+    }
+
+    @Test
+    fun missingApkUsesNormalDownloadActionAndInstallValidationHasDistinctMessages() {
+        assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Missing, true, true))
+        assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Missing, false, true))
+        assertEquals(R.string.update_download_missing, DownloadPhase.Missing.installValidationMessage())
+        assertEquals(R.string.update_download_unreadable, DownloadPhase.Unreadable.installValidationMessage())
+        assertEquals(R.string.update_verification_failed, DownloadPhase.VerificationFailed.installValidationMessage())
+        assertNull(DownloadPhase.Ready.installValidationMessage())
+        assertNull(DownloadPhase.Failed.installValidationMessage())
     }
 
     @Test
