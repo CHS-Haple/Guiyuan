@@ -4,4 +4,5 @@ package com.chaners.guiyuan.xposed
 internal class HookDiagnostics(
     val onEvent: ((String) -> Unit)?,
     val isDetailedDiagnosticsEnabled: () -> Boolean,
+    val onStatusPresentation: ((Array<out Pair<String, Any?>>) -> Unit)? = null,
 )

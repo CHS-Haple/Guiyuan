@@ -3318,22 +3318,7 @@ internal object CcTransitionOwner {
         ): FloatArray? {
             val drawable = image.drawable ?: return null
             val imageSample = sample(image, root) ?: return null
-            val intrinsicWidth = drawable.intrinsicWidth.takeIf { it > 0 } ?: return null
-            val intrinsicHeight = drawable.intrinsicHeight.takeIf { it > 0 } ?: return null
-            val bounds = drawable.bounds
-            val frame =
-                RectF(
-                    if (bounds.width() > 0) bounds.left.toFloat() else 0f,
-                    if (bounds.height() > 0) bounds.top.toFloat() else 0f,
-                    if (bounds.width() > 0) bounds.right.toFloat() else intrinsicWidth.toFloat(),
-                    if (bounds.height() > 0) bounds.bottom.toFloat() else intrinsicHeight.toFloat(),
-                )
-            image.imageMatrix.mapRect(frame)
-            frame.offset(
-                image.paddingLeft.toFloat(),
-                image.paddingTop.toFloat(),
-            )
-            if (frame.width() <= 0f || frame.height() <= 0f) return null
+            val frame = ParticipantVisualSnapshot.imageDrawableFrame(image, drawable) ?: return null
 
             val optical = targetOpticalBounds
             val localBounds =

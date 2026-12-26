@@ -28,8 +28,11 @@ internal fun isRuntimeLog(entry: LogEntry, focusedCategory: LogCategory? = null)
 }
 
 internal fun logDetailFields(entry: LogEntry): List<Pair<String, String>> {
-    val priority =
-        if (entry.event == EVENT_BATTERY_RECONCILE) BATTERY_DETAIL_PRIORITY else DETAIL_FIELD_PRIORITY
+    val priority = when {
+        entry.event == EVENT_BATTERY_RECONCILE -> BATTERY_DETAIL_PRIORITY
+        entry.event == EVENT_PRESENTATION_RESOLVE && entry.component == "statusIcons" -> STATUS_DETAIL_PRIORITY
+        else -> DETAIL_FIELD_PRIORITY
+    }
     return entry.fields
         .asSequence()
         .filter { (key, _) -> key !in LOG_META_FIELDS }
@@ -113,4 +116,8 @@ private val LOG_META_FIELDS =
 private val DETAIL_FIELD_PRIORITY = listOf(LOG_FIELD_REASON, LOG_FIELD_SOURCE, "traceId", "target", "owner")
 private val BATTERY_DETAIL_PRIORITY = listOf(
     LOG_FIELD_TRANSFERRED_CHARGING, LOG_FIELD_NATIVE_CHARGING, LOG_FIELD_NATIVE_PERCENT, LOG_FIELD_SOURCE, LOG_FIELD_REASON,
+)
+
+private val STATUS_DETAIL_PRIORITY = listOf(
+    "tint", "tintAuthority", "noSimVisible", "tintAnchorSlot", LOG_FIELD_SOURCE,
 )

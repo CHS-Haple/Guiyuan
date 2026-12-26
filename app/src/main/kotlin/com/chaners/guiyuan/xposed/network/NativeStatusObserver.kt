@@ -29,7 +29,7 @@ internal object NativeStatusObserver {
 
     private inline fun reportEvent(message: () -> String) {
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            eventSink?.takeIf { diagnosticsEnabled() }?.invoke(message())
+            diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onEvent?.invoke(message())
         }
     }
 
@@ -61,8 +61,7 @@ internal object NativeStatusObserver {
     private var pendingObservationHost: WeakReference<View>? = null
     private var pendingObservationSource: String? = null
     private var observationAttachedSink: ((String) -> Unit)? = null
-    private var eventSink: ((String) -> Unit)? = null
-    private var diagnosticsEnabled: () -> Boolean = { false }
+    private var diagnostics: HookDiagnostics? = null
     private var statusPresentationSink:
         ((PresentationStore.StatusIconPresentation) -> Unit)? = null
     private var airplaneSlotAccessor: Method? = null
@@ -83,8 +82,7 @@ internal object NativeStatusObserver {
         onObservationAttached: ((String) -> Unit)?,
         onStatusPresentationChanged: ((PresentationStore.StatusIconPresentation) -> Unit)?,
     ) {
-        eventSink = diagnostics.onEvent
-        diagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        this.diagnostics = diagnostics
         observationAttachedSink = onObservationAttached
         statusPresentationSink = onStatusPresentationChanged
     }
@@ -320,8 +318,7 @@ internal object NativeStatusObserver {
         deactivate()
         installedHandles.clear()
         installIncomplete = false
-        eventSink = null
-        diagnosticsEnabled = { false }
+        diagnostics = null
         observationAttachedSink = null
         statusPresentationSink = null
         airplaneSlotAccessor = null
@@ -470,25 +467,28 @@ internal object NativeStatusObserver {
             }
         }
 
-    @Synchronized
-    fun currentAppliedStatusIconTint(): Int? {
-        val group = activeGroup?.get()
-        val peerTint = group?.let { NativeStatusIconEvidence.resolveAppliedStatusIconTint(it, statusIconStaticColorAccessor) }
-        val resolvedAnchor = group?.let(NativeStatusTintResolver::resolveTintAnchorView)
-        val locationAwareTint =
-            NativeStatusTintResolver.resolveLocationAwareManagerTint(
-                manager = activeManager,
-                anchorView = resolvedAnchor,
-            )
-        val managerFallbackTint =
-            NativeStatusTintResolver.resolveManagerFallbackTint(activeManager)
-        return StatusIconTintPolicy.statusIconTint(
-            locationAwareTint = locationAwareTint,
-            peerAppliedTint = peerTint,
-            managerFallbackTint = managerFallbackTint,
-            fallbackTint = lastDelivery.presentation.appliedTint,
-        )
+    private class TintEvidence(
+        val peer: Int?,
+        val anchor: View?,
+        val locationAware: Int?,
+        val managerFallback: Int?,
+    ) {
+        fun applied(fallback: Int?): Int? =
+            StatusIconTintPolicy.statusIconTint(locationAware, peer, managerFallback, fallback)
     }
+
+    // Both initial tint rebasing and observer delivery use the same native witnesses.
+    private fun readTintEvidence(group: ViewGroup?): TintEvidence {
+        val peer = group?.let { NativeStatusIconEvidence.resolveAppliedStatusIconTint(it, statusIconStaticColorAccessor) }
+        val anchor = group?.let(NativeStatusTintResolver::resolveTintAnchorView)
+        val locationAware = NativeStatusTintResolver.resolveLocationAwareManagerTint(activeManager, anchor)
+        val managerFallback = NativeStatusTintResolver.resolveManagerFallbackTint(activeManager)
+        return TintEvidence(peer, anchor, locationAware, managerFallback)
+    }
+
+    @Synchronized
+    fun currentAppliedStatusIconTint(): Int? =
+        readTintEvidence(activeGroup?.get()).applied(lastDelivery.presentation.appliedTint)
 
     private fun refreshStatusPresentationLocked(
         source: String,
@@ -510,22 +510,8 @@ internal object NativeStatusObserver {
             noSimView?.takeIf { noSimVisible }?.let {
                 NativeStatusIconEvidence.resolveNativeIconResource(it, statusIconSourceAccessor)
             }
-        val peerTint = NativeStatusIconEvidence.resolveAppliedStatusIconTint(group, statusIconStaticColorAccessor)
-        val tintAnchor = NativeStatusTintResolver.resolveTintAnchorView(group)
-        val locationAwareTint =
-            NativeStatusTintResolver.resolveLocationAwareManagerTint(
-                manager = activeManager,
-                anchorView = tintAnchor,
-            )
-        val managerFallbackTint =
-            NativeStatusTintResolver.resolveManagerFallbackTint(activeManager)
-        val appliedTint =
-            StatusIconTintPolicy.statusIconTint(
-                locationAwareTint = locationAwareTint,
-                peerAppliedTint = peerTint,
-                managerFallbackTint = managerFallbackTint,
-                fallbackTint = lastDelivery.presentation.appliedTint,
-            )
+        val tint = readTintEvidence(group)
+        val appliedTint = tint.applied(lastDelivery.presentation.appliedTint)
         val presentation =
             PresentationStore.StatusIconPresentation(
                 appliedTint = appliedTint,
@@ -535,23 +521,41 @@ internal object NativeStatusObserver {
             )
         val sink = statusPresentationSink
         if (sink != null && deliverPresentation(presentation, sink)) {
-            reportEvent {
-                val authority = when {
-                    locationAwareTint != null -> "dispatcher-location-aware"
-                    peerTint != null -> "peer-static-applied"
-                    managerFallbackTint != null -> "manager-global-fallback"
-                    else -> "cached-fallback"
-                }
-                "statusIconPresentation source=$source tint=${tintText(presentation.appliedTint)}" +
-                    " tintAuthority=$authority locationAwareTint=${tintText(locationAwareTint)}" +
-                    " peerTint=${tintText(peerTint)} managerFallbackTint=${tintText(managerFallbackTint)}" +
-                    " tintAnchorSlot=${tintAnchor?.let(NativeStatusSlots::slotOf) ?: "none"}" +
-                    " tintAnchorClass=${tintAnchor?.javaClass?.simpleName ?: "none"}" +
-                    " noSimVisible=${presentation.noSimVisible}" +
-                    " noSimResource=${presentation.noSimIcon?.packageName}:${presentation.noSimIcon?.resourceId}"
-            }
+            reportPresentation(source, presentation, tint)
         }
 
+    }
+
+    private fun reportPresentation(
+        source: String,
+        presentation: PresentationStore.StatusIconPresentation,
+        tint: TintEvidence,
+    ) {
+        SysUiPresentationRuntime.emitPassiveDiagnostic {
+            val emit = diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onStatusPresentation
+            if (emit != null) {
+                val authority = when {
+                    tint.locationAware != null -> "dispatcher-location-aware"
+                    tint.peer != null -> "peer-static-applied"
+                    tint.managerFallback != null -> "manager-global-fallback"
+                    else -> "cached-fallback"
+                }
+                emit(arrayOf(
+                    "source" to source,
+                    "tint" to tintText(presentation.appliedTint),
+                    "tintAuthority" to authority,
+                    "locationAwareTint" to tintText(tint.locationAware),
+                    "peerTint" to tintText(tint.peer),
+                    "managerFallbackTint" to tintText(tint.managerFallback),
+                    "tintAnchorSlot" to (tint.anchor?.let(NativeStatusSlots::slotOf) ?: "none"),
+                    "tintAnchorClass" to (tint.anchor?.javaClass?.simpleName ?: "none"),
+                    "noSimVisible" to presentation.noSimVisible,
+                    "noSimPackage" to presentation.noSimIcon?.packageName,
+                    "noSimResId" to presentation.noSimIcon?.resourceId,
+                    "vpnVisible" to presentation.vpnVisible,
+                ))
+            }
+        }
     }
 
     @Synchronized

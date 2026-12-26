@@ -34,7 +34,6 @@ import com.chaners.guiyuan.xposed.network.NativeStatusObserver
 import com.chaners.guiyuan.xposed.network.SysUiDefaultDataSubSource
 import com.chaners.guiyuan.xposed.network.SysUiNetworkRuntime
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource
-import com.chaners.guiyuan.xposed.network.SignalStrength
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
@@ -116,6 +115,7 @@ class GyModule : XposedModule() {
     private var detailedDiagnosticsEnabled = BuildConfig.DEVELOPMENT_PROBES
 
     private val visualChangeLog = VisualChangeLog(::logVisualChange)
+    private var lastMobileDiagnosticFields: List<Pair<String, Any?>>? = null
 
     private val deepDiagnosticsEnabled: Boolean
         get() = BuildConfig.DEEP_DIAGNOSTICS && detailedDiagnosticsEnabled
@@ -911,7 +911,11 @@ class GyModule : XposedModule() {
             NativeStatusObserver.install(
                 module = this,
                 classLoader = classLoader,
-                diagnostics = HookDiagnostics(::logRuntimeEvent) { detailedDiagnosticsEnabled },
+                diagnostics = HookDiagnostics(
+                    ::logRuntimeEvent,
+                    { detailedDiagnosticsEnabled },
+                    { fields -> logDiagnostic(Log.INFO, "presentation.resolve", "statusIcons", "ready", *fields) },
+                ),
                 onObservationAttached = { observationSource ->
                     logDiagnostic(
                         level = Log.INFO,
@@ -2102,40 +2106,7 @@ class GyModule : XposedModule() {
                     trace
                 }
             if (detailedDiagnosticsEnabled && changed != null) {
-                val platformIds = presentation.platformActiveSubscriptionIds?.sorted()
-                val mobile = StatusStateStore.snapshot().mobile
-                logDiagnostic(
-                    level = Log.INFO,
-                    event = "presentation.resolve",
-                    component = "mobilePresentation",
-                    state = "ready",
-                    "mode" to presentation.mode.name,
-                    "boundRoots" to presentation.boundRoots,
-                    "activeBoundRoots" to presentation.activeBoundRoots,
-                    "visibleRoots" to presentation.visibleRoots,
-                    "activeSubAuthority" to presentation.activeSubscriptionAuthority,
-                    "activeSubIds" to presentation.activeSubscriptionIds.joinToString(","),
-                    "platformSubIds" to platformIds?.joinToString(","),
-                    "platformSignals" to platformIds?.joinToString(",") { id ->
-                        val signal = mobile[id]?.signal
-                        val level = when (signal) {
-                            is SignalStrength.Level -> signal.value.toString()
-                            SignalStrength.Unknown -> "unknown"
-                            SignalStrength.Unavailable -> "unavailable"
-                            null -> "missing"
-                        }
-                        "$id:$level"
-                    },
-                    "simSlots" to presentation.slotSubscriptionIds
-                        .toSortedMap().entries.joinToString(",") { (slot, id) -> "$slot:$id" },
-                    "presentationRootSubId" to presentation.presentationRootSubscriptionId,
-                    "effectiveDataSubId" to presentation.effectiveDataSubscriptionId,
-                    "networkTypeSubId" to presentation.networkTypeSubscriptionId,
-                    "networkType" to presentation.networkType?.label,
-                    "enhanced" to presentation.networkType?.enhanced,
-                    "networkTypeSource" to presentation.networkType?.source?.name,
-                    "nativeMobileReplacementReady" to presentation.nativeMobileReplacementReady,
-                )
+                logMobilePresentation(presentation)
             }
             if (detailedDiagnosticsEnabled && recoveryCompleted != null) {
                 logDiagnostic(
@@ -2150,6 +2121,17 @@ class GyModule : XposedModule() {
             onPresentationStateChanged(
                 presentationTrace,
             )
+        }
+    }
+
+    // Font receipt changes can alter rendering without changing any network evidence.
+    private fun logMobilePresentation(presentation: NativePresentationResolver.Snapshot) {
+        SysUiPresentationRuntime.emitPassiveDiagnostic {
+            val fields = mobilePresentationFields(presentation, StatusStateStore.snapshot().mobile)
+            if (lastMobileDiagnosticFields != fields) {
+                logDiagnostic(Log.INFO, "presentation.resolve", "mobilePresentation", "ready", *fields.toTypedArray())
+                lastMobileDiagnosticFields = fields
+            }
         }
     }
 
@@ -2341,22 +2323,6 @@ class GyModule : XposedModule() {
             HomeRenderSession.onPresentationStateChanged(
                 presentationTrace,
             )
-            if (detailedDiagnosticsEnabled) {
-                logDiagnostic(
-                    level = Log.INFO,
-                    event = "presentation.resolve",
-                    component = "statusIcons",
-                    state = "ready",
-                    "tint" to
-                        (
-                            state.appliedTint?.let(::tintHexDigits)
-                                ?: "none"
-                        ),
-                    "noSimVisible" to state.noSimVisible,
-                    "noSimPackage" to state.noSimIcon?.packageName,
-                    "noSimResId" to state.noSimIcon?.resourceId,
-                )
-            }
         } else {
             // A previous delivery may have committed the store before renderer failure.
             HomeRenderSession.onPresentationStateChanged()
@@ -5251,37 +5217,22 @@ class GyModule : XposedModule() {
         visualChangeLog.record(visual, detailedDiagnosticsEnabled)
     }
 
-    private fun logVisualChange(visual: VisualCfg, adjustment: VisualAdjustment?) {
+    private fun logVisualChange(changes: List<VisualAdjustment>) {
         if (retiredForHotReload || !detailedDiagnosticsEnabled) return
-        if (adjustment != null) {
-            logDiagnostic(
-                level = Log.INFO,
-                event = "visualSettings.changed",
-                component = "renderer",
-                "setting" to adjustment.setting,
-                "previousValue" to adjustment.from,
-                "finalValue" to adjustment.to,
-                "updates" to adjustment.updates,
-                "layout" to visual.layout.persistedValue,
+        val change = changes.singleOrNull()
+        val fields = if (change != null) {
+            arrayOf(
+                "setting" to change.setting,
+                "previousValue" to (change.from?.toString() ?: "none"),
+                "finalValue" to (change.to?.toString() ?: "none"),
+                "updates" to change.updates,
             )
         } else {
-            logDiagnostic(
-                level = Log.INFO,
-                event = "visualSettings.changed",
-                component = "renderer",
-                "layout" to visual.layout.persistedValue,
-                "combinedScale" to visual.combinedScale,
-                "wifiSizeScale" to visual.wifiScale,
-                "mobileTypeSizeScale" to visual.mobileTypeScale,
-                "mobileFollowsBattery" to visual.mobileFollowsBatteryColor,
-                "networkFollowsBattery" to visual.centerFollowsBatteryColor,
-                "batteryNumber" to visual.showTopReadout,
-                "chargingIcon" to visual.showChargingIcon,
-                "batteryNumberFollowsBattery" to visual.topTextFollowsBatteryColor,
-                "chargingIconFollowsBattery" to
-                    visual.topChargingIconFollowsBatteryColor,
-            )
+            changes.map {
+                "change.${it.setting}" to "${it.from ?: "none"} → ${it.to ?: "none"}"
+            }.toTypedArray()
         }
+        logDiagnostic(Log.INFO, "visualSettings.changed", "renderer", *fields)
     }
 
     private fun logCurrentDiagnosticsHealth() {
@@ -5310,6 +5261,7 @@ class GyModule : XposedModule() {
         detailedDiagnosticsEnabled = enabled
         if (!enabled) visualChangeLog.cancelPending()
         if (previous != detailedDiagnosticsEnabled) {
+            lastMobileDiagnosticFields = null
             if (deepDiagnosticsEnabled) {
                 SysUiTintSource.resetDiagnosticProbes()
             }
@@ -5330,6 +5282,7 @@ class GyModule : XposedModule() {
         renderTraceSequence.set(0L)
         lastBatteryNumberProbeSummary = null
         lastMobileTargetProbeSummary = null
+        lastMobileDiagnosticFields = null
         ccPeerGeometryStage = -1
         ccPeerGeometrySamples = 0
     }

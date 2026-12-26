@@ -23,16 +23,14 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 @Composable
 internal fun AboutScreen(
     onBack: () -> Unit,
-    onOpenThirdParty: () -> Unit,
-    onOpenPrivacy: () -> Unit,
-    onOpenTerms: () -> Unit,
-    onOpenScopes: () -> Unit,
+    actions: AboutPageActions,
 ) {
     val context = LocalContext.current
     val app = remember(context.applicationContext) {
         context.applicationContext as GyApplication
     }
     val xposedStatus by app.xposedStatus.collectAsState()
+    val releaseCheck = rememberAboutReleaseCheck(app)
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val scroll = rememberAboutScrollState()
     // Match the upstream About page title reveal; hero motion remains scroll-driven.
@@ -49,7 +47,6 @@ internal fun AboutScreen(
     val env by produceState(initialValue = RuntimeEnv.basic(), key1 = context.applicationContext) {
         value = RuntimeEnv.resolve(context.applicationContext)
     }
-    val actions = AboutPageActions(onOpenThirdParty, onOpenPrivacy, onOpenTerms, onOpenScopes)
     SettingsPage(
         title = stringResource(R.string.about_title),
         onBack = onBack,
@@ -66,9 +63,20 @@ internal fun AboutScreen(
             AboutHeroRipple(padding.calculateTopPadding(), ripple, scroll.collapse.third, heroBlur)
         },
         foreground = { padding -> AboutHeroForeground(scroll, padding, heroBlur, ripple) },
+        overlay = {
+            ReleaseUpdateSheet(
+                result = releaseCheck.result,
+                cachedRelease = releaseCheck.updates.lastKnownRelease,
+                show = releaseCheck.visible,
+                onDismiss = releaseCheck::dismiss,
+                onRetry = releaseCheck::start,
+            )
+        },
         scrollContent = { padding ->
             AboutPageItems(scroll, padding) {
-                AboutPageContent(env, xposedStatus, actions)
+                AboutPageContent(env, xposedStatus, actions) {
+                    AboutReleaseCheckPreference(releaseCheck)
+                }
             }
         },
     )

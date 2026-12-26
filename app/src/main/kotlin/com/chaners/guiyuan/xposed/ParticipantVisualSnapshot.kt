@@ -254,15 +254,8 @@ internal object ParticipantVisualSnapshot {
         }
     }
 
-    private fun resolveImageView(image: ImageView): Snapshot? {
-        if (image.width <= 0 || image.height <= 0) return null
-        val drawable = image.drawable ?: return null
-        val drawableSnapshot =
-            resolveDrawable(
-                drawable = drawable,
-                resources = image.resources,
-            ) ?: return null
-
+    /** Native drawable viewport in ImageView-local coordinates, before normalized ink mapping. */
+    internal fun imageDrawableFrame(image: ImageView, drawable: Drawable): RectF? {
         val intrinsicWidth = drawable.intrinsicWidth.takeIf { it > 0 } ?: return null
         val intrinsicHeight = drawable.intrinsicHeight.takeIf { it > 0 } ?: return null
         val bounds = drawable.bounds
@@ -279,6 +272,19 @@ internal object ParticipantVisualSnapshot {
             image.paddingTop.toFloat(),
         )
         if (frame.width() <= 0f || frame.height() <= 0f) return null
+        return frame
+    }
+
+    private fun resolveImageView(image: ImageView): Snapshot? {
+        if (image.width <= 0 || image.height <= 0) return null
+        val drawable = image.drawable ?: return null
+        val drawableSnapshot =
+            resolveDrawable(
+                drawable = drawable,
+                resources = image.resources,
+            ) ?: return null
+
+        val frame = imageDrawableFrame(image, drawable) ?: return null
 
         fun map(rect: NormalizedRect): NormalizedRect =
             NormalizedRect(

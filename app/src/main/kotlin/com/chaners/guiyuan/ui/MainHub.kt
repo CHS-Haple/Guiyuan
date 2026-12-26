@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.ScopeRestart
+import com.chaners.guiyuan.update.ReleaseUpdateState
+import com.chaners.guiyuan.ui.screens.ReleaseUpdateNotice
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
 import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
@@ -46,6 +48,7 @@ internal val LocalGlassRailProgress = staticCompositionLocalOf<() -> Float> { { 
 internal fun MainHub(
     inputs: MainHubInputs,
     callbacks: MainHubCallbacks,
+    updates: ReleaseUpdateState,
 ) {
     val (appearance, dark, lang, iconHidden, previewState) = inputs
     val (onHotReload, onLangChange, onIconHiddenChange, onSwipeBackChange, onNavigate) = callbacks
@@ -58,15 +61,12 @@ internal fun MainHub(
     val restartDialog = remember { RestartScopeDialogState() }
     val restartState by ScopeRestart.state.collectAsState()
     val restartInProgress = restartState is ScopeRestart.State.Running
-    var scopeRequestInProgress by remember { mutableStateOf(false) }
     var scopeRequestFailed by remember { mutableStateOf(false) }
     val app = context.applicationContext as GyApplication
+    // Framework request state owns the busy indication; event callbacks check its live gate.
     val scopeBusy by app.scopeRequestInFlight.collectAsState(initial = app.scopeRequestActive)
     val hotReloadInProgress by app.hotReloadInFlight.collectAsState(initial = app.hotReloadActive)
-    fun runtimeBusy() = restartInProgress || hotReloadInProgress || scopeRequestInProgress || scopeBusy
-    val onRestart = {
-        restartDialog.openIfAllowed(app = app, blocked = runtimeBusy())
-    }
+    val onRestart = { restartDialog.openIfAllowed(app) }
     val (glassNavigation, miuixBackdrop, navBackdrop, liquidBackdrop, railBackdrop, useGlassRail, useNativeRail, railContentWidth) =
         rememberHubNavigationLayout(appearance)
     val railState = rememberGlassNavigationRailState()
@@ -89,9 +89,9 @@ internal fun MainHub(
         selectedPage = pageSelection.selectedPage,
         searchActive = featureSearch.active,
     )
-    val hotReloadEnabled = !restartInProgress && !scopeRequestInProgress && !scopeBusy
+    val hotReloadEnabled = !restartInProgress && !scopeBusy
     val requestHotReload: () -> Unit = {
-        if (hotReloadEnabled && !hotReloadInProgress) onHotReload()
+        if (app.canRestartScopes()) onHotReload()
     }
     val actionControls = NavigationActionControls(
         hotReloadEnabled,
@@ -192,22 +192,17 @@ internal fun MainHub(
                     runtime = TopLevelPagerRuntime(
                         hotReloadInProgress = hotReloadInProgress,
                         restartInProgress = restartInProgress,
-                        scopeRequestInProgress = scopeRequestInProgress || scopeBusy,
+                        scopeRequestInProgress = scopeBusy,
                         hotReloadInNavigation = navigationActionSlot,
                     ),
                     runtimeActions = TopLevelPagerRuntimeActions(
                         restart = onRestart,
                         requestScope = {
-                            if (!runtimeBusy()) {
-                                scopeRequestInProgress = true
+                            if (app.canRestartScopes()) {
                                 val accepted = app.requestSysUiScope { granted ->
-                                    scopeRequestInProgress = false
                                     if (!granted) scopeRequestFailed = true
                                 }
-                                if (!accepted) {
-                                    scopeRequestInProgress = false
-                                    scopeRequestFailed = true
-                                }
+                                if (!accepted) scopeRequestFailed = true
                             }
                         },
                         hotReload = requestHotReload,
@@ -247,6 +242,13 @@ internal fun MainHub(
         }
 
         RestartFailureDialog(restartState)
+        ReleaseUpdateNotice(
+            updates = updates,
+            foreground = inputs.foreground,
+            canPresent = pageSelection.selectedPage == 0 &&
+                !restartDialog.pickerOpen && !restartInProgress && !scopeRequestFailed &&
+                !scopeBusy && !hotReloadInProgress,
+        )
 
         }
     }

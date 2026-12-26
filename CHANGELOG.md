@@ -20,6 +20,82 @@ release notes.
 Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / Upstream dependency
 updates**；省略空分类，必要时补充简明兼容性说明。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
+## [1.2.1] - 2026-12-26
+
+### 简体中文
+
+本次更新汇总 **1.2.0 → 1.2.1** 的正式版本变化。
+
+#### 新增
+
+- **软件更新：** 支持在关于页面检查 GitHub 正式版本并查看对应语言的更新日志，可在
+  首次使用引导或应用设置中启用自动检查，默认关闭。
+- **应用内下载安装：** 支持下载正式版安装包、查看进度、恢复中断的下载及复用已校验的
+  安装包，下载完成后可通过系统安装界面更新。联网仅用于正式版本更新服务。
+
+#### 优化
+
+- **字体家族：** 电量数字和移动网络制式的字体家族选项显示设备实际解析的字体名称。
+- **运行诊断：** 外观设置记录具体变更项及前后值，减少重复的移动网络表现记录，合并状态栏
+  颜色来源与表现信息，使日志更易于阅读和排查。
+- **引导与协议：** 精简首次使用重要提示，更新隐私政策与使用条款，明确联网用途和
+  下载、安装权限。
+- **内部实现：** 整理原生图标几何读取、应用入口和导航交互，移除重复或无用实现，
+  降低维护复杂度。
+
+#### 修复
+
+- 修复部分玻璃底部弹层拖动回弹期间点击遮罩导致退场动画中断的问题。
+
+#### 上游依赖更新
+
+- **MIUIX：** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`。
+
+**验证说明：** 软件更新界面及设置已通过维护者实机验证，新正式版发现、下载和安装的
+完整链路仍待实机验证。
+
+### English
+
+This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
+
+#### Added
+
+- **Software updates:** Check GitHub stable releases from About and view
+  localized release notes. Enable automatic checks during onboarding or in
+  app settings; off by default.
+- **In-app download and installation:** Download stable APKs, view progress,
+  resume interrupted downloads and reuse verified packages. Install updates
+  through Android's system installer. Network access is limited to this
+  stable release update service.
+
+#### Improved
+
+- **Font families:** Battery digit and mobile network type font options show
+  the actual font family names resolved on the device.
+- **Runtime diagnostics:** Record changed appearance settings and their
+  previous and new values; reduce duplicate mobile presentation records and
+  consolidate status-bar color source and presentation for easier
+  troubleshooting.
+- **Onboarding and agreements:** Simplify important onboarding notes and
+  update the Privacy Policy and Terms of Use to clarify network use and
+  download/install permissions.
+- **Internal implementation:** Consolidate native icon geometry reads, app
+  entry mapping and navigation interactions; remove duplicate or unused code
+  to reduce maintenance complexity.
+
+#### Fixed
+
+- Fix interrupted exit animations when tapping the scrim while certain Glass
+  bottom sheets rebound after dragging.
+
+#### Upstream dependency updates
+
+- **MIUIX:** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`.
+
+**Validation note:** The maintainer has tested the update UI and settings on
+device. End-to-end discovery, download and installation of a newer stable
+release still require device validation.
+
 ## [1.2.0] - 2026-12-25
 
 ### 简体中文
@@ -30,7 +106,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 - **Wi-Fi 标准标识：** 可选择关闭、跟随系统或始终显示，单独调节标识大小和字重。默认关闭，仅在能获取有效的 Wi-Fi 4 至 7 标识时显示。
 - **VPN 网络颜色：** 可为 VPN 开启时的 Wi-Fi 图标和移动网络制式指定共用颜色，默认沿用常规配色。
-- **字体与字重方案：** 电量数字和移动网络制式可选用系统字体、Mi Pro、MiSans 等字体。字重支持自动匹配、可变轴覆盖、可变轴设置和字体匹配，
+- **字体与字重方案：** 电量数字和移动网络制式支持跟随系统或选择设备可用的字体家族。字重支持自动匹配、可变轴覆盖、可变轴设置和字体匹配，
   按字体能力提供连续范围或可选档位。
 - **顶部充电图标位置：** 显示电量数字时，可将充电图标放在数字左侧或右侧。
 - **性能诊断：** 支持亮屏静置、控制中心交互和自由复现，可查看模块活动、处理与绘制耗时，以及 SystemUI 的 CPU 时间、内存和线程数。
@@ -93,8 +169,8 @@ This release summarizes the user-facing changes from **1.1.0 to 1.2.0**.
   valid Wi-Fi generation (4–7) is required.
 - **VPN network color:** Choose a shared color for the Wi-Fi icon and mobile
   network type while a VPN is active. Regular colors remain the default.
-- **Fonts and weight controls:** Choose a system font, Mi Pro, MiSans or another
-  available family for battery digits and mobile network type. Automatic
+- **Fonts and weight controls:** Follow the system or choose a font family
+  available on the device for battery digits and mobile network type. Automatic
   selection, variation axis override, variation settings and typeface matching
   offer continuous ranges or discrete weights where supported.
 - **Top charging icon position:** Place the charging icon to the left or right

@@ -117,11 +117,10 @@ internal fun ColumnScope.GuidePrivacyNotes(importantScroll: ScrollState) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             listOf(
-                R.string.guide_privacy_brief,
                 R.string.guide_privacy_note_scope,
                 R.string.guide_privacy_note_root,
-                R.string.guide_privacy_note_diagnostics,
-                R.string.guide_privacy_note_sharing,
+                R.string.guide_privacy_brief,
+                R.string.guide_privacy_note_updates,
             ).forEach { note ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

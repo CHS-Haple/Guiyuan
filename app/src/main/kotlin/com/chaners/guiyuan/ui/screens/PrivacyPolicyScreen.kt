@@ -37,10 +37,25 @@ private data class AgreementSection(
 )
 
 private val privacySections = listOf(
-    AgreementSection(R.string.privacy_local_title, listOf(R.string.privacy_local_body, R.string.privacy_local_body_2)),
-    AgreementSection(R.string.privacy_scope_title, listOf(R.string.privacy_scope_body, R.string.privacy_scope_body_2)),
+    AgreementSection(
+        R.string.privacy_local_title,
+        listOf(R.string.privacy_local_body, R.string.privacy_local_body_2, R.string.privacy_local_body_3),
+    ),
+    AgreementSection(
+        R.string.privacy_scope_title,
+        listOf(R.string.privacy_scope_body, R.string.privacy_scope_body_2, R.string.privacy_scope_body_3),
+    ),
     AgreementSection(R.string.privacy_diagnostics_title, listOf(R.string.privacy_diagnostics_body, R.string.privacy_diagnostics_body_2, R.string.privacy_performance_body)),
-    AgreementSection(R.string.privacy_retention_title, listOf(R.string.privacy_retention_body, R.string.privacy_retention_body_2, R.string.privacy_performance_retention, R.string.privacy_trace_retention)),
+    AgreementSection(
+        R.string.privacy_retention_title,
+        listOf(
+            R.string.privacy_retention_body,
+            R.string.privacy_retention_body_2,
+            R.string.privacy_performance_retention,
+            R.string.privacy_trace_retention,
+            R.string.privacy_update_retention,
+        ),
+    ),
     AgreementSection(R.string.privacy_sharing_title, listOf(R.string.privacy_sharing_body, R.string.privacy_sharing_body_2)),
     AgreementSection(R.string.privacy_choice_title, listOf(R.string.privacy_choice_body, R.string.privacy_choice_body_2, R.string.privacy_choice_body_3)),
     AgreementSection(R.string.privacy_contact_title, listOf(R.string.privacy_contact_body)),
@@ -50,7 +65,7 @@ private val termsSections = listOf(
     AgreementSection(R.string.terms_scope_title, listOf(R.string.terms_scope_body)),
     AgreementSection(R.string.terms_access_title, listOf(R.string.terms_access_body, R.string.terms_access_body_2)),
     AgreementSection(R.string.terms_risk_title, listOf(R.string.terms_risk_body)),
-    AgreementSection(R.string.terms_disclaimer_title, listOf(R.string.terms_disclaimer_body, R.string.terms_disclaimer_body_2)),
+    AgreementSection(R.string.terms_disclaimer_title, listOf(R.string.terms_disclaimer_body)),
     AgreementSection(R.string.terms_license_title, listOf(R.string.terms_license_body, R.string.terms_license_body_2)),
     AgreementSection(R.string.terms_conduct_title, listOf(R.string.terms_conduct_body)),
     AgreementSection(R.string.terms_updates_title, listOf(R.string.terms_updates_body)),
