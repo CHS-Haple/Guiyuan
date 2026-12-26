@@ -7,8 +7,9 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The pinned candidate graph targets `0.9.5-b149b24b-SNAPSHOT` at
-  `b149b24ba58133be59b8084192daa4dd22762d86`.
+- The accepted `dev` graph pins `0.9.5-b149b24b-SNAPSHOT` at
+  `b149b24ba58133be59b8084192daa4dd22762d86`; independent Maven, source-matched
+  Full CI and B2109 device acceptance are recorded in [#2277](https://github.com/CHS-Haple/Guiyuan/pull/2277).
   Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930447)
   and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930364)
   succeeded; [all tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930408)

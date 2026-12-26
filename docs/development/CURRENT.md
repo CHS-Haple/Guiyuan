@@ -107,13 +107,12 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The candidate MIUIX graph in `gradle.properties` pins snapshot `b149b24b`
-with [#524](https://github.com/compose-miuix-ui/miuix/pull/524) smooth outline
-and [#549](https://github.com/compose-miuix-ui/miuix/pull/549) bar transitions.
-The migrated local shapes (including blur navigation), obsolete mask removal and
-Liquid group/action transitions
-remain subject to source-matched Full CI, independent Maven and real-device
-acceptance; the previous accepted graph is `07186eb1`.
+The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `b149b24b`.
+[#524](https://github.com/compose-miuix-ui/miuix/pull/524) aligns smooth outlines;
+[#549](https://github.com/compose-miuix-ui/miuix/pull/549) refines bar transitions.
+[#2277](https://github.com/CHS-Haple/Guiyuan/pull/2277) records independent Maven,
+source-matched Full CI and the maintainer's B2109 device acceptance. The existing
+v1.2.2 B2107 release retains its `07186eb1` dependency graph.
 Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
 corrects Sheet dismissal during drag rebound using the native shared layout.
 Its convex squircle contours keep curved card sources eligible for Expansion.
