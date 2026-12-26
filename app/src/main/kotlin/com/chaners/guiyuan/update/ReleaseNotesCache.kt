@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.update
 
 import android.content.SharedPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val CACHE_KEY = "last_release_notes"
@@ -41,4 +42,50 @@ internal fun storeCachedReleaseNotes(prefs: SharedPreferences, release: StableRe
     }
     prefs.edit().putString(CACHE_KEY, json.toString()).apply()
     return CachedRelease(cached, checkedAtMillis)
+}
+
+private const val HISTORY_CACHE_KEY = "release_history_notes"
+private const val HISTORY_CACHE_MAX_AGE_MS = 24L * 60 * 60 * 1000
+private const val HISTORY_CACHE_MAX_BYTES = 512 * 1024
+
+/** Store only the requested historical notes, never download metadata. */
+internal fun readCachedHistory(
+    prefs: SharedPreferences,
+    installed: String,
+    latest: StableRelease,
+    now: Long,
+): List<HistoricalReleaseNote>? {
+    val raw = prefs.getString(HISTORY_CACHE_KEY, null) ?: return null
+    if (raw.length > HISTORY_CACHE_MAX_BYTES) return null
+    return runCatching {
+        val json = JSONObject(raw)
+        val checked = json.getLong("checkedAt")
+        if (json.getString("from") != installed || json.getString("target") != latest.identity ||
+            checked <= 0L || now < checked || now - checked >= HISTORY_CACHE_MAX_AGE_MS) return null
+        val array = json.getJSONArray("entries")
+        val result = List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            HistoricalReleaseNote(item.getString("tag"), item.getString("notes"))
+        }
+        if (result.any { compareReleaseVersions(it.version, installed) != 1 ||
+                compareReleaseVersions(it.version, latest.version) != -1 || it.notes.isBlank() } ||
+            result.zipWithNext().any { (newer, older) -> compareReleaseVersions(newer.version, older.version) != 1 }) return null
+        result
+    }.getOrNull()
+}
+
+internal fun storeCachedHistory(
+    prefs: SharedPreferences,
+    installed: String,
+    latest: StableRelease,
+    entries: List<HistoricalReleaseNote>,
+    now: Long,
+) {
+    val array = JSONArray()
+    entries.forEach { array.put(JSONObject().put("tag", it.tag).put("notes", it.notes)) }
+    val raw = JSONObject().put("from", installed).put("target", latest.identity)
+        .put("checkedAt", now).put("entries", array).toString()
+    if (raw.toByteArray(Charsets.UTF_8).size <= HISTORY_CACHE_MAX_BYTES) {
+        prefs.edit().putString(HISTORY_CACHE_KEY, raw).apply()
+    }
 }
