@@ -5,6 +5,8 @@
 
 package com.chaners.guiyuan.ui.glass
 
+import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassPopupFrame
 
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
@@ -191,10 +193,10 @@ internal fun GlassPopupSurface(
     // Intrinsics depend on popup content and constraints, not the current animation frame.
     val intrinsics = remember { PopupIntrinsicCache() }
     val contentToken = remember(content) { Any() }
-    val shape = remember(measured) {
+    val shape = rememberSquircleShape(remember(measured) {
         val corner = MeasuredCorner(measured)
         GlassShape(corner, corner, corner, corner)
-    }
+    })
 
     Layout(
         // Outside the placement modifier so it reports the host origin, not the panel offset.
@@ -337,6 +339,18 @@ internal fun BoxScope.GlassPopupBackground(
                 )
             },
         ),
+    )
+}
+
+/** Match the published navigation transition's shadow and self-blur buffer. */
+internal fun Density.barTransitionOutsets(shadow: GlassShadow?): LayerOutsets {
+    val bounds = popupShadowOutsets(shadow)
+    val blur = GlassMotion.NAV_HIDE_BLUR_DP.dp
+    return LayerOutsets(
+        left = bounds.left + blur,
+        top = bounds.top + blur,
+        right = bounds.right + blur,
+        bottom = bounds.bottom + blur,
     )
 }
 

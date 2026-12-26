@@ -4,6 +4,7 @@
 
 package com.chaners.guiyuan.ui.glass
 
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 
@@ -154,7 +155,7 @@ internal fun GlassTopAppBar(
     }
     val material = GlassTopAppBarDefaults.buttonMaterial()
     val buttonSize = GlassTopAppBarDefaults.ButtonSize
-    val buttonShape = remember(buttonSize) { GlassShape(buttonSize / 2) }
+    val buttonShape = rememberSquircleShape(remember(buttonSize) { GlassShape(buttonSize / 2) })
     val fill = GlassTopAppBarDefaults.buttonFill()
     val stroke = GlassTopAppBarDefaults.buttonStroke()
     val contentScrolled by remember(isContentScrolled, scrollBehavior) {

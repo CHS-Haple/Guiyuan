@@ -23,7 +23,6 @@ import top.yukonga.miuix.kmp.blur.noiseDither
 import com.chaners.guiyuan.ui.glass.internal.GLASS_COLOR_BLEND_SHADER_KEY
 import com.chaners.guiyuan.ui.glass.internal.buildColorBlendEffect
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
-import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.drawGlassShadow
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.EdgeStroke
@@ -32,8 +31,6 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.ShaderBrushCache
 import top.yukonga.miuix.kmp.material.GlassShadow
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.Density
 
 /** Applies a child material over the action bar's already blurred and colour-treated surface. */
 internal fun Modifier.glassOnActionBar(
@@ -69,7 +66,6 @@ private class GlassPipeline(
 ) : BackdropPipeline {
 
     private val edgeBrushCache = ShaderBrushCache()
-    private val maskBrushCache = ShaderBrushCache()
 
     override val shape: Shape get() = glassShape
 
@@ -91,16 +87,14 @@ private class GlassPipeline(
         }
     }
 
-    override fun requiresOffscreenCompositing(size: Size, density: Density): Boolean =
-        glassShape.requiresContinuousMask(size, density)
+    // The backdrop node clips to the resolved outline; isolate only non-SrcOver strokes.
+    override val requiresOffscreenCompositing: Boolean
+        get() = stroke != null && stroke.width.value > 0f && stroke.blendMode != BlendMode.SrcOver
 
     override fun drawFront(scope: DrawScope) {
         with(scope) {
-            // The action-bar underlay already supplies the material; only stroke and mask remain.
+            // The action-bar underlay already supplies the material; only the stroke remains.
             stroke?.let { drawEdgeStroke(glassShape, it, alpha, brushCache = edgeBrushCache) }
-            if (glassShape.requiresContinuousMask(size, this)) {
-                drawGlassMask(glassShape, brushCache = maskBrushCache)
-            }
         }
     }
 

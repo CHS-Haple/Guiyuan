@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package com.chaners.guiyuan.ui.glass
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 
@@ -22,7 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -174,7 +175,7 @@ private fun Modifier.railRowInteraction(
     pressAlpha: Float,
     liquidIndicator: Boolean,
 ): Modifier = this
-    .clip(RoundedCornerShape(percent = 50))
+    .clip(rememberSquircleShape(GlassCapsule))
     // The selected Liquid lens already tracks this exact interaction source.
     // Keeping the native row-wide indication would paint a second solid grey pill on press.
     .then(if (liquidIndicator) Modifier else Modifier.indication(identity.interactionSource, LocalIndication.current))

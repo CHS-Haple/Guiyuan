@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,7 +42,6 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Static, input-free navigation preview; live bars use the published MIUIX GlassNavigationBar. */
@@ -63,7 +61,8 @@ internal fun GlassNavigationPreviewBar(
     val horizontalInsets = remember(cutout, navBars) {
         cutout.union(navBars).only(WindowInsetsSides.Horizontal)
     }
-    GlassNavigationBarLayout(
+    Box(
+        propagateMinConstraints = true,
         modifier = Modifier
             .windowInsetsPadding(horizontalInsets)
             .padding(horizontal = HubBottomBarSpacing.horizontal)
@@ -90,7 +89,7 @@ private fun PreviewGlassPanel(
             .then(entrance)
             .glassPanel(
                 backdrop = backdrop,
-                shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+                shape = GlassNavigationBarDefaults.shape(),
                 style = GlassDefaults.Style,
                 alpha = 1f,
                 material = GlassNavigationBarDefaults.material(),

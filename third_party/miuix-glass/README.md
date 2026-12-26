@@ -7,13 +7,26 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The pinned graph targets `0.9.5-07186eb1-SNAPSHOT` at
-  `07186eb17090a5a4f8e49c4819cf0a4fd5039466`.
-  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51739151239),
-  [full tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51739151364)
-  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51739151309)
-  succeeded at this revision. The nine Android package listings correspond to
-  the same snapshot. Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
+- The pinned candidate graph targets `0.9.5-b149b24b-SNAPSHOT` at
+  `b149b24ba58133be59b8084192daa4dd22762d86`.
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930447)
+  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930364)
+  succeeded; [all tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930408)
+  were not wholly green (Android assembly succeeded, non-Android jobs were
+  cancelled). The nine Android AAR/POM/module listings share the same snapshot
+  timestamp. Independent published-Maven compilation, source-matched Full CI
+  and applicable device evidence are separate acceptance gates.
+  [#524](https://github.com/compose-miuix-ui/miuix/pull/524) unifies smooth
+  outlines, shader edges and clip/fill geometry; use the public squircle
+  resolver/capsule and path APIs. [#549](https://github.com/compose-miuix-ui/miuix/pull/549)
+  supplies the live Glass navigation action transition and input guards.
+  The Liquid-only layout follows its fixed action slot and blur/shadow outsets
+  without replacing Liquid optics, safe touch extension or wide-screen rail.
+  The native contextual action bar lacks per-item disabled semantics used by
+  performance history; alternate top-bar slots do not replace Guiyuan's
+  long-press, held state and local transformed-anchor contracts. Preserve these
+  adapters instead of forcing visually similar but incompatible replacements.
+  Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
   fixes dismissal during bottom-sheet drag rebound in the shared layout;
   only an already off-screen sheet skips the slide and scrim fade.
   Guiyuan uses the published overlay host without a local dismissal patch.
@@ -47,8 +60,8 @@ source checkout in `.github/actions/miuix-source/action.yml`.
   `toImageVector` only for APIs that require a vector.
   Embedded Material Symbols used for semantic settings-row icons are separate.
 - Consume the public backdrop underlay API for capture-only backgrounds, keeping
-  the same surface/host owner. Public shape mask classification is used in the
-  retained action-bar pipeline; its local RenderEffect caches are removed so
+  the same surface/host owner. The resolved outline clips the retained
+  action-bar pipeline; isolate only non-SrcOver strokes. Its local RenderEffect caches are removed so
   the upstream node can recreate effects on resource invalidation. Progressive
   blur uses upstream's current curve and scrim without the old extra tint.
   Popup constraints are measured against the same window/host safe area used
@@ -88,13 +101,13 @@ The pinned MIUIX Material graph owns the canonical shape, style, colour layers,
 material, shadow and stroke presets. Adapted Glass components import published MIUIX Material shape, style,
 stroke and shadow definitions directly; local Material type/factory bridges
 and stroke aliases have been retired.
-The app renders strokes, rim, masks and shadows via Material; the accepted
+The app renders strokes, rim and shadows via Material; the accepted
 #479 fused edge pass runs only when shading, positive stroke width and additive
 blend mode allow it. Refraction is owned by the published MIUIX implementation.
 The app-local action-bar underlay pipeline has no shading/refraction caller;
 its unused refraction shader and uniform bindings are retired. It retains
 only the colour-blend shader for the app-specific two-layer underlay, with
-published Material stroke and mask drawing. Popup/Back lifecycles stay locally
+published Material stroke drawing and native outline clipping. Popup/Back lifecycles stay locally
 owned. Do not copy shared shaders into the app or add a second Material model.
 
 ## Live app-specific boundaries
@@ -154,7 +167,7 @@ horizontal, diagonal and RTL gestures; when the upstream component fixes axis
 arbitration, delete the adapter's pointer overlay without modifying its callers.
 The standard basic contour TabRow, intentional 2D color picker, and the pager
 header indicator are different gesture owners and are not patched speculatively.
-Navigation destinations and `GlassNavigationBarDefaults` use public upstream types. The live Glass bottom bar now calls upstream `GlassNavigationBar` directly, so the published library owns its drag/selection, visuals, action and show/hide motion; Guiyuan attaches only its optional system-gesture-safe bottom tap strip. The local `GlassNavigationPreviewBar` renderer is retained solely for the noninteractive Mini Navigation preview's placeholder label bars, which the published API does not expose. The separate Glass Rail retains its Guiyuan-specific layout and interaction ownership.
+Navigation destinations and `GlassNavigationBarDefaults` use public upstream types. The live Glass bottom bar now calls upstream `GlassNavigationBar` directly, so the published library owns its drag/selection, visuals, action and show/hide motion; Guiyuan attaches only its optional system-gesture-safe bottom tap strip. The noninteractive `GlassNavigationPreviewBar` retains placeholder label bars which the published API does not expose, and uses the public navigation shape without an unused action layout. The separate Glass Rail retains its Guiyuan-specific layout and interaction ownership.
 The identical `GlassNavigationRailDefaults` object is likewise taken from upstream; app-specific rail state remains local because it uses a private morph clock and supports a trailing action absent from the public upstream Rail API.
 The public glass surface and constant-alpha shadow modifiers resolve to
 MIUIX's published API. Only app-specific action-bar underlay and state-driven
@@ -168,7 +181,7 @@ channel drafts once and keeps persisted colors under the existing repository
 owner. Programmatic wheel/slider projections update the same native states
 only when text differs, without dispatching a duplicate color write.
 Local Glass rendering retains Guiyuan's action-bar underlay and reusable
-edge/rim/mask brush caches from the upstream Material APIs. Colour-blend
+edge/rim brush caches from the upstream Material APIs. Colour-blend
 RenderEffects are rebuilt by the upstream blur node on state/resource
 invalidation rather than cached independently by the app-local pipeline. Local button press feedback uses the upstream
 `MiuixIndication`, with explicit Guiyuan long-press, disabled and held-state

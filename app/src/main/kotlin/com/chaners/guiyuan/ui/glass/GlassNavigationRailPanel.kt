@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package com.chaners.guiyuan.ui.glass
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 
@@ -197,10 +198,10 @@ internal fun GlassNavigationRailPanel(
     colors: RailPanelColors,
 ) {
     val state = context.state
-    val shape = remember(state) {
+    val shape = rememberSquircleShape(remember(state) {
         val corner = RailMorphCorner { state.progress }
         GlassShape(corner, corner, corner, corner)
-    }
+    })
     val liquidPaint = surface.replacement
     // The existing rail state and its springs retain one lifecycle owner.
     val interaction = rememberRailPanelInteraction(geometry, context.selection)

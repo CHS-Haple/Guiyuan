@@ -107,13 +107,18 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The MIUIX graph in `gradle.properties` pins snapshot `07186eb1`.
+The candidate MIUIX graph in `gradle.properties` pins snapshot `b149b24b`
+with [#524](https://github.com/compose-miuix-ui/miuix/pull/524) smooth outline
+and [#549](https://github.com/compose-miuix-ui/miuix/pull/549) bar transitions.
+The migrated local shapes, obsolete mask removal and Liquid action transition
+remain subject to source-matched Full CI, independent Maven and real-device
+acceptance; the previous accepted graph is `07186eb1`.
 Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
 corrects Sheet dismissal during drag rebound using the native shared layout.
 Its convex squircle contours keep curved card sources eligible for Expansion.
 Local Liquid, Glass touch and preview geometry follow the upstream floating-bar
 corner-derived minimum inset (12–28 dp, 21 dp for unknown corners).
-The pinned graph passed the independent published-Maven check and
+The previous `07186eb1` graph passed the independent published-Maven check and
 source-matched Full CI in
 [#2248](https://github.com/CHS-Haple/Guiyuan/pull/2248). The maintainer
 accepted the signed B2093 device candidate on 2026-12-25. Font-family labels
