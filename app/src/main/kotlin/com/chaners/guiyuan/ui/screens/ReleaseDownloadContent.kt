@@ -142,7 +142,6 @@ private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, on
             UiDialogButton(
                 text = stringResource(R.string.update_cancel_download),
                 modifier = Modifier.weight(1f),
-                role = GlassDialogButtonRole.Destructive,
                 onClick = onCancel,
             )
         }
