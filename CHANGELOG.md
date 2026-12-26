@@ -10,6 +10,9 @@ Formal releases appear newest first, with **equivalent Simplified Chinese and
 English notes**. Subsequent releases group user-facing changes under **Added,
 Improved, Fixed, Removed, and Upstream dependency updates** when applicable;
 omit empty categories and add concise compatibility notes where needed.
+Use a bold item title without a trailing colon on its own line, followed by
+indented descriptions. Reuse exact titles for the same scope when possible;
+list dependency transitions separately as old → new whenever practical.
 Build-by-Build history, abandoned experiments and unpublished candidates are not
 release notes.
 
@@ -18,7 +21,8 @@ release notes.
 
 每个正式版本按日期倒序记录，**简体中文与 English 均须完整对应**。后续版本以用户感知为主，按实际内容选用 **新增 / Added**、**优化 /
 Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / Upstream dependency
-updates**；省略空分类，必要时补充简明兼容性说明。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
+updates**；省略空分类，必要时补充简明兼容性说明。条目标题单独加粗成行，不加冒号，详细描述另起缩进段落；
+同一范围尽量沿用条目标题，依赖升级尽量按单一依赖分别记录旧版本 → 新版本。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
 ## [1.2.1] - 2026-12-26
 
@@ -28,15 +32,27 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 #### 新增
 
-- **软件更新：** 支持手动及自动检查正式版本，获取对应语言的更新日志，自动检查默认关闭。
-- **应用内更新：** 支持下载安装包、进度显示、断点续传、完整性校验及安装包复用，提供异常提示与重试机制，可直接调起系统安装界面。
+- **软件更新**
+
+  支持手动及自动检查正式版本，获取对应语言的更新日志，自动检查默认关闭。
+- **应用内更新**
+
+  支持下载安装包、进度显示、断点续传、完整性校验及安装包复用，提供异常提示与重试机制，可直接调起系统安装界面。
 
 #### 优化
 
-- **字体家族：** 在电量数字和移动网络制式的字体选项中显示实际字体名称。
-- **运行诊断：** 细化外观设置变更记录，减少冗余日志，提升诊断信息的可读性。
-- **引导与协议：** 优化首次使用引导、使用条款及隐私政策，明确应用联网仅用于正式版本更新服务。
-- **内部实现：** 精简冗余实现，优化图标读取、应用入口及导航交互逻辑，降低维护复杂度。
+- **字体家族**
+
+  在电量数字和移动网络制式的字体选项中显示实际字体名称。
+- **运行诊断**
+
+  细化外观设置变更记录，减少冗余日志，提升诊断信息的可读性。
+- **引导与协议**
+
+  优化首次使用引导、使用条款及隐私政策，明确应用联网仅用于正式版本更新服务。
+- **内部实现**
+
+  精简冗余实现，优化图标读取、应用入口及导航交互逻辑，降低维护复杂度。
 
 #### 修复
 
@@ -44,9 +60,13 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 #### 上游依赖更新
 
-- **MIUIX：** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
+- **MIUIX**
 
-**验证说明：** 已完成更新检测、下载与安装包校验的实机验证，应用内直接安装流程仍待最终实机验收。
+  `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
+
+#### 验证说明
+
+已完成更新检测、下载与安装包校验的实机验证，应用内直接安装流程仍待最终实机验收。
 
 ### English
 
@@ -54,25 +74,50 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
 
 #### Added
 
-- **Software updates:** Check for stable releases manually or automatically and view localized release notes. Automatic checks are disabled by default.
-- **In-app updates:** Download APKs with progress tracking, interrupted download recovery, integrity verification and reuse, with appropriate error notices and retry options. Open the Android system installer directly.
+- **Software updates**
+
+  Check for stable releases manually or automatically and view localized release
+  notes. Automatic checks are disabled by default.
+- **In-app updates**
+
+  Download APKs with progress tracking, interrupted download recovery, integrity
+  verification and reuse, with appropriate error notices and retry options. Open
+  the Android system installer directly.
 
 #### Improved
 
-- **Font families:** Display actual font names in the battery digit and mobile network type font options.
-- **Runtime diagnostics:** Record appearance changes in greater detail, reduce redundant logs and improve diagnostic readability.
-- **Onboarding and agreements:** Refine onboarding, the Terms of Use and the Privacy Policy, clarifying that network access is limited to stable release updates.
-- **Internal implementation:** Simplify redundant code and refine icon reads, app entry and navigation logic to reduce maintenance complexity.
+- **Font families**
+
+  Display actual font names in the battery digit and mobile network type font
+  options.
+- **Runtime diagnostics**
+
+  Record appearance changes in greater detail, reduce redundant logs and improve
+  diagnostic readability.
+- **Onboarding and agreements**
+
+  Refine onboarding, the Terms of Use and the Privacy Policy, clarifying that
+  network access is limited to stable release updates.
+- **Internal implementation**
+
+  Simplify redundant code and refine icon reads, app entry and navigation logic
+  to reduce maintenance complexity.
 
 #### Fixed
 
-- Fix interrupted exit animations when tapping the scrim while certain Glass bottom sheets rebound.
+- Fix interrupted exit animations when tapping the scrim while certain Glass
+  bottom sheets rebound.
 
 #### Upstream dependency updates
 
-- **MIUIX:** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
+- **MIUIX**
 
-**Validation note:** Update detection, download and APK verification have been tested on-device. Direct in-app installation awaits final device acceptance.
+  `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
+
+#### Validation note
+
+Update detection, download and APK verification have been tested on-device.
+Direct in-app installation awaits final device acceptance.
 
 ## [1.2.0] - 2026-12-25
 
