@@ -24,6 +24,7 @@ class ReleaseHistoryTest {
 
     @Test
     fun selectsOnlyIntermediateStableVersionsInNumericDescendingOrder() {
+        val current = release("current")
         val entries = listOf(
             HistoricalReleaseNote("v$INSTALLED_VERSION", "installed"),
             HistoricalReleaseNote("v1.1.9", "old"),
@@ -31,9 +32,9 @@ class ReleaseHistoryTest {
             HistoricalReleaseNote("v$TARGET_VERSION", "latest"),
             HistoricalReleaseNote("v2.0.0", "outside"),
         )
-        assertEquals(listOf("1.1.10", "1.1.9"), selectIntermediateReleaseNotes(INSTALLED_VERSION, release("current"), entries)?.map { it.version })
-        assertNull(selectIntermediateReleaseNotes(INSTALLED_VERSION, release("current"), entries.drop(1)))
-        assertNull(selectIntermediateReleaseNotes(INSTALLED_VERSION, release("current"), entries + HistoricalReleaseNote("1.1.9", "ambiguous")))
+        assertEquals(listOf("1.1.10", "1.1.9"), selectIntermediateReleaseNotes(INSTALLED_VERSION, current, entries)?.map { it.version })
+        assertNull(selectIntermediateReleaseNotes(INSTALLED_VERSION, current, entries.drop(1)))
+        assertNull(selectIntermediateReleaseNotes(INSTALLED_VERSION, current, entries + HistoricalReleaseNote("1.1.9", "ambiguous")))
         assertFalse(needsReleaseHistory("1.2.0", TARGET_VERSION))
         assertFalse(needsReleaseHistory(TARGET_VERSION, TARGET_VERSION))
         assertTrue(needsReleaseHistory(INSTALLED_VERSION, TARGET_VERSION))
