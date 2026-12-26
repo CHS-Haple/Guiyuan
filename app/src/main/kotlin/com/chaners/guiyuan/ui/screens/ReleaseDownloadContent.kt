@@ -111,7 +111,11 @@ internal fun ReleaseDownloadActions(
             DownloadPhase.Idle, DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.Unreadable,
             DownloadPhase.VerificationFailed -> {
                 if (phase.canRetry) ReleaseDownloadStatus(state)
-                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload, onDismiss)
+                if (candidate != null) {
+                    val secondary = if (onCheck != null) TaskStageAction(stringResource(R.string.update_check), onCheck)
+                        else TaskStageAction(stringResource(R.string.update_later), onDismiss)
+                    ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, secondary, onDownload)
+                }
             }
         }
     }
@@ -182,9 +186,8 @@ private fun ReleaseDownloadButton(
     release: StableRelease,
     enabled: Boolean,
     retry: Boolean,
-    onCheck: (() -> Unit)?,
+    secondary: TaskStageAction,
     onDownload: (StableRelease) -> Unit,
-    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val asset = release.asset
@@ -195,8 +198,7 @@ private fun ReleaseDownloadButton(
     val label = if (retry) R.string.update_redownload else R.string.update_download
     val text = stringResource(label, Formatter.formatShortFileSize(context, asset.size))
     TaskStageActionPair(
-        secondary = if (onCheck != null) TaskStageAction(stringResource(R.string.update_check), onCheck)
-            else TaskStageAction(stringResource(R.string.update_later), onDismiss),
+        secondary = secondary,
         primary = TaskStageAction(text, { onDownload(release) }, enabled),
     )
 }
