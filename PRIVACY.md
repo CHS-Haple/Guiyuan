@@ -18,8 +18,8 @@ display indicators, and stores appearance, language, launcher icon and
 diagnostic preferences locally. There are no user accounts, and Android
 automatic app backup is disabled.
 
-Internet access is limited to retrieving the latest official GitHub release and
-notes, and downloading APKs at your request. Automatic checks are off by
+Internet access is limited to checking the latest official GitHub release,
+retrieving relevant official release notes, and downloading APKs at your request. Automatic checks are off by
 default and run upon entering the foreground, normally at least 24 hours after
 the last actual check, subject to GitHub rate limits and without background
 polling. Android DownloadManager may continue downloads after you leave the
@@ -148,7 +148,7 @@ required by law.
 归元在本机处理电量、网络连接等 SystemUI 状态以显示图标，并在本机保存外观、语言、桌面图标及诊断偏好等设置。归元不设用户账户，
 且关闭 Android 自动应用备份。
 
-联网仅用于获取 GitHub 最新正式版本及更新日志，以及用户主动下载官方安装包。自动检查默认关闭；启用后在应用进入前台时检查，
+联网仅用于检查 GitHub 最新正式版本、获取相关正式版本的更新日志，以及用户主动下载官方安装包。自动检查默认关闭；启用后在应用进入前台时检查，
 通常距上次实际检查至少 24 小时，遵循 GitHub 限流规则，不在后台轮询。Android 下载管理器可在离开应用后继续下载。归元不自动下载或安装更新。
 
 GitHub 会接收 IP 地址等正常连接信息。归元不主动上传设备标识、设置、运行数据、报告或追踪文件。
