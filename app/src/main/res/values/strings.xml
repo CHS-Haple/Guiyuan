@@ -647,7 +647,7 @@
     <string name="guide_permissions_title">Permissions</string>
     <string name="guide_basic_title">Basic settings</string>
     <string name="terms_intro">These Terms govern the installation, configuration and use of Guiyuan. Please read the usage risks and limitations of liability with care. See the Privacy Policy for information handling.</string>
-    <string name="privacy_local_body_2">Internet access is limited to retrieving the latest official GitHub release and notes, and downloading APKs at your request. Automatic checks are off by default and run upon entering the foreground, normally at least 24 hours after the last actual check, subject to GitHub rate limits and without background polling. Android DownloadManager may continue downloads after you leave the app. Guiyuan does not automatically download or install updates.</string>
+    <string name="privacy_local_body_2">Internet access is limited to checking the latest official GitHub release, retrieving relevant official release notes, and downloading APKs at your request. Automatic checks are off by default and run upon entering the foreground, normally at least 24 hours after the last actual check, subject to GitHub rate limits and without background polling. Android DownloadManager may continue downloads after you leave the app. Guiyuan does not automatically download or install updates.</string>
     <string name="privacy_local_body_3">GitHub receives ordinary connection information such as your IP address. Guiyuan does not upload device identifiers, settings, runtime data, reports or trace files.</string>
     <string name="privacy_scope_title">Article 2 — Permissions and system access</string>
     <string name="privacy_scope_body">SystemUI scope is authorized through the module manager, separately from Android app permissions and Root authorization. You can adjust or disable it. Initial setup and indicator display require no Root access.</string>
@@ -1148,6 +1148,9 @@
     <string name="update_changelog">Release notes</string>
     <string name="update_current_changelog">Current version release notes</string>
     <string name="update_new_changelog">New version release notes</string>
+    <string name="update_range_changelog">Release notes (%1$s → %2$s)</string>
+    <string name="update_history_loading">Loading earlier release notes</string>
+    <string name="update_history_unavailable">Earlier release notes unavailable · Showing latest release only</string>
     <string name="update_official_changelog">Latest stable release notes</string>
     <string name="update_no_notes">No release notes provided</string>
     <string name="update_performance_busy">Available after the performance test ends</string>
