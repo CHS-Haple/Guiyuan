@@ -538,10 +538,14 @@ official asset metadata, so process exit does not lose the
 transfer or force a new download. A foreground sheet observes actual progress.
 Keep completed public APKs in Download/Guiyuan, use the official filename when
 unoccupied and a numbered suffix for actual collisions. Reuse only verified
-tracked downloads. Distinguish missing/unreadable files from transfer and
-integrity failures; never install an unverified APK. Share only a verified
-private copy with the installer, and delete only the app-owned partial file on
-confirmed cancellation. No silent installation or automatic download.
+tracked downloads. A missing file on entry clears only tracking and private
+copies; explicit install validation failures show a distinct dialog and restore
+normal download entry. Background transfer and integrity errors remain
+retryable. Verify a private staging APK and atomically publish the complete
+snapshot for the installer, never truncate a file that an external reader may
+hold. Preserve user-owned completed public files. Delete only the app-owned
+partial file on confirmed cancellation. No silent installation or automatic
+download.
 Distinguish rate limits (403/429 with rate-limit evidence) from access denial
 and ordinary failure; respect the retry deadline and mark cached notes as
 previously retrieved. On rate limits or temporary network failures only, allow
