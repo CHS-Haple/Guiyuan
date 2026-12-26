@@ -30,6 +30,9 @@ class ReleaseUpdateStateTest {
     )
     private val day = 24L * 60 * 60 * 1000
 
+    private fun StableRelease.withOfficialAsset(size: Long, hashDigit: Char): StableRelease =
+        copy(asset = requireNotNull(ReleaseAsset.verified(assetName, size, "sha256:" + hashDigit.toString().repeat(64))))
+
     @Test
     fun automaticOptInThrottleAndNoticeDeduplication() = runBlocking {
         prefs.edit().clear().commit()
@@ -89,7 +92,7 @@ class ReleaseUpdateStateTest {
         prefs.edit().clear().commit()
         var now = day
         var requests = 0
-        val official = latest.copy(asset = ReleaseAsset.verified(latest.assetName, 10L, "sha256:" + "a".repeat(64)))
+        val official = latest.withOfficialAsset(10L, 'a')
         val state = ReleaseUpdateState(prefs, {
             requests++
             if (requests == 1) ReleaseCheck.Success(official)
@@ -119,7 +122,7 @@ class ReleaseUpdateStateTest {
     @Test
     fun definitiveFailureRevokesCacheAuthorityAndLegacyCacheRemainsNotesOnly() = runBlocking {
         prefs.edit().clear().commit()
-        val official = latest.copy(asset = ReleaseAsset.verified(latest.assetName, 10L, "sha256:" + "b".repeat(64)))
+        val official = latest.withOfficialAsset(10L, 'b')
         val temporary = ReleaseCheck.Failed(UpdateFailure.Network)
         val fresh = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }) { day }
         fresh.check(manual = true)
@@ -166,7 +169,7 @@ class ReleaseUpdateStateTest {
         var calls = 0
         val installed = "1.1.0"
         val target = latest.copy(version = "1.2.1", tag = "v1.2.1")
-        val official = target.copy(asset = ReleaseAsset.verified(target.assetName, 9L, "sha256:" + "a".repeat(64)))
+        val official = target.withOfficialAsset(9L, 'a')
         val middle = HistoricalReleaseNote("v1.2.0", "earlier notes")
         val entries = listOf(HistoricalReleaseNote("v$installed", "installed"), middle, HistoricalReleaseNote("v1.2.1", "current"))
         val state = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }, {
