@@ -34,16 +34,16 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - **更新日志**
 
-  跨版本更新时按分类整合期间正式版本的更新内容，同名条目合并展示，保留不同描述，明确连续的依赖升级合并显示。无法完整获取历史日志时保留最新版本日志。
+  跨版本更新时按分类整合日志，合并同名条目及明确连续的依赖升级，保留不同变更内容。
 
 #### 优化
 
 - **软件更新**
 
-  统一更新日志标题与正文的排版，兼容历史日志格式。发现新版本时提供「稍后再说」，与下载完成后的操作保持一致。
+  统一更新日志排版，提供「稍后再说」操作。
 - **隐私政策**
 
-  补充正式版本历史更新日志的联网用途说明。
+  补充历史更新日志的联网用途说明。
 
 ### English
 
@@ -53,21 +53,17 @@ This release summarizes the user-facing changes from **1.2.1 to 1.2.2**.
 
 - **Release notes**
 
-  Combine official release notes by category when updating across versions.
-  Group matching titles while preserving distinct details and consolidate
-  unambiguous dependency transitions. Show the latest notes if the full
-  history is unavailable.
+  Group notes by category across versions, merge matching titles and
+  unambiguous dependency transitions, and preserve distinct changes.
 
 #### Improved
 
 - **Software updates**
 
-  Unify the layout of note headings and descriptions while supporting older
-  formats. Offer Later when an update is available, consistent with the
-  completed download action.
+  Unify release note formatting and provide a Later action.
 - **Privacy Policy**
 
-  Clarify network use for retrieving relevant historical release notes.
+  Clarify network use for retrieving historical release notes.
 
 ## [1.2.1] - 2026-12-26
 
