@@ -1,11 +1,13 @@
 package com.chaners.guiyuan.update
 
+import com.chaners.guiyuan.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.file.Files
 
 class ReleaseDownloadTest {
     @Test
@@ -48,7 +50,7 @@ class ReleaseDownloadTest {
 
     @Test
     fun onlyFailureStatesPermitRetry() {
-        assertTrue(DownloadPhase.Missing.canRetry)
+        assertFalse(DownloadPhase.Missing.canRetry)
         assertTrue(DownloadPhase.Unreadable.canRetry)
         assertTrue(DownloadPhase.VerificationFailed.canRetry)
         assertTrue(DownloadPhase.Failed.canRetry)
@@ -59,7 +61,7 @@ class ReleaseDownloadTest {
 
     @Test
     fun aFailedDownloadRequiresAnAuthorizedMatchingReleaseWhileOwnedActionsRemainAvailable() {
-        for (failure in listOf(DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable)) {
+        for (failure in listOf(DownloadPhase.Failed, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable)) {
             assertEquals(DownloadPhase.Idle, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = false))
             assertEquals(failure, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = true))
         }
@@ -71,6 +73,42 @@ class ReleaseDownloadTest {
         assertTrue(assetUnavailableHttpStatus(410))
         assertTrue(assetUnavailableHttpStatus(403))
         assertFalse(assetUnavailableHttpStatus(503))
+    }
+
+    @Test
+    fun missingApkUsesNormalDownloadActionAndInstallValidationHasDistinctMessages() {
+        assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Missing, true, true))
+        assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Missing, false, true))
+        assertEquals(R.string.update_download_missing, DownloadPhase.Missing.installValidationMessage())
+        assertEquals(R.string.update_download_unreadable, DownloadPhase.Unreadable.installValidationMessage())
+        assertEquals(R.string.update_verification_failed, DownloadPhase.VerificationFailed.installValidationMessage())
+        assertNull(DownloadPhase.Ready.installValidationMessage())
+        assertNull(DownloadPhase.Failed.installValidationMessage())
+    }
+
+    @Test
+    fun replacingVerifiedSnapshotDoesNotTruncateAnOpenInstallerSource() {
+        val directory = Files.createTempDirectory("release-snapshot").toFile()
+        try {
+            val published = File(directory, "install.apk")
+            val staged = File(directory, "verified.pending.apk")
+            val original = ByteArray(6_396_214) { 7 }
+            val replacement = ByteArray(original.size) { 9 }
+            published.writeBytes(original)
+            published.inputStream().use { installer ->
+                val prefix = installer.readNBytes(6 * 1024 * 1024)
+                assertEquals(6 * 1024 * 1024, prefix.size)
+                staged.writeBytes(replacement)
+                publishInstallSnapshot(staged, published)
+                val tail = installer.readBytes()
+                assertEquals(original.size - prefix.size, tail.size)
+                assertTrue(tail.all { it == 7.toByte() })
+            }
+            assertTrue(published.readBytes().contentEquals(replacement))
+            assertFalse(staged.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test
