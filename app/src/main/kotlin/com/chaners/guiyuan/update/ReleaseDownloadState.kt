@@ -11,7 +11,6 @@ import androidx.core.content.FileProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.chaners.guiyuan.BuildConfig
 import com.chaners.guiyuan.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +109,7 @@ internal class ReleaseDownloadState(
     fun start(release: StableRelease) {
         val asset = release.asset ?: return
         val url = release.downloadUrl() ?: return
-        if (!isNewer(release)) return
+        if (compareInstalledRelease(release) != ReleaseComparison.UpdateAvailable) return
         if (manager == null) {
             progress = DownloadProgress(DownloadPhase.Failed)
             return
@@ -175,7 +174,7 @@ internal class ReleaseDownloadState(
             return false
         }
         val entry = transfer.getOrNull()
-        if (!isNewer(current.release)) {
+        if (compareInstalledRelease(current.release) != ReleaseComparison.UpdateAvailable) {
             if (entry?.status == DownloadManager.STATUS_SUCCESSFUL) clearTracking() else cancel()
             return false
         }
@@ -219,15 +218,12 @@ internal class ReleaseDownloadState(
         }
     }
 
-    private fun isNewer(release: StableRelease): Boolean =
-        compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, release) == ReleaseComparison.UpdateAvailable
-
     /** This is invoked exclusively by the user's Install now button. Android owns confirmation. */
     suspend fun install(): Int? = verificationMutex.withLock { installLocked() }
 
     private suspend fun installLocked(): Int? {
         val current = record ?: return R.string.update_download_failed
-        if (progress.phase != DownloadPhase.Ready || !isNewer(current.release)) return null
+        if (progress.phase != DownloadPhase.Ready || compareInstalledRelease(current.release) != ReleaseComparison.UpdateAvailable) return null
         if (!context.packageManager.canRequestPackageInstalls()) {
             return try {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))

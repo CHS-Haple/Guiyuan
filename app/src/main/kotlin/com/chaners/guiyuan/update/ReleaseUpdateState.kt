@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.chaners.guiyuan.BuildConfig
 
 private const val PREFS = "guiyuan_release_updates"
 private const val AUTO = "automatic"
@@ -77,7 +76,7 @@ internal class ReleaseUpdateState(
     private fun acceptSuccess(release: StableRelease, manual: Boolean) {
         prefs.edit().remove(RETRY_AT).remove(RETRY_STATUS).apply()
         lastKnownRelease = storeCachedReleaseNotes(prefs, release, clock())
-        val available = comparison(release) == ReleaseComparison.UpdateAvailable
+        val available = compareInstalledRelease(release) == ReleaseComparison.UpdateAvailable
         if (manual || !available) dismissNotice()
         if (manual && available) markNoticeShown(release)
         if (!manual && available && prefs.getString(LAST_PROMPTED, null) != release.identity) {
@@ -107,6 +106,4 @@ internal class ReleaseUpdateState(
         return failure.copy(retryAtMillis = retryAt)
     }
 
-    fun comparison(release: StableRelease): ReleaseComparison =
-        compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, release)
 }

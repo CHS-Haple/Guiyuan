@@ -38,7 +38,7 @@ import com.chaners.guiyuan.update.downloadActionPhase
 import com.chaners.guiyuan.update.ReleaseComparison
 import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.UpdateFailure
-import com.chaners.guiyuan.update.compareRelease
+import com.chaners.guiyuan.update.compareInstalledRelease
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -58,7 +58,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private fun comparisonOf(result: ReleaseCheck?): ReleaseComparison? =
     (result as? ReleaseCheck.Success)?.release?.let {
-        compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, it)
+        compareInstalledRelease(it)
     }
 
 internal fun showReleaseCheckToast(context: Context, result: ReleaseCheck) {
@@ -89,7 +89,7 @@ private data class ReleaseSheetDisplay(val result: ReleaseCheck?, val cachedRele
     fun downloadCandidate(now: Long): StableRelease? {
         val candidate = (result as? ReleaseCheck.Success)?.release
             ?: cachedRelease?.downloadCandidate(result as? ReleaseCheck.Failed, now)
-        return candidate?.takeIf { compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, it) == ReleaseComparison.UpdateAvailable }
+        return candidate?.takeIf { compareInstalledRelease(it) == ReleaseComparison.UpdateAvailable }
     }
 }
 
@@ -281,7 +281,7 @@ private fun ReleaseSheetActionSlot(
         )
         if (phase == DownloadPhase.Idle && display.cached && candidate == null && display.result is ReleaseCheck.Failed &&
             display.result.reason in setOf(UpdateFailure.Network, UpdateFailure.RateLimited) &&
-            display.release?.let { compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, it) == ReleaseComparison.UpdateAvailable } == true) {
+            display.release?.let { compareInstalledRelease(it) == ReleaseComparison.UpdateAvailable } == true) {
             ReleaseStatusMessage(R.string.update_cached_unavailable, R.string.update_recheck_hint)
         }
         if (onRetry != null && !phase.ownsAction && (phase == DownloadPhase.AssetUnavailable || candidate?.downloadUrl() == null)) {
