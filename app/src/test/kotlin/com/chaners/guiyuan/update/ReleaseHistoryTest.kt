@@ -72,7 +72,9 @@ class ReleaseHistoryTest {
         val older = "- **MIUIX：** `A` → `B`"
         assertEquals(listOf("- **MIUIX** `A` → `C`"), mergeDependencyTransitions(listOf(newer, older)))
         val withDetail = older + "，保留迁移说明"
-        assertEquals(listOf(newer, withDetail), mergeDependencyTransitions(listOf(newer, withDetail)))
+        assertEquals(listOf("- **MIUIX** `A` → `C`，保留迁移说明"), mergeDependencyTransitions(listOf(newer, withDetail)))
+        val newerDetail = newer + "，另一条迁移说明"
+        assertEquals(listOf(newerDetail, withDetail), mergeDependencyTransitions(listOf(newerDetail, withDetail)))
         val broken = "- **MIUIX：** `A` → `X`"
         assertEquals(listOf(newer, broken), mergeDependencyTransitions(listOf(newer, broken)))
     }
