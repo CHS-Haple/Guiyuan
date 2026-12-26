@@ -1177,7 +1177,7 @@
     <string name="update_download_bytes">%1$s / %2$s</string>
     <string name="update_download_complete">下载完成</string>
     <string name="update_install_now">立即安装</string>
-    <string name="update_install_later">下次再说</string>
+    <string name="update_later">稍后再说</string>
     <string name="update_install_permission">允许安装未知应用后重试</string>
     <string name="update_install_failed">无法打开系统安装界面</string>
     <string name="update_new_identity">新版本</string>
