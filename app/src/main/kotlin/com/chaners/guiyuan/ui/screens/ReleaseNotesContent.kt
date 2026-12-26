@@ -40,12 +40,12 @@ internal fun ReleaseSectionDivider(modifier: Modifier) {
 }
 
 @Composable
-internal fun ReleaseNotesHeading(cached: Boolean) {
+internal fun ReleaseNotesHeading(title: String) {
     Spacer(Modifier.height(24.dp))
     ReleaseSectionDivider(Modifier.padding(horizontal = 8.dp))
     Spacer(Modifier.height(20.dp))
     Text(
-        text = stringResource(if (cached) R.string.update_cached_changelog else R.string.update_changelog),
+        text = title,
         modifier = Modifier.padding(horizontal = 12.dp).semantics { heading() },
         style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.SemiBold),
         color = MiuixTheme.colorScheme.onSurface,

@@ -21,11 +21,12 @@ internal fun classifyReleaseHttpFailure(
     nowMillis: Long = System.currentTimeMillis(),
 ): ReleaseCheck.Failed {
     val reason = when {
-        code == 404 -> UpdateFailure.NoRelease
+        code == 404 || code == 410 -> UpdateFailure.NoRelease
         code == 429 || (code == 403 && (headers.remaining == "0" || !headers.retryAfter.isNullOrBlank() || rateLimitMessage)) ->
             UpdateFailure.RateLimited
-        code == 403 -> UpdateFailure.AccessDenied
-        else -> UpdateFailure.Network
+        code == 401 || code == 403 -> UpdateFailure.AccessDenied
+        code == 408 || code in 500..599 -> UpdateFailure.Network
+        else -> UpdateFailure.InvalidRelease
     }
     val retryAt = if (reason == UpdateFailure.RateLimited) {
         rateLimitRetryAt(headers.retryAfter, headers.resetEpoch, nowMillis)

@@ -18,6 +18,62 @@ class ReleaseDownloadTest {
     }
 
     @Test
+    fun missingSamplesDoNotChangeKnownProgressButRealRestartsAreVisible() {
+        val initial = DownloadProgress(DownloadPhase.Pending, total = 10000)
+        val running = transferProgress(DownloadPhase.Running, 2600, 10000, initial)
+        assertEquals(26, running.percent)
+        val paused = transferProgress(DownloadPhase.Paused, -1, 10000, running)
+        assertEquals(26, paused.percent)
+        assertEquals(5, transferProgress(DownloadPhase.Running, 500, 10000, paused).percent)
+        assertEquals(100, DownloadProgress(DownloadPhase.Verifying, 10000, 10000).percent)
+    }
+
+    @Test
+    fun redownloadUsesOfficialNameUnlessARealFileOccupiesIt() {
+        val name = "Guiyuan-1.2.1-HyperOS-20261226-2102-release.apk"
+        val canonical = "Guiyuan/$name"
+        val firstDuplicate = "Guiyuan/${name.removeSuffix(".apk")} (1).apk"
+        val secondDuplicate = "Guiyuan/${name.removeSuffix(".apk")} (2).apk"
+        assertEquals(canonical, chooseDownloadDestination(name) { false })
+        assertEquals(firstDuplicate, chooseDownloadDestination(name) { it == canonical })
+        assertEquals(secondDuplicate, chooseDownloadDestination(name) { it == canonical || it == firstDuplicate })
+        assertEquals(canonical, chooseDownloadDestination(name) { it == firstDuplicate })
+        assertTrue(validDownloadDestination(canonical, name))
+        assertTrue(validDownloadDestination(firstDuplicate, name))
+        assertTrue(validDownloadDestination("Guiyuan/00000000-0000-4000-8000-000000000001-$name", name))
+        assertFalse(validDownloadDestination("Guiyuan/../$name", name))
+        assertFalse(validDownloadDestination("Guiyuan/${name.removeSuffix(".apk")} (0).apk", name))
+        assertFalse(validDownloadDestination("Guiyuan/other.apk", name))
+    }
+
+    @Test
+    fun onlyFailureStatesPermitRetry() {
+        assertTrue(DownloadPhase.Missing.canRetry)
+        assertTrue(DownloadPhase.Unreadable.canRetry)
+        assertTrue(DownloadPhase.VerificationFailed.canRetry)
+        assertTrue(DownloadPhase.Failed.canRetry)
+        assertFalse(DownloadPhase.Ready.canRetry)
+        assertFalse(DownloadPhase.Verifying.canRetry)
+        assertFalse(DownloadPhase.Running.canRetry)
+    }
+
+    @Test
+    fun aFailedDownloadRequiresAnAuthorizedMatchingReleaseWhileOwnedActionsRemainAvailable() {
+        for (failure in listOf(DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable)) {
+            assertEquals(DownloadPhase.Idle, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = false))
+            assertEquals(failure, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = true))
+        }
+        assertEquals(DownloadPhase.Running, downloadActionPhase(DownloadPhase.Running, true, false))
+        assertEquals(DownloadPhase.Ready, downloadActionPhase(DownloadPhase.Ready, true, false))
+        assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Ready, false, true))
+        assertEquals(DownloadPhase.AssetUnavailable, downloadActionPhase(DownloadPhase.AssetUnavailable, true, true))
+        assertTrue(assetUnavailableHttpStatus(404))
+        assertTrue(assetUnavailableHttpStatus(410))
+        assertTrue(assetUnavailableHttpStatus(403))
+        assertFalse(assetUnavailableHttpStatus(503))
+    }
+
+    @Test
     fun onlyUnmodifiedBytesMatchOfficialDigest() {
         val file = File.createTempFile("release-digest", ".apk")
         try {

@@ -1146,6 +1146,9 @@
     <string name="update_failed">Update check failed</string>
     <string name="update_invalid_release">Release information could not be verified</string>
     <string name="update_changelog">Release notes</string>
+    <string name="update_current_changelog">Current version release notes</string>
+    <string name="update_new_changelog">New version release notes</string>
+    <string name="update_official_changelog">Latest stable release notes</string>
     <string name="update_no_notes">No release notes provided</string>
     <string name="update_performance_busy">Available after the performance test ends</string>
     <string name="update_installed_identity">Current version</string>
@@ -1155,7 +1158,16 @@
     <string name="update_http_status">HTTP %1$d</string>
     <string name="update_download_identity">Download: %1$s</string>
     <string name="update_cancel_download">Cancel download</string>
-    <string name="update_download_failed">Download or verification failed</string>
+    <string name="update_download_failed">Download failed</string>
+    <string name="update_download_missing">APK not found</string>
+    <string name="update_download_unreadable">Unable to read APK</string>
+    <string name="update_verification_failed">APK verification failed</string>
+    <string name="update_retry_download_hint">Download the APK again</string>
+    <string name="update_retry_transfer_hint">Download again</string>
+    <string name="update_cached_unavailable">Version information needs verification</string>
+    <string name="update_asset_unavailable">APK unavailable</string>
+    <string name="update_recheck_hint">Check for updates again</string>
+    <string name="update_redownload">Download again (%1$s)</string>
     <string name="update_asset_unverified">Unable to verify the official APK</string>
     <string name="update_download">Download update (%1$s)</string>
     <string name="update_download_pending">Waiting to download</string>
@@ -1164,7 +1176,7 @@
     <string name="update_downloading">Downloading</string>
     <string name="update_download_percent">%1$d%%</string>
     <string name="update_download_bytes">%1$s / %2$s</string>
-    <string name="update_download_complete">Download complete and verified</string>
+    <string name="update_download_complete">Download complete</string>
     <string name="update_install_now">Install now</string>
     <string name="update_install_later">Install later</string>
     <string name="update_install_permission">Allow app installation before retrying</string>
@@ -1173,10 +1185,9 @@
     <string name="update_cancel_confirm">The partial file will be deleted</string>
     <string name="update_continue_download">Continue download</string>
     <string name="update_cancel_title">Cancel download</string>
-    <string name="update_saved_toast">APK saved to Download/Guiyuan</string>
     <string name="update_saved_file">Saved to %1$s</string>
     <string name="update_notes_unavailable">Update notes are currently unavailable</string>
-    <string name="update_cached_identity">Cached release</string>
-    <string name="update_cached_changelog">Cached release notes</string>
+    <string name="update_cached_identity">Last check result</string>
+    <string name="update_cached_changelog">%1$s release notes</string>
     <string name="update_retry_at">Retry after %1$s %2$s</string>
 </resources>

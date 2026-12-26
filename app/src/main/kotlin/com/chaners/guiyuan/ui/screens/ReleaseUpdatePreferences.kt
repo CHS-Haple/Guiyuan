@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -38,6 +39,7 @@ internal class AboutReleaseCheck(private val app: GyApplication, private val sco
             Toast.makeText(app, R.string.update_checking, Toast.LENGTH_SHORT).show()
             return
         }
+        app.releaseDownload.prepareForCheck()
         result = null
         visible = true
         scope.launch {
@@ -61,11 +63,15 @@ internal fun rememberAboutReleaseCheck(app: GyApplication): AboutReleaseCheck {
 }
 
 @Composable
+internal fun rememberReleaseUpdateIcon() =
+    rememberSymbolPainter(MiuixIcons.Symbol.Update, weight = SymbolWeights.Demibold)
+
+@Composable
 internal fun AboutReleaseCheckPreference(check: AboutReleaseCheck) {
     BasicComponent(
         title = stringResource(R.string.update_title),
         summary = stringResource(R.string.update_about_summary),
-        startAction = { SemanticLeadingIcon(rememberSymbolPainter(MiuixIcons.Symbol.Update)) },
+        startAction = { SemanticLeadingIcon(rememberReleaseUpdateIcon()) },
         onClick = check::start,
     )
 }
@@ -77,7 +83,7 @@ internal fun AutomaticReleaseUpdatePreference() {
         title = stringResource(R.string.update_auto),
         summary = stringResource(R.string.update_auto_summary),
         startAction = {
-            SemanticLeadingIcon(rememberSymbolPainter(MiuixIcons.Symbol.Update))
+            SemanticLeadingIcon(rememberReleaseUpdateIcon())
         },
         checked = updates.automatic,
         onCheckedChange = updates::setAutomaticEnabled,

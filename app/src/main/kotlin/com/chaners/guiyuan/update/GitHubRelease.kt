@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.update
 
+import com.chaners.guiyuan.BuildConfig
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -69,6 +70,10 @@ internal data class StableRelease(
 }
 
 internal enum class ReleaseComparison { UpdateAvailable, Current, InstalledNewer, Unknown }
+
+/** One installed identity for check presentation, download admission and installer handoff. */
+internal fun compareInstalledRelease(release: StableRelease): ReleaseComparison =
+    compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, release)
 
 internal fun compareRelease(installedVersion: String, installedBuild: String, release: StableRelease): ReleaseComparison {
     val localBuild = ReleaseBuild.parse(installedBuild) ?: return ReleaseComparison.Unknown

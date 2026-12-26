@@ -96,20 +96,49 @@ class ReleaseUpdateStateTest {
             else ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 120_000L)
         }) { now }
         assertEquals(ReleaseCheck.Success(official), state.check(manual = true))
-        assertEquals(official.notes, state.lastKnownRelease?.notes)
-        assertNull(state.lastKnownRelease?.downloadUrl())
+        assertEquals(official.notes, state.lastKnownRelease?.release?.notes)
+        assertEquals(official.downloadUrl(), state.lastKnownRelease?.release?.downloadUrl())
         val limited = state.check(manual = true) as ReleaseCheck.Failed
         assertEquals(now + 120_000L, limited.retryAtMillis)
         val reopened = ReleaseUpdateState(prefs, { requests++; ReleaseCheck.Success(official) }) { now }
-        assertEquals(official.notes, reopened.lastKnownRelease?.notes)
-        assertNull(reopened.lastKnownRelease?.asset)
+        assertEquals(official.notes, reopened.lastKnownRelease?.release?.notes)
+        assertEquals(official.asset, reopened.lastKnownRelease?.release?.asset)
         val blocked = reopened.check(manual = true) as ReleaseCheck.Failed
         assertEquals(limited.retryAtMillis, blocked.retryAtMillis)
-        assertNull(blocked.httpStatus)
+        assertEquals(403, blocked.httpStatus)
         assertEquals(2, requests)
+        assertEquals(official, reopened.lastKnownRelease?.downloadCandidate(blocked, now))
+        assertNull(reopened.lastKnownRelease?.downloadCandidate(blocked, now + day + 1))
+        assertNull(reopened.lastKnownRelease?.downloadCandidate(blocked, now - 1))
+        assertNull(reopened.lastKnownRelease?.downloadCandidate(ReleaseCheck.Failed(UpdateFailure.AccessDenied), now))
         now += 120_000L
         assertEquals(ReleaseCheck.Success(official), reopened.check(manual = true))
         assertEquals(3, requests)
+    }
+
+    @Test
+    fun definitiveFailureRevokesCacheAuthorityAndLegacyCacheRemainsNotesOnly() = runBlocking {
+        prefs.edit().clear().commit()
+        val official = latest.copy(asset = ReleaseAsset.verified(latest.assetName, 10L, "sha256:" + "b".repeat(64)))
+        val temporary = ReleaseCheck.Failed(UpdateFailure.Network)
+        val fresh = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }) { day }
+        fresh.check(manual = true)
+        assertEquals(official, fresh.lastKnownRelease?.downloadCandidate(temporary, day))
+        assertNull(fresh.lastKnownRelease?.downloadCandidate(null, day))
+        val missing = ReleaseUpdateState(prefs, { ReleaseCheck.Failed(UpdateFailure.NoRelease, 404) }) { day }
+        missing.check(manual = true)
+        val reopened = ReleaseUpdateState(prefs, { temporary }) { day }
+        assertEquals(official.notes, reopened.lastKnownRelease?.release?.notes)
+        assertNull(reopened.lastKnownRelease?.downloadCandidate(temporary, day))
+        fresh.check(manual = true)
+        fresh.revokeCachedDownload(official)
+        assertNull(fresh.lastKnownRelease?.downloadCandidate(temporary, day))
+        prefs.edit().putString("last_release_notes", org.json.JSONObject()
+            .put("version", latest.version).put("tag", latest.tag).put("build", latest.build.toString())
+            .put("notes", latest.notes).toString()).commit()
+        val legacy = readCachedReleaseNotes(prefs)
+        assertEquals(latest.notes, legacy?.release?.notes)
+        assertNull(legacy?.downloadCandidate(temporary, day))
     }
 
     @Test
