@@ -76,7 +76,7 @@ class GyApplication :
     }
     internal val performanceSession by performanceSessionDelegate
     internal val releaseUpdates by lazy { ReleaseUpdateState(this) }
-    internal val releaseDownload by lazy { ReleaseDownloadState(this) }
+    internal val releaseDownload by lazy { ReleaseDownloadState(this, releaseUpdates::revokeCachedDownload) }
 
     private val sandbox = SandboxClient { xposedService }
     internal val sandboxActive = sandbox.active

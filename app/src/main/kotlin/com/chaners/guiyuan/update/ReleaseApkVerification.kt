@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -24,26 +25,34 @@ internal fun verifyDownloadedRelease(
     manager: DownloadManager,
     id: Long,
     release: StableRelease,
-): File? {
-    val asset = release.asset ?: return null
+): DownloadPhase {
+    val asset = release.asset ?: return DownloadPhase.VerificationFailed
     val privateFile = releaseInstallFile(context, id)
-    val valid = runCatching {
-        privateFile.parentFile?.mkdirs()
-        copyDownloadedApk(manager, id, privateFile, asset.size) &&
-            privateFile.length() == asset.size && matchesDigest(privateFile, asset.sha256) &&
-            matchesInstalledPackage(context, privateFile, release.version)
-    }.getOrDefault(false)
-    if (!valid) {
+    // Opening the system-owned public file separately distinguishes absence from integrity failure.
+    val descriptor = try {
+        manager.openDownloadedFile(id)
+    } catch (_: FileNotFoundException) {
         privateFile.delete()
-        return null
+        return DownloadPhase.Missing
+    } catch (_: RuntimeException) {
+        privateFile.delete()
+        return DownloadPhase.Unreadable
     }
-    return privateFile
-}
-
-private fun copyDownloadedApk(manager: DownloadManager, id: Long, file: File, expectedSize: Long): Boolean {
-    return ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(id)).use { input ->
-        file.outputStream().use { output -> copyExpectedSize(input, output, expectedSize) }
+    val result = try {
+        val copied = ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            privateFile.parentFile?.mkdirs()
+            privateFile.outputStream().use { output -> copyExpectedSize(input, output, asset.size) }
+        }
+        if (copied && privateFile.length() == asset.size && matchesDigest(privateFile, asset.sha256) &&
+            matchesInstalledPackage(context, privateFile, release.version)) DownloadPhase.Ready
+        else DownloadPhase.VerificationFailed
+    } catch (_: IOException) {
+        DownloadPhase.Unreadable
+    } catch (_: RuntimeException) {
+        DownloadPhase.Unreadable
     }
+    if (result != DownloadPhase.Ready) privateFile.delete()
+    return result
 }
 
 private fun copyExpectedSize(input: InputStream, output: OutputStream, expectedSize: Long): Boolean {

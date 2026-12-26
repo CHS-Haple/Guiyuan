@@ -14,18 +14,31 @@ import androidx.compose.runtime.setValue
 import com.chaners.guiyuan.BuildConfig
 import com.chaners.guiyuan.R
 import java.io.File
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 private const val PREFS = "guiyuan_release_download"
 private const val RECORD = "record"
-private const val SAVED_NOTICE = "saved_notice"
-private const val DOWNLOAD_FOLDER = "Guiyuan/"
 private const val APK_MIME = "application/vnd.android.package-archive"
 
-internal enum class DownloadPhase { Idle, Pending, Running, Paused, Verifying, Ready, Failed }
+internal enum class DownloadPhase {
+    Idle, Pending, Running, Paused, Verifying, Ready, Failed, Missing, Unreadable, VerificationFailed, AssetUnavailable;
+
+    val canRetry: Boolean get() = this == Failed || this == Missing || this == Unreadable || this == VerificationFailed
+    val canCancel: Boolean get() = this == Pending || this == Running || this == Paused
+    val ownsAction: Boolean get() = canCancel || this == Verifying || this == Ready
+}
+
+/** A stale failure never authorizes a new download, even if the old notes remain cached. */
+internal fun downloadActionPhase(phase: DownloadPhase, hasActive: Boolean, matchesDownloadCandidate: Boolean): DownloadPhase = when {
+    phase.ownsAction && hasActive -> phase
+    phase.canRetry && matchesDownloadCandidate -> phase
+    phase == DownloadPhase.AssetUnavailable && hasActive -> phase
+    else -> DownloadPhase.Idle
+}
 
 internal data class DownloadProgress(
     val phase: DownloadPhase = DownloadPhase.Idle,
@@ -37,6 +50,11 @@ internal data class DownloadProgress(
     } else null
     val percent: Int? get() = fraction?.let { (it * 100).toInt() }
 }
+
+internal fun assetUnavailableHttpStatus(reason: Int): Boolean = reason == 401 || reason == 403 || reason == 404 || reason == 410
+
+internal fun transferProgress(phase: DownloadPhase, downloaded: Long, expectedSize: Long, previous: DownloadProgress) =
+    DownloadProgress(phase, downloaded.takeIf { it >= 0L } ?: previous.downloaded.coerceAtLeast(0L), expectedSize)
 
 private data class DownloadRecord(val id: Long, val release: StableRelease, val destination: String) {
     fun encode(): String {
@@ -50,47 +68,44 @@ private data class DownloadRecord(val id: Long, val release: StableRelease, val 
     companion object {
         fun decode(raw: String): DownloadRecord? {
             return runCatching {
-            val json = JSONObject(raw)
-            val asset = ReleaseAsset.verified(
-                json.getString("name"), json.getLong("size"), "sha256:" + json.getString("sha256"),
-            ) ?: return null
-            val build = ReleaseBuild.parse(json.getString("build")) ?: return null
-            val release = StableRelease(json.getString("version"), build, json.getString("tag"), "", asset)
-            if (release.downloadUrl() == null) return null
-            val destination = json.getString("destination")
-            if (!destination.startsWith(DOWNLOAD_FOLDER)) return null
-            val fileName = destination.removePrefix(DOWNLOAD_FOLDER)
-            if (fileName != asset.name) {
-                if (!fileName.endsWith("-" + asset.name)) return null
-                UUID.fromString(fileName.removeSuffix("-" + asset.name))
-            }
-            val id = json.getLong("id").takeIf { it > 0 } ?: return null
-            DownloadRecord(id, release, destination)
+                val json = JSONObject(raw)
+                val asset = ReleaseAsset.verified(
+                    json.getString("name"), json.getLong("size"), "sha256:" + json.getString("sha256"),
+                ) ?: return null
+                val build = ReleaseBuild.parse(json.getString("build")) ?: return null
+                val release = StableRelease(json.getString("version"), build, json.getString("tag"), "", asset)
+                if (release.downloadUrl() == null) return null
+                val destination = json.getString("destination")
+                if (!validDownloadDestination(destination, asset.name)) return null
+                val id = json.getLong("id").takeIf { it > 0 } ?: return null
+                DownloadRecord(id, release, destination)
             }.getOrNull()
         }
     }
 }
 
-private data class PlatformDownload(val status: Int, val downloaded: Long, val total: Long)
+private data class PlatformDownload(val status: Int, val downloaded: Long, val reason: Int)
 
 /** Android owns the transfer; only its identifier and verified public asset metadata are retained. */
-internal class ReleaseDownloadState(private val context: Context) {
+internal class ReleaseDownloadState(
+    private val context: Context,
+    private val onAssetUnavailable: (StableRelease) -> Unit,
+) {
     private val manager = context.getSystemService(DownloadManager::class.java)
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private var record by mutableStateOf(prefs.getString(RECORD, null)?.let { DownloadRecord.decode(it) })
     val activeId: Long? get() = record?.id
     val activeRelease: StableRelease? get() = record?.release
-    val savedPath: String? get() = record?.let { "Download/" + it.destination }
+    private val verificationMutex = Mutex()
 
-    fun markSavedNotice(): Boolean {
-        val current = record ?: return false
-        if (progress.phase != DownloadPhase.Ready || prefs.getLong(SAVED_NOTICE, -1L) == current.id) return false
-        prefs.edit().putLong(SAVED_NOTICE, current.id).apply()
-        return true
-    }
-
-    var progress by mutableStateOf(DownloadProgress(if (record == null) DownloadPhase.Idle else DownloadPhase.Pending))
+    var progress by mutableStateOf(record?.let { DownloadProgress(DownloadPhase.Pending, total = it.release.asset?.size ?: -1L) }
+        ?: DownloadProgress())
         private set
+
+    /** A user-initiated new check can supersede a definitively unavailable asset. */
+    fun prepareForCheck() {
+        if (progress.phase == DownloadPhase.AssetUnavailable) clearTracking()
+    }
 
     fun start(release: StableRelease) {
         val asset = release.asset ?: return
@@ -100,18 +115,18 @@ internal class ReleaseDownloadState(private val context: Context) {
             progress = DownloadProgress(DownloadPhase.Failed)
             return
         }
-        if (record?.release?.asset == asset && progress.phase != DownloadPhase.Failed) return
-        val previous = record
-        if (progress.phase == DownloadPhase.Ready) clearTracking() else cancel()
+        if (record?.release?.asset == asset && !progress.phase.canRetry) return
+        // A previously completed public file belongs to the user; do not overwrite it.
+        when (progress.phase) {
+            DownloadPhase.Ready, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable -> clearTracking()
+            else -> cancel()
+        }
         if (record != null) return
-        val canonical = DOWNLOAD_FOLDER + asset.name
         val publicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val destination = if (previous?.destination == canonical || File(publicDir, canonical).exists()) {
-            DOWNLOAD_FOLDER + UUID.randomUUID() + "-" + asset.name
-        } else canonical
         try {
+            val destination = chooseDownloadDestination(asset.name) { File(publicDir, it).exists() }
             val request = DownloadManager.Request(Uri.parse(url))
-                .setTitle(asset.name)
+                .setTitle(destination.removePrefix(DOWNLOAD_FOLDER))
                 .setMimeType(APK_MIME)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, destination)
@@ -120,7 +135,7 @@ internal class ReleaseDownloadState(private val context: Context) {
             // Record platform identity before reporting the transfer, including sudden app exit.
             if (prefs.edit().putString(RECORD, next.encode()).commit()) {
                 record = next
-                progress = DownloadProgress(DownloadPhase.Pending)
+                progress = DownloadProgress(DownloadPhase.Pending, total = asset.size)
             } else {
                 manager.remove(id)
                 progress = DownloadProgress(DownloadPhase.Failed)
@@ -143,66 +158,77 @@ internal class ReleaseDownloadState(private val context: Context) {
     private fun clearTracking() {
         record?.let { releaseInstallFile(context, it.id).delete() }
         record = null
-        prefs.edit().remove(RECORD).remove(SAVED_NOTICE).apply()
+        prefs.edit().remove(RECORD).remove("saved_notice").apply()
         progress = DownloadProgress()
     }
 
     /** Returns true only while the system download needs visible progress observation. */
-    suspend fun refresh(): Boolean {
-        val current = record ?: return false
+    suspend fun refresh(): Boolean = verificationMutex.withLock {
+        val current = record ?: return@withLock false
         val transfer = runInterruptible(Dispatchers.IO) { query(current.id) }
-        if (record?.id != current.id) return false
-        if (!isNewer(current.release)) {
-            // A completed public APK belongs to the user; do not delete it after upgrade.
-            if (transfer?.status == DownloadManager.STATUS_SUCCESSFUL) clearTracking() else cancel()
-            return false
+        if (record?.id != current.id) return@withLock false
+        if (transfer.isFailure) {
+            // A failed query alone is not evidence that the user's file was deleted.
+            progress = DownloadProgress(DownloadPhase.Failed)
+            return@withLock false
         }
-        return when (transfer?.status) {
-            DownloadManager.STATUS_PENDING -> reportTransfer(DownloadPhase.Pending, transfer)
-            DownloadManager.STATUS_RUNNING -> reportTransfer(DownloadPhase.Running, transfer)
-            DownloadManager.STATUS_PAUSED -> reportTransfer(DownloadPhase.Paused, transfer)
+        val entry = transfer.getOrNull()
+        if (!isNewer(current.release)) {
+            if (entry?.status == DownloadManager.STATUS_SUCCESSFUL) clearTracking() else cancel()
+            return@withLock false
+        }
+        when (entry?.status) {
+            DownloadManager.STATUS_PENDING -> reportTransfer(current, DownloadPhase.Pending, entry)
+            DownloadManager.STATUS_RUNNING -> reportTransfer(current, DownloadPhase.Running, entry)
+            DownloadManager.STATUS_PAUSED -> reportTransfer(current, DownloadPhase.Paused, entry)
             DownloadManager.STATUS_SUCCESSFUL -> {
-                progress = DownloadProgress(DownloadPhase.Verifying)
-                val verified = runInterruptible(Dispatchers.IO) { verifiedFile(current) }
-                if (record?.id == current.id) {
-                    progress = DownloadProgress(if (verified != null) DownloadPhase.Ready else DownloadPhase.Failed)
-                }
+                val size = requireNotNull(current.release.asset).size
+                // Keep a previously verified state stable during a refresh; install() rechecks the bytes.
+                if (progress.phase != DownloadPhase.Ready) progress = DownloadProgress(DownloadPhase.Verifying, size, size)
+                val verified = runInterruptible(Dispatchers.IO) { verifiedPhase(current) }
+                if (record?.id == current.id) progress = DownloadProgress(verified)
+                false
+            }
+            null -> {
+                progress = DownloadProgress(DownloadPhase.Missing)
                 false
             }
             else -> {
-                progress = DownloadProgress(DownloadPhase.Failed)
+                val unavailable = entry.status == DownloadManager.STATUS_FAILED && assetUnavailableHttpStatus(entry.reason)
+                if (unavailable) onAssetUnavailable(current.release)
+                progress = DownloadProgress(if (unavailable) DownloadPhase.AssetUnavailable else DownloadPhase.Failed)
                 false
             }
         }
     }
 
-    private fun reportTransfer(phase: DownloadPhase, transfer: PlatformDownload): Boolean {
-        progress = DownloadProgress(phase, transfer.downloaded, transfer.total)
+    private fun reportTransfer(current: DownloadRecord, phase: DownloadPhase, transfer: PlatformDownload): Boolean {
+        progress = transferProgress(phase, transfer.downloaded, requireNotNull(current.release.asset).size, progress)
         return true
     }
 
-    private fun query(id: Long): PlatformDownload? = runCatching {
+    private fun query(id: Long): Result<PlatformDownload?> = runCatching {
         manager?.query(DownloadManager.Query().setFilterById(id))?.use { cursor ->
             if (!cursor.moveToFirst()) null else PlatformDownload(
                 cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
                 cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
-                cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)),
+                cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)),
             )
         }
-    }.getOrNull()
+    }
 
     private fun isNewer(release: StableRelease): Boolean =
         compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, release) == ReleaseComparison.UpdateAvailable
 
-    private fun verifiedFile(current: DownloadRecord): File? =
-        manager?.let { verifyDownloadedRelease(context, it, current.id, current.release) }
+    private fun verifiedPhase(current: DownloadRecord): DownloadPhase =
+        manager?.let { verifyDownloadedRelease(context, it, current.id, current.release) } ?: DownloadPhase.Unreadable
 
     /** This is invoked exclusively by the user's Install now button. Android owns confirmation. */
-    suspend fun install(): Int? {
-        val current = record ?: return R.string.update_download_failed
-        if (progress.phase != DownloadPhase.Ready || !isNewer(current.release)) return R.string.update_download_failed
+    suspend fun install(): Int? = verificationMutex.withLock {
+        val current = record ?: return@withLock R.string.update_download_failed
+        if (progress.phase != DownloadPhase.Ready || !isNewer(current.release)) return@withLock null
         if (!context.packageManager.canRequestPackageInstalls()) {
-            return try {
+            return@withLock try {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 R.string.update_install_permission
@@ -212,16 +238,12 @@ internal class ReleaseDownloadState(private val context: Context) {
                 R.string.update_install_failed
             }
         }
-        progress = DownloadProgress(DownloadPhase.Verifying)
-        val verified = runInterruptible(Dispatchers.IO) { verifiedFile(current) }
-        if (record?.id != current.id) return R.string.update_download_failed
-        if (verified == null) {
-            progress = DownloadProgress(DownloadPhase.Failed)
-            return R.string.update_download_failed
-        }
-        progress = DownloadProgress(DownloadPhase.Ready)
-        return try {
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".release-files", verified)
+        val verified = runInterruptible(Dispatchers.IO) { verifiedPhase(current) }
+        if (record?.id != current.id) return@withLock null
+        progress = DownloadProgress(verified)
+        if (verified != DownloadPhase.Ready) return@withLock null
+        return@withLock try {
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".release-files", releaseInstallFile(context, current.id))
             context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, APK_MIME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
             null

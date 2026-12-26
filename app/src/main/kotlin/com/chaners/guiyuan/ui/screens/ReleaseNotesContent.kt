@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,12 +41,12 @@ internal fun ReleaseSectionDivider(modifier: Modifier) {
 }
 
 @Composable
-internal fun ReleaseNotesHeading(cached: Boolean) {
+internal fun ReleaseNotesHeading(@StringRes titleRes: Int) {
     Spacer(Modifier.height(24.dp))
     ReleaseSectionDivider(Modifier.padding(horizontal = 8.dp))
     Spacer(Modifier.height(20.dp))
     Text(
-        text = stringResource(if (cached) R.string.update_cached_changelog else R.string.update_changelog),
+        text = stringResource(titleRes),
         modifier = Modifier.padding(horizontal = 12.dp).semantics { heading() },
         style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.SemiBold),
         color = MiuixTheme.colorScheme.onSurface,
