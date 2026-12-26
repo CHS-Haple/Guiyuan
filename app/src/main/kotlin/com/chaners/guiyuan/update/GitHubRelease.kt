@@ -79,10 +79,7 @@ internal fun compareRelease(installedVersion: String, installedBuild: String, re
     val localBuild = ReleaseBuild.parse(installedBuild) ?: return ReleaseComparison.Unknown
     if (!validReleaseVersion(installedVersion)) return ReleaseComparison.Unknown
     if (release.build < localBuild) return ReleaseComparison.InstalledNewer
-    val local = installedVersion.split('.').map(String::toInt)
-    val remote = release.version.split('.').map(String::toInt)
-    val versionOrder = remote.zip(local).firstOrNull { (a, b) -> a != b }
-        ?.let { (a, b) -> a.compareTo(b) } ?: 0
+    val versionOrder = compareReleaseVersions(release.version, installedVersion) ?: return ReleaseComparison.Unknown
     return when {
         versionOrder < 0 -> ReleaseComparison.InstalledNewer
         release.build > localBuild -> ReleaseComparison.UpdateAvailable
@@ -133,9 +130,15 @@ private fun parseStableRelease(release: JSONObject): ReleaseCheck {
     return ReleaseCheck.Success(StableRelease(version, build, tag, notes, download))
 }
 
-internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispatchers.IO) {
+/** Bounded HTTP transport shared by the official release check and read-only history. */
+private sealed interface ReleasePayload {
+    data class Body(val json: String) : ReleasePayload
+    data class Failed(val failure: ReleaseCheck.Failed) : ReleasePayload
+}
+
+private suspend fun fetchReleasePayload(endpoint: java.net.URL, maxBytes: Int): ReleasePayload = runInterruptible(Dispatchers.IO) {
     try {
-        val connection = releaseEndpoint.openConnection() as HttpsURLConnection
+        val connection = endpoint.openConnection() as HttpsURLConnection
         try {
             connection.requestMethod = "GET"
             connection.instanceFollowRedirects = false
@@ -146,18 +149,46 @@ internal suspend fun fetchStableRelease(): ReleaseCheck = runInterruptible(Dispa
             connection.setRequestProperty("User-Agent", "Guiyuan-UpdateCheck")
             when (connection.responseCode) {
                 HttpURLConnection.HTTP_OK -> {
-                    val bytes = connection.inputStream.use { it.readNBytes(MAX_RESPONSE_BYTES + 1) }
-                    if (bytes.size > MAX_RESPONSE_BYTES) ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-                    else parseStableRelease(bytes.toString(Charsets.UTF_8))
+                    val bytes = connection.inputStream.use { it.readNBytes(maxBytes + 1) }
+                    if (bytes.size > maxBytes) ReleasePayload.Failed(ReleaseCheck.Failed(UpdateFailure.InvalidRelease))
+                    else ReleasePayload.Body(bytes.toString(Charsets.UTF_8))
                 }
-                else -> releaseHttpFailure(connection)
+                else -> ReleasePayload.Failed(releaseHttpFailure(connection))
             }
         } finally {
             connection.disconnect()
         }
     } catch (_: IOException) {
-        ReleaseCheck.Failed(UpdateFailure.Network)
+        ReleasePayload.Failed(ReleaseCheck.Failed(UpdateFailure.Network))
     }
+}
+
+internal suspend fun fetchStableRelease(): ReleaseCheck =
+    when (val result = fetchReleasePayload(releaseEndpoint, MAX_RESPONSE_BYTES)) {
+        is ReleasePayload.Body -> parseStableRelease(result.json)
+        is ReleasePayload.Failed -> result.failure
+    }
+
+private const val HISTORY_PAGE_SIZE = 30
+private const val HISTORY_PAGE_LIMIT = 3
+private const val HISTORY_RESPONSE_BYTES = 2 * 1024 * 1024
+
+/** Never follow response-supplied URLs. An incomplete bounded scan is not a complete history. */
+internal suspend fun fetchReleaseHistory(): ReleaseHistoryFetch {
+    val entries = mutableListOf<HistoricalReleaseNote>()
+    for (page in 1..HISTORY_PAGE_LIMIT) {
+        val endpoint = URI.create("https://api.github.com/repos/CHS-Haple/Guiyuan/releases?per_page=$HISTORY_PAGE_SIZE&page=$page").toURL()
+        when (val result = fetchReleasePayload(endpoint, HISTORY_RESPONSE_BYTES)) {
+            is ReleasePayload.Failed -> return ReleaseHistoryFetch.Failed(result.failure)
+            is ReleasePayload.Body -> {
+                val parsed = parseReleaseHistoryPage(result.json)
+                    ?: return ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.InvalidRelease))
+                entries.addAll(parsed.entries)
+                if (parsed.count < HISTORY_PAGE_SIZE) return ReleaseHistoryFetch.Success(entries)
+            }
+        }
+    }
+    return ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.InvalidRelease))
 }
 
 /** The current release has bilingual sections; fall back to the original notes if either is absent. */
@@ -179,10 +210,19 @@ internal fun releaseNoteParagraphs(notes: String): List<String> = buildList {
         if (paragraph.isNotEmpty()) add(paragraph.toString())
         paragraph.clear()
     }
-    notes.lineSequence().forEach { raw ->
+    val lines = notes.lines()
+    lines.forEachIndexed { index, raw ->
         val line = raw.trim()
-        if (line.isEmpty() || line.startsWith("#") || line.startsWith("- ")) flush()
-        if (line.isNotEmpty()) {
+        if (line.isEmpty()) {
+            val next = lines.getOrNull(index + 1)
+            val bullet = paragraph.startsWith("- ")
+            val titleOnly = bullet && paragraph.endsWith("**") && paragraph.count { it == '*' } == 4
+            val continuation = next != null && next.isNotBlank() &&
+                !next.trimStart().startsWith("- ") && !next.trimStart().startsWith("#") &&
+                (next.first().isWhitespace() || titleOnly)
+            if (!bullet || !continuation) flush()
+        } else {
+            if (line.startsWith("#") || line.startsWith("- ")) flush()
             if (paragraph.isNotEmpty()) paragraph.append(' ')
             paragraph.append(line)
             if (line.startsWith("#")) flush()
