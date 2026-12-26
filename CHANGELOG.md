@@ -64,7 +64,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
   `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
 
-**验证说明**
+#### 验证说明
 
 已完成更新检测、下载与安装包校验的实机验证，应用内直接安装流程仍待最终实机验收。
 
@@ -76,29 +76,37 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
 
 - **Software updates**
 
-  Check for stable releases manually or automatically and view localized release notes. Automatic checks are disabled by default.
+  Check for stable releases manually or automatically and view localized release
+  notes. Automatic checks are disabled by default.
 - **In-app updates**
 
-  Download APKs with progress tracking, interrupted download recovery, integrity verification and reuse, with appropriate error notices and retry options. Open the Android system installer directly.
+  Download APKs with progress tracking, interrupted download recovery, integrity
+  verification and reuse, with appropriate error notices and retry options. Open
+  the Android system installer directly.
 
 #### Improved
 
 - **Font families**
 
-  Display actual font names in the battery digit and mobile network type font options.
+  Display actual font names in the battery digit and mobile network type font
+  options.
 - **Runtime diagnostics**
 
-  Record appearance changes in greater detail, reduce redundant logs and improve diagnostic readability.
+  Record appearance changes in greater detail, reduce redundant logs and improve
+  diagnostic readability.
 - **Onboarding and agreements**
 
-  Refine onboarding, the Terms of Use and the Privacy Policy, clarifying that network access is limited to stable release updates.
+  Refine onboarding, the Terms of Use and the Privacy Policy, clarifying that
+  network access is limited to stable release updates.
 - **Internal implementation**
 
-  Simplify redundant code and refine icon reads, app entry and navigation logic to reduce maintenance complexity.
+  Simplify redundant code and refine icon reads, app entry and navigation logic
+  to reduce maintenance complexity.
 
 #### Fixed
 
-- Fix interrupted exit animations when tapping the scrim while certain Glass bottom sheets rebound.
+- Fix interrupted exit animations when tapping the scrim while certain Glass
+  bottom sheets rebound.
 
 #### Upstream dependency updates
 
@@ -106,9 +114,10 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
 
   `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
 
-**Validation note**
+#### Validation note
 
-Update detection, download and APK verification have been tested on-device. Direct in-app installation awaits final device acceptance.
+Update detection, download and APK verification have been tested on-device.
+Direct in-app installation awaits final device acceptance.
 
 ## [1.2.0] - 2026-12-25
 
