@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -21,7 +26,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.chaners.guiyuan.BuildConfig
+import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.update.HistoricalReleaseNote
+import com.chaners.guiyuan.update.ReleaseComparison
+import com.chaners.guiyuan.update.combineReleaseHistoryNotes
+import com.chaners.guiyuan.update.compareInstalledRelease
+import com.chaners.guiyuan.update.needsReleaseHistory
+import com.chaners.guiyuan.update.formatTitledNote
 import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.localizedReleaseNotes
 import com.chaners.guiyuan.update.releaseNoteParagraphs
@@ -54,9 +67,48 @@ internal fun ReleaseNotesHeading(title: String) {
 }
 
 @Composable
-internal fun ReleaseSheetNotes(release: StableRelease?, checking: Boolean) {
+internal fun ReleaseSheetNotes(
+    release: StableRelease?,
+    checking: Boolean,
+    title: String,
+    show: Boolean,
+    allowHistoryFetch: Boolean,
+) {
+    val chinese = LocalConfiguration.current.locales[0].language == "zh"
+    val app = LocalContext.current.applicationContext as GyApplication
+    val installed = BuildConfig.VERSION_NAME
+    val requiresHistory = release != null && compareInstalledRelease(release) == ReleaseComparison.UpdateAvailable &&
+        needsReleaseHistory(installed, release.version)
+    var history by remember(release?.identity) { mutableStateOf<List<HistoricalReleaseNote>?>(null) }
+    var loading by remember(release?.identity) { mutableStateOf(requiresHistory) }
+    LaunchedEffect(show, release?.identity, allowHistoryFetch) {
+        if (show && requiresHistory && release != null) {
+            loading = true
+            history = app.releaseUpdates.historyNotes(installed, release, allowHistoryFetch)
+            loading = false
+        }
+    }
+    val combined = remember(release, history, chinese) {
+        if (requiresHistory && release != null) history?.let { combineReleaseHistoryNotes(release, it, chinese) }
+        else null
+    }
+    ReleaseNotesHeading(
+        if (combined != null && release != null) stringResource(R.string.update_range_changelog, installed, release.version)
+        else title,
+    )
     if (release != null) {
-        ReleaseNotesArticle(release)
+        if (requiresHistory && combined == null) {
+            Text(
+                stringResource(if (loading) R.string.update_history_loading else R.string.update_history_unavailable),
+                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        val paragraphs = combined ?: remember(release, chinese) {
+            releaseNoteParagraphs(localizedReleaseNotes(release.notes, chinese)).map(::formatTitledNote)
+        }
+        ReleaseNotesArticle(paragraphs)
     } else if (!checking) {
         Text(
             stringResource(R.string.update_notes_unavailable),
@@ -69,10 +121,7 @@ internal fun ReleaseSheetNotes(release: StableRelease?, checking: Boolean) {
 
 /** GitHub release notes are inert text, not remote HTML, images or active links. */
 @Composable
-private fun ReleaseNotesArticle(release: StableRelease) {
-    val chinese = LocalConfiguration.current.locales[0].language == "zh"
-    val notes = remember(release, chinese) { localizedReleaseNotes(release.notes, chinese) }
-    val paragraphs = remember(notes) { releaseNoteParagraphs(notes) }
+private fun ReleaseNotesArticle(paragraphs: List<String>) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (paragraphs.isEmpty()) {
             Text(stringResource(R.string.update_no_notes), style = MiuixTheme.textStyles.body2,

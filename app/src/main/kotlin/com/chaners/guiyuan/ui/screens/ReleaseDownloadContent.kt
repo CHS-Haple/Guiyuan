@@ -103,7 +103,7 @@ internal fun ReleaseDownloadActions(
             DownloadPhase.Ready -> {
                 ReleaseDownloadStatus(state)
                 TaskStageActionPair(
-                    secondary = TaskStageAction(stringResource(R.string.update_install_later), onDismiss),
+                    secondary = TaskStageAction(stringResource(R.string.update_later), onDismiss),
                     primary = TaskStageAction(stringResource(R.string.update_install_now), install, enabled = !performanceBusy),
                 )
             }
@@ -111,7 +111,7 @@ internal fun ReleaseDownloadActions(
             DownloadPhase.Idle, DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.Unreadable,
             DownloadPhase.VerificationFailed -> {
                 if (phase.canRetry) ReleaseDownloadStatus(state)
-                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload)
+                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload, onDismiss)
             }
         }
     }
@@ -184,6 +184,7 @@ private fun ReleaseDownloadButton(
     retry: Boolean,
     onCheck: (() -> Unit)?,
     onDownload: (StableRelease) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val asset = release.asset
@@ -193,14 +194,11 @@ private fun ReleaseDownloadButton(
     }
     val label = if (retry) R.string.update_redownload else R.string.update_download
     val text = stringResource(label, Formatter.formatShortFileSize(context, asset.size))
-    if (onCheck != null) {
-        TaskStageActionPair(
-            secondary = TaskStageAction(stringResource(R.string.update_check), onCheck),
-            primary = TaskStageAction(text, { onDownload(release) }, enabled),
-        )
-    } else {
-        TaskStageButton(text = text, enabled = enabled, onClick = { onDownload(release) })
-    }
+    TaskStageActionPair(
+        secondary = if (onCheck != null) TaskStageAction(stringResource(R.string.update_check), onCheck)
+            else TaskStageAction(stringResource(R.string.update_later), onDismiss),
+        primary = TaskStageAction(text, { onDownload(release) }, enabled),
+    )
 }
 
 /** Terminal status details stay grouped; transfer phases retain their progress track. */

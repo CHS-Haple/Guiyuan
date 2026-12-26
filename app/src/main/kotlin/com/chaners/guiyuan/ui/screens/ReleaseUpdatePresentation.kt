@@ -120,6 +120,7 @@ internal fun ReleaseUpdateSheet(
             ReleaseSheetLayout(
                 display = display,
                 scroll = scroll,
+                show = show,
                 modifier = Modifier.fillMaxSize().padding(padding)
                     .navigationBarsPadding().padding(bottom = 16.dp),
                 footer = { ReleaseSheetActionSlot(download, display, onDismiss, onRetry) },
@@ -133,6 +134,7 @@ internal fun ReleaseUpdateSheet(
 private fun ReleaseSheetLayout(
     display: ReleaseSheetDisplay,
     scroll: ScrollState,
+    show: Boolean,
     modifier: Modifier,
     footer: @Composable () -> Unit,
 ) {
@@ -140,14 +142,14 @@ private fun ReleaseSheetLayout(
         modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ReleaseSheetBody(display, scroll, Modifier.weight(1f))
+        ReleaseSheetBody(display, scroll, show, Modifier.weight(1f))
         footer()
     }
 }
 
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
-private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, modifier: Modifier) {
+private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, show: Boolean, modifier: Modifier) {
     val canScroll = scroll.canScrollBackward || scroll.canScrollForward
     Box(modifier.fillMaxWidth()) {
         Column(
@@ -159,14 +161,15 @@ private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, 
                 .padding(bottom = 12.dp),
         ) {
             ReleaseSheetOverview(display)
-            ReleaseNotesHeading(when {
+            val notesTitle = when {
                 display.cached && display.release != null -> stringResource(R.string.update_cached_changelog, "v${display.release.version}")
                 comparisonOf(display.result) == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
                 comparisonOf(display.result) == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
                 comparisonOf(display.result) == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
                 else -> stringResource(R.string.update_changelog)
-            })
-            ReleaseSheetNotes(display.release, checking = display.result == null)
+            }
+            ReleaseSheetNotes(display.release, checking = display.result == null, title = notesTitle,
+                show = show, allowHistoryFetch = display.result is ReleaseCheck.Success)
         }
         VerticalScrollBar(
             adapter = rememberScrollBarAdapter(scroll),

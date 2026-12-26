@@ -24,6 +24,47 @@ Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / 
 updates**；省略空分类，必要时补充简明兼容性说明。条目标题单独加粗成行，不加冒号，详细描述另起缩进段落；
 同一范围尽量沿用条目标题，依赖升级尽量按单一依赖分别记录旧版本 → 新版本。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
+## [1.2.2] - 2026-12-26
+
+### 简体中文
+
+本次更新汇总 **1.2.1 → 1.2.2** 的正式版本变化。
+
+#### 新增
+
+- **更新日志**
+
+  跨版本更新时按分类整合日志，合并同名条目及明确连续的依赖升级，保留不同变更内容。
+
+#### 优化
+
+- **软件更新**
+
+  统一更新日志排版，提供「稍后再说」操作。
+- **隐私政策**
+
+  补充历史更新日志的联网用途说明。
+
+### English
+
+This release summarizes the user-facing changes from **1.2.1 to 1.2.2**.
+
+#### Added
+
+- **Release notes**
+
+  Group notes by category across versions, merge matching titles and
+  unambiguous dependency transitions, and preserve distinct changes.
+
+#### Improved
+
+- **Software updates**
+
+  Unify release note formatting and provide a Later action.
+- **Privacy Policy**
+
+  Clarify network use for retrieving historical release notes.
+
 ## [1.2.1] - 2026-12-26
 
 ### 简体中文
