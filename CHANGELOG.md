@@ -64,10 +64,6 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
   `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
 
-#### 验证说明
-
-已完成更新检测、下载与安装包校验的实机验证，应用内直接安装流程仍待最终实机验收。
-
 ### English
 
 This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
@@ -113,11 +109,6 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
 - **MIUIX**
 
   `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
-
-#### Validation note
-
-Update detection, download and APK verification have been tested on-device.
-Direct in-app installation awaits final device acceptance.
 
 ## [1.2.0] - 2026-12-25
 
