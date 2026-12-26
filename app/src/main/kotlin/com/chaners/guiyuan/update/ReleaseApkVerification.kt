@@ -10,6 +10,8 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -17,6 +19,14 @@ class ReleaseFileProvider : FileProvider()
 
 internal fun releaseInstallFile(context: Context, id: Long): File =
     File(File(context.cacheDir, "release-install"), "$id.apk")
+
+private fun releaseInstallStagingFile(context: Context, id: Long): File =
+    File(File(context.cacheDir, "release-install"), "$id.pending.apk")
+
+internal fun clearReleaseInstallFiles(context: Context, id: Long) {
+    releaseInstallStagingFile(context, id).delete()
+    releaseInstallFile(context, id).delete()
+}
 
 /** The user's public APK is read through its system download identity. Only a verified private
  * copy is presented to the system installer, so another app cannot replace the public file. */
@@ -33,27 +43,34 @@ internal fun verifyDownloadedRelease(
     val descriptor = try {
         manager.openDownloadedFile(id)
     } catch (_: FileNotFoundException) {
-        privateFile.delete()
         return DownloadPhase.Missing
     } catch (_: RuntimeException) {
-        privateFile.delete()
         return DownloadPhase.Unreadable
     }
-    val result = try {
-        val copied = ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-            privateFile.parentFile?.mkdirs()
-            privateFile.outputStream().use { output -> copyExpectedSize(input, output, asset.size) }
+    val staged = releaseInstallStagingFile(context, id)
+    return try {
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            staged.parentFile?.mkdirs()
+            val copied = staged.outputStream().use { output -> copyExpectedSize(input, output, asset.size) }
+            if (copied && staged.length() == asset.size && matchesDigest(staged, asset.sha256) &&
+                matchesInstalledPackage(context, staged, release.version)) {
+                publishInstallSnapshot(staged, privateFile)
+                DownloadPhase.Ready
+            } else DownloadPhase.VerificationFailed
         }
-        if (copied && privateFile.length() == asset.size && matchesDigest(privateFile, asset.sha256) &&
-            matchesInstalledPackage(context, privateFile, release.version)) DownloadPhase.Ready
-        else DownloadPhase.VerificationFailed
     } catch (_: IOException) {
         DownloadPhase.Unreadable
     } catch (_: RuntimeException) {
         DownloadPhase.Unreadable
+    } finally {
+        staged.delete()
     }
-    if (result != DownloadPhase.Ready) privateFile.delete()
-    return result
+}
+
+/** Never truncate an inode that an external installer may already be reading.
+ * Only a fully validated sibling file is published, as one atomic replacement. */
+internal fun publishInstallSnapshot(staged: File, destination: File) {
+    Files.move(staged.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 }
 
 private fun copyExpectedSize(input: InputStream, output: OutputStream, expectedSize: Long): Boolean {

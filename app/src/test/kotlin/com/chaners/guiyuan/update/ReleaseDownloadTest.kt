@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.file.Files
 
 class ReleaseDownloadTest {
     @Test
@@ -83,6 +84,31 @@ class ReleaseDownloadTest {
         assertEquals(R.string.update_verification_failed, DownloadPhase.VerificationFailed.installValidationMessage())
         assertNull(DownloadPhase.Ready.installValidationMessage())
         assertNull(DownloadPhase.Failed.installValidationMessage())
+    }
+
+    @Test
+    fun replacingVerifiedSnapshotDoesNotTruncateAnOpenInstallerSource() {
+        val directory = Files.createTempDirectory("release-snapshot").toFile()
+        try {
+            val published = File(directory, "install.apk")
+            val staged = File(directory, "verified.pending.apk")
+            val original = ByteArray(6_396_214) { 7 }
+            val replacement = ByteArray(original.size) { 9 }
+            published.writeBytes(original)
+            published.inputStream().use { installer ->
+                val prefix = installer.readNBytes(6 * 1024 * 1024)
+                assertEquals(6 * 1024 * 1024, prefix.size)
+                staged.writeBytes(replacement)
+                publishInstallSnapshot(staged, published)
+                val tail = installer.readBytes()
+                assertEquals(original.size - prefix.size, tail.size)
+                assertTrue(tail.all { it == 7.toByte() })
+            }
+            assertTrue(published.readBytes().contentEquals(replacement))
+            assertFalse(staged.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test

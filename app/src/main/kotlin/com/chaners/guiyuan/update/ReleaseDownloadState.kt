@@ -162,7 +162,7 @@ internal class ReleaseDownloadState(
     }
 
     private fun clearTracking() {
-        record?.let { releaseInstallFile(context, it.id).delete() }
+        record?.let { clearReleaseInstallFiles(context, it.id) }
         record = null
         prefs.edit().remove(RECORD).remove("saved_notice").apply()
         progress = DownloadProgress()
@@ -197,7 +197,7 @@ internal class ReleaseDownloadState(
                 if (record?.id == current.id) {
                     if (verified == DownloadPhase.Missing) clearTracking()
                     else progress = DownloadProgress(verified)
-                }
+                } else clearReleaseInstallFiles(context, current.id)
                 false
             }
             null -> {
@@ -235,7 +235,10 @@ internal class ReleaseDownloadState(
         val current = record ?: return R.string.update_download_missing
         if (progress.phase != DownloadPhase.Ready || compareInstalledRelease(current.release) != ReleaseComparison.UpdateAvailable) return null
         val verified = runInterruptible(Dispatchers.IO) { verifyDownloadedRelease(context, manager, current.id, current.release) }
-        if (record?.id != current.id) return null
+        if (record?.id != current.id) {
+            clearReleaseInstallFiles(context, current.id)
+            return null
+        }
         if (verified != DownloadPhase.Ready) {
             clearTracking()
             return verified.installValidationMessage()
