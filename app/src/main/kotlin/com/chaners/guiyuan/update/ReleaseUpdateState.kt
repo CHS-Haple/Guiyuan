@@ -22,6 +22,7 @@ internal fun automaticCheckDue(enabled: Boolean, now: Long, previous: Long): Boo
 internal class ReleaseUpdateState(
     private val prefs: SharedPreferences,
     private val fetch: suspend () -> ReleaseCheck = ::fetchStableRelease,
+    private val historyFetch: suspend () -> ReleaseHistoryFetch = ::fetchReleaseHistory,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     constructor(context: Context) : this(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
@@ -36,6 +37,31 @@ internal class ReleaseUpdateState(
         private set
     var lastKnownRelease by mutableStateOf(readCachedReleaseNotes(prefs))
         private set
+
+    private var lastHistoryAttempt: Pair<String, Long>? = null
+
+    /** Article-only lookup; does not change release comparison, cached asset or notice ownership. */
+    suspend fun historyNotes(installed: String, release: StableRelease, allowNetwork: Boolean): List<HistoricalReleaseNote>? {
+        if (!needsReleaseHistory(installed, release.version)) return null
+        val now = clock()
+        readCachedHistory(prefs, installed, release, now)?.let { return it }
+        if (!allowNetwork || prefs.getLong(RETRY_AT, 0L) > now) return null
+        val request = "$installed/${release.identity}"
+        if (lastHistoryAttempt?.let { (key, time) -> key == request && now >= time && now - time < DEFAULT_RETRY_DELAY_MS } == true) return null
+        lastHistoryAttempt = request to now
+        return when (val result = historyFetch()) {
+            is ReleaseHistoryFetch.Success -> {
+                val entries = selectIntermediateReleaseNotes(installed, release, result.entries) ?: return null
+                storeCachedHistory(prefs, installed, release, entries, clock())
+                entries
+            }
+            is ReleaseHistoryFetch.Failed -> {
+                // Shared API limit only; a history error must never revoke a valid latest APK.
+                if (result.failure.reason == UpdateFailure.RateLimited) rememberFailure(result.failure)
+                null
+            }
+        }
+    }
 
     fun setAutomaticEnabled(enabled: Boolean) {
         automatic = enabled
