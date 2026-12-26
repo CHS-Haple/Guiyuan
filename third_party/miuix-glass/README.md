@@ -20,8 +20,13 @@ source checkout in `.github/actions/miuix-source/action.yml`.
   outlines, shader edges and clip/fill geometry; use the public squircle
   resolver/capsule and path APIs. [#549](https://github.com/compose-miuix-ui/miuix/pull/549)
   supplies the live Glass navigation action transition and input guards.
-  The Liquid-only layout follows its fixed action slot and blur/shadow outsets
-  without replacing Liquid optics, safe touch extension or wide-screen rail.
+  The Liquid-only layout follows its fixed action slot and finer group spring
+  using the public Folme primitive; transition outsets use the actual Liquid
+  shadow radius and self-blur. Blur navigation uses the public squircle resolver.
+  Liquid rail explicitly retains circular corner extension because its refraction
+  SDF resolves circular radii; outline, clipping, shadow and rim share that shape.
+  Ordinary Glass rail follows the upstream extended outline. Preserve Liquid
+  optics, safe touch extension and wide-screen rail.
   The native contextual action bar lacks per-item disabled semantics used by
   performance history; alternate top-bar slots do not replace Guiyuan's
   long-press, held state and local transformed-anchor contracts. Preserve these

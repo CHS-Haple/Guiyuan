@@ -9,11 +9,9 @@ import top.yukonga.miuix.kmp.glass.GlassMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
@@ -24,10 +22,9 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import top.yukonga.miuix.kmp.material.GlassShadows
+import com.chaners.guiyuan.ui.components.liquid.LiquidNavTransitionOutsets
 
 /**
  * Lays out the Liquid navigation capsule and an independent trailing action.
@@ -49,8 +46,6 @@ internal fun LiquidNavigationBarLayout(
     shown: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val density = LocalDensity.current
-    val shadowOutsets = remember(density) { with(density) { barTransitionOutsets(GlassShadows.Regular) } }
     val actionProgress = animateFloatAsState(
         targetValue = if (trailingAction != null) 1f else 0f,
         animationSpec = GlassMotion.navShowHide(),
@@ -81,7 +76,7 @@ internal fun LiquidNavigationBarLayout(
             }
         },
     ) { measurables, constraints ->
-        measureLiquidNavigationGroup(measurables, constraints, actionProgress.value.coerceIn(0f, 1f), shadowOutsets)
+        measureLiquidNavigationGroup(measurables, constraints, actionProgress.value.coerceIn(0f, 1f))
     }
 }
 
@@ -90,7 +85,6 @@ private fun MeasureScope.measureLiquidNavigationGroup(
     measurables: List<Measurable>,
     constraints: Constraints,
     fraction: Float,
-    shadowOutsets: LayerOutsets,
 ): MeasureResult {
     val action = measurables.getOrNull(1)?.measure(constraints.copy(minWidth = 0, minHeight = 0))
     val actionWidth = ((action?.width ?: 0) * fraction).toInt()
@@ -124,7 +118,7 @@ private fun MeasureScope.measureLiquidNavigationGroup(
             val progress = if (reach > 0f) (clearance / reach).coerceIn(0f, fraction) else fraction
             if (progress > 0f) {
                 action.placeRelativeWithLayer(width - action.width, (height - action.height) / 2) {
-                    outsets = shadowOutsets
+                    outsets = LiquidNavTransitionOutsets
                     transformOrigin = TransformOrigin.Center
                     scaleX = progress
                     scaleY = progress

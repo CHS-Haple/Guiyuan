@@ -124,7 +124,7 @@ private fun LiquidNavigationAction(
             .dropShadow(
                 shape = CircleShape,
                 shadow = Shadow(
-                    radius = 10.dp,
+                    radius = LiquidNavSpec.shadowRadius,
                     color = Color.Black,
                     alpha = if (surface.dark) 0.20f else 0.10f,
                 ),

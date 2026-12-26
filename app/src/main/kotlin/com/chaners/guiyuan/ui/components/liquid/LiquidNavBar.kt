@@ -73,6 +73,7 @@ import kotlin.math.sign
 
 internal object LiquidNavSpec {
     val height = GlassNavigationBarDefaults.Height
+    val shadowRadius = 10.dp
     val contentPadding = GlassNavigationBarDefaults.ContentPaddingHorizontal
     val minContentHeight = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2
 }
@@ -272,7 +273,7 @@ internal fun LiquidNavBar(
                     .dropShadow(
                         shape = pillShape,
                         shadow = Shadow(
-                            radius = 10.dp,
+                            radius = LiquidNavSpec.shadowRadius,
                             color = Color.Black,
                             alpha = if (dark) 0.20f else 0.10f,
                         ),

@@ -110,7 +110,8 @@ reference, not this public repository.
 The candidate MIUIX graph in `gradle.properties` pins snapshot `b149b24b`
 with [#524](https://github.com/compose-miuix-ui/miuix/pull/524) smooth outline
 and [#549](https://github.com/compose-miuix-ui/miuix/pull/549) bar transitions.
-The migrated local shapes, obsolete mask removal and Liquid action transition
+The migrated local shapes (including blur navigation), obsolete mask removal and
+Liquid group/action transitions
 remain subject to source-matched Full CI, independent Maven and real-device
 acceptance; the previous accepted graph is `07186eb1`.
 Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)

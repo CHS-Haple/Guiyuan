@@ -5,7 +5,6 @@
 
 package com.chaners.guiyuan.ui.glass
 
-import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassPopupFrame
 
@@ -339,18 +338,6 @@ internal fun BoxScope.GlassPopupBackground(
                 )
             },
         ),
-    )
-}
-
-/** Match the published navigation transition's shadow and self-blur buffer. */
-internal fun Density.barTransitionOutsets(shadow: GlassShadow?): LayerOutsets {
-    val bounds = popupShadowOutsets(shadow)
-    val blur = GlassMotion.NAV_HIDE_BLUR_DP.dp
-    return LayerOutsets(
-        left = bounds.left + blur,
-        top = bounds.top + blur,
-        right = bounds.right + blur,
-        bottom = bounds.bottom + blur,
     )
 }
 
