@@ -39,9 +39,6 @@ import com.chaners.guiyuan.update.ReleaseComparison
 import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.UpdateFailure
 import com.chaners.guiyuan.update.compareInstalledRelease
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Update
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassCard
@@ -185,7 +182,7 @@ private fun ReleaseSheetOverview(display: ReleaseSheetDisplay) {
     Column(Modifier.fillMaxWidth().animateContentSize(GlassMotion.default())) {
         TaskStageHeading(
             title = stringResource(R.string.update_title),
-            illustration = rememberSymbolPainter(MiuixIcons.Symbol.Update),
+            illustration = rememberReleaseUpdateIcon(),
             summary = stringResource(status),
         )
         ReleaseVersionCard(display)
