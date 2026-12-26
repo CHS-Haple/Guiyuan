@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,7 +39,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 
@@ -174,23 +171,20 @@ private fun ReleaseDownloadButton(
     }
 }
 
-/** The same status geometry and theme hierarchy is used for every non-idle phase. */
+/** Terminal status details stay grouped; transfer phases retain their progress track. */
 @Composable
 private fun ReleaseDownloadStatus(progress: DownloadProgress) {
     val context = LocalContext.current
     val phase = progress.phase
     val showingProgress = phase.canCancel || phase == DownloadPhase.Verifying
     val percent = progress.percent?.takeIf { showingProgress }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (showingProgress) 10.dp else 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ReleaseStatusTitle(stringResource(phase.statusLabel()), modifier = Modifier.weight(1f))
             if (percent != null) ReleaseStatusTitle(stringResource(R.string.update_download_percent, percent), modifier = Modifier, textAlign = TextAlign.End)
         }
         if (showingProgress) {
             LinearProgressIndicator(progress = progress.fraction, modifier = Modifier.fillMaxWidth())
-        } else {
-            // Keep the title/summary and button positions stable when the progress track goes away.
-            Spacer(Modifier.height(ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight))
         }
         val detail = when {
             phase == DownloadPhase.Ready -> stringResource(R.string.update_saved_file, "Download/" + DOWNLOAD_FOLDER.trimEnd('/'))
@@ -224,9 +218,8 @@ private fun DownloadPhase.statusLabel(): Int = when (this) {
 
 @Composable
 internal fun ReleaseStatusMessage(@StringRes title: Int, @StringRes detail: Int) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ReleaseStatusTitle(stringResource(title))
-        Spacer(Modifier.height(ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight))
         ReleaseStatusSummary(stringResource(detail))
     }
 }
