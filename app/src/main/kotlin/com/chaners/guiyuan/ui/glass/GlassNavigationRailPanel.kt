@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package com.chaners.guiyuan.ui.glass
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 
@@ -51,6 +52,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.chaners.guiyuan.ui.components.liquid.rememberCombinedBackdrop
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
 import androidx.compose.ui.util.fastRoundToInt
 
@@ -197,11 +199,14 @@ internal fun GlassNavigationRailPanel(
     colors: RailPanelColors,
 ) {
     val state = context.state
-    val shape = remember(state) {
-        val corner = RailMorphCorner { state.progress }
-        GlassShape(corner, corner, corner, corner)
-    }
     val liquidPaint = surface.replacement
+    val liquid = liquidPaint != null
+    // Liquid's refraction SDF resolves circular corner radii, not the extended
+    // Glass outline. Share one silhouette across its lens, clip, rim and shadow.
+    val shape = rememberSquircleShape(remember(state, liquid) {
+        val corner = RailMorphCorner { state.progress }
+        GlassShape(corner, corner, corner, corner, extension = if (liquid) 1f else GlassDefaults.Extension)
+    })
     // The existing rail state and its springs retain one lifecycle owner.
     val interaction = rememberRailPanelInteraction(geometry, context.selection)
     val pressed = interaction.pressedIndex >= 0

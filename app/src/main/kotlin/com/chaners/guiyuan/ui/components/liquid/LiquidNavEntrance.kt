@@ -9,11 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -23,28 +23,35 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import kotlin.time.Duration.Companion.milliseconds
 
+// Match MIUIX #549's internal navigationBarScale: the public Folme primitive
+// carries the same physical spring and finer normalized-scale settle threshold.
+private val liquidNavScaleSpring = folmeSpring(1f, 0.3f, visibilityThreshold = 0.0015f)
+
+/** The Liquid panel and trailing action use the same real Compose shadow radius. */
+internal val LiquidNavTransitionOutsets = (LiquidNavSpec.shadowRadius + GlassMotion.NAV_HIDE_BLUR_DP.dp).let { reach ->
+    LayerOutsets(left = reach, top = reach, right = reach, bottom = reach)
+}
+
 /**
  * Presentation lifecycle shared by the Liquid capsule and its independent action.
- * Matches upstream GlassNavigationBar: enable on entry, disable only after exit settles.
+ * The scale is the single presentation clock; input is gated by the caller's visibility target.
  */
 @Stable
 internal class LiquidNavEntranceState(initiallyVisible: Boolean) {
     val scale = Animatable(if (initiallyVisible) 1f else GlassMotion.NAV_HIDE_SCALE)
-    var interactionEnabled by mutableStateOf(initiallyVisible)
-        private set
+    val shown by derivedStateOf { scale.value > GlassMotion.NAV_HIDE_SCALE }
 
     suspend fun enter() {
-        interactionEnabled = true
-        delay(GlassMotion.NAV_SHOW_DELAY_MS.milliseconds)
-        scale.animateTo(1f, GlassMotion.navShowHide())
+        if (!shown) delay(GlassMotion.NAV_SHOW_DELAY_MS.milliseconds)
+        scale.animateTo(1f, liquidNavScaleSpring)
     }
 
     suspend fun exit() {
-        scale.animateTo(GlassMotion.NAV_HIDE_SCALE, GlassMotion.navShowHide())
-        interactionEnabled = false
+        scale.animateTo(GlassMotion.NAV_HIDE_SCALE, liquidNavScaleSpring)
     }
 }
 
@@ -77,13 +84,16 @@ internal fun Modifier.liquidNavBottomInset(bottomPadding: Dp): Modifier = layout
  * Only the Liquid material's presentation layer is local; motion is pinned MIUIX
  * GlassMotion, and the independent action uses the same presentation state.
  */
-internal fun Modifier.liquidNavEntrance(state: LiquidNavEntranceState): Modifier = this.graphicsLayer {
-    val show = state.scale.value
-    val visibility = ((show - GlassMotion.NAV_HIDE_SCALE) / (1f - GlassMotion.NAV_HIDE_SCALE))
-        .coerceIn(0f, 1f)
-    scaleX = show
-    scaleY = show
-    alpha = visibility
-    val blurPx = ((1f - visibility) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
-    renderEffect = if (blurPx > 0.5f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
+internal fun Modifier.liquidNavEntrance(state: LiquidNavEntranceState): Modifier {
+    return this.graphicsLayer {
+        val show = state.scale.value
+        val visibility = ((show - GlassMotion.NAV_HIDE_SCALE) / (1f - GlassMotion.NAV_HIDE_SCALE))
+            .coerceIn(0f, 1f)
+        scaleX = show
+        scaleY = show
+        alpha = visibility
+        outsets = if (visibility < 1f) LiquidNavTransitionOutsets else LayerOutsets.Zero
+        val blurPx = ((1f - visibility) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
+        renderEffect = if (blurPx > 0.5f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
+    }
 }

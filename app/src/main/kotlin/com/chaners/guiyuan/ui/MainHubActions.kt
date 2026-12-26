@@ -82,6 +82,7 @@ private fun LiquidNavigationAction(
     mode: LiquidMode,
     controls: NavigationActionControls,
     pressLink: LiquidNavPressLink? = null,
+    interactive: Boolean = true,
 ) {
     val isReload = action == NavigationAction.HotReload
     val label = stringResource(if (isReload) R.string.hot_reload else R.string.feature_search)
@@ -123,14 +124,14 @@ private fun LiquidNavigationAction(
             .dropShadow(
                 shape = CircleShape,
                 shadow = Shadow(
-                    radius = 10.dp,
+                    radius = LiquidNavSpec.shadowRadius,
                     color = Color.Black,
                     alpha = if (surface.dark) 0.20f else 0.10f,
                 ),
             )
             .liquidRailSurface(surface.backdrop, CircleShape, mode)
             .clickable(
-                enabled = enabled && !holdDown,
+                enabled = interactive && enabled && !holdDown,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
@@ -155,6 +156,7 @@ internal fun NavigationTrailingAction(
     controls: NavigationActionControls,
     pressLink: LiquidNavPressLink? = null,
     modifier: Modifier = Modifier,
+    interactive: Boolean = true,
 ) {
     val reload = action == NavigationAction.HotReload
     val label = stringResource(if (reload) R.string.hot_reload else R.string.feature_search)
@@ -171,6 +173,7 @@ internal fun NavigationTrailingAction(
                 mode = mode,
                 controls = controls,
                 pressLink = pressLink,
+                interactive = interactive,
             )
         } else {
             val content: @Composable () -> Unit = {

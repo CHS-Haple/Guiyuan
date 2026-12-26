@@ -45,7 +45,9 @@ import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavEntranceState
 import com.chaners.guiyuan.ui.components.measuredNavTouchExtension
 import com.chaners.guiyuan.ui.components.navTouchExtension
 import com.chaners.guiyuan.ui.components.navigationBottomPadding
-import com.chaners.guiyuan.ui.glass.GlassNavigationBarLayout
+import com.chaners.guiyuan.ui.glass.LiquidNavigationBarLayout
+import com.chaners.guiyuan.ui.glass.blockVisualOnlyInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
@@ -194,6 +196,7 @@ internal fun HubLiquidBottomBar(
     val actionBounds = remember { NavTouchActionBounds() }
     val barVisible = rememberBottomBarVisible(bar.foreground)
     val entrance = rememberLiquidNavEntranceState(barVisible)
+    val interactive = barVisible && entrance.shown
     Column(
         modifier =
             Modifier
@@ -213,11 +216,19 @@ internal fun HubLiquidBottomBar(
                     top = HubBottomBarSpacing.top,
                 )
                 .liquidNavBottomInset(liquidBottomPadding)
-                .liquidNavEntrance(entrance),
+                .liquidNavEntrance(entrance)
+                .then(
+                    when {
+                        interactive -> Modifier
+                        entrance.shown -> Modifier.blockVisualOnlyInput()
+                        else -> Modifier.clearAndSetSemantics { }
+                    },
+                ),
     ) {
-        GlassNavigationBarLayout(
+        LiquidNavigationBarLayout(
             modifier = Modifier.fillMaxWidth(),
-            interactionEnabled = entrance.interactionEnabled,
+            interactionEnabled = interactive,
+            shown = entrance.shown,
             trailingAction = navigationAction?.let { action ->
                 {
                     NavigationTrailingAction(
@@ -228,10 +239,11 @@ internal fun HubLiquidBottomBar(
                         controls = actionControls,
                         pressLink = liquidPressLink,
                         modifier = actionBounds.modifier(),
+                        interactive = interactive,
                     )
                 }
             },
-        ) { HubLiquidNavItems(bar, liquidBackdrop, liquidPressLink, entrance.interactionEnabled) }
+        ) { HubLiquidNavItems(bar, liquidBackdrop, liquidPressLink, interactive) }
     }
 }
 

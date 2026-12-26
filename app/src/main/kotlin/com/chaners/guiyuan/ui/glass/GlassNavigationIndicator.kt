@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package com.chaners.guiyuan.ui.glass
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 
 import top.yukonga.miuix.kmp.glass.GlassMotion
@@ -12,15 +14,14 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -101,6 +102,7 @@ private fun NativeGlassIndicator(
         animationSpec = if (pressed) GlassMotion.navPressEnter() else GlassMotion.navPressExit(),
         label = "glassNavigationIndicatorFill",
     )
+    val squircleEnabled = isSquircleEnabled()
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -108,8 +110,12 @@ private fun NativeGlassIndicator(
                 scaleX = currentScale
                 scaleY = currentScale
             }
-            .clip(CircleShape)
-            .drawBehind { drawRect(fill.value) },
+            .drawWithCache {
+                val path = Path().apply {
+                    addSquircleRect(size.width, size.height, size.minDimension / 2f, squircleEnabled = squircleEnabled)
+                }
+                onDrawBehind { drawPath(path, fill.value) }
+            },
     )
 }
 

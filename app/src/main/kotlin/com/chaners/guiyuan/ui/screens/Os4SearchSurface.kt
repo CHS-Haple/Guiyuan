@@ -1,11 +1,11 @@
 package com.chaners.guiyuan.ui.screens
 
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -45,7 +45,7 @@ internal fun Os4SearchSurface(
         label = "os4SearchPressOverlay",
     ) { if (it) 1f else 0f }
     val pressedOverlay = GlassTopAppBarDefaults.buttonPressedOverlay()
-    val shape = GlassShape(GlassSearchOverlayDefaults.BarHeight / 2)
+    val shape = rememberSquircleShape(remember { GlassShape(GlassSearchOverlayDefaults.BarHeight / 2) })
     val underlayMaterial = actionBarUnderlayMaterial()
     val material = GlassSearchOverlayDefaults.material().withUnderlayBlur(underlayMaterial)
     val glassAvailable = backdrop != null && isRuntimeShaderSupported()
@@ -55,7 +55,7 @@ internal fun Os4SearchSurface(
             .glassShadow(shape, GlassSearchOverlayDefaults.shadow()) {
                 if (glassAvailable) materialProgress.value else 0f
             }
-            .clip(CircleShape),
+            .clip(shape),
     ) {
         Box(Modifier.matchParentSize().background(MiuixTheme.colorScheme.surfaceContainerHigh))
         if (glassAvailable && backdrop != null && showGlass.value) {
@@ -75,7 +75,7 @@ internal fun Os4SearchSurface(
         }
         if (overlayAlpha != null) {
             Box(
-                Modifier.matchParentSize().clip(CircleShape).drawBehind {
+                Modifier.matchParentSize().clip(shape).drawBehind {
                     drawRect(pressedOverlay.copy(alpha = pressedOverlay.alpha * overlayAlpha.value.coerceIn(0f, 1f)))
                 },
             )
