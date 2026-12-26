@@ -19,8 +19,9 @@ diagnostic preferences locally. There are no user accounts, and Android
 automatic app backup is disabled.
 
 Internet access is limited to checking the latest official GitHub release,
-retrieving relevant official release notes, and downloading APKs at your request. Automatic checks are off by
-default and run upon entering the foreground, normally at least 24 hours after
+retrieving relevant official release notes, and downloading APKs at your request.
+Automatic checks are off by default and run upon entering the foreground,
+normally at least 24 hours after
 the last actual check, subject to GitHub rate limits and without background
 polling. Android DownloadManager may continue downloads after you leave the
 app. Guiyuan does not automatically download or install updates.
