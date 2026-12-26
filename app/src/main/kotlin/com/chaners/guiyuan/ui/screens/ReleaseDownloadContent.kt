@@ -124,7 +124,19 @@ private fun rememberReleaseInstallAction(download: ReleaseDownloadState): () -> 
     val scope = rememberCoroutineScope()
     var installProblem by remember { mutableStateOf(R.string.update_download_missing) }
     var showInstallProblem by remember { mutableStateOf(false) }
-    InstallValidationDialog(showInstallProblem, installProblem) { showInstallProblem = false }
+    UiOverlayDialog(
+        show = showInstallProblem,
+        title = stringResource(installProblem),
+        summary = stringResource(R.string.update_retry_download_hint),
+        onDismissRequest = { showInstallProblem = false },
+    ) {
+        UiDialogButton(
+            text = stringResource(R.string.confirm),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { showInstallProblem = false },
+            role = GlassDialogButtonRole.Primary,
+        )
+    }
     return {
         scope.launch {
             download.install()?.let { message ->
@@ -140,23 +152,6 @@ private fun rememberReleaseInstallAction(download: ReleaseDownloadState): () -> 
 private val installValidationMessages = setOf(
     R.string.update_download_missing, R.string.update_download_unreadable, R.string.update_verification_failed,
 )
-
-@Composable
-private fun InstallValidationDialog(show: Boolean, @StringRes title: Int, onDismiss: () -> Unit) {
-    UiOverlayDialog(
-        show = show,
-        title = stringResource(title),
-        summary = stringResource(R.string.update_retry_download_hint),
-        onDismissRequest = onDismiss,
-    ) {
-        UiDialogButton(
-            text = stringResource(R.string.confirm),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onDismiss,
-            role = GlassDialogButtonRole.Primary,
-        )
-    }
-}
 
 @Composable
 private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
