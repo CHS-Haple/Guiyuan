@@ -187,7 +187,7 @@ internal class ReleaseDownloadState(
                 val size = requireNotNull(current.release.asset).size
                 // Keep a previously verified state stable during a refresh; install() rechecks the bytes.
                 if (progress.phase != DownloadPhase.Ready) progress = DownloadProgress(DownloadPhase.Verifying, size, size)
-                val verified = runInterruptible(Dispatchers.IO) { verifiedPhase(current) }
+                val verified = runInterruptible(Dispatchers.IO) { verifyDownloadedRelease(context, manager, current.id, current.release) }
                 if (record?.id == current.id) progress = DownloadProgress(verified)
                 false
             }
@@ -222,9 +222,6 @@ internal class ReleaseDownloadState(
     private fun isNewer(release: StableRelease): Boolean =
         compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, release) == ReleaseComparison.UpdateAvailable
 
-    private fun verifiedPhase(current: DownloadRecord): DownloadPhase =
-        manager?.let { verifyDownloadedRelease(context, it, current.id, current.release) } ?: DownloadPhase.Unreadable
-
     /** This is invoked exclusively by the user's Install now button. Android owns confirmation. */
     suspend fun install(): Int? = verificationMutex.withLock { installLocked() }
 
@@ -242,7 +239,7 @@ internal class ReleaseDownloadState(
                 R.string.update_install_failed
             }
         }
-        val verified = runInterruptible(Dispatchers.IO) { verifiedPhase(current) }
+        val verified = runInterruptible(Dispatchers.IO) { verifyDownloadedRelease(context, manager, current.id, current.release) }
         if (record?.id != current.id) return null
         progress = DownloadProgress(verified)
         if (verified != DownloadPhase.Ready) return null

@@ -22,11 +22,12 @@ internal fun releaseInstallFile(context: Context, id: Long): File =
  * copy is presented to the system installer, so another app cannot replace the public file. */
 internal fun verifyDownloadedRelease(
     context: Context,
-    manager: DownloadManager,
+    manager: DownloadManager?,
     id: Long,
     release: StableRelease,
 ): DownloadPhase {
     val asset = release.asset ?: return DownloadPhase.VerificationFailed
+    if (manager == null) return DownloadPhase.Unreadable
     val privateFile = releaseInstallFile(context, id)
     // Opening the system-owned public file separately distinguishes absence from integrity failure.
     val descriptor = try {
