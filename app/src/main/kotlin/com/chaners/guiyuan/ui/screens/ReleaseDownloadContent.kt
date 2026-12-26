@@ -70,14 +70,11 @@ internal fun ReleaseDownloadActions(
 ) {
     val state = download.progress
     val (phase, candidate, separateActive) = selection
-    var installProblem by remember { mutableStateOf(R.string.update_download_missing) }
-    var showInstallProblem by remember { mutableStateOf(false) }
-    InstallValidationDialog(showInstallProblem, installProblem) { showInstallProblem = false }
+    val install = rememberReleaseInstallAction(download)
     if (!phase.ownsAction && phase != DownloadPhase.AssetUnavailable && candidate == null) return
     val context = LocalContext.current
     val app = context.applicationContext as GyApplication
     val performanceBusy = app.performanceSession.busy.collectAsState().value
-    val scope = rememberCoroutineScope()
     var confirmCancel by remember(download.activeId) { mutableStateOf(false) }
     val cancelable = phase.canCancel
     CancelReleaseDownloadDialog(
@@ -107,16 +104,7 @@ internal fun ReleaseDownloadActions(
                 ReleaseDownloadStatus(state)
                 TaskStageActionPair(
                     secondary = TaskStageAction(stringResource(R.string.update_install_later), onDismiss),
-                    primary = TaskStageAction(stringResource(R.string.update_install_now), {
-                        scope.launch {
-                            download.install()?.let { message ->
-                                if (message in installValidationMessages) {
-                                    installProblem = message
-                                    showInstallProblem = true
-                                } else Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }, enabled = !performanceBusy),
+                    primary = TaskStageAction(stringResource(R.string.update_install_now), install, enabled = !performanceBusy),
                 )
             }
             DownloadPhase.AssetUnavailable -> ReleaseStatusMessage(R.string.update_asset_unavailable, R.string.update_recheck_hint)
@@ -124,6 +112,26 @@ internal fun ReleaseDownloadActions(
             DownloadPhase.VerificationFailed -> {
                 if (phase.canRetry) ReleaseDownloadStatus(state)
                 if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload)
+            }
+        }
+    }
+}
+
+/** Keep explicit install feedback attached to the sheet, even after the tracked task is cleared. */
+@Composable
+private fun rememberReleaseInstallAction(download: ReleaseDownloadState): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var installProblem by remember { mutableStateOf(R.string.update_download_missing) }
+    var showInstallProblem by remember { mutableStateOf(false) }
+    InstallValidationDialog(showInstallProblem, installProblem) { showInstallProblem = false }
+    return {
+        scope.launch {
+            download.install()?.let { message ->
+                if (message in installValidationMessages) {
+                    installProblem = message
+                    showInstallProblem = true
+                } else Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         }
     }
