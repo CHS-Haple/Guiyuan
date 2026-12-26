@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,7 +39,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 
@@ -73,11 +70,11 @@ internal fun ReleaseDownloadActions(
 ) {
     val state = download.progress
     val (phase, candidate, separateActive) = selection
+    val install = rememberReleaseInstallAction(download)
     if (!phase.ownsAction && phase != DownloadPhase.AssetUnavailable && candidate == null) return
     val context = LocalContext.current
     val app = context.applicationContext as GyApplication
     val performanceBusy = app.performanceSession.busy.collectAsState().value
-    val scope = rememberCoroutineScope()
     var confirmCancel by remember(download.activeId) { mutableStateOf(false) }
     val cancelable = phase.canCancel
     CancelReleaseDownloadDialog(
@@ -107,11 +104,7 @@ internal fun ReleaseDownloadActions(
                 ReleaseDownloadStatus(state)
                 TaskStageActionPair(
                     secondary = TaskStageAction(stringResource(R.string.update_install_later), onDismiss),
-                    primary = TaskStageAction(stringResource(R.string.update_install_now), {
-                        scope.launch {
-                            download.install()?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
-                        }
-                    }, enabled = !performanceBusy),
+                    primary = TaskStageAction(stringResource(R.string.update_install_now), install, enabled = !performanceBusy),
                 )
             }
             DownloadPhase.AssetUnavailable -> ReleaseStatusMessage(R.string.update_asset_unavailable, R.string.update_recheck_hint)
@@ -123,6 +116,42 @@ internal fun ReleaseDownloadActions(
         }
     }
 }
+
+/** Keep explicit install feedback attached to the sheet, even after the tracked task is cleared. */
+@Composable
+private fun rememberReleaseInstallAction(download: ReleaseDownloadState): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var installProblem by remember { mutableStateOf(R.string.update_download_missing) }
+    var showInstallProblem by remember { mutableStateOf(false) }
+    UiOverlayDialog(
+        show = showInstallProblem,
+        title = stringResource(installProblem),
+        summary = stringResource(R.string.update_retry_download_hint),
+        onDismissRequest = { showInstallProblem = false },
+    ) {
+        UiDialogButton(
+            text = stringResource(R.string.confirm),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { showInstallProblem = false },
+            role = GlassDialogButtonRole.Primary,
+        )
+    }
+    return {
+        scope.launch {
+            download.install()?.let { message ->
+                if (message in installValidationMessages) {
+                    installProblem = message
+                    showInstallProblem = true
+                } else Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+private val installValidationMessages = setOf(
+    R.string.update_download_missing, R.string.update_download_unreadable, R.string.update_verification_failed,
+)
 
 @Composable
 private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
@@ -174,23 +203,20 @@ private fun ReleaseDownloadButton(
     }
 }
 
-/** The same status geometry and theme hierarchy is used for every non-idle phase. */
+/** Terminal status details stay grouped; transfer phases retain their progress track. */
 @Composable
 private fun ReleaseDownloadStatus(progress: DownloadProgress) {
     val context = LocalContext.current
     val phase = progress.phase
     val showingProgress = phase.canCancel || phase == DownloadPhase.Verifying
     val percent = progress.percent?.takeIf { showingProgress }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (showingProgress) 10.dp else 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ReleaseStatusTitle(stringResource(phase.statusLabel()), modifier = Modifier.weight(1f))
             if (percent != null) ReleaseStatusTitle(stringResource(R.string.update_download_percent, percent), modifier = Modifier, textAlign = TextAlign.End)
         }
         if (showingProgress) {
             LinearProgressIndicator(progress = progress.fraction, modifier = Modifier.fillMaxWidth())
-        } else {
-            // Keep the title/summary and button positions stable when the progress track goes away.
-            Spacer(Modifier.height(ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight))
         }
         val detail = when {
             phase == DownloadPhase.Ready -> stringResource(R.string.update_saved_file, "Download/" + DOWNLOAD_FOLDER.trimEnd('/'))
@@ -215,18 +241,16 @@ private fun DownloadPhase.statusLabel(): Int = when (this) {
     DownloadPhase.Verifying -> R.string.update_verifying
     DownloadPhase.Ready -> R.string.update_download_complete
     DownloadPhase.Failed -> R.string.update_download_failed
-    DownloadPhase.Missing -> R.string.update_download_missing
     DownloadPhase.Unreadable -> R.string.update_download_unreadable
     DownloadPhase.VerificationFailed -> R.string.update_verification_failed
     DownloadPhase.AssetUnavailable -> R.string.update_asset_unavailable
-    DownloadPhase.Idle -> error("Idle has no download status")
+    DownloadPhase.Idle, DownloadPhase.Missing -> error("Inactive phase has no download status")
 }
 
 @Composable
 internal fun ReleaseStatusMessage(@StringRes title: Int, @StringRes detail: Int) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ReleaseStatusTitle(stringResource(title))
-        Spacer(Modifier.height(ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight))
         ReleaseStatusSummary(stringResource(detail))
     }
 }
