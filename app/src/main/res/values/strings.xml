@@ -1178,7 +1178,7 @@
     <string name="update_download_bytes">%1$s / %2$s</string>
     <string name="update_download_complete">Download complete</string>
     <string name="update_install_now">Install now</string>
-    <string name="update_install_later">Install later</string>
+    <string name="update_later">Later</string>
     <string name="update_install_permission">Allow app installation before retrying</string>
     <string name="update_install_failed">Unable to open the system installer</string>
     <string name="update_new_identity">New version</string>
