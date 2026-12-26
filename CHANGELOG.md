@@ -32,8 +32,9 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
   首次使用引导或应用设置中启用自动检查，默认关闭。检查暂时受限时，可根据近期成功
   检查取得的有效版本信息手动下载更新。
 - **应用内下载安装：** 支持下载进度显示、中断恢复、安装包校验与复用，区分下载、
-  文件读取及校验异常并提供重试入口。安装包采用规范命名，重名时保留原文件，下载
-  完成后可通过系统安装界面更新。联网仅用于正式版本更新服务。
+  文件读取及校验异常并提供相应提示与重试入口。安装包采用规范命名，重名时保留原文件，
+  下载完成后将完整校验的安装包独立交付系统安装界面，避免校验过程中影响安装器读取。
+  联网仅用于正式版本更新服务。
 
 #### 优化
 
@@ -53,8 +54,8 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 - **MIUIX：** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`。
 
-**验证说明：** 此前已在实机验证新正式版发现、下载、安装包校验及调起安装界面；
-重新发布构建的完整在线更新链路仍待后续更高正式版实机验证。
+**验证说明：** 实机已验证新正式版发现、下载、校验及调起安装界面；手动安装正常，
+安装交接读取中断的修复已通过回归测试。完整在线更新链路仍待后续更高正式版实机验证。
 
 ### English
 
@@ -67,10 +68,12 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
   app settings; off by default. If checking is temporarily unavailable, use
   valid information from a recent successful check to download manually.
 - **In-app download and installation:** View progress, resume interrupted
-  downloads, verify and reuse APKs, and retry after distinct download, file
-  access or verification errors. Use consistent filenames and preserve
-  existing files on collisions. Install through Android's system installer.
-  Network access is limited to the stable release update service.
+  downloads, verify and reuse APKs, and handle distinct download, file access
+  or verification errors with appropriate notices and retry actions. Use
+  consistent filenames and preserve existing files on collisions. Hand off a
+  fully verified, independent APK to Android's system installer without
+  interrupting its reads during verification. Network access is limited to
+  the stable release update service.
 
 #### Improved
 
@@ -97,8 +100,9 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
 - **MIUIX:** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`.
 
 **Validation note:** Discovery, download, APK verification and opening the
-installer were previously observed on-device. End-to-end online update
-validation for the reissued build awaits a subsequent newer stable release.
+installer were observed on-device. Manual installation succeeded, and the
+install handoff read-interruption fix passed regression testing. End-to-end
+online update validation awaits a subsequent newer stable release.
 
 ## [1.2.0] - 2026-12-25
 
