@@ -38,6 +38,7 @@ internal class AboutReleaseCheck(private val app: GyApplication, private val sco
             Toast.makeText(app, R.string.update_checking, Toast.LENGTH_SHORT).show()
             return
         }
+        app.releaseDownload.prepareForCheck()
         result = null
         visible = true
         scope.launch {

@@ -31,11 +31,14 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import com.chaners.guiyuan.update.ReleaseCheck
+import com.chaners.guiyuan.update.CachedRelease
+import com.chaners.guiyuan.update.DownloadPhase
 import com.chaners.guiyuan.update.ReleaseDownloadState
+import com.chaners.guiyuan.update.downloadActionPhase
 import com.chaners.guiyuan.update.ReleaseComparison
 import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.UpdateFailure
-import com.chaners.guiyuan.update.compareRelease
+import com.chaners.guiyuan.update.compareInstalledRelease
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -55,11 +58,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private fun comparisonOf(result: ReleaseCheck?): ReleaseComparison? =
     (result as? ReleaseCheck.Success)?.release?.let {
-        compareRelease(BuildConfig.VERSION_NAME, BuildConfig.BUILD_ID, it)
+        compareInstalledRelease(it)
     }
 
 internal fun showReleaseCheckToast(context: Context, result: ReleaseCheck) {
-    Toast.makeText(context, checkResultLabel(result, comparisonOf(result)), Toast.LENGTH_SHORT).show()
+    if (result is ReleaseCheck.Success) Toast.makeText(context, checkResultLabel(result, comparisonOf(result)), Toast.LENGTH_SHORT).show()
 }
 
 private fun checkResultLabel(result: ReleaseCheck, comparison: ReleaseComparison?): Int = when (result) {
@@ -79,9 +82,15 @@ private fun checkResultLabel(result: ReleaseCheck, comparison: ReleaseComparison
 }
 
 /** The article may use public cached notes; only a fresh Success is a download candidate. */
-private data class ReleaseSheetDisplay(val result: ReleaseCheck?, val cachedRelease: StableRelease?) {
-    val release = (result as? ReleaseCheck.Success)?.release ?: cachedRelease
+private data class ReleaseSheetDisplay(val result: ReleaseCheck?, val cachedRelease: CachedRelease?) {
+    val release = (result as? ReleaseCheck.Success)?.release ?: cachedRelease?.release
     val cached = result !is ReleaseCheck.Success && release != null
+
+    fun downloadCandidate(now: Long): StableRelease? {
+        val candidate = (result as? ReleaseCheck.Success)?.release
+            ?: cachedRelease?.downloadCandidate(result as? ReleaseCheck.Failed, now)
+        return candidate?.takeIf { compareInstalledRelease(it) == ReleaseComparison.UpdateAvailable }
+    }
 }
 
 /** A manual check opens the sheet immediately; an automatic check opens it only for a newer release. */
@@ -91,7 +100,7 @@ internal fun ReleaseUpdateSheet(
     show: Boolean,
     onDismiss: () -> Unit,
     onRetry: (() -> Unit)? = null,
-    cachedRelease: StableRelease? = null,
+    cachedRelease: CachedRelease? = null,
 ) {
     val display = ReleaseSheetDisplay(result, cachedRelease)
     val download = (LocalContext.current.applicationContext as GyApplication).releaseDownload
@@ -116,7 +125,7 @@ internal fun ReleaseUpdateSheet(
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize().padding(padding)
                     .navigationBarsPadding().padding(bottom = 16.dp),
-                footer = { ReleaseSheetActionSlot(download, result, onDismiss, onRetry) },
+                footer = { ReleaseSheetActionSlot(download, display, onDismiss, onRetry) },
             )
         }
     }
@@ -153,7 +162,13 @@ private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, 
                 .padding(bottom = 12.dp),
         ) {
             ReleaseSheetOverview(display)
-            ReleaseNotesHeading(display.cached)
+            ReleaseNotesHeading(when {
+                display.cached && display.release != null -> stringResource(R.string.update_cached_changelog, "v${display.release.version}")
+                comparisonOf(display.result) == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
+                comparisonOf(display.result) == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
+                comparisonOf(display.result) == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
+                else -> stringResource(R.string.update_changelog)
+            })
             ReleaseSheetNotes(display.release, checking = display.result == null)
         }
         VerticalScrollBar(
@@ -227,12 +242,23 @@ private fun ReleaseRequestDetails(failure: ReleaseCheck.Failed?) {
 @Composable
 private fun ReleaseSheetActionSlot(
     download: ReleaseDownloadState,
-    result: ReleaseCheck?,
+    display: ReleaseSheetDisplay,
     onDismiss: () -> Unit,
     onRetry: (() -> Unit)?,
 ) {
-    val release = (result as? ReleaseCheck.Success)?.release
-    val candidate = release?.takeIf { comparisonOf(result) == ReleaseComparison.UpdateAvailable }
+    val result = display.result
+    val candidate = display.downloadCandidate(System.currentTimeMillis())
+    val cachedCandidate = candidate != null && display.cached
+    val canCheckAlongside = cachedCandidate && (result as? ReleaseCheck.Failed)?.reason == UpdateFailure.Network
+    val active = download.activeRelease
+    val phase = downloadActionPhase(
+        phase = download.progress.phase,
+        hasActive = active != null,
+        matchesDownloadCandidate = candidate != null && candidate.downloadUrl() != null && (active == null || active.asset == candidate.asset),
+    )
+    val selection = ReleaseDownloadActionSelection(
+        phase, candidate, active?.takeIf { phase.ownsAction && it.identity != display.release?.identity },
+    )
     // The footer owns changes in download/install state, never the scrolling article.
     Column(
         Modifier.padding(horizontal = BottomSheetDefaults.insideMargin.width)
@@ -242,8 +268,23 @@ private fun ReleaseSheetActionSlot(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(GuideActionDefaults.ActionGap),
     ) {
-        ReleaseDownloadActions(download, candidate, onDismiss)
-        if (onRetry != null && download.activeId == null && candidate?.downloadUrl() == null) {
+        ReleaseDownloadActions(
+            download = download,
+            selection = selection,
+            onCheck = onRetry.takeIf { canCheckAlongside },
+            onDownload = { selected ->
+                // Recheck cache age and freshness at the action, not only when composing the sheet.
+                if (display.downloadCandidate(System.currentTimeMillis()) == selected) download.start(selected)
+                else onRetry?.invoke()
+            },
+            onDismiss = onDismiss,
+        )
+        if (phase == DownloadPhase.Idle && display.cached && candidate == null && display.result is ReleaseCheck.Failed &&
+            display.result.reason in setOf(UpdateFailure.Network, UpdateFailure.RateLimited) &&
+            display.release?.let { compareInstalledRelease(it) == ReleaseComparison.UpdateAvailable } == true) {
+            ReleaseStatusMessage(R.string.update_cached_unavailable, R.string.update_recheck_hint)
+        }
+        if (onRetry != null && !phase.ownsAction && (phase == DownloadPhase.AssetUnavailable || candidate?.downloadUrl() == null)) {
             TaskStageButton(
                 text = stringResource(R.string.update_check),
                 enabled = result != null,

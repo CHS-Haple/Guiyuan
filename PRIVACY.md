@@ -92,8 +92,8 @@ Files of uncertain ownership are left untouched, failed cleanup can be retried,
 and explicit exports and user copies are excluded.
 
 Update preferences, check and retry times, notified release identity, recent
-public release notes, download task ID, public APK metadata and save path are
-stored locally. Downloaded APKs remain in Download/Guiyuan; cancellation
+public release notes and validated APK metadata, download task ID and save
+path are stored locally. Downloaded APKs remain in Download/Guiyuan; cancellation
 attempts to remove the corresponding incomplete file. The private verification
 copy is cached. Shared files may remain after clearing app data or
 uninstalling.
@@ -190,7 +190,7 @@ Root 用于读取诊断日志和系统资源数据、启停 Perfetto 追踪及�
 在读取历史、完成测试或删除记录时核对文件归属、目录、名称及元数据，管理上限为 20 份、1 GiB，超限可能淘汰较早记录及追踪文件。
 无法确认归属的文件不予清理，失败可重试；主动导出及其他用户副本不参与自动清理。
 
-更新偏好、检查及重试时间、已提示版本、最近公开更新日志、下载任务标识、公开安装包元数据及保存路径均存于本机。
+更新偏好、检查及重试时间、已提示版本、最近公开更新日志及经核验的安装包元数据、下载任务标识及保存路径均存于本机。
 已下载的安装包保存在 Download/Guiyuan，取消下载时尝试清理对应未完成文件，私有校验副本存于应用缓存。清除应用数据或卸载后，
 共享存储文件可能仍然存在。
 

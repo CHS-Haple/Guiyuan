@@ -536,9 +536,15 @@ Persist only the check preference, attempt/notice identities, rate-limit
 retry deadline, last retrieved public notes and the Android download ID and
 official asset metadata, so process exit does not lose the
 transfer or force a new download. A foreground sheet observes actual progress.
-Keep completed public APKs in Download/Guiyuan, use a narrowly shared private
-verified copy for the installer, and delete only the app-owned partial file on
+Keep completed public APKs in Download/Guiyuan, use the official filename when
+unoccupied and a numbered suffix for actual collisions. Reuse only verified
+tracked downloads. Distinguish missing/unreadable files from transfer and
+integrity failures; never install an unverified APK. Share only a verified
+private copy with the installer, and delete only the app-owned partial file on
 confirmed cancellation. No silent installation or automatic download.
 Distinguish rate limits (403/429 with rate-limit evidence) from access denial
 and ordinary failure; respect the retry deadline and mark cached notes as
-previously retrieved, never permitting downloads from cached release data.
+previously retrieved. On rate limits or temporary network failures only, allow
+explicit download of a newer official version from metadata verified within
+24 hours. Definitive negative responses revoke cached download authority.
+Always reconstruct the fixed GitHub URL and verify size, digest and APK identity.

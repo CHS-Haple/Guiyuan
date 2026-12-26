@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.annotation.StringRes
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,16 +32,16 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.components.UiOverlayDialog
 import com.chaners.guiyuan.ui.components.UiDialogButton
 import com.chaners.guiyuan.ui.components.dialogActionGap
+import com.chaners.guiyuan.update.DOWNLOAD_FOLDER
 import com.chaners.guiyuan.update.DownloadPhase
 import com.chaners.guiyuan.update.DownloadProgress
 import com.chaners.guiyuan.update.ReleaseDownloadState
 import com.chaners.guiyuan.update.StableRelease
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 
@@ -46,47 +49,53 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 @Composable
 internal fun ObserveReleaseDownload(download: ReleaseDownloadState, show: Boolean) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val context = LocalContext.current
     LaunchedEffect(show, download.activeId, lifecycle) {
         if (show) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (download.refresh()) delay(750)
-            if (download.markSavedNotice()) {
-                Toast.makeText(context, R.string.update_saved_toast, Toast.LENGTH_SHORT).show()
-            }
         }
     }
 }
 
+/** The selected footer task is independent of the displayed release article. */
+internal data class ReleaseDownloadActionSelection(
+    val phase: DownloadPhase,
+    val candidate: StableRelease?,
+    val separateActive: StableRelease?,
+)
+
 @Composable
-internal fun ReleaseDownloadActions(download: ReleaseDownloadState, candidate: StableRelease?, onDismiss: () -> Unit) {
-    val active = download.activeRelease
+internal fun ReleaseDownloadActions(
+    download: ReleaseDownloadState,
+    selection: ReleaseDownloadActionSelection,
+    onCheck: (() -> Unit)?,
+    onDownload: (StableRelease) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val state = download.progress
-    if (active == null && candidate == null) return
+    val (phase, candidate, separateActive) = selection
+    if (!phase.ownsAction && phase != DownloadPhase.AssetUnavailable && candidate == null) return
     val context = LocalContext.current
     val app = context.applicationContext as GyApplication
     val performanceBusy = app.performanceSession.busy.collectAsState().value
     val scope = rememberCoroutineScope()
     var confirmCancel by remember(download.activeId) { mutableStateOf(false) }
-    val cancelable = state.phase.canCancel()
+    val cancelable = phase.canCancel
     CancelReleaseDownloadDialog(
         show = confirmCancel && cancelable,
         onDismiss = { confirmCancel = false },
         onCancel = {
             confirmCancel = false
-            if (download.progress.phase.canCancel()) download.cancel()
+            if (download.progress.phase.canCancel) download.cancel()
         },
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        if (active != null && active.asset != candidate?.asset && state.phase != DownloadPhase.Idle) {
-            Text(
-                stringResource(R.string.update_download_identity, fullAppVersion(active.version, active.build.toString())),
-                style = MiuixTheme.textStyles.body2,
-            )
+        if (separateActive != null) {
+            ReleaseStatusSummary(stringResource(R.string.update_download_identity, fullAppVersion(separateActive.version, separateActive.build.toString())))
         }
-        when (state.phase) {
+        when (phase) {
             DownloadPhase.Pending, DownloadPhase.Running, DownloadPhase.Paused, DownloadPhase.Verifying -> {
-                ReleaseDownloadProgress(state)
+                ReleaseDownloadStatus(state)
                 TaskStageButton(
                     text = stringResource(R.string.update_cancel_download),
                     enabled = cancelable,
@@ -94,29 +103,26 @@ internal fun ReleaseDownloadActions(download: ReleaseDownloadState, candidate: S
                     onClick = { confirmCancel = true },
                 )
             }
-            DownloadPhase.Ready -> ReleaseInstallButtons(
-                savedPath = download.savedPath,
-                enabled = !performanceBusy,
-                onLater = onDismiss,
-                onInstall = {
-                    scope.launch {
-                        download.install()?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
-                    }
-                },
-            )
-            DownloadPhase.Idle, DownloadPhase.Failed -> {
-                if (state.phase == DownloadPhase.Failed) {
-                    Text(stringResource(R.string.update_download_failed), style = MiuixTheme.textStyles.body2)
-                }
-                val target = candidate ?: active
-                if (target != null) ReleaseDownloadButton(target, !performanceBusy, download::start)
+            DownloadPhase.Ready -> {
+                ReleaseDownloadStatus(state)
+                TaskStageActionPair(
+                    secondary = TaskStageAction(stringResource(R.string.update_install_later), onDismiss),
+                    primary = TaskStageAction(stringResource(R.string.update_install_now), {
+                        scope.launch {
+                            download.install()?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                        }
+                    }, enabled = !performanceBusy),
+                )
+            }
+            DownloadPhase.AssetUnavailable -> ReleaseStatusMessage(R.string.update_asset_unavailable, R.string.update_recheck_hint)
+            DownloadPhase.Idle, DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.Unreadable,
+            DownloadPhase.VerificationFailed -> {
+                if (phase.canRetry) ReleaseDownloadStatus(state)
+                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload)
             }
         }
     }
 }
-
-private fun DownloadPhase.canCancel(): Boolean =
-    this == DownloadPhase.Pending || this == DownloadPhase.Running || this == DownloadPhase.Paused
 
 @Composable
 private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
@@ -136,7 +142,6 @@ private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, on
             UiDialogButton(
                 text = stringResource(R.string.update_cancel_download),
                 modifier = Modifier.weight(1f),
-                role = GlassDialogButtonRole.Destructive,
                 onClick = onCancel,
             )
         }
@@ -144,78 +149,106 @@ private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, on
 }
 
 @Composable
-private fun ReleaseDownloadButton(release: StableRelease, enabled: Boolean, onDownload: (StableRelease) -> Unit) {
+private fun ReleaseDownloadButton(
+    release: StableRelease,
+    enabled: Boolean,
+    retry: Boolean,
+    onCheck: (() -> Unit)?,
+    onDownload: (StableRelease) -> Unit,
+) {
     val context = LocalContext.current
     val asset = release.asset
     if (release.downloadUrl() == null || asset == null) {
-        Text(stringResource(R.string.update_asset_unverified), style = MiuixTheme.textStyles.body2)
+        ReleaseStatusTitle(stringResource(R.string.update_asset_unverified))
         return
     }
-    TaskStageButton(
-        text = stringResource(R.string.update_download, Formatter.formatShortFileSize(context, asset.size)),
-        enabled = enabled,
-        onClick = { onDownload(release) },
+    val label = if (retry) R.string.update_redownload else R.string.update_download
+    val text = stringResource(label, Formatter.formatShortFileSize(context, asset.size))
+    if (onCheck != null) {
+        TaskStageActionPair(
+            secondary = TaskStageAction(stringResource(R.string.update_check), onCheck),
+            primary = TaskStageAction(text, { onDownload(release) }, enabled),
+        )
+    } else {
+        TaskStageButton(text = text, enabled = enabled, onClick = { onDownload(release) })
+    }
+}
+
+/** The same status geometry and theme hierarchy is used for every non-idle phase. */
+@Composable
+private fun ReleaseDownloadStatus(progress: DownloadProgress) {
+    val context = LocalContext.current
+    val phase = progress.phase
+    val showingProgress = phase.canCancel || phase == DownloadPhase.Verifying
+    val percent = progress.percent?.takeIf { showingProgress }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ReleaseStatusTitle(stringResource(phase.statusLabel()), modifier = Modifier.weight(1f))
+            if (percent != null) ReleaseStatusTitle(stringResource(R.string.update_download_percent, percent), modifier = Modifier, textAlign = TextAlign.End)
+        }
+        if (showingProgress) {
+            LinearProgressIndicator(progress = progress.fraction, modifier = Modifier.fillMaxWidth())
+        } else {
+            // Keep the title/summary and button positions stable when the progress track goes away.
+            Spacer(Modifier.height(ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight))
+        }
+        val detail = when {
+            phase == DownloadPhase.Ready -> stringResource(R.string.update_saved_file, "Download/" + DOWNLOAD_FOLDER.trimEnd('/'))
+            phase == DownloadPhase.Failed -> stringResource(R.string.update_retry_transfer_hint)
+            phase.canRetry -> stringResource(R.string.update_retry_download_hint)
+            progress.total > 0 && progress.downloaded >= 0 -> stringResource(
+                R.string.update_download_bytes,
+                Formatter.formatShortFileSize(context, progress.downloaded),
+                Formatter.formatShortFileSize(context, progress.total),
+            )
+            else -> ""
+        }
+        ReleaseStatusSummary(detail)
+    }
+}
+
+@StringRes
+private fun DownloadPhase.statusLabel(): Int = when (this) {
+    DownloadPhase.Pending -> R.string.update_download_pending
+    DownloadPhase.Running -> R.string.update_downloading
+    DownloadPhase.Paused -> R.string.update_download_paused
+    DownloadPhase.Verifying -> R.string.update_verifying
+    DownloadPhase.Ready -> R.string.update_download_complete
+    DownloadPhase.Failed -> R.string.update_download_failed
+    DownloadPhase.Missing -> R.string.update_download_missing
+    DownloadPhase.Unreadable -> R.string.update_download_unreadable
+    DownloadPhase.VerificationFailed -> R.string.update_verification_failed
+    DownloadPhase.AssetUnavailable -> R.string.update_asset_unavailable
+    DownloadPhase.Idle -> error("Idle has no download status")
+}
+
+@Composable
+internal fun ReleaseStatusMessage(@StringRes title: Int, @StringRes detail: Int) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ReleaseStatusTitle(stringResource(title))
+        Spacer(Modifier.height(ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight))
+        ReleaseStatusSummary(stringResource(detail))
+    }
+}
+
+@Composable
+private fun ReleaseStatusTitle(text: String, modifier: Modifier = Modifier.fillMaxWidth(), textAlign: TextAlign = TextAlign.Start) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
+        color = MiuixTheme.colorScheme.onSurface,
+        textAlign = textAlign,
     )
 }
 
 @Composable
-private fun ReleaseDownloadProgress(progress: DownloadProgress) {
-    val context = LocalContext.current
-    val label = when (progress.phase) {
-        DownloadPhase.Pending -> R.string.update_download_pending
-        DownloadPhase.Paused -> R.string.update_download_paused
-        DownloadPhase.Verifying -> R.string.update_verifying
-        else -> R.string.update_downloading
-    }
-    val fraction = if (progress.phase == DownloadPhase.Verifying) null else progress.fraction
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(label), modifier = Modifier.weight(1f), style = MiuixTheme.textStyles.body2)
-        if (fraction != null) {
-            Text(stringResource(R.string.update_download_percent, progress.percent ?: 0), style = MiuixTheme.textStyles.body1)
-        }
-    }
-    LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
-    if (progress.total > 0 && progress.downloaded >= 0 && progress.phase != DownloadPhase.Verifying) {
-        Text(
-            stringResource(R.string.update_download_bytes, Formatter.formatShortFileSize(context, progress.downloaded),
-                Formatter.formatShortFileSize(context, progress.total)),
-            modifier = Modifier.fillMaxWidth(),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-    }
-}
-
-@Composable
-private fun ReleaseInstallButtons(savedPath: String?, enabled: Boolean, onLater: () -> Unit, onInstall: () -> Unit) {
-    Text(stringResource(R.string.update_download_complete), modifier = Modifier.fillMaxWidth(),
-        style = MiuixTheme.textStyles.body2)
-    if (savedPath != null) Text(
-        stringResource(R.string.update_saved_file, savedPath),
+private fun ReleaseStatusSummary(text: String) {
+    Text(
+        text = text,
         modifier = Modifier.fillMaxWidth(),
         style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Start,
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(
-            text = stringResource(R.string.update_install_later),
-            modifier = Modifier.weight(1f).heightIn(min = GuideActionDefaults.MinHeight),
-            textStyle = MiuixTheme.textStyles.button,
-            onClick = onLater,
-        )
-        TextButton(
-            text = stringResource(R.string.update_install_now),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
-            modifier = Modifier.weight(1f).heightIn(min = GuideActionDefaults.MinHeight),
-            textStyle = MiuixTheme.textStyles.button,
-            enabled = enabled,
-            onClick = onInstall,
-        )
-    }
 }

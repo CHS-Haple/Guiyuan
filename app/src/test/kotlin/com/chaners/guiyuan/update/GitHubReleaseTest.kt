@@ -58,6 +58,10 @@ class GitHubReleaseTest {
         assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403), classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(remaining = "0"), false))
         assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders("42", "60"), false).reason)
         assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(429, ReleaseRateLimitHeaders(), false).reason)
+        assertEquals(UpdateFailure.NoRelease, classifyReleaseHttpFailure(410, ReleaseRateLimitHeaders(), false).reason)
+        assertEquals(UpdateFailure.AccessDenied, classifyReleaseHttpFailure(401, ReleaseRateLimitHeaders(), false).reason)
+        assertEquals(UpdateFailure.InvalidRelease, classifyReleaseHttpFailure(400, ReleaseRateLimitHeaders(), false).reason)
+        assertEquals(UpdateFailure.Network, classifyReleaseHttpFailure(503, ReleaseRateLimitHeaders(), false).reason)
     }
 
     @Test
