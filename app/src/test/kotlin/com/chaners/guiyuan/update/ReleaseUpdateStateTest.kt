@@ -159,4 +159,35 @@ class ReleaseUpdateStateTest {
         state.check(manual = true)
         assertEquals(2, requests)
     }
+    @Test
+    fun historyCacheAndHistoryFailureNeverReplaceLatestDownloadAuthority() = runBlocking {
+        prefs.edit().clear().commit()
+        var now = day
+        var calls = 0
+        val target = latest.copy(version = "1.2.1", tag = "v1.2.1")
+        val official = target.copy(asset = ReleaseAsset.verified(target.assetName, 9L, "sha256:" + "a".repeat(64)))
+        val middle = HistoricalReleaseNote("v1.2.0", "earlier notes")
+        val entries = listOf(HistoricalReleaseNote("v1.1.0", "installed"), middle, HistoricalReleaseNote("v1.2.1", "current"))
+        val state = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }, {
+            calls++
+            if (calls == 1) ReleaseHistoryFetch.Success(entries)
+            else ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 120_000))
+        }) { now }
+        state.check(manual = true)
+        assertEquals(listOf(middle), state.historyNotes("1.1.0", official, true))
+        assertEquals(listOf(middle), state.historyNotes("1.1.0", official, false))
+        val reopened = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }, {
+            calls++
+            ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 120_000))
+        }) { now }
+        assertEquals(listOf(middle), reopened.historyNotes("1.1.0", official, true))
+        assertEquals(1, calls)
+        now += day
+        assertNull(state.historyNotes("1.1.0", official, false))
+        assertNull(state.historyNotes("1.1.0", official, true))
+        assertEquals(official.asset, state.lastKnownRelease?.release?.asset)
+        assertNull(state.historyNotes("1.1.0", official, true))
+        assertEquals(2, calls)
+    }
+
 }
