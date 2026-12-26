@@ -216,11 +216,11 @@ internal fun releaseNoteParagraphs(notes: String): List<String> = buildList {
         if (line.isEmpty()) {
             val next = lines.getOrNull(index + 1)
             val bullet = paragraph.startsWith("- ")
-            val titleOnly = bullet && paragraph.endsWith("**") && paragraph.count { it == '*' } == 4
+            val titleOnly = paragraph.toString().removePrefix("- ").let { it.startsWith("**") && it.endsWith("**") && it.count { char -> char == '*' } == 4 }
             val continuation = next != null && next.isNotBlank() &&
                 !next.trimStart().startsWith("- ") && !next.trimStart().startsWith("#") &&
                 (next.first().isWhitespace() || titleOnly)
-            if (!bullet || !continuation) flush()
+            if ((!bullet && !titleOnly) || !continuation) flush()
         } else {
             if (line.startsWith("#") || line.startsWith("- ")) flush()
             if (paragraph.isNotEmpty()) paragraph.append(' ')
