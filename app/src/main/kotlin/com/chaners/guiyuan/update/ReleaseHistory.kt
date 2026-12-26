@@ -62,7 +62,8 @@ internal fun selectIntermediateReleaseNotes(
             compareReleaseVersions(it.version, latest.version) == -1
     }
     if (intermediate.map { it.version }.distinct().size != intermediate.size ||
-        intermediate.any { it.notes.isBlank() }) return null
+        intermediate.any { it.notes.isBlank() } ||
+        intermediate.sumOf { it.notes.toByteArray(Charsets.UTF_8).size.toLong() } > 512L * 1024L) return null
     return intermediate.sortedWith { a, b -> compareReleaseVersions(b.version, a.version) ?: 0 }
 }
 
@@ -103,24 +104,30 @@ private fun categorizedNotes(entry: HistoricalReleaseNote, chinese: Boolean): Ma
     return groups.takeIf { it.keys.any { category -> category != NoteCategory.Notes } }
 }
 
-private data class DependencyStep(val index: Int, val label: String, val from: String, val to: String)
+private data class DependencyStep(val index: Int, val label: String, val from: String, val to: String, val detail: String)
 
-/** Only merge single, exact and contiguous dependency transitions; keep descriptive/compound entries intact. */
-private val dependencyTransition = Regex("^- \\*\\*([^*]+)\\*\\* `([^`]+)` → `([^`]+)`[。.]?$")
+/** Merge only exact, contiguous transitions; retain a single unambiguous migration explanation. */
+private val dependencyTransition = Regex("^- \\*\\*([^*]+)\\*\\* `([^`]+)` → `([^`]+)`(.*)$")
 
 internal fun mergeDependencyTransitions(items: List<String>): List<String> {
     val steps = items.mapIndexedNotNull { index, item ->
-        dependencyTransition.matchEntire(item)?.destructured?.let { (label, from, to) ->
-            DependencyStep(index, normalizedNoteTitle(label), from, to)
+        dependencyTransition.matchEntire(item)?.destructured?.let { (label, from, to, tail) ->
+            val detail = tail.trim().takeUnless { it == "." || it == "。" }.orEmpty()
+            if (detail.contains('→') || detail.contains('`') ||
+                (detail.isNotEmpty() && detail.first() !in listOf(',', '，', '.', '。'))) null
+            else DependencyStep(index, normalizedNoteTitle(label), from, to, detail)
         }
     }
     val replacements = mutableMapOf<Int, String>()
     val removed = mutableSetOf<Int>()
     for ((label, chain) in steps.groupBy { it.label }) {
-        // An explanatory or compound entry for the same name breaks certainty.
+        // A compound or unparsed entry for the same name breaks certainty.
         if (chain.size < 2 || items.count { titledNote.matchEntire(it)?.groupValues?.get(1)?.let(::normalizedNoteTitle) == label } != chain.size ||
             chain.zipWithNext().any { (newer, older) -> newer.from != older.to }) continue
-        replacements[chain.first().index] = "- **$label** `${chain.last().from}` → `${chain.first().to}`"
+        val details = chain.map { it.detail }.filter(String::isNotEmpty).distinct()
+        if (details.size > 1) continue
+        val detail = details.singleOrNull().orEmpty()
+        replacements[chain.first().index] = "- **$label** `${chain.last().from}` → `${chain.first().to}`$detail"
         removed.addAll(chain.drop(1).map { it.index })
     }
     return items.mapIndexedNotNull { index, item ->
