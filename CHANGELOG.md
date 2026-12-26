@@ -28,34 +28,25 @@ updates**；省略空分类，必要时补充简明兼容性说明。不按 Buil
 
 #### 新增
 
-- **软件更新：** 支持在关于页面检查 GitHub 正式版本并查看对应语言的更新日志，可在
-  首次使用引导或应用设置中启用自动检查，默认关闭。检查暂时受限时，可根据近期成功
-  检查取得的有效版本信息手动下载更新。
-- **应用内下载安装：** 支持下载进度显示、中断恢复、安装包校验与复用，区分下载、
-  文件读取及校验异常并提供相应提示与重试入口。安装包采用规范命名，重名时保留原文件，
-  下载完成后将完整校验的安装包独立交付系统安装界面，避免校验过程中影响安装器读取。
-  联网仅用于正式版本更新服务。
+- **软件更新：** 支持手动及自动检查正式版本，获取对应语言的更新日志，自动检查默认关闭。
+- **应用内更新：** 支持下载安装包、进度显示、断点续传、完整性校验及安装包复用，提供异常提示与重试机制，可直接调起系统安装界面。
 
 #### 优化
 
-- **字体家族：** 电量数字和移动网络制式的字体家族选项显示设备实际解析的字体名称。
-- **运行诊断：** 外观设置记录具体变更项及前后值，减少重复的移动网络表现记录，合并状态栏
-  颜色来源与表现信息，使日志更易于阅读和排查。
-- **引导与协议：** 精简首次使用重要提示，更新隐私政策与使用条款，明确联网用途和
-  下载、安装权限。
-- **内部实现：** 整理原生图标几何读取、应用入口和导航交互，移除重复或无用实现，
-  降低维护复杂度。
+- **字体家族：** 在电量数字和移动网络制式的字体选项中显示实际字体名称。
+- **运行诊断：** 细化外观设置变更记录，减少冗余日志，提升诊断信息的可读性。
+- **引导与协议：** 优化首次使用引导、使用条款及隐私政策，明确应用联网仅用于正式版本更新服务。
+- **内部实现：** 精简冗余实现，优化图标读取、应用入口及导航交互逻辑，降低维护复杂度。
 
 #### 修复
 
-- 修复部分玻璃底部弹层拖动回弹期间点击遮罩导致退场动画中断的问题。
+- 修复部分玻璃底部弹层回弹时点击遮罩导致退场动画中断的问题。
 
 #### 上游依赖更新
 
-- **MIUIX：** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`。
+- **MIUIX：** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
 
-**验证说明：** 实机已验证新正式版发现、下载、校验及调起安装界面；手动安装正常，
-安装交接读取中断的修复已通过回归测试。完整在线更新链路仍待后续更高正式版实机验证。
+**验证说明：** 已完成更新检测、下载与安装包校验的实机验证，应用内直接安装流程仍待最终实机验收。
 
 ### English
 
@@ -63,46 +54,25 @@ This release summarizes the user-facing changes from **1.2.0 to 1.2.1**.
 
 #### Added
 
-- **Software updates:** Check GitHub stable releases from About and view
-  localized release notes. Enable automatic checks during onboarding or in
-  app settings; off by default. If checking is temporarily unavailable, use
-  valid information from a recent successful check to download manually.
-- **In-app download and installation:** View progress, resume interrupted
-  downloads, verify and reuse APKs, and handle distinct download, file access
-  or verification errors with appropriate notices and retry actions. Use
-  consistent filenames and preserve existing files on collisions. Hand off a
-  fully verified, independent APK to Android's system installer without
-  interrupting its reads during verification. Network access is limited to
-  the stable release update service.
+- **Software updates:** Check for stable releases manually or automatically and view localized release notes. Automatic checks are disabled by default.
+- **In-app updates:** Download APKs with progress tracking, interrupted download recovery, integrity verification and reuse, with appropriate error notices and retry options. Open the Android system installer directly.
 
 #### Improved
 
-- **Font families:** Battery digit and mobile network type font options show
-  the actual font family names resolved on the device.
-- **Runtime diagnostics:** Record changed appearance settings and their
-  previous and new values; reduce duplicate mobile presentation records and
-  consolidate status-bar color source and presentation for easier
-  troubleshooting.
-- **Onboarding and agreements:** Simplify important onboarding notes and
-  update the Privacy Policy and Terms of Use to clarify network use and
-  download/install permissions.
-- **Internal implementation:** Consolidate native icon geometry reads, app
-  entry mapping and navigation interactions; remove duplicate or unused code
-  to reduce maintenance complexity.
+- **Font families:** Display actual font names in the battery digit and mobile network type font options.
+- **Runtime diagnostics:** Record appearance changes in greater detail, reduce redundant logs and improve diagnostic readability.
+- **Onboarding and agreements:** Refine onboarding, the Terms of Use and the Privacy Policy, clarifying that network access is limited to stable release updates.
+- **Internal implementation:** Simplify redundant code and refine icon reads, app entry and navigation logic to reduce maintenance complexity.
 
 #### Fixed
 
-- Fix interrupted exit animations when tapping the scrim while certain Glass
-  bottom sheets rebound after dragging.
+- Fix interrupted exit animations when tapping the scrim while certain Glass bottom sheets rebound.
 
 #### Upstream dependency updates
 
-- **MIUIX:** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`.
+- **MIUIX:** `0.9.5-7073c7f3-SNAPSHOT` → `0.9.5-07186eb1-SNAPSHOT`
 
-**Validation note:** Discovery, download, APK verification and opening the
-installer were observed on-device. Manual installation succeeded, and the
-install handoff read-interruption fix passed regression testing. End-to-end
-online update validation awaits a subsequent newer stable release.
+**Validation note:** Update detection, download and APK verification have been tested on-device. Direct in-app installation awaits final device acceptance.
 
 ## [1.2.0] - 2026-12-25
 
