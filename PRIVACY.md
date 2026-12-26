@@ -92,8 +92,8 @@ Files of uncertain ownership are left untouched, failed cleanup can be retried,
 and explicit exports and user copies are excluded.
 
 Update preferences, check and retry times, notified release identity, recent
-public release notes and validated APK metadata, download task ID and save path are
-stored locally. Downloaded APKs remain in Download/Guiyuan; cancellation
+public release notes and validated APK metadata, download task ID and save
+path are stored locally. Downloaded APKs remain in Download/Guiyuan; cancellation
 attempts to remove the corresponding incomplete file. The private verification
 copy is cached. Shared files may remain after clearing app data or
 uninstalling.

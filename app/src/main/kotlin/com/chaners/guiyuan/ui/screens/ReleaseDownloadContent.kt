@@ -56,19 +56,23 @@ internal fun ObserveReleaseDownload(download: ReleaseDownloadState, show: Boolea
     }
 }
 
+/** The selected footer task is independent of the displayed release article. */
+internal data class ReleaseDownloadActionSelection(
+    val phase: DownloadPhase,
+    val candidate: StableRelease?,
+    val separateActive: StableRelease?,
+)
+
 @Composable
 internal fun ReleaseDownloadActions(
     download: ReleaseDownloadState,
-    phase: DownloadPhase,
-    candidate: StableRelease?,
-    displayedRelease: StableRelease?,
-    cachedCandidate: Boolean,
+    selection: ReleaseDownloadActionSelection,
     onCheck: (() -> Unit)?,
     onDownload: (StableRelease) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val active = download.activeRelease
     val state = download.progress
+    val (phase, candidate, separateActive) = selection
     if (!phase.ownsAction && phase != DownloadPhase.AssetUnavailable && candidate == null) return
     val context = LocalContext.current
     val app = context.applicationContext as GyApplication
@@ -86,8 +90,8 @@ internal fun ReleaseDownloadActions(
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        if (phase.ownsAction && active != null && active.identity != displayedRelease?.identity) {
-            ReleaseStatusSummary(stringResource(R.string.update_download_identity, fullAppVersion(active.version, active.build.toString())))
+        if (separateActive != null) {
+            ReleaseStatusSummary(stringResource(R.string.update_download_identity, fullAppVersion(separateActive.version, separateActive.build.toString())))
         }
         when (phase) {
             DownloadPhase.Pending, DownloadPhase.Running, DownloadPhase.Paused, DownloadPhase.Verifying -> {
@@ -114,7 +118,7 @@ internal fun ReleaseDownloadActions(
             DownloadPhase.Idle, DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.Unreadable,
             DownloadPhase.VerificationFailed -> {
                 if (phase.canRetry) ReleaseDownloadStatus(state)
-                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, cachedCandidate, onCheck, onDownload)
+                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload)
             }
         }
     }
@@ -150,7 +154,6 @@ private fun ReleaseDownloadButton(
     release: StableRelease,
     enabled: Boolean,
     retry: Boolean,
-    cached: Boolean,
     onCheck: (() -> Unit)?,
     onDownload: (StableRelease) -> Unit,
 ) {
@@ -160,12 +163,7 @@ private fun ReleaseDownloadButton(
         ReleaseStatusTitle(stringResource(R.string.update_asset_unverified))
         return
     }
-    val label = when {
-        cached && retry -> R.string.update_redownload_cached
-        cached -> R.string.update_download_cached
-        retry -> R.string.update_redownload
-        else -> R.string.update_download
-    }
+    val label = if (retry) R.string.update_redownload else R.string.update_download
     val text = stringResource(label, Formatter.formatShortFileSize(context, asset.size))
     if (onCheck != null) {
         TaskStageActionPair(

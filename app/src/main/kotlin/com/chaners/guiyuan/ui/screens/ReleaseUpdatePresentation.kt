@@ -163,11 +163,11 @@ private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, 
         ) {
             ReleaseSheetOverview(display)
             ReleaseNotesHeading(when {
-                display.cached -> R.string.update_cached_changelog
-                comparisonOf(display.result) == ReleaseComparison.Current -> R.string.update_current_changelog
-                comparisonOf(display.result) == ReleaseComparison.UpdateAvailable -> R.string.update_new_changelog
-                comparisonOf(display.result) == ReleaseComparison.InstalledNewer -> R.string.update_official_changelog
-                else -> R.string.update_changelog
+                display.cached && display.release != null -> stringResource(R.string.update_cached_changelog, "v${display.release.version}")
+                comparisonOf(display.result) == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
+                comparisonOf(display.result) == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
+                comparisonOf(display.result) == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
+                else -> stringResource(R.string.update_changelog)
             })
             ReleaseSheetNotes(display.release, checking = display.result == null)
         }
@@ -256,6 +256,9 @@ private fun ReleaseSheetActionSlot(
         hasActive = active != null,
         matchesDownloadCandidate = candidate != null && candidate.downloadUrl() != null && (active == null || active.asset == candidate.asset),
     )
+    val selection = ReleaseDownloadActionSelection(
+        phase, candidate, active?.takeIf { phase.ownsAction && it.identity != display.release?.identity },
+    )
     // The footer owns changes in download/install state, never the scrolling article.
     Column(
         Modifier.padding(horizontal = BottomSheetDefaults.insideMargin.width)
@@ -267,10 +270,7 @@ private fun ReleaseSheetActionSlot(
     ) {
         ReleaseDownloadActions(
             download = download,
-            phase = phase,
-            candidate = candidate,
-            displayedRelease = display.release,
-            cachedCandidate = cachedCandidate,
+            selection = selection,
             onCheck = onRetry.takeIf { canCheckAlongside },
             onDownload = { selected ->
                 // Recheck cache age and freshness at the action, not only when composing the sheet.

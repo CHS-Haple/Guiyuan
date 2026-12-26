@@ -1163,12 +1163,10 @@
     <string name="update_verification_failed">安装包校验失败</string>
     <string name="update_retry_download_hint">请重新下载安装包</string>
     <string name="update_retry_transfer_hint">请重新下载</string>
-    <string name="update_cached_unavailable">缓存版本不可用</string>
+    <string name="update_cached_unavailable">版本信息需核验</string>
     <string name="update_asset_unavailable">安装包暂不可用</string>
     <string name="update_recheck_hint">请重新检查更新</string>
     <string name="update_redownload">重新下载（%1$s）</string>
-    <string name="update_download_cached">下载缓存版本（%1$s）</string>
-    <string name="update_redownload_cached">重新下载缓存版本（%1$s）</string>
     <string name="update_asset_unverified">无法核实正式版安装包</string>
     <string name="update_download">下载更新（%1$s）</string>
     <string name="update_download_pending">等待下载</string>
@@ -1188,7 +1186,7 @@
     <string name="update_cancel_title">取消下载</string>
     <string name="update_saved_file">保存至 %1$s</string>
     <string name="update_notes_unavailable">暂时无法获取更新日志</string>
-    <string name="update_cached_identity">缓存版本</string>
-    <string name="update_cached_changelog">缓存版本更新日志</string>
+    <string name="update_cached_identity">上次检查结果</string>
+    <string name="update_cached_changelog">%1$s 更新日志</string>
     <string name="update_retry_at">%1$s %2$s 后重试</string>
 </resources>

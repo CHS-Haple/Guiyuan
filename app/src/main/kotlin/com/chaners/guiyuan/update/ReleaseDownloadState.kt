@@ -163,21 +163,23 @@ internal class ReleaseDownloadState(
     }
 
     /** Returns true only while the system download needs visible progress observation. */
-    suspend fun refresh(): Boolean = verificationMutex.withLock {
-        val current = record ?: return@withLock false
+    suspend fun refresh(): Boolean = verificationMutex.withLock { refreshLocked() }
+
+    private suspend fun refreshLocked(): Boolean {
+        val current = record ?: return false
         val transfer = runInterruptible(Dispatchers.IO) { query(current.id) }
-        if (record?.id != current.id) return@withLock false
+        if (record?.id != current.id) return false
         if (transfer.isFailure) {
             // A failed query alone is not evidence that the user's file was deleted.
             progress = DownloadProgress(DownloadPhase.Failed)
-            return@withLock false
+            return false
         }
         val entry = transfer.getOrNull()
         if (!isNewer(current.release)) {
             if (entry?.status == DownloadManager.STATUS_SUCCESSFUL) clearTracking() else cancel()
-            return@withLock false
+            return false
         }
-        when (entry?.status) {
+        return when (entry?.status) {
             DownloadManager.STATUS_PENDING -> reportTransfer(current, DownloadPhase.Pending, entry)
             DownloadManager.STATUS_RUNNING -> reportTransfer(current, DownloadPhase.Running, entry)
             DownloadManager.STATUS_PAUSED -> reportTransfer(current, DownloadPhase.Paused, entry)
@@ -224,11 +226,13 @@ internal class ReleaseDownloadState(
         manager?.let { verifyDownloadedRelease(context, it, current.id, current.release) } ?: DownloadPhase.Unreadable
 
     /** This is invoked exclusively by the user's Install now button. Android owns confirmation. */
-    suspend fun install(): Int? = verificationMutex.withLock {
-        val current = record ?: return@withLock R.string.update_download_failed
-        if (progress.phase != DownloadPhase.Ready || !isNewer(current.release)) return@withLock null
+    suspend fun install(): Int? = verificationMutex.withLock { installLocked() }
+
+    private suspend fun installLocked(): Int? {
+        val current = record ?: return R.string.update_download_failed
+        if (progress.phase != DownloadPhase.Ready || !isNewer(current.release)) return null
         if (!context.packageManager.canRequestPackageInstalls()) {
-            return@withLock try {
+            return try {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 R.string.update_install_permission
@@ -239,10 +243,10 @@ internal class ReleaseDownloadState(
             }
         }
         val verified = runInterruptible(Dispatchers.IO) { verifiedPhase(current) }
-        if (record?.id != current.id) return@withLock null
+        if (record?.id != current.id) return null
         progress = DownloadProgress(verified)
-        if (verified != DownloadPhase.Ready) return@withLock null
-        return@withLock try {
+        if (verified != DownloadPhase.Ready) return null
+        return try {
             val uri = FileProvider.getUriForFile(context, context.packageName + ".release-files", releaseInstallFile(context, current.id))
             context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, APK_MIME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
