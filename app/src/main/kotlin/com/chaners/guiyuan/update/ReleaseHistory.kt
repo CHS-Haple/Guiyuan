@@ -88,8 +88,11 @@ private fun categorizedNotes(entry: HistoricalReleaseNote, chinese: Boolean): Ma
     for (paragraph in paragraphs) {
         when {
             paragraph.startsWith("#### ") -> {
-                category = NoteCategory.entries.firstOrNull { it != NoteCategory.Notes && it.label(chinese) == paragraph.removePrefix("#### ") }
-                    ?: return null
+                val heading = paragraph.removePrefix("#### ")
+                category = when (heading) {
+                    "验证说明", "Validation note" -> NoteCategory.Notes
+                    else -> NoteCategory.entries.firstOrNull { it.label(chinese) == heading } ?: return null
+                }
             }
             paragraph.startsWith("- ") -> {
                 val destination = category ?: return null
