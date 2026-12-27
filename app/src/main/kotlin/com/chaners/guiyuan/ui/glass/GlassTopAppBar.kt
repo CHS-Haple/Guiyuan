@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -64,7 +65,6 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -225,7 +225,7 @@ internal fun GlassTopAppBar(
         if (progressiveBackdrop != null && rawBackdrop != null) {
             val topInsets = WindowInsets.systemBars
             val surfaceColor = MiuixTheme.colorScheme.surface
-            val gradient = remember { ProgressiveBlur.Top.copy(curve = 0.6f) }
+            val progressiveOverhang = max(bandOverhang, GlassTopAppBarDefaults.ProgressiveBlurOverhang)
             val scrimBrush = remember(surfaceColor) {
                 Brush.verticalGradient(
                     0f to surfaceColor.copy(alpha = 0.56f),
@@ -266,7 +266,7 @@ internal fun GlassTopAppBar(
                             offsetLimit = state?.heightOffsetLimit,
                             offset = { state?.heightOffset ?: 0f },
                         )
-                        val height = (coveredHeight + bandOverhang.toPx().fastCoerceAtLeast(0f)).fastRoundToInt()
+                        val height = (coveredHeight + progressiveOverhang.toPx().fastCoerceAtLeast(0f)).fastRoundToInt()
                         val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
                     }
@@ -277,7 +277,6 @@ internal fun GlassTopAppBar(
                     .progressiveTextureBlur(
                         backdrop = rawBackdrop,
                         shape = RectangleShape,
-                        gradient = gradient,
                         blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
                         enabled = bandActive,
                     )
