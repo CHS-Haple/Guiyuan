@@ -173,6 +173,7 @@ private fun ReportMenuRoot(state: ReportMenuInteraction, sheet: Boolean, content
             visible = state.mounted,
             enableWindowDim = false,
             enableBackHandler = false,
+            enableTouchBlocking = state.expanded,
             enterTransition = EnterTransition.None,
             exitTransition = ExitTransition.None,
             renderInRootScaffold = true,

@@ -96,7 +96,8 @@ fun BoxScope.GlassSecondaryPopup(
         },
         contentLayer = {},
         surface = { shape -> GlassPopupBackground(backdrop ?: source?.backdrop, shape, resolvedVisuals) },
-        interactive = show,
+        interactive = true,
+        dismissible = show,
         content = content,
     )
 }

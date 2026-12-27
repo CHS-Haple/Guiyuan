@@ -14,7 +14,12 @@ internal class ReportMenuInteraction {
     private var pending: (() -> Unit)? = null
 
     fun requestOpen(): Boolean {
-        if (mounted.value) return false
+        if (mounted.value) {
+            // Reverse a simple dismissal, but never discard a committed selection.
+            if (!opened || expanded || pending != null) return false
+            expanded = true
+            return true
+        }
         mounted.value = true
         return true
     }
