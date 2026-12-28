@@ -2,8 +2,6 @@ package com.chaners.guiyuan.xposed
 
 /** Native scene identities and raw state matching are pure; hook/cache ownership stays in SysUiSceneSource. */
 internal object SceneClassificationPolicy {
-    private const val KEYGUARD_HOST_CLASS_NAME =
-        "com.android.systemui.statusbar.phone.MiuiKeyguardStatusBarView"
     private const val STATUS_BAR_STATE_SHADE = 0
     private const val STATUS_BAR_STATE_KEYGUARD = 1
     private const val STATUS_BAR_STATE_SHADE_LOCKED = 2
@@ -33,7 +31,7 @@ internal object SceneClassificationPolicy {
     internal fun classifyHost(className: String): SourceScene =
         when (className) {
             StatusBarHostCapture.HOST_CLASS_NAME -> SourceScene.HOME
-            KEYGUARD_HOST_CLASS_NAME -> SourceScene.KEYGUARD
+            SysUiKeyguardHostResolver.KEYGUARD_HOST_CLASS -> SourceScene.KEYGUARD
             else -> SourceScene.UNKNOWN
         }
 

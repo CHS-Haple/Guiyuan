@@ -3,6 +3,7 @@ package com.chaners.guiyuan.xposed
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.xposed.CcNativeContract.CC_FAKE_STATUS_BAR_CLASS
 
 internal object HotReloadTransfer {
     private const val VERSION = 10
@@ -34,9 +35,6 @@ internal object HotReloadTransfer {
     private const val LEGACY_PAYLOAD_SIZE = 4
     private const val VISUAL_PAYLOAD_SIZE = 5
     private const val NATIVE_PAYLOAD_SIZE = 6
-
-    private const val CC_FAKE_ROOT_CLASS =
-        "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
 
     fun capture(
         host: Any?,
@@ -153,7 +151,7 @@ internal object HotReloadTransfer {
     private fun verifiedFakeHost(candidate: ViewGroup?): ViewGroup? =
         candidate?.takeIf { host ->
             host.isAttachedToWindow &&
-                host.javaClass.name == CC_FAKE_ROOT_CLASS
+                host.javaClass.name == CC_FAKE_STATUS_BAR_CLASS
         }
 
     internal fun readOpaqueTint(payload: Array<*>, index: Int): Int? =

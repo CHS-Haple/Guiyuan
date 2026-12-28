@@ -14,6 +14,8 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.battery.BatteryColorPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
@@ -37,10 +39,6 @@ internal object CcTransitionOwner {
             null
         }
 
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     private const val BATTERY_SLOT = "battery"
     private const val BATTERY_NUMBER_SLOT = "battery_number"
     private const val BATTERY_CHARGING_SLOT = "battery_charging"
@@ -4172,13 +4170,13 @@ internal object CcTransitionOwner {
                 steadySourceWitness: TransitionSourceWitness?,
             ): Session? {
                 val fakeStatusIcons =
-                    uniqueDescendant(fakeRoot, STATUS_ICON_CONTAINER_CLASS_NAME)
+                    uniqueDescendant(fakeRoot, MIUI_ICON_CONTAINER_CLASS)
                         ?: return null
                 val finalStatusIcons =
-                    uniqueDescendant(finalRoot, STATUS_ICON_CONTAINER_CLASS_NAME)
+                    uniqueDescendant(finalRoot, MIUI_ICON_CONTAINER_CLASS)
                         ?: return null
                 val finalBattery =
-                    uniqueDescendantView(finalRoot, BATTERY_VIEW_CLASS_NAME)
+                    uniqueDescendantView(finalRoot, BATTERY_VIEW_CLASS)
                         ?: return null
                 val frozenSource =
                     steadySourceWitness

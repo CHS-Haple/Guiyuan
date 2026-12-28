@@ -405,11 +405,11 @@ inventory_constants = {
         inventory_text,
     ),
     "wifi": re.search(
-        r'WIFI_VIEW_CLASS_NAME\s*=\s*\n?\s*"([^"]+)"',
+        r'WIFI_VIEW_CLASS\s*=\s*\n?\s*"([^"]+)"',
         inventory_text,
     ),
     "battery": re.search(
-        r'BATTERY_VIEW_CLASS_NAME\s*=\s*\n?\s*"([^"]+)"',
+        r'BATTERY_VIEW_CLASS\s*=\s*\n?\s*"([^"]+)"',
         inventory_text,
     ),
 }
@@ -432,11 +432,11 @@ container_constants = {
         inventory_text,
     ),
     "statusIcons": re.search(
-        r'(?m)^\s*const val STATUS_ICON_CONTAINER_CLASS_NAME\s*=\s*\n?\s*"([^"]+)"',
+        r'(?m)^\s*const val STATUS_ICON_CONTAINER_CLASS\s*=\s*\n?\s*"([^"]+)"',
         inventory_text,
     ),
     "batteryContainer": re.search(
-        r'(?m)^\s*const val BATTERY_CONTAINER_CLASS_NAME\s*=\s*\n?\s*"([^"]+)"',
+        r'(?m)^\s*const val BATTERY_CONTAINER_CLASS\s*=\s*\n?\s*"([^"]+)"',
         inventory_text,
     ),
 }

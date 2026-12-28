@@ -19,7 +19,7 @@ internal object CcNativeContract {
         "com.android.systemui.controlcenter.shade.ControlCenterHeaderExpandController"
     private const val COMBINED_HEADER_CLASS =
         "com.android.systemui.controlcenter.shade.CombinedHeaderController"
-    private const val CC_FAKE_STATUS_BAR_CLASS =
+    const val CC_FAKE_STATUS_BAR_CLASS =
         "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
     private const val DAGGER_LAZY_CLASS = "dagger.Lazy"
 

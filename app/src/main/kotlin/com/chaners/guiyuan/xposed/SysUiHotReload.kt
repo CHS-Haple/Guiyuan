@@ -189,7 +189,7 @@ internal object SysUiHotReload {
         val reflow = {
             if (view.isAttachedToWindow) {
                 val battery =
-                    view.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
+                    view.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS) as? ViewGroup
                 val icons =
                     battery?.let { parent ->
                         parent.directNativeChild(NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS)

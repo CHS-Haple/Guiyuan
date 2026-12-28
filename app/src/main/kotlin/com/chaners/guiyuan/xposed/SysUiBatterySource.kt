@@ -16,8 +16,6 @@ internal object SysUiBatterySource {
         "com.android.systemui.statusbar.views.MiuiBatteryMeterIconView"
     const val BATTERY_METER_VIEW_CLASS =
         "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
-    internal const val BATTERY_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
     const val BATTERY_LEVEL_METHOD_NAME = "onBatteryLevelChanged"
     const val CHARGE_STATE_METHOD_NAME = "onChargeStateChanged"
     const val POWER_SAVE_METHOD_NAME = "onPowerSaveChanged"

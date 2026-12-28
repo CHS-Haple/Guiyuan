@@ -5,6 +5,10 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.StatusBarHostCapture.HOST_CLASS_NAME
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import com.chaners.guiyuan.xposed.prefs.VisualPrefsOwner
@@ -18,14 +22,6 @@ import java.lang.reflect.Field
 
 // Owns mutable native presentation; SysUiPresentationRuntime only wires source hooks.
 internal object SysUiPresentationOwner {
-    private const val HOME_HOST =
-        "com.android.systemui.statusbar.views.MiuiNotificationStatusContainer"
-    private const val STATUS_ICON_CONTAINER =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    private const val BATTERY_CONTAINER =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val BATTERY_VIEW =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     private const val LEGACY_SLOT = "combined_status"
     private const val MEASURE_HOOK_ID =
         "combinedstatus.homePresentation.statusIconsMeasure"
@@ -303,7 +299,7 @@ internal object SysUiPresentationOwner {
         }
 
         val contract = when (val resolved = SysUiPresentationContracts.resolveInstallation(
-            classLoader, STATUS_ICON_CONTAINER, BATTERY_CONTAINER,
+            classLoader, MIUI_ICON_CONTAINER_CLASS, BATTERY_CONTAINER_CLASS,
         )) {
             is SysUiPresentationContracts.InstallationResult.Failure -> return resolved.reason
             is SysUiPresentationContracts.InstallationResult.Ready -> resolved
@@ -442,20 +438,20 @@ internal object SysUiPresentationOwner {
         val hostView =
             host as? ViewGroup
                 ?: return Result.Failure("host-not-view-group")
-        if (hostView.javaClass.name != HOME_HOST) {
+        if (hostView.javaClass.name != HOST_CLASS_NAME) {
             return Result.Failure("home-host-mismatch")
         }
         val statusIcons =
             NativeParticipantAccess.groupFor(host)
                 ?: return Result.Failure("status-icon-group-missing")
-        if (statusIcons.javaClass.name != STATUS_ICON_CONTAINER) {
+        if (statusIcons.javaClass.name != MIUI_ICON_CONTAINER_CLASS) {
             return Result.Failure("status-icon-group-type-mismatch")
         }
         val batteryContainer =
-            hostView.directNativeChild(BATTERY_CONTAINER) as? ViewGroup
+            hostView.directNativeChild(BATTERY_CONTAINER_CLASS) as? ViewGroup
                 ?: return Result.Failure("battery-container-missing")
         val battery =
-            batteryContainer.directNativeChild(BATTERY_VIEW)
+            batteryContainer.directNativeChild(BATTERY_VIEW_CLASS)
                 ?: return Result.Failure("battery-view-missing")
         val batteryCarrier =
             SysUiCarrierMetrics.resolveView(battery)
@@ -798,13 +794,13 @@ internal object SysUiPresentationOwner {
         if (baseHookCount != BASE_HOOK_COUNT) {
             return Result.Failure(REASON_HOOKS_NOT_READY, retryAfterLayout = true)
         }
-        if (host !== batteryContainer || host.javaClass.name != BATTERY_CONTAINER) {
+        if (host !== batteryContainer || host.javaClass.name != BATTERY_CONTAINER_CLASS) {
             return Result.Failure("fake-status-bar-area-mismatch")
         }
-        if (statusIcons.javaClass.name != STATUS_ICON_CONTAINER) {
+        if (statusIcons.javaClass.name != MIUI_ICON_CONTAINER_CLASS) {
             return Result.Failure("status-icon-group-type-mismatch")
         }
-        if (battery.javaClass.name != BATTERY_VIEW) {
+        if (battery.javaClass.name != BATTERY_VIEW_CLASS) {
             return Result.Failure("battery-view-type-mismatch")
         }
 
