@@ -273,8 +273,8 @@ class SceneAodBoundaryTest {
             nativeAodLayout: Boolean = false,
             target: Boolean? = true,
             aodEnabled: Boolean = false,
-        ) = ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
-            visualHandoffEligible = ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+        ) = ScenePolicy.shouldPrecommitKeyguardLayout(
+            visualHandoffEligible = ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = aodEnabled),
                 lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
                 nativeToLockScreenTarget = target,
@@ -363,14 +363,14 @@ class SceneAodBoundaryTest {
     @Test
     fun pendingAodTargetRejectsPreviousKeyguardStableSignal() {
         assertFalse(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = false,
                 toAod = false,
                 isAodAnimate = false,
             ),
         )
         assertTrue(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = false,
                 toAod = true,
                 isAodAnimate = false,
@@ -381,7 +381,7 @@ class SceneAodBoundaryTest {
     @Test
     fun keyguardBoundaryHandoffStopsWhenNativeTargetChanges() {
         val eligible = { target: Boolean? ->
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
                 nativeToLockScreenTarget = target,

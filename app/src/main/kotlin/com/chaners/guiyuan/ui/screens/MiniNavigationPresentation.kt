@@ -26,7 +26,7 @@ internal class MiniNavigationPresentation(
 
 /** Single animation writer for entrance, style-switch exit, and interruption recovery. */
 @Composable
-internal fun rememberMiniNavigationPresentation(
+internal fun rememberMiniNavPresentation(
     appearance: Appearance,
     shaderSupported: Boolean,
 ): MiniNavigationPresentation {

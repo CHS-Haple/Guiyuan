@@ -54,9 +54,9 @@ internal fun BatterySchemeManageMenu(
     onDelete: () -> Unit,
 ) {
     if (isRuntimeShaderSupported()) {
-        BatterySchemeGlassManageMenu(modifier, canCopy, onRename, onCopy, onDelete)
+        GlassSchemeManageMenu(modifier, canCopy, onRename, onCopy, onDelete)
     } else {
-        BatterySchemeNativeManageMenu(modifier, canCopy, onRename, onCopy, onDelete)
+        NativeSchemeManageMenu(modifier, canCopy, onRename, onCopy, onDelete)
     }
 }
 
@@ -89,7 +89,7 @@ private class GlassManageMenuState {
 }
 
 @Composable
-private fun BatterySchemeGlassManageMenu(
+private fun GlassSchemeManageMenu(
     modifier: Modifier,
     canCopy: Boolean,
     onRename: () -> Unit,
@@ -237,14 +237,14 @@ private fun GlassManageMenuItems(
 }
 
 @Composable
-private fun BatterySchemeNativeManageMenu(
+private fun NativeSchemeManageMenu(
     modifier: Modifier,
     canCopy: Boolean,
     onRename: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val entry = BatterySchemeNativeEntry(canCopy, onRename, onCopy, onDelete)
+    val entry = NativeSchemeMenuEntry(canCopy, onRename, onCopy, onDelete)
 
     TooltipBox(text = stringResource(R.string.battery_custom_scheme_manage)) {
         OverlayIconDropdownMenu(
@@ -259,7 +259,7 @@ private fun BatterySchemeNativeManageMenu(
     }
 }
 @Composable
-private fun BatterySchemeNativeEntry(
+private fun NativeSchemeMenuEntry(
     canCopy: Boolean,
     onRename: () -> Unit,
     onCopy: () -> Unit,

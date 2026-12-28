@@ -30,7 +30,7 @@ class VisualCfgProfileDefaultsTest {
     @Test
     fun allProfilesUseRequestedTopScaleDefaults() {
         assertEquals(1.2f, BATTERY_TOP_TEXT_UI_SCALE_DEFAULT, 0.0001f)
-        assertEquals(1f, BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT, 0.0001f)
+        assertEquals(1f, TOP_CHARGING_ICON_UI_SCALE_DEFAULT, 0.0001f)
         for (layout in ContentLayout.entries) {
             val settings = VisualCfg(layout = layout)
             assertEquals(1.2f, topTextUiScale(settings.topTextScale), 0.0001f)
@@ -84,7 +84,7 @@ class VisualCfgProfileDefaultsTest {
         assertEquals(old105, topChargingIconScaleRaw(1f), 0.0001f)
         assertEquals(oldReference, VisualCfg(topChargingIconScale = oldReference).normalized().topChargingIconScale, 0.0001f)
         assertEquals(1f / 1.05f, topChargingIconUiScale(oldReference), 0.0001f)
-        assertEquals(1.05f, old105 / BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE, 0.0001f)
+        assertEquals(1.05f, old105 / TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE, 0.0001f)
         assertEquals(old105, topChargingIconScaleRaw(Float.NaN), 0.0001f)
     }
 
@@ -92,8 +92,8 @@ class VisualCfgProfileDefaultsTest {
     fun batteryTopScaleRangesAreFortyToOneHundredSixtyPercent() {
         assertEquals(0.4f, BATTERY_TOP_TEXT_UI_SCALE_MIN, 0.0001f)
         assertEquals(1.6f, BATTERY_TOP_TEXT_UI_SCALE_MAX, 0.0001f)
-        assertEquals(0.4f, BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN, 0.0001f)
-        assertEquals(1.6f, BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX, 0.0001f)
+        assertEquals(0.4f, TOP_CHARGING_ICON_UI_SCALE_MIN, 0.0001f)
+        assertEquals(1.6f, TOP_CHARGING_ICON_UI_SCALE_MAX, 0.0001f)
 
         assertEquals(
             0.4f,

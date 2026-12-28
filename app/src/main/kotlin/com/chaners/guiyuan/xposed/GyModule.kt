@@ -410,7 +410,7 @@ class GyModule : XposedModule() {
 
         if (takeover == null) {
             val unhookFailed = SysUiHotReload.releaseOldHooks(param)
-            SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(restored.host)
+            SysUiHotReload.requestHomeRelayoutAfterTransferFailure(restored.host)
             Log.w(TAG, "Hot Reload hook takeover unavailable; restart SystemUI")
             logDiagnostic(
                 level = Log.ERROR,
@@ -429,7 +429,7 @@ class GyModule : XposedModule() {
         val capture = SysUiHostRegistry.restore(restored.host)
         val hostView = capture?.host as? android.view.View
         if (capture == null || hostView?.isAttachedToWindow != true) {
-            SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(restored.host)
+            SysUiHotReload.requestHomeRelayoutAfterTransferFailure(restored.host)
             logDiagnostic(
                 level = Log.WARN,
                 event = "hotReload.complete",
@@ -578,7 +578,7 @@ class GyModule : XposedModule() {
                 }
             }
             if (!restoreCompleted) {
-                SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+                SysUiHotReload.requestHomeRelayoutAfterTransferFailure(capture.host)
                 logDiagnostic(
                     level = Log.ERROR,
                     event = "hotReload.complete",
@@ -590,7 +590,7 @@ class GyModule : XposedModule() {
                 return@runCatching
             }
         }.onFailure { error ->
-            SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+            SysUiHotReload.requestHomeRelayoutAfterTransferFailure(capture.host)
             reportHotReloadFailure(error)
             log(Log.ERROR, TAG, "Hot reload failed restartScope=true", error)
         }
@@ -733,7 +733,7 @@ class GyModule : XposedModule() {
                     "restartScope" to true,
                 )
                 // The old generation released native masks; do not claim Home ownership.
-                SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+                SysUiHotReload.requestHomeRelayoutAfterTransferFailure(capture.host)
                 return@runCatching
             }
 
@@ -751,7 +751,7 @@ class GyModule : XposedModule() {
                         "reason" to "legacy-participant-removed-native-mask-state-untrusted",
                         "restartScope" to true,
                     )
-                    SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+                    SysUiHotReload.requestHomeRelayoutAfterTransferFailure(capture.host)
                     return@runCatching
                 }
                 is SysUiPresentationOwner.LegacyCleanupResult.Failure -> {
@@ -763,7 +763,7 @@ class GyModule : XposedModule() {
                         "reason" to legacy.reason,
                         "restartScope" to true,
                     )
-                    SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+                    SysUiHotReload.requestHomeRelayoutAfterTransferFailure(capture.host)
                     return@runCatching
                 }
             }
@@ -862,7 +862,7 @@ class GyModule : XposedModule() {
             )
         }.onFailure { error ->
             retireFailedHostAttach(capture.host, error)
-            SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(capture.host)
+            SysUiHotReload.requestHomeRelayoutAfterTransferFailure(capture.host)
             SysUiHostRegistry.discardIfCurrent(capture.host)
             reportHotReloadFailure(error)
             log(Log.ERROR, TAG, "Hot reload main-thread restore failed", error)
@@ -1180,7 +1180,7 @@ class GyModule : XposedModule() {
             ccSourceInstalled = handles.size == expectedHooks
             // Home yields Control Center only after the projected native
             // carrier is structurally ready.
-            HomeRenderSession.onControlCenterAuthorityChanged(true)
+            HomeRenderSession.onCcAuthorityChanged(true)
             logDiagnostic(
                 level = if (ccSourceInstalled) Log.INFO else Log.WARN,
                 event = "source.install",
@@ -1194,7 +1194,7 @@ class GyModule : XposedModule() {
         }.onFailure { error ->
             SysUiHotReload.rethrowFatal(error)
             ccSourceInstalled = false
-            HomeRenderSession.onControlCenterAuthorityChanged(true)
+            HomeRenderSession.onCcAuthorityChanged(true)
             logDiagnostic(
                 level = Log.ERROR,
                 event = "source.install",
@@ -1258,7 +1258,7 @@ class GyModule : XposedModule() {
             update.fraction != null &&
             lastMobileTargetProbeSummary == null
         ) {
-            CcTransitionOwner.latestMobileTargetProbeDiagnostic()?.let { summary ->
+            CcTransitionOwner.latestMobileTargetDiagnostic()?.let { summary ->
                 lastMobileTargetProbeSummary = summary
                 logDiagnostic(
                     level = Log.INFO,
@@ -1315,7 +1315,7 @@ class GyModule : XposedModule() {
             lastBatteryNumberProbeSummary == null
         ) {
             val batteryNumberProbe =
-                CcTransitionOwner.latestBatteryNumberProbeDiagnostic()
+                CcTransitionOwner.latestBatteryNumberDiagnostic()
             if (batteryNumberProbe != null) {
                 lastBatteryNumberProbeSummary = batteryNumberProbe
                 logDiagnostic(
@@ -1389,7 +1389,7 @@ class GyModule : XposedModule() {
         val incomingBoundaryReady =
             incomingKeyguardReadyForCc()
         val effectiveSourceScene =
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = reportedSourceScene,
                 steadySourceScene = steadyStatusSourceScene,
                 lastStableFamilyScene = stableFamilyScene,
@@ -1472,7 +1472,7 @@ class GyModule : XposedModule() {
                 settings.keyguard &&
                 keyguardPresentationReady
         val nextEligible =
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = settings.enabled && !failNativeGate.suspended,
                 sourceScene = sourceScene,
                 keyguardEnabled = keyguardEligible,
@@ -1803,7 +1803,7 @@ class GyModule : XposedModule() {
         )
         val changed = yielded != ccHomeYieldedToPanel
         ccHomeYieldedToPanel = yielded
-        HomeRenderSession.onControlCenterAuthorityChanged(!yielded)
+        HomeRenderSession.onCcAuthorityChanged(!yielded)
         // The FAKE native lifetime and Guiyuan FAKE visual lifetime differ:
         // native CC may stay visible after fraction zero. Keep its ignored
         // slots until native hidden, but never paint two Guiyuan owners once
@@ -2347,7 +2347,7 @@ class GyModule : XposedModule() {
                 .homeCarrierVisible()
 
         if (
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallbackCandidate(
+            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
                 featureEnabled = settings.enabled,
                 keyguardEnabled = settings.keyguard,
                 aodEnabled = settings.aod,
@@ -2459,11 +2459,11 @@ class GyModule : XposedModule() {
         )
 
         val releaseTransientHomeKeyguard =
-            ScenePolicy.shouldReleaseTransientHomeKeyguardForDisabledAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
                 settings = settings,
                 homeNativeAodFallbackCandidate =
                     (homeAodFallback == HomeAodFallback.CANDIDATE),
-                homePresentationOwnedAtFullAodStart = homeOwnedAtStart,
+                homeOwnedAtFullAodStart = homeOwnedAtStart,
                 nativeToLockScreenTarget = target,
             )
         if (releaseTransientHomeKeyguard) {
@@ -2691,7 +2691,7 @@ class GyModule : XposedModule() {
 
         val settings = FeaturePrefsOwner.current()
         val eligible =
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = settings,
                 lastStableFamilyScene = stableFamilyScene,
                 nativeToLockScreenTarget = nativeToLockScreenTarget,
@@ -2727,14 +2727,14 @@ class GyModule : XposedModule() {
                 batteryWidth > carrierWidth &&
                 carrierWidth > 0
         val visualHandoffEligible =
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = settings,
                 lastStableFamilyScene = stableFamilyScene,
                 nativeToLockScreenTarget =
                     SysUiKeyguardNativeSignals.nativeToLockScreenTarget(resolution.host),
                 homeNativeAodFallbackActive = (homeAodFallback == HomeAodFallback.ACTIVE),
             )
-        val precommit = ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+        val precommit = ScenePolicy.shouldPrecommitKeyguardLayout(
             visualHandoffEligible = visualHandoffEligible,
             statusIconsPresentationAlpha = statusIconsAlphaAtArm,
             nativeAodLayout = nativeAodLayout,
@@ -3036,7 +3036,7 @@ class GyModule : XposedModule() {
         if (
             waiting != null &&
             !update.isAodAnimate &&
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = waiting.toLockScreen,
                 toAod = update.toAod,
                 isAodAnimate = update.isAodAnimate,
@@ -3064,7 +3064,7 @@ class GyModule : XposedModule() {
         // Battery toAod is not the destination while native animateFullAod runs.
         val activateHomeNativeAodFallback =
             aodWindow !is AodWindow.Running &&
-                ScenePolicy.shouldConsumeHomeNativeAodFallbackOnAodState(
+                ScenePolicy.shouldConsumeHomeNativeAodFallback(
                 candidateActive = (homeAodFallback == HomeAodFallback.CANDIDATE),
                 settings = settings,
                 toAod = update.toAod,
@@ -3300,7 +3300,7 @@ class GyModule : XposedModule() {
         ) {
             val settings = FeaturePrefsOwner.current()
             if (
-                SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallbackCandidate(
+                SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
                     featureEnabled = settings.enabled,
                     keyguardEnabled = settings.keyguard,
                     aodEnabled = settings.aod,
@@ -3402,7 +3402,7 @@ class GyModule : XposedModule() {
         val waiting = aodWindow as? AodWindow.Waiting
         if (
             waiting != null &&
-            !SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            !SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = waiting.toLockScreen,
                 toAod = update.toAod,
                 isAodAnimate = update.isAodAnimate,
@@ -3697,7 +3697,7 @@ class GyModule : XposedModule() {
                 sinks = KeyguardRenderSession.Sinks(
                     onEvent = ::logRuntimeEvent,
                     isDetailedDiagnosticsEnabled = { deepDiagnosticsEnabled },
-                    onPresentationReadinessChanged = { ready ->
+                    onReadinessChanged = { ready ->
                         onKeyguardReadyChanged(
                             ready = ready,
                             source = source,
@@ -3743,7 +3743,7 @@ class GyModule : XposedModule() {
                 sinks = KeyguardRenderSession.Sinks(
                     onEvent = ::logRuntimeEvent,
                     isDetailedDiagnosticsEnabled = { deepDiagnosticsEnabled },
-                    onPresentationReadinessChanged = { ready ->
+                    onReadinessChanged = { ready ->
                         onAodReadyChanged(
                             ready = ready,
                             source = source,
@@ -3841,7 +3841,7 @@ class GyModule : XposedModule() {
             val result =
                 SysUiPresentationOwner.activateKeyguard(
                     resolved = resolved.host,
-                    deferNativeLayoutOwnershipUntilCommit = visualOnlyBoundary,
+                    deferNativeLayoutOwnership = visualOnlyBoundary,
                     onEvent = ::logRuntimeEvent,
                     onFailNative = ::onKeyguardRuntimeFailure,
                     onReady = { active ->
@@ -4498,7 +4498,7 @@ class GyModule : XposedModule() {
                     // still owns the scene (notably during rotation). Copy
                     // the coordinator's actual state instead of resetting
                     // the new session to Home-eligible until another CC edge.
-                    initialControlCenterAllowsHome = !ccHomeYieldedToPanel,
+                    initialCcAllowsHome = !ccHomeYieldedToPanel,
                     initialTintState = rendererInitialTintState,
                     allowLiveTintSeed = allowLiveTintSeed,
                     sinks = HomeRenderSession.Sinks(
@@ -4513,7 +4513,7 @@ class GyModule : XposedModule() {
                                 }
                             }
                         },
-                        onPresentationReadinessChanged = { ready, readinessSource ->
+                        onReadinessChanged = { ready, readinessSource ->
                             rendererReadyOnAttach = ready
                             onHomeReadyChanged(host, ready, source, readinessSource)
                         },
@@ -4590,7 +4590,7 @@ class GyModule : XposedModule() {
             if (homePrearmed) {
                 SysUiPresentationOwner.deactivate("hotReload-prearm-renderer-not-ready")
             } else {
-                SysUiHotReload.requestNativeHomeRelayoutAfterFailedTransfer(host)
+                SysUiHotReload.requestHomeRelayoutAfterTransferFailure(host)
             }
         }
 

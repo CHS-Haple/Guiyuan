@@ -38,23 +38,23 @@ class PreviewSandboxNativeResourceTest {
         val wifi = PreviewCenterSource.WIFI
         val mobile = PreviewCenterSource.MOBILE
         assertEquals(listOf("stat_sys_wifi_out"),
-            previewNetworkActivityResourceNames(wifi, PreviewNetworkActivity.UPLOAD))
+            previewActivityResourceNames(wifi, PreviewNetworkActivity.UPLOAD))
         assertEquals(listOf("stat_sys_wifi_in"),
-            previewNetworkActivityResourceNames(wifi, PreviewNetworkActivity.DOWNLOAD))
+            previewActivityResourceNames(wifi, PreviewNetworkActivity.DOWNLOAD))
         assertEquals(listOf("stat_sys_wifi_inout"),
-            previewNetworkActivityResourceNames(wifi, PreviewNetworkActivity.BOTH))
+            previewActivityResourceNames(wifi, PreviewNetworkActivity.BOTH))
         assertEquals(listOf("stat_sys_signal_out_left", "stat_sys_signal_out"),
-            previewNetworkActivityResourceNames(mobile, PreviewNetworkActivity.UPLOAD))
+            previewActivityResourceNames(mobile, PreviewNetworkActivity.UPLOAD))
         assertEquals(listOf("stat_sys_signal_in_left", "stat_sys_signal_in"),
-            previewNetworkActivityResourceNames(mobile, PreviewNetworkActivity.DOWNLOAD))
+            previewActivityResourceNames(mobile, PreviewNetworkActivity.DOWNLOAD))
         assertEquals(listOf("stat_sys_signal_inout_left", "stat_sys_signal_inout"),
-            previewNetworkActivityResourceNames(mobile, PreviewNetworkActivity.BOTH))
-        assertTrue(previewNetworkActivityResourceNames(wifi, PreviewNetworkActivity.IDLE).isEmpty())
+            previewActivityResourceNames(mobile, PreviewNetworkActivity.BOTH))
+        assertTrue(previewActivityResourceNames(wifi, PreviewNetworkActivity.IDLE).isEmpty())
         assertEquals(
             listOf("stat_sys_signal_data_left"),
-            previewNetworkActivityResourceNames(mobile, PreviewNetworkActivity.IDLE),
+            previewActivityResourceNames(mobile, PreviewNetworkActivity.IDLE),
         )
-        assertTrue(previewNetworkActivityResourceNames(PreviewCenterSource.AIRPLANE,
+        assertTrue(previewActivityResourceNames(PreviewCenterSource.AIRPLANE,
             PreviewNetworkActivity.BOTH).isEmpty())
         assertEquals(PreviewNetworkActivity.BOTH, PreviewSandboxUiState().networkActivity)
     }

@@ -123,11 +123,11 @@ internal object CcTransitionOwner {
             ":drawable=" + (current?.visualState() ?: "none")
 
     @Synchronized
-    fun latestBatteryNumberProbeDiagnostic(): String? =
+    fun latestBatteryNumberDiagnostic(): String? =
         current?.batteryNumberProbe()
 
     @Synchronized
-    fun latestMobileTargetProbeDiagnostic(): String? =
+    fun latestMobileTargetDiagnostic(): String? =
         current?.mobileTargetProbe()
 
     @Synchronized
@@ -272,7 +272,7 @@ internal object CcTransitionOwner {
         )
         private val mobileSubIdFields = HashMap<Class<*>, Field?>()
         private val targetCache = HashMap<TargetCacheKey, TargetWitness>()
-        private var frozenAdditionalMobileTargets: List<TargetWitness>? = null
+        private var frozenExtraMobileTargets: List<TargetWitness>? = null
         private val mobileTargetsDirty = AtomicBoolean(false)
         private val nativeChildren = ArrayList<View>()
         // Native children can change while the icon container keeps the same bounds.
@@ -403,7 +403,7 @@ internal object CcTransitionOwner {
                                 ?.preferredSlots
                                 ?.any { it == MOBILE_SLOT || it == STACKED_MOBILE_SLOT } == true
                         }
-                        frozenAdditionalMobileTargets = null
+                        frozenExtraMobileTargets = null
                         // Reuse the existing width-retarget path if native membership changed.
                         reservationLayout = null
                     }
@@ -932,7 +932,7 @@ internal object CcTransitionOwner {
                 frozenReservationSpans = null
                 reservationLayout = null
                 reservationRetarget = null
-                frozenAdditionalMobileTargets = null
+                frozenExtraMobileTargets = null
             }
             // Source content can change without a native FINAL layout change.
             // Retarget its held reservation instead of snapping to a new width.
@@ -1993,7 +1993,7 @@ internal object CcTransitionOwner {
                     preferredMobileSubId = preferredMobileSubId,
                 )
             val state = StatusStateStore.snapshot()
-            resolveFrozenAdditionalMobileTargets(primary).forEach { witness ->
+            resolveFrozenExtraMobileTargets(primary).forEach { witness ->
                 val subId = witness.subscriptionId ?: return@forEach
                 val level =
                     when (val signal = state.mobile[subId]?.signal) {
@@ -2716,7 +2716,7 @@ internal object CcTransitionOwner {
                         target = mobileSpec.target,
                         preferredMobileSubId = preferredMobileSubId,
                     )
-                resolveFrozenAdditionalMobileTargets(primary).forEach { witness ->
+                resolveFrozenExtraMobileTargets(primary).forEach { witness ->
                     val slot = witness.slotView
                     slot.getLocationInWindow(targetLocation)
                     val sourceA = logicalSourceX(mobileSpec.sourceBounds.left)
@@ -2781,7 +2781,7 @@ internal object CcTransitionOwner {
                 target = target,
                 preferredMobileSubId = model.effectiveDataSubscriptionId.takeIf { it >= 0 },
             ) ?: return null
-            val witnesses = listOf(primary) + resolveFrozenAdditionalMobileTargets(primary)
+            val witnesses = listOf(primary) + resolveFrozenExtraMobileTargets(primary)
             if (witnesses.size != visibleRoots.size ||
                 witnesses.map { it.slotView }.toSet() != visibleRoots.toSet() ||
                 witnesses.any { it.opticalView?.let(::isReliableSemanticTarget) != true }
@@ -2949,7 +2949,7 @@ internal object CcTransitionOwner {
                         resolveBatteryNumberTargetWitness()
 
                     StatusPainter.TransitionTarget.BatteryChargingIcon ->
-                        resolveBatteryChargingIconTargetWitness()
+                        resolveChargingIconTargetWitness()
 
                     StatusPainter.TransitionTarget.NetworkActivity -> null
 
@@ -3060,10 +3060,10 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun resolveFrozenAdditionalMobileTargets(
+        private fun resolveFrozenExtraMobileTargets(
             primary: TargetWitness?,
         ): List<TargetWitness> {
-            frozenAdditionalMobileTargets?.let { targets ->
+            frozenExtraMobileTargets?.let { targets ->
                 if (targets.all { target ->
                         target.slotView.visibility == View.VISIBLE &&
                             isUsableSlotView(target.slotView) &&
@@ -3080,12 +3080,12 @@ internal object CcTransitionOwner {
                     return targets
                 }
             }
-            val resolved = resolveAdditionalMobileTargets(primary)
-            frozenAdditionalMobileTargets = resolved
+            val resolved = resolveExtraMobileTargets(primary)
+            frozenExtraMobileTargets = resolved
             return resolved
         }
 
-        private fun resolveAdditionalMobileTargets(
+        private fun resolveExtraMobileTargets(
             primary: TargetWitness?,
         ): List<TargetWitness> {
             val target =
@@ -3408,7 +3408,7 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun resolveBatteryChargingIconTargetWitness(): TargetWitness? {
+        private fun resolveChargingIconTargetWitness(): TargetWitness? {
             val chargingView =
                 readViewField(finalBattery, "mBatteryChargingView") as? ImageView
                     ?: return null

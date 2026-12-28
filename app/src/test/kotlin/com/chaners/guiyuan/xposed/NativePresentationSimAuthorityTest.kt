@@ -109,7 +109,7 @@ class NativePresentationSimAuthorityTest {
     }
 
     @Test
-    fun semanticActiveSubscriptionsRemainFallbackWhenPlatformAuthorityUnavailable() {
+    fun semanticSubscriptionsFallbackWithoutPlatformAuthority() {
         val resolved =
             NativeSubscriptionPolicy.resolveActiveSubIds(
                 boundSubscriptionIds = listOf(1, 4),

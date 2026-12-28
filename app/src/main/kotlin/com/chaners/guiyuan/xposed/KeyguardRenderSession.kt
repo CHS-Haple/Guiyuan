@@ -34,7 +34,7 @@ internal object KeyguardRenderSession {
     internal class Sinks(
         val onEvent: (String) -> Unit,
         val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        val onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+        val onReadinessChanged: ((Boolean) -> Unit)? = null,
     )
 
     @Synchronized
@@ -88,7 +88,7 @@ internal object KeyguardRenderSession {
             existing.retarget(
                 scene = scene,
                 featureEnabled = featureEnabled,
-                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
+                onReadinessChanged = sinks.onReadinessChanged,
             )
             existing.update(StatusStateStore.snapshot())
             return null
@@ -105,7 +105,7 @@ internal object KeyguardRenderSession {
                 isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
                 scene = scene,
                 initialFeatureEnabled = featureEnabled,
-                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
+                onReadinessChanged = sinks.onReadinessChanged,
             )
         current = session
         session.start()
@@ -224,7 +224,7 @@ internal object KeyguardRenderSession {
         private val isDetailedDiagnosticsEnabled: () -> Boolean,
         private var scene: Scene,
         initialFeatureEnabled: Boolean,
-        private var onPresentationReadinessChanged: ((Boolean) -> Unit)?,
+        private var onReadinessChanged: ((Boolean) -> Unit)?,
     ) : View.OnAttachStateChangeListener {
         private val host = WeakReference(resolved.host)
         private val systemIcons = WeakReference(resolved.systemIcons)
@@ -298,12 +298,12 @@ internal object KeyguardRenderSession {
         fun retarget(
             scene: Scene,
             featureEnabled: Boolean,
-            onPresentationReadinessChanged: ((Boolean) -> Unit)?,
+            onReadinessChanged: ((Boolean) -> Unit)?,
         ) {
             val changedScene = this.scene != scene
             this.scene = scene
             this.featureEnabled = featureEnabled
-            this.onPresentationReadinessChanged = onPresentationReadinessChanged
+            this.onReadinessChanged = onReadinessChanged
             if (changedScene) {
                 renderView.setDiagnosticSurface(if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD)
                 stopFollowingIconAlpha()
@@ -719,7 +719,7 @@ internal object KeyguardRenderSession {
                     " sceneEligible=true" +
                     " aodOwned=" + scene.aodOwned
             }
-            onPresentationReadinessChanged?.invoke(ready)
+            onReadinessChanged?.invoke(ready)
         }
 
         private inline fun emitEvent(message: () -> String) {

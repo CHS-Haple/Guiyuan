@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 
-internal data class PreviewSandboxNetworkOptions(
+internal data class SandboxNetworkOptions(
     val networkMode: List<String>,
     val dataSim: List<String>,
     val dualSim: List<String>,
@@ -14,22 +14,22 @@ internal data class PreviewSandboxNetworkOptions(
     val activity: List<String>,
 )
 
-internal data class PreviewSandboxBatteryOptions(
+internal data class SandboxBatteryOptions(
     val modes: List<String>,
     val charging: List<String>,
 )
 
 internal data class PreviewSandboxOptions(
-    val network: PreviewSandboxNetworkOptions,
-    val battery: PreviewSandboxBatteryOptions,
+    val network: SandboxNetworkOptions,
+    val battery: SandboxBatteryOptions,
 )
 
 @Composable
 internal fun previewSandboxOptions(): PreviewSandboxOptions =
-    PreviewSandboxOptions(previewSandboxNetworkOptions(), previewSandboxBatteryOptions())
+    PreviewSandboxOptions(sandboxNetworkOptions(), sandboxBatteryOptions())
 
 @Composable
-private fun previewSandboxNetworkOptions(): PreviewSandboxNetworkOptions {
+private fun sandboxNetworkOptions(): SandboxNetworkOptions {
     val networkModeOptions =
         listOf(
             stringResource(R.string.home_preview_network_none),
@@ -74,14 +74,14 @@ private fun previewSandboxNetworkOptions(): PreviewSandboxNetworkOptions {
         stringResource(R.string.home_preview_activity_idle),
     )
 
-    return PreviewSandboxNetworkOptions(
+    return SandboxNetworkOptions(
         networkModeOptions, dataSimOptions, dualSimOptions, mobileNetworkChoices,
         mobileNetworkOptions, wifiOptions, networkActivityOptions,
     )
 }
 
 @Composable
-private fun previewSandboxBatteryOptions(): PreviewSandboxBatteryOptions {
+private fun sandboxBatteryOptions(): SandboxBatteryOptions {
     val batteryModeOptions =
         listOf(
             stringResource(R.string.home_preview_battery_mode_balanced),
@@ -97,5 +97,5 @@ private fun previewSandboxBatteryOptions(): PreviewSandboxBatteryOptions {
         )
 
 
-    return PreviewSandboxBatteryOptions(batteryModeOptions, chargingOptions)
+    return SandboxBatteryOptions(batteryModeOptions, chargingOptions)
 }

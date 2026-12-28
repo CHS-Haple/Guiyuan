@@ -70,7 +70,7 @@ fun BoxScope.GlassSecondaryPopup(
         label = "glassSecondaryBounds",
     ) { if (it) 1f else 0f }
     val active = show || state.currentState || !state.isIdle
-    val backProgress = rememberSecondaryPopupBackProgress(show, active, onDismissRequest, materialAnchor)
+    val backProgress = rememberSecondaryBackProgress(show, active, onDismissRequest, materialAnchor)
     ObserveSecondaryPopupFinish(show, state, onDismissFinished)
     if (!active) return
     val direction = LocalLayoutDirection.current
@@ -104,7 +104,7 @@ fun BoxScope.GlassSecondaryPopup(
 
 /** Shares the one predictive Back owner with its primary anchor until detachment. */
 @Composable
-private fun rememberSecondaryPopupBackProgress(
+private fun rememberSecondaryBackProgress(
     show: Boolean,
     active: Boolean,
     onDismissRequest: () -> Unit,

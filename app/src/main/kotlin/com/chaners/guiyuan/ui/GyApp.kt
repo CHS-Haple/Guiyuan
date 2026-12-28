@@ -59,13 +59,13 @@ import com.chaners.guiyuan.ui.screens.PerformanceTestScreen
 import com.chaners.guiyuan.ui.screens.PerformanceHistoryScreen
 import com.chaners.guiyuan.ui.screens.PerformanceTaskScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxScreen
-import com.chaners.guiyuan.ui.screens.PreviewSandboxBatteryActions
-import com.chaners.guiyuan.ui.screens.PreviewSandboxSimSelectionActions
-import com.chaners.guiyuan.ui.screens.PreviewSandboxSim2Actions
-import com.chaners.guiyuan.ui.screens.PreviewSandboxSim1Actions
-import com.chaners.guiyuan.ui.screens.PreviewSandboxSimActions
-import com.chaners.guiyuan.ui.screens.PreviewSandboxNetworkActions
-import com.chaners.guiyuan.ui.screens.PreviewSandboxUiActions
+import com.chaners.guiyuan.ui.screens.SandboxBatteryActions
+import com.chaners.guiyuan.ui.screens.SandboxSimSelectionActions
+import com.chaners.guiyuan.ui.screens.SandboxSim2Actions
+import com.chaners.guiyuan.ui.screens.SandboxSim1Actions
+import com.chaners.guiyuan.ui.screens.SandboxSimActions
+import com.chaners.guiyuan.ui.screens.SandboxNetworkActions
+import com.chaners.guiyuan.ui.screens.SandboxUiActions
 import com.chaners.guiyuan.ui.screens.PreviewSandboxActions
 import com.chaners.guiyuan.ui.screens.PreviewSandboxDisplay
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
@@ -434,7 +434,7 @@ private fun PreviewSandboxRoute(
         PreviewSandboxScreen(
             display = display.copy(dark = previewDark),
             actions = previewSandboxActions(
-                ui = PreviewSandboxUiActions(
+                ui = SandboxUiActions(
                     onParasiteChange = sandbox.onSandboxToggle,
                     onToggleTheme = { sandboxDark = !previewDark },
                     onBack = {
@@ -450,11 +450,11 @@ private fun PreviewSandboxRoute(
 
 // Field actions edit the existing route-owned selection, never the projected state.
 private fun previewSandboxActions(
-    ui: PreviewSandboxUiActions,
+    ui: SandboxUiActions,
     selection: MutableState<PreviewSandboxUiState>,
 ): PreviewSandboxActions = PreviewSandboxActions(
     ui = ui,
-    network = PreviewSandboxNetworkActions(
+    network = SandboxNetworkActions(
         onAirplaneModeChange = { selection.value = selection.value.copy(airplaneMode = it) },
         onNetworkModeChange = { selection.value = selection.value.selectPreviewNetworkMode(it) },
         onWifiStateChange = { selection.value = selection.value.copy(wifiState = it) },
@@ -463,21 +463,21 @@ private fun previewSandboxActions(
         onNetworkActivityChange = { selection.value = selection.value.copy(networkActivity = it) },
         onVpnVisibleChange = { selection.value = selection.value.copy(vpnVisible = it) },
     ),
-    sims = PreviewSandboxSimActions(
-        first = PreviewSandboxSim1Actions(
+    sims = SandboxSimActions(
+        first = SandboxSim1Actions(
             onMobileNetworkChange = { selection.value = selection.value.copy(mobileNetwork = it) },
             onMobileSignalLevelChange = { selection.value = selection.value.copy(mobileSignalLevel = it) },
         ),
-        second = PreviewSandboxSim2Actions(
+        second = SandboxSim2Actions(
             onSim2SignalLevelChange = { selection.value = selection.value.copy(sim2SignalLevel = it) },
             onSim2NetworkChange = { selection.value = selection.value.copy(sim2MobileNetwork = it) },
         ),
-        selection = PreviewSandboxSimSelectionActions(
+        selection = SandboxSimSelectionActions(
             onDataSimChange = { selection.value = selection.value.copy(dataSim = it) },
             onSimCardsChange = { selection.value = selection.value.copy(simCards = it) },
         ),
     ),
-    battery = PreviewSandboxBatteryActions(
+    battery = SandboxBatteryActions(
         onBatteryPercentChange = { selection.value = selection.value.copy(batteryPercent = it) },
         onBatteryModeChange = { selection.value = selection.value.copy(batteryMode = it) },
         onChargingStateChange = { selection.value = selection.value.copy(chargingState = it) },

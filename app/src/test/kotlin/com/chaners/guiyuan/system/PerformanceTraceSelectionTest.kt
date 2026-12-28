@@ -8,7 +8,7 @@ import org.junit.Test
 
 class PerformanceTraceSelectionTest {
     @Test
-    fun traceSelectionPublishesImmediatelyWithoutReadingEnvironmentOrStartingWork() = runBlocking {
+    fun traceSelectionPublishesImmediatelyWithoutEnvironmentOrWork() = runBlocking {
         var timeoutReads = 0
         var samples = 0
         val environment = TestPerformanceEnvironment().apply {

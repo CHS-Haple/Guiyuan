@@ -56,7 +56,7 @@ internal fun MiniNavigationPreview(
     dark: Boolean,
 ) {
     val shaderSupported = isRuntimeShaderSupported()
-    val presentation = rememberMiniNavigationPresentation(appearance, shaderSupported)
+    val presentation = rememberMiniNavPresentation(appearance, shaderSupported)
     val displayed = if (
         appearance.navStyle == presentation.style && appearance.navEnabled == presentation.enabled
     ) appearance else appearance.copy(navStyle = presentation.style, navEnabled = presentation.enabled)

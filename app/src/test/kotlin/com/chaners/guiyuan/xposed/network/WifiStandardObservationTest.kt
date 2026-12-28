@@ -6,7 +6,7 @@ import org.junit.Test
 
 class WifiStandardObservationTest {
     @Test
-    fun reloadSeedsSuppressedRawOnlyForMatchingFilteredStateAndPreservesNewReceipts() {
+    fun reloadSeedsMatchingSuppressedStateAndKeepsNewReceipts() {
         val flow = Any()
         val restored = WifiStandardObservation()
         assertEquals(

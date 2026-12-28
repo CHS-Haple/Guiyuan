@@ -59,7 +59,7 @@ internal object SceneCcPolicy {
             visualBoundaryReached &&
             hostAttached
 
-    fun retainedTransitionSourceWitnessAvailable(
+    fun hasRetainedSourceWitness(
         widthPx: Int,
         heightPx: Int,
         hostAttached: Boolean,
@@ -68,7 +68,7 @@ internal object SceneCcPolicy {
             heightPx > 0 &&
             hostAttached
 
-    fun resolveControlCenterSourceScene(
+    fun resolveCcSourceScene(
         reportedSourceScene: SourceScene,
         steadySourceScene: SourceScene,
         lastStableFamilyScene: StableKeyguardAodScene = StableKeyguardAodScene.UNKNOWN,
@@ -101,7 +101,7 @@ internal object SceneCcPolicy {
         }
     }
 
-    fun controlCenterProjectionEligible(
+    fun ccProjectionEligible(
         featureEnabled: Boolean,
         sourceScene: SourceScene,
         keyguardEnabled: Boolean,
@@ -143,7 +143,7 @@ internal object SceneAodBoundaryPolicy {
         }
     }
 
-    fun shouldArmHomeNativeAodFallbackCandidate(
+    fun shouldArmHomeNativeAodFallback(
         featureEnabled: Boolean,
         keyguardEnabled: Boolean,
         aodEnabled: Boolean,
@@ -156,7 +156,7 @@ internal object SceneAodBoundaryPolicy {
             homePresentationOwned &&
             homeOriginConfirmed
 
-    fun fullAodPendingTargetReachedStableState(
+    fun hasFullAodTargetSettled(
         pendingTargetToLockScreen: Boolean?,
         toAod: Boolean,
         isAodAnimate: Boolean,

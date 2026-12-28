@@ -92,7 +92,7 @@ internal object ScenePolicy {
         val feature = input.feature
         val scene = input.scene
         if (feature.isAodAnimate) {
-            return resolveAnimatingKeyguardAodProjection(input)
+            return resolveAnimatingProjection(input)
         }
         if (SysUiKeyguardAodPolicy.isStableAod(feature.toAod, feature.isAodAnimate)) {
             return if (feature.aodEnabled) KeyguardAodProjection.AOD else KeyguardAodProjection.NATIVE
@@ -122,7 +122,7 @@ internal object ScenePolicy {
             homePresentationOwned &&
             nativeToLockScreenTarget == false
 
-    fun shouldUseKeyguardBoundaryVisualHandoff(
+    fun shouldHandoffKeyguardVisuals(
         settings: FeatureCfg,
         lastStableFamilyScene: StableKeyguardAodScene,
         nativeToLockScreenTarget: Boolean?,
@@ -136,7 +136,7 @@ internal object ScenePolicy {
             nativeToLockScreenTarget == true
 
     // The caller first proves the scene handoff; this stage checks only native geometry.
-    fun shouldPrecommitKeyguardBoundaryLayout(
+    fun shouldPrecommitKeyguardLayout(
         visualHandoffEligible: Boolean,
         statusIconsPresentationAlpha: Float?,
         nativeAodLayout: Boolean = false,
@@ -146,7 +146,7 @@ internal object ScenePolicy {
             (statusIconsPresentationAlpha == 0f ||
                 (statusIconsPresentationAlpha == 1f && nativeAodLayout))
 
-    fun shouldConsumeHomeNativeAodFallbackOnAodState(
+    fun shouldConsumeHomeNativeAodFallback(
         candidateActive: Boolean,
         settings: FeatureCfg,
         toAod: Boolean,
@@ -159,17 +159,17 @@ internal object ScenePolicy {
             toAod &&
             isAodAnimate
 
-    fun shouldReleaseTransientHomeKeyguardForDisabledAod(
+    fun shouldReleaseHomeKeyguardForNativeAod(
         settings: FeatureCfg,
         homeNativeAodFallbackCandidate: Boolean,
-        homePresentationOwnedAtFullAodStart: Boolean,
+        homeOwnedAtFullAodStart: Boolean,
         nativeToLockScreenTarget: Boolean?,
     ): Boolean =
         settings.enabled &&
             settings.keyguard &&
             !settings.aod &&
             homeNativeAodFallbackCandidate &&
-            homePresentationOwnedAtFullAodStart &&
+            homeOwnedAtFullAodStart &&
             nativeToLockScreenTarget == false
 
     // Native AOD target facts determine eligibility, not the overlay's own lease.
@@ -192,7 +192,7 @@ internal object ScenePolicy {
     ): Boolean =
         eligible && nativeHandoffActive && keyguardClaimed && animatedBatteryMode
 
-    internal fun resolveAnimatingKeyguardAodProjection(
+    internal fun resolveAnimatingProjection(
         input: KeyguardAodProjectionInputs,
     ): KeyguardAodProjection {
         val keyguardEnabled = input.feature.keyguardEnabled

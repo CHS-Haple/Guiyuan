@@ -298,7 +298,7 @@ private fun RailWindowTrailingAction(
     actionProgress: State<Float>,
 ) {
     // Keep the exiting content mounted until the shared native show/hide clock finishes.
-    val presentedAction = rememberNavigationTrailingAction(action, actionProgress)
+    val presentedAction = rememberNavTrailingAction(action, actionProgress)
     if (presentedAction != null) {
         val actionSize = GlassNavigationRailDefaults.CollapsedHeight
         val density = LocalDensity.current

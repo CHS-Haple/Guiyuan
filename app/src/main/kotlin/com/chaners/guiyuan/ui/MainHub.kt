@@ -175,27 +175,27 @@ internal fun MainHub(
             TopLevelPager(
                 railWidth = if (useGlassRail) railContentWidth else 0.dp,
                 railProgress = railProgress,
-                bindings = TopLevelPagerBindings(
-                    scope = TopLevelPagerScope(
+                bindings = HubPagerBindings(
+                    scope = HubPagerScope(
                         pagerState = pagerState,
                         bottomPadding = innerPadding,
                         snackbar = featureSnackbarState,
                         selectedPage = pageSelection.selectedPage,
-                        search = TopLevelPageSearch(featureSearch, navigationActionSlot),
+                        search = HubPageSearch(featureSearch, navigationActionSlot),
                     ),
-                    user = TopLevelPagerUser(
+                    user = HubPagerUser(
                         lang = lang,
                         iconHidden = iconHidden,
                         swipeBackEnabled = appearance.swipeBack,
                         preview = previewState,
                     ),
-                    runtime = TopLevelPagerRuntime(
+                    runtime = HubPagerRuntime(
                         hotReloadInProgress = hotReloadInProgress,
                         restartInProgress = restartInProgress,
                         scopeRequestInProgress = scopeBusy,
                         hotReloadInNavigation = navigationActionSlot,
                     ),
-                    runtimeActions = TopLevelPagerRuntimeActions(
+                    runtimeActions = HubRuntimeActions(
                         restart = onRestart,
                         requestScope = {
                             if (app.canRestartScopes()) {
@@ -207,7 +207,7 @@ internal fun MainHub(
                         },
                         hotReload = requestHotReload,
                     ),
-                    settingsActions = TopLevelPagerSettingsActions(
+                    settingsActions = HubSettingsActions(
                         changeLang = onLangChange,
                         changeIconHidden = onIconHiddenChange,
                         changeSwipeBack = onSwipeBackChange,

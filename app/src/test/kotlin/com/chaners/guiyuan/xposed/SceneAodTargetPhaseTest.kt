@@ -7,7 +7,7 @@ class SceneAodTargetPhaseTest {
     @Test
     fun visualBoundaryWinsPendingTargetAndPreservesKeyguardAlpha() {
         fun project(alpha: Float) =
-            ScenePolicy.resolveAnimatingKeyguardAodProjection(
+            ScenePolicy.resolveAnimatingProjection(
                 ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,
@@ -37,7 +37,7 @@ class SceneAodTargetPhaseTest {
         assertEquals(ScenePolicy.KeyguardAodProjection.KEYGUARD, project(0.25f))
         assertEquals(
             ScenePolicy.KeyguardAodProjection.KEYGUARD,
-            ScenePolicy.resolveAnimatingKeyguardAodProjection(
+            ScenePolicy.resolveAnimatingProjection(
                 ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,
@@ -68,7 +68,7 @@ class SceneAodTargetPhaseTest {
     @Test
     fun pendingTargetHoldsStableOriginOnlyWithNativeTargetEvidence() {
         fun projectAod(ready: Boolean, target: Boolean?) =
-            ScenePolicy.resolveAnimatingKeyguardAodProjection(
+            ScenePolicy.resolveAnimatingProjection(
                 ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,
@@ -99,7 +99,7 @@ class SceneAodTargetPhaseTest {
         assertEquals(ScenePolicy.KeyguardAodProjection.NATIVE, projectAod(true, null))
         assertEquals(
             ScenePolicy.KeyguardAodProjection.KEYGUARD,
-            ScenePolicy.resolveAnimatingKeyguardAodProjection(
+            ScenePolicy.resolveAnimatingProjection(
                 ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,
@@ -130,7 +130,7 @@ class SceneAodTargetPhaseTest {
     @Test
     fun visualBoundaryRetainsAodOnlyWhenNativeDirectionAllowsIt() {
         fun project(target: Boolean, origin: ScenePolicy.StableKeyguardAodScene) =
-            ScenePolicy.resolveAnimatingKeyguardAodProjection(
+            ScenePolicy.resolveAnimatingProjection(
                 ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,
@@ -166,7 +166,7 @@ class SceneAodTargetPhaseTest {
         )
         assertEquals(
             ScenePolicy.KeyguardAodProjection.NATIVE,
-            ScenePolicy.resolveAnimatingKeyguardAodProjection(
+            ScenePolicy.resolveAnimatingProjection(
                 ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,
@@ -205,7 +205,7 @@ class SceneAodTargetPhaseTest {
             assertEquals(
                 "keyguard=${keyguard} origin=${origin} alpha=${alpha}",
                 expected,
-                ScenePolicy.resolveAnimatingKeyguardAodProjection(
+                ScenePolicy.resolveAnimatingProjection(
                     ScenePolicy.KeyguardAodProjectionInputs(
                     feature = ScenePolicy.AodFeatureFlags(
                         featureEnabled = true,

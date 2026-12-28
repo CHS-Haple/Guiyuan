@@ -349,7 +349,7 @@ internal fun PreviewSandboxUiState.toRenderModel(
             resources.drawableId(previewChargingResourceNames(chargingState)),
         networkActivityResId =
             resources.drawableId(
-                previewNetworkActivityResourceNames(
+                previewActivityResourceNames(
                     centerSource = previewCenterSource(),
                     state = networkActivity,
                 ),
@@ -388,7 +388,7 @@ internal fun previewWifiResourceNames(
 
 // All IDs are resolved against the installed SystemUI. Never substitute an
 // app-owned approximation when a requested native variant is unavailable.
-internal fun previewNetworkActivityResourceNames(
+internal fun previewActivityResourceNames(
     centerSource: PreviewCenterSource,
     state: PreviewNetworkActivity,
 ): List<String> =

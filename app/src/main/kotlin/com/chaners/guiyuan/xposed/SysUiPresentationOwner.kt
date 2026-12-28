@@ -539,7 +539,7 @@ internal object SysUiPresentationOwner {
     @Synchronized
     fun activateKeyguard(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
-        deferNativeLayoutOwnershipUntilCommit: Boolean = false,
+        deferNativeLayoutOwnership: Boolean = false,
         onEvent: (String) -> Unit,
         onFailNative: (String) -> Unit,
         onReady: (Result.Active) -> Unit,
@@ -548,8 +548,8 @@ internal object SysUiPresentationOwner {
             surface = KeyguardFamilySurface.KEYGUARD,
             resolved = resolved,
             preMaskBeforeLayout = false,
-            deferNativeLayoutOwnershipUntilCommit =
-                deferNativeLayoutOwnershipUntilCommit,
+            deferNativeLayoutOwnership =
+                deferNativeLayoutOwnership,
             handlers = KeyguardFamilyHandlers(onEvent, onFailNative, onReady),
         )
 
@@ -596,7 +596,7 @@ internal object SysUiPresentationOwner {
             surface = KeyguardFamilySurface.AOD,
             resolved = resolved,
             preMaskBeforeLayout = preMaskBeforeLayout,
-            deferNativeLayoutOwnershipUntilCommit = false,
+            deferNativeLayoutOwnership = false,
             handlers = KeyguardFamilyHandlers(onEvent, onFailNative, onReady),
         )
 
@@ -611,7 +611,7 @@ internal object SysUiPresentationOwner {
         surface: KeyguardFamilySurface,
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         preMaskBeforeLayout: Boolean,
-        deferNativeLayoutOwnershipUntilCommit: Boolean,
+        deferNativeLayoutOwnership: Boolean,
         handlers: KeyguardFamilyHandlers,
     ): Result {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
@@ -647,7 +647,7 @@ internal object SysUiPresentationOwner {
             surface = surface,
             resolved = resolved,
             preMaskBeforeLayout = preMaskBeforeLayout,
-            deferNativeLayoutOwnershipUntilCommit = deferNativeLayoutOwnershipUntilCommit,
+            deferNativeLayoutOwnership = deferNativeLayoutOwnership,
             contract = PresentationNativeContracts(
                 field, addMethod, setMethod, IgnoreScope.SESSION, hideField,
             ),
@@ -699,7 +699,7 @@ internal object SysUiPresentationOwner {
         surface: KeyguardFamilySurface,
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         preMaskBeforeLayout: Boolean,
-        deferNativeLayoutOwnershipUntilCommit: Boolean,
+        deferNativeLayoutOwnership: Boolean,
         contract: PresentationNativeContracts,
     ): Result {
         val existing = keyguardFamilyCurrent
@@ -709,8 +709,8 @@ internal object SysUiPresentationOwner {
             session.start(
                 deferVisualMaskUntilLayout = true,
                 preMaskBeforeLayout = preMaskBeforeLayout,
-                deferNativeLayoutOwnershipUntilCommit =
-                    deferNativeLayoutOwnershipUntilCommit,
+                deferNativeLayoutOwnership =
+                    deferNativeLayoutOwnership,
                 onLayoutReady = { maskedViews ->
                     onKeyguardFamilyLayoutReady(
                         session = session,
@@ -1755,25 +1755,25 @@ internal object SysUiPresentationOwner {
         fun start(
             deferVisualMaskUntilLayout: Boolean = false,
             preMaskBeforeLayout: Boolean = false,
-            deferNativeLayoutOwnershipUntilCommit: Boolean = false,
+            deferNativeLayoutOwnership: Boolean = false,
             onLayoutReady: ((Int) -> Unit)? = null,
         ): Int {
             this.deferVisualMaskUntilLayout = deferVisualMaskUntilLayout
             this.layoutReadyCallback = onLayoutReady
             return if (started) {
-                restartPresentation(preMaskBeforeLayout, deferNativeLayoutOwnershipUntilCommit)
+                restartPresentation(preMaskBeforeLayout, deferNativeLayoutOwnership)
             } else {
-                startPresentation(preMaskBeforeLayout, deferNativeLayoutOwnershipUntilCommit)
+                startPresentation(preMaskBeforeLayout, deferNativeLayoutOwnership)
             }
         }
 
         private fun restartPresentation(
             preMaskBeforeLayout: Boolean,
-            deferNativeLayoutOwnershipUntilCommit: Boolean,
+            deferNativeLayoutOwnership: Boolean,
         ): Int {
             if (
                 nativeLayoutOwnershipDeferred &&
-                !deferNativeLayoutOwnershipUntilCommit
+                !deferNativeLayoutOwnership
             ) {
                 val group =
                     statusIcons.get()
@@ -1793,7 +1793,7 @@ internal object SysUiPresentationOwner {
                 )
             }
             if (
-                deferNativeLayoutOwnershipUntilCommit &&
+                deferNativeLayoutOwnership &&
                 ownedPersistentIgnoredSlots == null &&
                 appliedPadding == null
             ) {
@@ -1817,7 +1817,7 @@ internal object SysUiPresentationOwner {
         }
 
         /** Listener registration is scoped to this live presentation session. */
-        private fun registerPresentationLayoutListeners(group: ViewGroup) {
+        private fun registerLayoutListeners(group: ViewGroup) {
             nativePadding = PaddingState.from(group)
             battery.get()?.addOnLayoutChangeListener(reservationWidthListener)
             batteryCarrier.get()?.addOnLayoutChangeListener(reservationWidthListener)
@@ -1868,7 +1868,7 @@ internal object SysUiPresentationOwner {
 
         private fun startPresentation(
             preMaskBeforeLayout: Boolean,
-            deferNativeLayoutOwnershipUntilCommit: Boolean,
+            deferNativeLayoutOwnership: Boolean,
         ): Int {
             lifecycle = Lifecycle.RUNNING
             host.get()?.addOnAttachStateChangeListener(this)
@@ -1878,8 +1878,8 @@ internal object SysUiPresentationOwner {
                         onFailNative(REASON_STATUS_ICON_GROUP_RELEASED)
                         return 0
                     }
-            registerPresentationLayoutListeners(group)
-            if (deferNativeLayoutOwnershipUntilCommit) {
+            registerLayoutListeners(group)
+            if (deferNativeLayoutOwnership) {
                 nativeLayoutOwnershipDeferred = true
                 compactLayoutReady = false
                 val masked = refreshClipMasks()

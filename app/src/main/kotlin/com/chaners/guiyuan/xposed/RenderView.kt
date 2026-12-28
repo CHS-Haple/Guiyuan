@@ -92,7 +92,7 @@ internal class RenderView(
     private var pendingStateUptimeMs: Long = 0
 
     @Volatile
-    private var pendingStateCommittedOnMainThread: Boolean = false
+    private var pendingCommitOnMainThread: Boolean = false
 
     @Volatile
     private var pendingTrace: RuntimeRenderTrace? = null
@@ -119,7 +119,7 @@ internal class RenderView(
         this.model = model
         if (callbacks?.onStateRendered != null) {
             pendingStateUptimeMs = SystemClock.uptimeMillis()
-            pendingStateCommittedOnMainThread =
+            pendingCommitOnMainThread =
                 Looper.myLooper() === Looper.getMainLooper()
             pendingTrace = trace
             pendingModelCommittedNanos =
@@ -475,14 +475,14 @@ internal class RenderView(
                         trace = trace,
                         modelCommittedNanos = modelCommittedNanos,
                         drawNanos = SystemClock.elapsedRealtimeNanos(),
-                        committedOnMainThread = pendingStateCommittedOnMainThread,
+                        committedOnMainThread = pendingCommitOnMainThread,
                     )
                 } else {
                     null
                 }
             report(
                 (SystemClock.uptimeMillis() - committedAt).coerceAtLeast(0L),
-                pendingStateCommittedOnMainThread,
+                pendingCommitOnMainThread,
                 sample,
             )
         }

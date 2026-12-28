@@ -158,7 +158,7 @@ class VisualPersistenceTest {
             .putFloat(visualProfileKey(ContentLayout.BATTERY_CENTER, CURVED_SIGNAL_DOT_OFFSET_Y_KEY), 6f)
             .apply()
 
-        migrateMobileSignalDotOffsetIfNeeded(prefs)
+        migrateSignalDotOffset(prefs)
         assertEquals(1, prefs.getInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
         val network = prefs.readVisualCfg(layoutOverride = ContentLayout.NETWORK_CENTER)
         assertEquals(-5f, network.activeSignalDotOffsetY, 0f)
@@ -168,7 +168,7 @@ class VisualPersistenceTest {
         assertFalse(prefs.contains(visualProfileKey(ContentLayout.NETWORK_CENTER, CURVED_SIGNAL_DOT_OFFSET_Y_KEY)))
         assertFalse(prefs.contains(visualProfileKey(ContentLayout.NETWORK_CENTER, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY)))
         val after = prefs.all.toMap()
-        migrateMobileSignalDotOffsetIfNeeded(prefs)
+        migrateSignalDotOffset(prefs)
         assertEquals(after, prefs.all)
     }
 
@@ -249,7 +249,7 @@ class VisualPersistenceTest {
             .putFloat(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY), 3f)
             .putFloat(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY), -4f)
             .apply()
-        migrateMobileSignalDotOffsetIfNeeded(prefs)
+        migrateSignalDotOffset(prefs)
         val visual = prefs.readVisualCfg(dual = true)
         assertEquals(0f, visual.activeSignalDotOffsetY, 0f)
         assertEquals(-4f, visual.singleRowDotOffsetY, 0f)

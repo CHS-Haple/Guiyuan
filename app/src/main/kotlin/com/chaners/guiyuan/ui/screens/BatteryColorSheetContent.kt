@@ -66,7 +66,7 @@ internal fun BatteryColorOverviewSheet(
     val nextCustomId = environment.creation.nextId
     val context = LocalContext.current
     BatterySchemeOverview(
-        presentation = BatterySchemeSheetPresentation(
+        presentation = SchemeSheetPresentation(
             show = environment.show,
             backdrop = sheetBackdrop,
             allowDismiss = state.detailRequest == null,
@@ -74,12 +74,12 @@ internal fun BatteryColorOverviewSheet(
                 if (state.detailRequest == null) onDismiss()
             },
         ),
-        model = BatterySchemeOverviewModel(
+        model = SchemeOverviewModel(
             library = library,
             requestedSchemeKey = state.requestedSchemeKey,
             canCreateCustom = nextCustomId != null,
         ),
-        actions = BatterySchemeOverviewActions(
+        actions = SchemeOverviewActions(
             onRequestedSchemeHandled = { state.requestedSchemeKey = null },
             navigation = SchemeNavigation(
                 onApply = repository::activateScheme,

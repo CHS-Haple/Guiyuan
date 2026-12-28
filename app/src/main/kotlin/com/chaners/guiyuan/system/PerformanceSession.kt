@@ -36,7 +36,7 @@ internal class PerformanceSession(
                 SystemUiCpuSampler.measureManual(context.applicationContext, onWindowStarted, awaitEnd)
         },
         scope = CoroutineScope(Dispatchers.Main.immediate),
-        environment = AndroidPerformanceSessionEnvironment(context.applicationContext, config),
+        environment = AndroidPerformanceEnvironment(context.applicationContext, config),
         runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
         historyStore = PerformanceHistoryStore(File(context.filesDir, "performance-history.json")),
     )

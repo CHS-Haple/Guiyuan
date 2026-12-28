@@ -12,7 +12,7 @@ internal interface PerformanceSessionEnvironment {
     fun config(): RuntimeSnapshot?
 }
 
-internal class AndroidPerformanceSessionEnvironment(
+internal class AndroidPerformanceEnvironment(
     private val context: Context,
     private val readConfig: () -> RuntimeSnapshot,
 ) : PerformanceSessionEnvironment {

@@ -100,7 +100,7 @@ class NavTouchExtensionPolicyTest {
     }
 
     @Test
-    fun trailingActionReceivesItsOwnSafeBottomHitRegionWithoutStealingDestinations() {
+    fun trailingActionHasSafeHitAreaSeparateFromDestinations() {
         val width = 352f
         val size = 54f
         val reserved = size + 12f

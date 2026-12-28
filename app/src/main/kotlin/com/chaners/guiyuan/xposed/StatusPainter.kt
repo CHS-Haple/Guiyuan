@@ -18,7 +18,7 @@ import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.finiteIn
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
+import com.chaners.guiyuan.settings.TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryTopArcPolicy
 import com.chaners.guiyuan.settings.MOBILE_TYPE_BOTTOM_ZERO_REFERENCE
@@ -235,7 +235,7 @@ internal class StatusPainter(
             previousCenter = previousCenterIndicator,
             progress = centerEnterAmount,
         )
-        drawBothSidesBottomInformation(
+        drawBothSidesBottomInfo(
             canvas = canvas,
             model = model,
             visual = visual,
@@ -327,7 +327,7 @@ internal class StatusPainter(
                     overflow(layout.bounds.bottom + mobileTypeBottomTranslation(visual, layout))
                 } ?: 0
             }
-        val iconOverflow = resolveBothSidesBottomInformation(model, visual)
+        val iconOverflow = resolveBothSidesBottomInfo(model, visual)
             ?.let { bothSidesBottomOpticalBounds(it, visual)?.bottom }
             ?.let(::overflow) ?: 0
         return maxOf(centeredOverflow, iconOverflow)
@@ -405,7 +405,7 @@ internal class StatusPainter(
                 )
 
             TransitionComponent.BATTERY_NUMBER ->
-                drawBatteryTopNumberTransition(
+                drawTopNumberTransition(
                     canvas = canvas,
                     model = model,
                     textTint = colors.batteryTextTint,
@@ -418,7 +418,7 @@ internal class StatusPainter(
                 )
 
             TransitionComponent.NETWORK_ACTIVITY ->
-                drawBothSidesBottomInformation(
+                drawBothSidesBottomInfo(
                     canvas = canvas,
                     model = model,
                     visual = visual,
@@ -430,7 +430,7 @@ internal class StatusPainter(
                 )
 
             TransitionComponent.CHARGING_ICON ->
-                drawBatteryTopChargingIconTransition(
+                drawTopChargingTransition(
                     canvas = canvas,
                     model = model,
                     chargingIconTint = colors.chargingIconTint,
@@ -682,7 +682,7 @@ internal class StatusPainter(
         // Bottom charging is the same logical charging participant as the top
         // bolt. Only its source optical bounds differ; CC keeps the established
         // battery-number follower and native charging-target handoff policy.
-        resolveBothSidesBottomInformation(model, visual)
+        resolveBothSidesBottomInfo(model, visual)
             ?.takeIf { it.charging }
             ?.let { charging ->
                 bothSidesBottomOpticalBounds(charging, visual)?.let { bounds ->
@@ -838,7 +838,7 @@ internal class StatusPainter(
         // Draw the steady bottom activity icon at the CC source only.
         // It fades out without revealing a final native target.
         if (!(visual.centeredMobileSignal && model.centerIndicator is CenterIndicator.MobileType)) {
-            resolveBothSidesBottomInformation(model, visual)
+            resolveBothSidesBottomInfo(model, visual)
                 ?.takeUnless { it.charging }
                 ?.let { activity ->
                     bothSidesBottomOpticalBounds(activity, visual)?.let { bounds ->
@@ -861,7 +861,7 @@ internal class StatusPainter(
                 centeredMobile -> centeredMobileBounds(outerGeometry, model.dualMobileLevels != null)
                 model.dualMobileLevels != null ->
                     dualMobileTransitionBounds(outerGeometry, visual.dualRowDotArrangement, visual.dualRowDotOffsetY)
-                else -> resolveMobileSignalTransitionLayout(outerGeometry, model, visual.singleRowDotArrangement, visual.singleRowDotOffsetY).bounds
+                else -> resolveSignalTransitionLayout(outerGeometry, model, visual.singleRowDotArrangement, visual.singleRowDotOffsetY).bounds
             }
         specs +=
             TransitionComponentSpec(
@@ -1593,7 +1593,7 @@ internal class StatusPainter(
                     outerGeometry, visual.dualRowDotArrangement, visual.dualRowDotOffsetY,
                 )
             } else {
-                resolveMobileSignalTransitionLayout(
+                resolveSignalTransitionLayout(
                     outerGeometry, model, visual.singleRowDotArrangement, visual.singleRowDotOffsetY,
                 ).bounds
             }
@@ -1695,7 +1695,7 @@ internal class StatusPainter(
                 dual = true,
                 style = SignalDotArrangement.BOTH_SIDES,
                 offsetY = visual.dualRowDotOffsetY,
-                additionalContentHalfGap = bothSidesBottomInformationHalfGap(
+                additionalContentHalfGap = bothSidesBottomInfoHalfGap(
                     model = model,
                     visual = visual,
                     outerGeometry = outerGeometry,
@@ -1865,7 +1865,7 @@ internal class StatusPainter(
         val textVisible = visual.showTopReadout
         val chargingSlotVisible =
             model.charging && visual.showChargingIcon &&
-                !(resolveBothSidesBottomInformation(model, visual)?.charging == true)
+                !(resolveBothSidesBottomInfo(model, visual)?.charging == true)
         if (!textVisible && !chargingSlotVisible) return null
 
         val text = model.batteryPercent.coerceIn(0, 100).toString()
@@ -2119,7 +2119,7 @@ internal class StatusPainter(
         }
     }
 
-    private fun drawBatteryTopNumberTransition(
+    private fun drawTopNumberTransition(
         canvas: Canvas,
         model: RenderModel,
         textTint: Int,
@@ -2156,7 +2156,7 @@ internal class StatusPainter(
         )
     }
 
-    private fun drawBatteryTopChargingIconTransition(
+    private fun drawTopChargingTransition(
         canvas: Canvas,
         model: RenderModel,
         chargingIconTint: Int,
@@ -2166,7 +2166,7 @@ internal class StatusPainter(
     ) {
         // Reuse the established charging transition component, including CC
         // target matching and clipping, with the bottom slot as its source.
-        resolveBothSidesBottomInformation(model, visual)
+        resolveBothSidesBottomInfo(model, visual)
             ?.takeIf { it.charging }
             ?.let { bottom ->
                 drawNativeCenterResource(
@@ -3645,7 +3645,7 @@ internal class StatusPainter(
         return TransitionBounds(left, top, right, bottom)
     }
 
-    private fun resolveMobileSignalTransitionLayout(
+    private fun resolveSignalTransitionLayout(
         geometry: OuterGeometry.Resolved,
         model: RenderModel,
         style: SignalDotArrangement,
@@ -3697,7 +3697,7 @@ internal class StatusPainter(
         )
     }
 
-    private fun resolveDualMobileSignalTransitionLayout(
+    private fun resolveDualSignalTransitionLayout(
         geometry: OuterGeometry.Resolved,
         row: Int,
         style: SignalDotArrangement,
@@ -3743,8 +3743,8 @@ internal class StatusPainter(
         val layout =
             when {
                 centered -> resolveCenteredMobileTransitionLayout(geometry, row)
-                row != null -> resolveDualMobileSignalTransitionLayout(geometry, row, style, mobileOffsetY)
-                else -> resolveMobileSignalTransitionLayout(geometry, model, style, mobileOffsetY)
+                row != null -> resolveDualSignalTransitionLayout(geometry, row, style, mobileOffsetY)
+                else -> resolveSignalTransitionLayout(geometry, model, style, mobileOffsetY)
             }
         val radius =
             (if (row == null) geometry.mobileDotRadius
@@ -3794,9 +3794,9 @@ internal class StatusPainter(
                 }
                 val rowLayout =
                     (if (centered) resolveCenteredMobileTransitionLayout(geometry, index)
-                     else resolveDualMobileSignalTransitionLayout(geometry, index, style, mobileOffsetY))
+                     else resolveDualSignalTransitionLayout(geometry, index, style, mobileOffsetY))
                         .copy(bounds = bounds)
-                drawMobileSignalTransitionToExactBars(
+                drawSignalTransitionToExactBars(
                     canvas = canvas,
                     level = if (index == 0) model.dualMobileLevels.sim1
                         else model.dualMobileLevels.sim2,
@@ -3829,7 +3829,7 @@ internal class StatusPainter(
                 ?.takeIf { bars -> bars.size == MOBILE_DOT_COUNT }
                 ?.sortedBy { bar -> (bar.left + bar.right) / 2f }
         if (exactBars != null) {
-            drawMobileSignalTransitionToExactBars(
+            drawSignalTransitionToExactBars(
                 canvas = canvas,
                 level = level,
                 tint = tint,
@@ -3901,7 +3901,7 @@ internal class StatusPainter(
         }
     }
 
-    private fun drawMobileSignalTransitionToExactBars(
+    private fun drawSignalTransitionToExactBars(
         canvas: Canvas,
         level: Int?,
         tint: Int,
@@ -4147,13 +4147,13 @@ internal class StatusPainter(
             visual.dualRowDotArrangement == SignalDotArrangement.BOTH_SIDES &&
             !(visual.centeredMobileSignal && model.centerIndicator is CenterIndicator.MobileType)
 
-    private data class BothSidesBottomInformation(
+    private data class BothSidesBottomInfo(
         val resource: PresentationStore.NativeIconResource,
         val charging: Boolean,
     )
 
     private fun bothSidesBottomScale(visual: VisualCfg, charging: Boolean): Float =
-        if (charging) visual.topChargingIconScale / BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
+        if (charging) visual.topChargingIconScale / TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
         else visual.bothSidesActivityScale
 
     private fun bothSidesBottomCenterY(visual: VisualCfg, charging: Boolean): Float =
@@ -4171,13 +4171,13 @@ internal class StatusPainter(
         return id.takeIf { it > 0 }
     }
 
-    private fun resolveBothSidesBottomInformation(
+    private fun resolveBothSidesBottomInfo(
         model: RenderModel,
         visual: VisualCfg,
-    ): BothSidesBottomInformation? {
+    ): BothSidesBottomInfo? {
         if (!bothSidesOutsideActive(model, visual)) return null
 
-        fun drawableAvailable(resourceId: Int, charging: Boolean): BothSidesBottomInformation? {
+        fun drawableAvailable(resourceId: Int, charging: Boolean): BothSidesBottomInfo? {
             if (resourceId <= 0) return null
             val resource = PresentationStore.NativeIconResource(SYSTEM_UI_PACKAGE, resourceId)
             val width = (if (charging) BOTH_SIDES_CHARGING_SLOT_WIDTH else BOTH_SIDES_BOTTOM_SLOT_WIDTH) *
@@ -4192,7 +4192,7 @@ internal class StatusPainter(
                     maxHeight = height,
                 ) == null
             ) return null
-            return BothSidesBottomInformation(resource, charging)
+            return BothSidesBottomInfo(resource, charging)
         }
 
         if (visual.showChargingIcon && visual.bothSidesBottomCharging && model.charging) {
@@ -4214,11 +4214,11 @@ internal class StatusPainter(
     // actually drawn. A configured but hidden/missing/idle-suppressed glyph
     // must not leave an empty gap; the charging glyph keeps its priority.
     private fun reservesBothSidesBottomSlot(model: RenderModel, visual: VisualCfg): Boolean =
-        resolveBothSidesBottomInformation(model, visual) != null
+        resolveBothSidesBottomInfo(model, visual) != null
 
     // Both opening avoidance and host overflow consume the same optical ink.
     private fun bothSidesBottomOpticalBounds(
-        bottom: BothSidesBottomInformation,
+        bottom: BothSidesBottomInfo,
         visual: VisualCfg,
     ): TransitionBounds? {
         val centerX = BATTERY_COMPONENT_CENTER_X
@@ -4245,12 +4245,12 @@ internal class StatusPainter(
         }
     }
 
-    private fun bothSidesBottomInformationHalfGap(
+    private fun bothSidesBottomInfoHalfGap(
         model: RenderModel,
         visual: VisualCfg,
         outerGeometry: OuterGeometry.Resolved,
     ): Float {
-        val bottom = resolveBothSidesBottomInformation(model, visual) ?: return 0f
+        val bottom = resolveBothSidesBottomInfo(model, visual) ?: return 0f
         val bounds = bothSidesBottomOpticalBounds(bottom, visual) ?: return 0f
         val gap = BatteryTopArcPolicy.resolveGap(
             content = BatteryTopArcPolicy.ContentBounds(
@@ -4273,7 +4273,7 @@ internal class StatusPainter(
         ).coerceIn(0f, 110f)
     }
 
-    private fun drawBothSidesBottomInformation(
+    private fun drawBothSidesBottomInfo(
         canvas: Canvas,
         model: RenderModel,
         visual: VisualCfg,
@@ -4283,7 +4283,7 @@ internal class StatusPainter(
         previousCenter: CenterIndicator?,
         progress: Float,
     ) {
-        val bottom = resolveBothSidesBottomInformation(model, visual) ?: return
+        val bottom = resolveBothSidesBottomInfo(model, visual) ?: return
         val centeredNow =
             visual.centeredMobileSignal && model.centerIndicator is CenterIndicator.MobileType
         val centeredBefore =

@@ -24,7 +24,7 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
     putBoolean(DUAL_SIGNAL_ENABLED_KEY, cfg.dualSignal)
         .putString(CONTENT_LAYOUT_KEY, activeLayout.persistedValue)
         .putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, cfg.fillFollowsRetract)
-        .putBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, cfg.ccTintTransition)
+        .putBoolean(CC_TINT_TRANSITION_KEY, cfg.ccTintTransition)
         .putString(FONT_FAMILY_KEY, cfg.typography.family.name)
         .putString(FONT_WEIGHT_MODE_KEY, cfg.typography.mode.name)
         .putString(WIFI_STANDARD_MODE_KEY, cfg.wifiStandardMode.persistedValue)
@@ -91,13 +91,13 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY),
         cfg.topTextFollowsBatteryColor,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_ENABLED_KEY),
+        visualProfileKey(layout, TOP_CHARGING_ICON_ENABLED_KEY),
         cfg.showChargingIcon,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY),
+        visualProfileKey(layout, TOP_CHARGING_ICON_ON_LEFT_KEY),
         cfg.topChargingIconOnLeft,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY),
+        visualProfileKey(layout, TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY),
         cfg.topChargingIconFollowsBatteryColor,
     ).putFloat(
         visualProfileKey(layout, BATTERY_TOP_TEXT_SCALE_KEY),
@@ -124,7 +124,7 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY),
         cfg.bothSidesSignalDotOffsetY,
     ).putFloat(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_SCALE_KEY),
+        visualProfileKey(layout, TOP_CHARGING_ICON_SCALE_KEY),
         cfg.topChargingIconScale,
     )
 }

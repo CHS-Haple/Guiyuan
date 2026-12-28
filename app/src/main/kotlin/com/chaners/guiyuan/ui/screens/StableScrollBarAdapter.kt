@@ -102,15 +102,15 @@ internal data class PixelScrollProjection(
 /** Keep the upstream scrollbar's drawing, pointer handling and animations. */
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
-internal fun rememberStableLazyListScrollBarAdapter(
+internal fun rememberStableScrollBarAdapter(
     state: LazyListState,
     contentKey: Any? = null,
 ): ScrollBarAdapter = remember(state, contentKey) {
-    ObservedPixelLazyListScrollBarAdapter(state)
+    MeasuredListScrollBarAdapter(state)
 }
 
 @OptIn(ExperimentalScrollBarApi::class)
-private class ObservedPixelLazyListScrollBarAdapter(
+private class MeasuredListScrollBarAdapter(
     private val list: LazyListState,
 ) : ScrollBarAdapter {
     private var count = -1

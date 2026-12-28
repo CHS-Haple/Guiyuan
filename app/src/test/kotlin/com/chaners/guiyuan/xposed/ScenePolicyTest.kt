@@ -8,21 +8,21 @@ class ScenePolicyTest {
     @Test
     fun retainedSourceRequiresSizeAndAttachedHost() {
         assertTrue(
-            SceneCcPolicy.retainedTransitionSourceWitnessAvailable(
+            SceneCcPolicy.hasRetainedSourceWitness(
                 widthPx = 105,
                 heightPx = 169,
                 hostAttached = true,
             ),
         )
         assertFalse(
-            SceneCcPolicy.retainedTransitionSourceWitnessAvailable(
+            SceneCcPolicy.hasRetainedSourceWitness(
                 widthPx = 0,
                 heightPx = 169,
                 hostAttached = true,
             ),
         )
         assertFalse(
-            SceneCcPolicy.retainedTransitionSourceWitnessAvailable(
+            SceneCcPolicy.hasRetainedSourceWitness(
                 widthPx = 105,
                 heightPx = 169,
                 hostAttached = false,

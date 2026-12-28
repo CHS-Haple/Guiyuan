@@ -84,7 +84,7 @@ internal inline fun RenderView.captureTransitionWitness(
     representedSlots: () -> Set<String>,
 ): TransitionSourceWitness? {
     if (
-        !SceneCcPolicy.retainedTransitionSourceWitnessAvailable(
+        !SceneCcPolicy.hasRetainedSourceWitness(
             widthPx = width,
             heightPx = height,
             hostAttached =

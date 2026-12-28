@@ -83,7 +83,7 @@ class PerformanceSessionSeriesTest {
     }
 
     @Test
-    fun intermediateCollectionStopsFutureRoundsWithoutInvalidatingCompletedRound() {
+    fun intermediateCollectionStopsRoundsButKeepsCompletedRound() {
         val plan = plan(PerformanceScenario.IDLE_APP)
         val collecting = PerformanceState.Collecting(plan, 1)
         val interrupted = collecting.stopNext(PerformanceInterruption.SCREEN_NONINTERACTIVE)

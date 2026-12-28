@@ -126,7 +126,7 @@ class SceneBoundaryTest {
     @Test
     fun incomingKeyguardBoundaryRequiresEnabledKeyguardAndNoFallback() {
         assertTrue(
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 lastStableFamilyScene =
                     ScenePolicy.StableKeyguardAodScene.AOD,
@@ -134,7 +134,7 @@ class SceneBoundaryTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 lastStableFamilyScene =
                     ScenePolicy.StableKeyguardAodScene.AOD,
@@ -147,7 +147,7 @@ class SceneBoundaryTest {
     @Test
     fun incomingKeyguardBoundaryRejectsOtherScenesAndTargets() {
         assertFalse(
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = false, aod = true),
                 lastStableFamilyScene =
                     ScenePolicy.StableKeyguardAodScene.AOD,
@@ -155,7 +155,7 @@ class SceneBoundaryTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = true),
                 lastStableFamilyScene =
                     ScenePolicy.StableKeyguardAodScene.AOD,
@@ -163,7 +163,7 @@ class SceneBoundaryTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 lastStableFamilyScene =
                     ScenePolicy.StableKeyguardAodScene.KEYGUARD,
@@ -171,7 +171,7 @@ class SceneBoundaryTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+            ScenePolicy.shouldHandoffKeyguardVisuals(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 lastStableFamilyScene =
                     ScenePolicy.StableKeyguardAodScene.AOD,
@@ -240,37 +240,37 @@ class SceneBoundaryTest {
 
     @Test
     fun keyguardBoundaryLayoutPrecommitRequiresHiddenNativeStatusIcons() {
-        val eligible = ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+        val eligible = ScenePolicy.shouldHandoffKeyguardVisuals(
             settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
             lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
             nativeToLockScreenTarget = true,
         )
-        val homeFallback = ScenePolicy.shouldUseKeyguardBoundaryVisualHandoff(
+        val homeFallback = ScenePolicy.shouldHandoffKeyguardVisuals(
             settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
             lastStableFamilyScene = ScenePolicy.StableKeyguardAodScene.AOD,
             nativeToLockScreenTarget = true,
             homeNativeAodFallbackActive = true,
         )
         assertTrue(
-            ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+            ScenePolicy.shouldPrecommitKeyguardLayout(
                 visualHandoffEligible = eligible,
                 statusIconsPresentationAlpha = 0f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+            ScenePolicy.shouldPrecommitKeyguardLayout(
                 visualHandoffEligible = homeFallback,
                 statusIconsPresentationAlpha = 0f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+            ScenePolicy.shouldPrecommitKeyguardLayout(
                 visualHandoffEligible = eligible,
                 statusIconsPresentationAlpha = 1f,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldPrecommitKeyguardBoundaryLayout(
+            ScenePolicy.shouldPrecommitKeyguardLayout(
                 visualHandoffEligible = eligible,
                 statusIconsPresentationAlpha = null,
             ),
@@ -283,7 +283,7 @@ class SceneHomeAodFallbackTest {
     @Test
     fun disabledAodHomeFallbackRequiresHomeOriginAndOwnership() {
         assertTrue(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallbackCandidate(
+            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = false,
@@ -292,7 +292,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallbackCandidate(
+            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = false,
@@ -301,7 +301,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallbackCandidate(
+            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = false,
@@ -310,7 +310,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallbackCandidate(
+            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = true,
@@ -321,9 +321,9 @@ class SceneHomeAodFallbackTest {
     }
 
     @Test
-    fun disabledAodHomeFallbackConsumesOnNativeAodAnimationNotTransientKeyguard() {
+    fun homeAodFallbackConsumesOnNativeAnimationNotKeyguard() {
         assertTrue(
-            ScenePolicy.shouldConsumeHomeNativeAodFallbackOnAodState(
+            ScenePolicy.shouldConsumeHomeNativeAodFallback(
                 candidateActive = true,
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 toAod = true,
@@ -331,7 +331,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldConsumeHomeNativeAodFallbackOnAodState(
+            ScenePolicy.shouldConsumeHomeNativeAodFallback(
                 candidateActive = true,
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 toAod = false,
@@ -339,7 +339,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldConsumeHomeNativeAodFallbackOnAodState(
+            ScenePolicy.shouldConsumeHomeNativeAodFallback(
                 candidateActive = false,
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 toAod = true,
@@ -351,42 +351,42 @@ class SceneHomeAodFallbackTest {
     @Test
     fun disabledAodDirectTargetReleasesOnlyArmedHomeFallback() {
         assertTrue(
-            ScenePolicy.shouldReleaseTransientHomeKeyguardForDisabledAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
-                homePresentationOwnedAtFullAodStart = true,
+                homeOwnedAtFullAodStart = true,
                 nativeToLockScreenTarget = false,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseTransientHomeKeyguardForDisabledAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
-                homePresentationOwnedAtFullAodStart = true,
+                homeOwnedAtFullAodStart = true,
                 nativeToLockScreenTarget = true,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseTransientHomeKeyguardForDisabledAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = false,
-                homePresentationOwnedAtFullAodStart = true,
+                homeOwnedAtFullAodStart = true,
                 nativeToLockScreenTarget = false,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseTransientHomeKeyguardForDisabledAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
-                homePresentationOwnedAtFullAodStart = true,
+                homeOwnedAtFullAodStart = true,
                 nativeToLockScreenTarget = null,
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseTransientHomeKeyguardForDisabledAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
-                homePresentationOwnedAtFullAodStart = false,
+                homeOwnedAtFullAodStart = false,
                 nativeToLockScreenTarget = false,
             ),
         )
@@ -424,35 +424,35 @@ class SceneHomeAodFallbackTest {
     @Test
     fun pendingFullAodTargetClosesOnlyAtItsMatchingStableEndpoint() {
         assertFalse(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = true,
                 toAod = true,
                 isAodAnimate = false,
             ),
         )
         assertTrue(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = true,
                 toAod = false,
                 isAodAnimate = false,
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = false,
                 toAod = false,
                 isAodAnimate = false,
             ),
         )
         assertTrue(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = false,
                 toAod = true,
                 isAodAnimate = false,
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.fullAodPendingTargetReachedStableState(
+            SceneAodBoundaryPolicy.hasFullAodTargetSettled(
                 pendingTargetToLockScreen = true,
                 toAod = false,
                 isAodAnimate = true,

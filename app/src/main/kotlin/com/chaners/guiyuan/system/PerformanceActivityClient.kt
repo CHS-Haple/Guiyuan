@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 internal class PerformanceActivityClient(
     service: () -> XposedService?,
 ) {
-    private val requests = PerformanceActivityRequestTransport(service)
+    private val requests = ActivityRequestTransport(service)
 
     suspend fun <T> withRequest(
         duration: PerformanceDuration,
@@ -96,7 +96,7 @@ internal class PerformanceActivityClient(
 }
 
 /** IO and token-conditional writes to the single remote request key. */
-private class PerformanceActivityRequestTransport(private val service: () -> XposedService?) {
+private class ActivityRequestTransport(private val service: () -> XposedService?) {
     suspend fun replaceManual(previous: ActivityRequest, next: ActivityRequest): Boolean =
         withContext(Dispatchers.IO) { replaceManualOnIo(previous, next) }
 
@@ -106,7 +106,7 @@ private class PerformanceActivityRequestTransport(private val service: () -> Xpo
             if (remote.getString(PERFORMANCE_REQUEST_KEY, null) != previous.encode() ||
                 !next.isValid(SystemClock.elapsedRealtime())) false
             else remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, next.encode())?.commit() == true
-        }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
+        }.onFailure(::rethrowCancellationOrFatal).getOrDefault(false)
     }
 
     suspend fun clearManual(initial: ActivityRequest) = withContext(Dispatchers.IO) {
@@ -138,7 +138,7 @@ private class PerformanceActivityRequestTransport(private val service: () -> Xpo
         if (!request.isValid(SystemClock.elapsedRealtime())) return false
         return runCatching {
             remote.edit()?.putString(PERFORMANCE_REQUEST_KEY, request.encode())?.commit() == true
-        }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrDefault(false)
+        }.onFailure(::rethrowCancellationOrFatal).getOrDefault(false)
     }
 
     suspend fun clear(request: ActivityRequest) {
@@ -161,7 +161,7 @@ private class PerformanceActivityRequestTransport(private val service: () -> Xpo
     private fun remotePreferences() = runCatching {
         service()?.takeIf { it.apiVersion >= 102 && "com.android.systemui" in it.scope }
             ?.getRemotePreferences(RUNTIME_REMOTE_PREFS_NAME)
-    }.onFailure(::rethrowPerformanceCancellationOrFatal).getOrNull()
+    }.onFailure(::rethrowCancellationOrFatal).getOrNull()
 }
 
 /** One writer orders renewals and finalization. A failed renewal must not start a new observation. */
@@ -200,7 +200,7 @@ internal suspend fun <T> withOwnedActivityRequest(
     return sample(null)
 }
 
-private fun rethrowPerformanceCancellationOrFatal(error: Throwable) {
+private fun rethrowCancellationOrFatal(error: Throwable) {
     if (error is CancellationException) throw error
     rethrowPerformanceFatal(error)
 }

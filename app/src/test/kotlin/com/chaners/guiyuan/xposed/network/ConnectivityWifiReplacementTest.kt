@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ConnectivityWifiReplacementTest {
     @Test
-    fun unknownConnectivityDoesNotRenderWifiWhenSystemUiInternetSemanticsAreUnknown() {
+    fun unknownConnectivityAndInternetSemanticsDoNotRenderWifi() {
         val wifi =
             StatusStateStore.WifiState.Visible(
                 iconResId = 1,

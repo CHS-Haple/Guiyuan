@@ -45,7 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.ui.TopLevelPageSearch
+import com.chaners.guiyuan.ui.HubPageSearch
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.LocalGlassRailProgress
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
@@ -91,7 +91,7 @@ internal fun AnimatedPreferenceGroup(
 internal fun HubPage(
     title: String,
     bottomContentPadding: Dp,
-    pageSearch: TopLevelPageSearch? = null,
+    pageSearch: HubPageSearch? = null,
     overlay: @Composable () -> Unit = {},
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
@@ -263,8 +263,8 @@ private fun rememberHubPageScroll(search: PageSearch?): HubPageScroll {
     val resultsState = rememberLazyListState()
     // A rotation invalidates row heights; search has separate list and cache owners.
     val orientation = LocalConfiguration.current.orientation
-    val browsingIndicator = rememberStableLazyListScrollBarAdapter(browsingState, orientation)
-    val resultsIndicator = rememberStableLazyListScrollBarAdapter(resultsState, search?.query to orientation)
+    val browsingIndicator = rememberStableScrollBarAdapter(browsingState, orientation)
+    val resultsIndicator = rememberStableScrollBarAdapter(resultsState, search?.query to orientation)
     val filtering = search?.filtering == true
     val listState = if (filtering) resultsState else browsingState
     val browsingScroll = MiuixScrollBehavior()

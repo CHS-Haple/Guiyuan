@@ -41,7 +41,7 @@ class RenderModelDualSimTest {
     }
 
     @Test
-    fun aggregatedNativeResourceEventShowsOnlyItsVisibleRootWithoutAnotherFlowEmission() {
+    fun aggregatedResourceShowsVisibleRootWithoutAnotherEmission() {
         StatusStateStore.restoreHotReloadState(null)
         try {
             val base = dualPresentation(mapOf(0 to 1, 1 to 4))

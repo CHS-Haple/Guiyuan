@@ -541,7 +541,7 @@ internal object CcRenderSession {
         private var panelVisualOwner = initialPanelVisualOwner
         private var visual = VisualPrefsOwner.current()
         private var transitionStateVersion = 0L
-        private var cachedTransitionSourceSnapshot: TransitionSourceSnapshot? = null
+        private var cachedSourceSnapshot: TransitionSourceSnapshot? = null
         private var cachedTransitionVersion = Long.MIN_VALUE
 
         private var requestedVisible = false
@@ -585,7 +585,7 @@ internal object CcRenderSession {
 
         fun transitionSourceSnapshot(): TransitionSourceSnapshot? {
             if (!projectionReady()) return null
-            cachedTransitionSourceSnapshot
+            cachedSourceSnapshot
                 ?.takeIf { cachedTransitionVersion == transitionStateVersion }
                 ?.let { return it }
 
@@ -605,7 +605,7 @@ internal object CcRenderSession {
                 visual = visual,
                 stateVersion = transitionStateVersion,
             ).also { snapshot ->
-                cachedTransitionSourceSnapshot = snapshot
+                cachedSourceSnapshot = snapshot
                 cachedTransitionVersion = transitionStateVersion
             }
         }

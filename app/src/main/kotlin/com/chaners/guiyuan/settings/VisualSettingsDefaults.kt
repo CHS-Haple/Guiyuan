@@ -43,21 +43,21 @@ internal const val CENTER_FOLLOWS_BATTERY_COLOR_KEY = "center_follows_battery_co
 internal const val BATTERY_TOP_READOUT_ENABLED_KEY = "battery_top_readout_enabled"
 internal const val BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY =
     "battery_top_text_follows_battery_color"
-internal const val BATTERY_TOP_CHARGING_ICON_ENABLED_KEY =
+internal const val TOP_CHARGING_ICON_ENABLED_KEY =
     "battery_top_charging_icon_enabled"
-internal const val BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY = "battery_top_charging_icon_on_left"
-internal const val BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY =
+internal const val TOP_CHARGING_ICON_ON_LEFT_KEY = "battery_top_charging_icon_on_left"
+internal const val TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY =
     "battery_top_charging_icon_follows_battery_color"
 internal const val BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY =
     "battery_fill_follows_retract_endpoint"
-internal const val CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY =
+internal const val CC_TINT_TRANSITION_KEY =
     "control_center_tint_transition_enabled"
 internal const val BATTERY_TOP_TEXT_SCALE_KEY = "battery_top_text_scale"
 internal const val BATTERY_TOP_TEXT_WEIGHT_KEY = "battery_top_text_weight"
 internal const val BATTERY_TOP_VERTICAL_OFFSET_KEY = "battery_top_vertical_offset"
 internal const val WIFI_VERTICAL_OFFSET_KEY = "wifi_vertical_offset"
 internal const val MOBILE_TYPE_VERTICAL_OFFSET_KEY = "mobile_type_vertical_offset"
-internal const val BATTERY_TOP_CHARGING_ICON_SCALE_KEY = "battery_top_charging_icon_scale"
+internal const val TOP_CHARGING_ICON_SCALE_KEY = "battery_top_charging_icon_scale"
 internal const val COMBINED_SCALE_KEY = "combined_scale"
 internal const val OUTER_WEIGHT_SCALE_KEY = "outer_weight_scale"
 internal const val WIFI_SIZE_SCALE_KEY = "wifi_size_scale"
@@ -98,9 +98,9 @@ internal val PROFILE_VISUAL_BASE_KEYS =
         CENTER_FOLLOWS_BATTERY_COLOR_KEY,
         BATTERY_TOP_READOUT_ENABLED_KEY,
         BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY,
-        BATTERY_TOP_CHARGING_ICON_ENABLED_KEY,
-        BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY,
-        BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY,
+        TOP_CHARGING_ICON_ENABLED_KEY,
+        TOP_CHARGING_ICON_ON_LEFT_KEY,
+        TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY,
         BATTERY_TOP_TEXT_SCALE_KEY,
         BATTERY_TOP_TEXT_WEIGHT_KEY,
         BATTERY_TOP_VERTICAL_OFFSET_KEY,
@@ -120,7 +120,7 @@ internal val PROFILE_VISUAL_BASE_KEYS =
         HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY,
         BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY,
         LOWER_FIXED_OPENING_KEY,
-        BATTERY_TOP_CHARGING_ICON_SCALE_KEY,
+        TOP_CHARGING_ICON_SCALE_KEY,
         COMBINED_SCALE_KEY,
         OUTER_WEIGHT_SCALE_KEY,
         WIFI_SIZE_SCALE_KEY,
@@ -141,7 +141,7 @@ internal val BATTERY_COLOR_KEYS =
 internal val GLOBAL_VISUAL_KEYS =
     setOf(
         BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY,
-        CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY,
+        CC_TINT_TRANSITION_KEY,
         FONT_FAMILY_KEY,
         FONT_WEIGHT_MODE_KEY,
         WIFI_STANDARD_MODE_KEY,
@@ -180,18 +180,18 @@ internal const val NETWORK_TOP_OFFSET_MIN = -10f
 internal const val NETWORK_TOP_OFFSET_MAX = 10f
 
 // Stored values use the original physical scale. The new UI baseline is old 105%.
-internal const val BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE = 1.65f
-internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE =
-    BATTERY_TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE * 1.05f
-internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN = 0.4f
-internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX = 1.6f
-internal const val BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT = 1f
-internal const val BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT =
-    BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE * BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT
-internal const val BATTERY_TOP_CHARGING_ICON_SCALE_MIN =
-    BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE * BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN
-internal const val BATTERY_TOP_CHARGING_ICON_SCALE_MAX =
-    BATTERY_TOP_CHARGING_ICON_UI_SCALE_REFERENCE * BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX
+internal const val TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE = 1.65f
+internal const val TOP_CHARGING_ICON_UI_SCALE_REFERENCE =
+    TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE * 1.05f
+internal const val TOP_CHARGING_ICON_UI_SCALE_MIN = 0.4f
+internal const val TOP_CHARGING_ICON_UI_SCALE_MAX = 1.6f
+internal const val TOP_CHARGING_ICON_UI_SCALE_DEFAULT = 1f
+internal const val TOP_CHARGING_ICON_SCALE_DEFAULT =
+    TOP_CHARGING_ICON_UI_SCALE_REFERENCE * TOP_CHARGING_ICON_UI_SCALE_DEFAULT
+internal const val TOP_CHARGING_ICON_SCALE_MIN =
+    TOP_CHARGING_ICON_UI_SCALE_REFERENCE * TOP_CHARGING_ICON_UI_SCALE_MIN
+internal const val TOP_CHARGING_ICON_SCALE_MAX =
+    TOP_CHARGING_ICON_UI_SCALE_REFERENCE * TOP_CHARGING_ICON_UI_SCALE_MAX
 
 internal fun mobileTypeScaleDefault(
     layout: ContentLayout,

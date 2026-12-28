@@ -138,7 +138,7 @@ class PreviewSandboxPolicyTest {
     }
 
     @Test
-    fun mobileNetworkSandboxCoversCommonNativeLabelsWithoutChangingLegacyOrdinals() {
+    fun sandboxCoversNativeNetworkLabelsAndPreservesOrdinals() {
         assertEquals(0, PreviewMobileNetwork.NONE.ordinal)
         assertEquals(1, PreviewMobileNetwork.FOUR_G.ordinal)
         assertEquals(2, PreviewMobileNetwork.FIVE_G.ordinal)

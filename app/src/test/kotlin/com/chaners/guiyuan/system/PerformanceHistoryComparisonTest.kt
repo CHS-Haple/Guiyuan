@@ -198,7 +198,7 @@ class PerformanceHistoryComparisonAdmissionTest {
     }
 
     @Test
-    fun observedPowerEventWithMatchingEndpointsRetainsValuesButWithholdsRelativeChange() {
+    fun matchingPowerEventKeepsValuesWithoutRelativeChange() {
         val earlier = record(2.0)
         val later = record(1.0)
         val state = later.state as PerformanceState.Finished

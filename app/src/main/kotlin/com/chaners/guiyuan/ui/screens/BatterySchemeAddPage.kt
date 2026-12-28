@@ -94,7 +94,7 @@ private fun BatteryAddSchemeCardBody(count: Int, enabled: Boolean) {
                     onSlotClick = {},
                 )
             }
-            BatteryAddSchemeCreationGlyph(enabled)
+            AddSchemeGlyph(enabled)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             ) {
@@ -124,7 +124,7 @@ private fun BatteryAddSchemeCardBody(count: Int, enabled: Boolean) {
 }
 
 @Composable
-private fun BatteryAddSchemeCreationGlyph(enabled: Boolean) {
+private fun AddSchemeGlyph(enabled: Boolean) {
     Box(
         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
         contentAlignment = Alignment.Center,
