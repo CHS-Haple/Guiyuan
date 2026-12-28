@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.update
 
 import android.app.Application
+import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,18 +15,21 @@ import org.robolectric.annotation.Config
 class GitHubReleaseTest {
     private val stableJson = """
         {
-          "tag_name": "v1.2.0",
-          "draft": false,
-          "prerelease": false,
+          "schema": 1,
+          "tag": "v1.2.0",
+          "build": "20261225-2091",
           "html_url": "https://untrusted.invalid",
-          "body": "### 简体中文\n\n#### 新增\n\n- 功能\n\n### English\n\n#### Added\n\n- Feature",
-          "assets": [{"name":"Guiyuan-1.2.0-HyperOS-20261225-2091-release.apk","state":"uploaded","size":6306046,"digest":"sha256:284d055ef3628ccaf0c173dc410fc0104dd43cecc13d58af070040b1d79e0496"}]
+          "notes": "### 简体中文\n\n#### 新增\n\n- 功能\n\n### English\n\n#### Added\n\n- Feature",
+          "apk": {"name":"Guiyuan-1.2.0-HyperOS-20261225-2091-release.apk","size":6306046,"sha256":"284d055ef3628ccaf0c173dc410fc0104dd43cecc13d58af070040b1d79e0496"},
+          "history": [{"tag":"v1.1.0","notes":"Earlier notes"}]
         }
     """.trimIndent()
 
+    private fun parse(json: String = stableJson) = parseUpdateManifest(json, "v1.2.0")
+
     @Test
     fun officialReleaseUsesItsVerifiedAssetBuildAndFixedPage() {
-        val release = (parseStableRelease(stableJson) as ReleaseCheck.Success).release
+        val release = (parse() as ReleaseCheck.Success).release
         assertEquals("1.2.0", release.version)
         assertEquals("20261225-2091", release.build.toString())
         assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.0", release.pageUrl)
@@ -39,21 +43,93 @@ class GitHubReleaseTest {
     }
 
     @Test
-    fun rejectsNonStableAmbiguousAndMalformedReleaseMetadata() {
+    fun parsesTheSharedPublisherFixture() {
+        val json = requireNotNull(javaClass.getResourceAsStream("/update-manifest-v1.json"))
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val result = parseUpdateManifest(json, "v1.2.2") as ReleaseCheck.Success
+        assertEquals("20261226-2107", result.release.build.toString())
+        assertEquals("正式版本日志", result.release.notes)
+        assertEquals("signed APK fixture".toByteArray().size.toLong(), result.release.asset?.size)
+        assertEquals(listOf("v1.2.0", "v1.0.0"), result.history?.map { it.tag })
+        assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk",
+            result.release.downloadUrl())
+    }
+
+    @Test
+    fun rejectsMismatchedTagSchemaBuildAndAsset() {
         val expected = ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-        assertEquals(expected, parseStableRelease(stableJson.replace("\"draft\": false", "\"draft\": true")))
-        assertEquals(expected, parseStableRelease(stableJson.replace("\"prerelease\": false", "\"prerelease\": true")))
-        assertEquals(expected, parseStableRelease(stableJson.replace("-release.apk", "-canary.apk")))
-        assertEquals(expected, parseStableRelease(stableJson.replace("20261225", "20260230")))
-        assertEquals(expected, parseStableRelease(stableJson.replace("v1.2.0", "v1.2.0-rc1")))
-        assertEquals(expected, parseStableRelease(stableJson.replace("\"uploaded\"", "\"new\"")))
-        assertEquals(expected, parseStableRelease("{invalid"))
+        assertEquals(expected, parse(stableJson.replace("\"schema\": 1", "\"schema\": 2")))
+        assertEquals(expected, parse(stableJson.replace("-release.apk", "-canary.apk")))
+        assertEquals(expected, parse(stableJson.replace("20261225", "20260230")))
+        assertEquals(expected, parse(stableJson.replace("v1.2.0", "v1.2.0-rc1")))
+        assertEquals(expected, parseUpdateManifest(stableJson, "v1.2.1"))
+        assertEquals(expected, parse(stableJson.replace("6306046", "0")))
+        assertEquals(expected, parse("{invalid"))
+    }
+
+    @Test
+    fun historyIsOptionalPresentationAndCannotRevokeLatestAsset() {
+        val valid = parse() as ReleaseCheck.Success
+        assertEquals(listOf(HistoricalReleaseNote("v1.1.0", "Earlier notes")), valid.history)
+        val invalidHistory = parse(stableJson.replace("v1.1.0", "v1.3.0")) as ReleaseCheck.Success
+        assertEquals(valid.release, invalidHistory.release)
+        org.junit.Assert.assertNull(invalidHistory.history)
+    }
+
+    @Test
+    fun onlyFollowsTheOfficialStableAssetRedirectChain() {
+        val latest = URI.create("https://github.com/CHS-Haple/Guiyuan/releases/latest/download/update.json")
+        val tagged = URI.create("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.0/update.json")
+        val cdn = URI.create("https://release-assets.githubusercontent.com/github-production-release-asset/1378689448/36a49488-c711-41d2-a4cc-dfd68de0c063?signature=test")
+        assertEquals(tagged, manifestRedirect(latest, tagged.toString()))
+        assertEquals(tagged, manifestRedirect(latest, tagged.rawPath))
+        assertEquals("v1.2.0", manifestTag(tagged))
+        assertEquals(cdn, manifestRedirect(tagged, cdn.toString()))
+        for (bad in listOf(null, "http://github.com" + tagged.rawPath,
+            "https://github.com.evil.invalid" + tagged.rawPath,
+            "https://github.com:444" + tagged.rawPath,
+            "https://other@github.com" + tagged.rawPath,
+            tagged.toString().replace("update.json", "other.json"),
+            tagged.toString().replace("v1.2.0", "nightly"),
+            tagged.toString() + "?q=1", cdn.toString())) {
+            org.junit.Assert.assertNull(manifestRedirect(latest, bad))
+        }
+        org.junit.Assert.assertNull(manifestRedirect(tagged, "https://evil.invalid/asset"))
+        org.junit.Assert.assertNull(manifestRedirect(tagged, "https://release-assets.githubusercontent.com.evil.invalid/asset"))
+        org.junit.Assert.assertNull(manifestRedirect(tagged, "http://release-assets.githubusercontent.com/asset"))
+        org.junit.Assert.assertNull(manifestRedirect(cdn, tagged.toString()))
+    }
+
+    @Test
+    fun legacyBridgeRequiresTheExactMissingTaggedManifest() {
+        val tagged = URI.create("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/update.json")
+        assertTrue(legacyManifestMissing(tagged, 404))
+        assertFalse(legacyManifestMissing(tagged, 403))
+        assertFalse(legacyManifestMissing(tagged, 503))
+        assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace("v1.2.2", "v1.2.3")), 404))
+        assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace("github.com", "release-assets.githubusercontent.com")), 404))
+        assertFalse(legacyManifestMissing(URI.create("https://github.com/CHS-Haple/Guiyuan/releases/latest/download/update.json"), 404))
+    }
+
+    @Test
+    fun legacyParserAcceptsOnlyTheFixedStableTag() {
+        val body = """
+            {"draft":false,"prerelease":false,"tag_name":"v1.2.2","body":"Public notes",
+            "assets":[{"state":"uploaded","name":"Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk",
+            "size":6412598,"digest":"sha256:${"a".repeat(64)}"}]}
+        """.trimIndent()
+        val release = (parseLegacyRelease(body) as ReleaseCheck.Success).release
+        assertEquals("20261226-2107", release.build.toString())
+        assertEquals(6412598L, release.asset?.size)
+        assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk", release.downloadUrl())
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace("v1.2.2", "v1.2.3")))
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace("prerelease\":false", "prerelease\":true")))
     }
 
     @Test
     fun downloadRequiresOfficialDigestAndAccessDenialIsNotAlwaysRateLimiting() {
-        val release = (parseStableRelease(stableJson.replace("sha256:", "invalid:")) as ReleaseCheck.Success).release
-        org.junit.Assert.assertNull(release.downloadUrl())
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease),
+            parse(stableJson.replace("284d055ef", "invalid")))
         assertEquals(ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403), classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(remaining = "42"), false))
         assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403), classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders(remaining = "0"), false))
         assertEquals(UpdateFailure.RateLimited, classifyReleaseHttpFailure(403, ReleaseRateLimitHeaders("42", "60"), false).reason)
@@ -82,7 +158,7 @@ class GitHubReleaseTest {
 
     @Test
     fun releaseNotesSelectActualLanguageWithoutTranslation() {
-        val notes = (parseStableRelease(stableJson) as ReleaseCheck.Success).release.notes
+        val notes = (parse() as ReleaseCheck.Success).release.notes
         val chinese = localizedReleaseNotes(notes, true)
         val english = localizedReleaseNotes(notes, false)
         assertTrue(chinese.contains("功能"))

@@ -1,23 +1,12 @@
 package com.chaners.guiyuan.update
 
 import com.chaners.guiyuan.BuildConfig
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URI
-import javax.net.ssl.HttpsURLConnection
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
-import org.json.JSONException
-import org.json.JSONObject
 
-// A fixed HTTPS URL object, never derived from a release response, preferences or user input.
-private val releaseEndpoint = URI.create("https://api.github.com/repos/CHS-Haple/Guiyuan/releases/latest").toURL()
 private const val RELEASE_PAGE = "https://github.com/CHS-Haple/Guiyuan/releases/tag/"
 private const val RELEASE_DOWNLOAD = "https://github.com/CHS-Haple/Guiyuan/releases/download/"
 private val sha256Pattern = Regex("[0-9a-f]{64}")
-private const val MAX_RESPONSE_BYTES = 512 * 1024
 private val versionPattern = Regex("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")
 internal fun validReleaseVersion(version: String): Boolean = versionPattern.matches(version)
 
@@ -91,104 +80,13 @@ internal fun compareRelease(installedVersion: String, installedBuild: String, re
 internal enum class UpdateFailure { NoRelease, RateLimited, AccessDenied, Network, InvalidRelease }
 
 internal sealed interface ReleaseCheck {
-    data class Success(val release: StableRelease) : ReleaseCheck
+    data class Success(val release: StableRelease, val history: List<HistoricalReleaseNote>? = null) : ReleaseCheck
     data class Failed(
         val reason: UpdateFailure,
         val httpStatus: Int? = null,
         val retryAtMillis: Long? = null,
+        val legacyManifestMissing: Boolean = false,
     ) : ReleaseCheck
-}
-
-/** Only the repository's public stable Release, never an arbitrary URL from its payload. */
-internal fun parseStableRelease(json: String): ReleaseCheck = try {
-    parseStableRelease(JSONObject(json))
-} catch (_: JSONException) {
-    ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-}
-
-private fun parseStableRelease(release: JSONObject): ReleaseCheck {
-    if (release.getBoolean("draft") || release.getBoolean("prerelease")) {
-        return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-    }
-    val tag = release.getString("tag_name")
-    val version = tag.removePrefix("v")
-    if (!validReleaseVersion(version)) return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-    val assets = release.getJSONArray("assets")
-    val prefix = "Guiyuan-$version-HyperOS-"
-    val suffix = "-release.apk"
-    val matches = (0 until assets.length()).mapNotNull { index ->
-        val asset = assets.getJSONObject(index)
-        val name = asset.getString("name")
-        if (asset.optString("state") == "uploaded" && name.startsWith(prefix) && name.endsWith(suffix)) {
-            ReleaseBuild.parse(name.removePrefix(prefix).removeSuffix(suffix))?.let { it to asset }
-        } else null
-    }
-    val (build, file) = matches.singleOrNull() ?: return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-    val download = ReleaseAsset.verified(file.getString("name"), file.optLong("size"), file.optString("digest"))
-
-    val notes = if (release.isNull("body")) "" else release.optString("body")
-    return ReleaseCheck.Success(StableRelease(version, build, tag, notes, download))
-}
-
-/** Bounded HTTP transport shared by the official release check and read-only history. */
-private sealed interface ReleasePayload {
-    data class Body(val json: String) : ReleasePayload
-    data class Failed(val failure: ReleaseCheck.Failed) : ReleasePayload
-}
-
-private suspend fun fetchReleasePayload(endpoint: java.net.URL, maxBytes: Int): ReleasePayload = runInterruptible(Dispatchers.IO) {
-    try {
-        val connection = endpoint.openConnection() as HttpsURLConnection
-        try {
-            connection.requestMethod = "GET"
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "Guiyuan-UpdateCheck")
-            when (connection.responseCode) {
-                HttpURLConnection.HTTP_OK -> {
-                    val bytes = connection.inputStream.use { it.readNBytes(maxBytes + 1) }
-                    if (bytes.size > maxBytes) ReleasePayload.Failed(ReleaseCheck.Failed(UpdateFailure.InvalidRelease))
-                    else ReleasePayload.Body(bytes.toString(Charsets.UTF_8))
-                }
-                else -> ReleasePayload.Failed(releaseHttpFailure(connection))
-            }
-        } finally {
-            connection.disconnect()
-        }
-    } catch (_: IOException) {
-        ReleasePayload.Failed(ReleaseCheck.Failed(UpdateFailure.Network))
-    }
-}
-
-internal suspend fun fetchStableRelease(): ReleaseCheck =
-    when (val result = fetchReleasePayload(releaseEndpoint, MAX_RESPONSE_BYTES)) {
-        is ReleasePayload.Body -> parseStableRelease(result.json)
-        is ReleasePayload.Failed -> result.failure
-    }
-
-private const val HISTORY_PAGE_SIZE = 30
-private const val HISTORY_PAGE_LIMIT = 3
-private const val HISTORY_RESPONSE_BYTES = 2 * 1024 * 1024
-
-/** Never follow response-supplied URLs. An incomplete bounded scan is not a complete history. */
-internal suspend fun fetchReleaseHistory(): ReleaseHistoryFetch {
-    val entries = mutableListOf<HistoricalReleaseNote>()
-    for (page in 1..HISTORY_PAGE_LIMIT) {
-        val endpoint = URI.create("https://api.github.com/repos/CHS-Haple/Guiyuan/releases?per_page=$HISTORY_PAGE_SIZE&page=$page").toURL()
-        when (val result = fetchReleasePayload(endpoint, HISTORY_RESPONSE_BYTES)) {
-            is ReleasePayload.Failed -> return ReleaseHistoryFetch.Failed(result.failure)
-            is ReleasePayload.Body -> {
-                val parsed = parseReleaseHistoryPage(result.json)
-                    ?: return ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.InvalidRelease))
-                entries.addAll(parsed.entries)
-                if (parsed.count < HISTORY_PAGE_SIZE) return ReleaseHistoryFetch.Success(entries)
-            }
-        }
-    }
-    return ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.InvalidRelease))
 }
 
 /** The current release has bilingual sections; fall back to the original notes if either is absent. */

@@ -520,15 +520,28 @@ recipient/device evidence.
 
 ## Official release updates stay in the app process
 
-**Decision:** check the public GitHub latest-release endpoint, manually
-or with optional foreground checking, normally at least 24 hours after the
+**Decision:** check the public GitHub latest stable Release asset `update.json`,
+manually or with optional foreground checking, normally at least 24 hours after the
 last actual check. The About action opens a MIUIX sheet directly; onboarding
 and app settings reuse the same automatic-check preference (off by default).
-The same sheet renders actual localized release notes. For a cross-version
-range with possible intermediate releases, it reads the repository's public
-release list only while the sheet is visible, caches the bounded history,
-and groups actual notes by category. History is presentation-only; failure
-never revokes the verified latest APK. A newer official APK can be downloaded
+The manifest is generated from the verified signed official APK and stable
+release notes during publication, with bounded earlier official notes. The
+client follows only the repository's fixed latest-asset permalink, its exact
+stable tag, and the verified HTTPS release-asset CDN host; internal CDN
+paths and signatures are opaque.
+It binds the manifest tag to that redirect and never uses payload URLs.
+The existing v1.2.2 Release is deliberately unchanged: only an HTTP 404 at its
+exact verified tagged manifest URL permits one legacy request to the fixed
+v1.2.2 API tag endpoint, with the previous API cooldown. This temporary bridge
+must be removed once the next stable Release supplies its manifest. Other
+tags, network errors and access failures never trigger the bridge. The same sheet renders actual localized release notes and
+locally groups a complete requested history range. History is presentation-only;
+invalid or incomplete history never revokes the verified latest APK. The
+legacy API retry window is not inherited by the distinct asset transport.
+The schema-1 manifest contains `tag`, `build`, `notes`, `apk` (name, size,
+SHA-256) and earlier stable `history` entries (tag and notes, newest first).
+The producer retains a contiguous recent history range within 512 KiB.
+A newer official APK can be downloaded
 explicitly with Android DownloadManager. No background
 polling, analytics, account, WebView, third-party mirror or Root access.
 
@@ -550,7 +563,7 @@ snapshot for the installer, never truncate a file that an external reader may
 hold. Preserve user-owned completed public files. Delete only the app-owned
 partial file on confirmed cancellation. No silent installation or automatic
 download.
-Distinguish rate limits (403/429 with rate-limit evidence) from access denial
+Distinguish rate limits (429 or 403 with rate-limit evidence) from access denial
 and ordinary failure; respect the retry deadline and mark cached notes as
 previously retrieved. On rate limits or temporary network failures only, allow
 explicit download of a newer official version from metadata verified within
