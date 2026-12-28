@@ -321,7 +321,7 @@ class SceneHomeAodFallbackTest {
     }
 
     @Test
-    fun homeAodFallbackConsumesOnNativeAnimationNotKeyguard() {
+    fun disabledAodHomeFallbackConsumesOnNativeAnimationNotKeyguard() {
         assertTrue(
             ScenePolicy.shouldConsumeHomeNativeAodFallback(
                 candidateActive = true,
