@@ -5,6 +5,8 @@ internal object ActivityTimingBands {
     const val SIZE = 4
     private val lowerNs = longArrayOf(0L, 1_000_000L, 4_000_000L, 8_000_000L)
 
+    val lowerBoundsNsCsv: String get() = lowerNs.joinToString(",")
+
     fun index(elapsedNs: Long): Int = when {
         elapsedNs < lowerNs[1] -> 0
         elapsedNs < lowerNs[2] -> 1
