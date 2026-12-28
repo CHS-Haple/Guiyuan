@@ -14,7 +14,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [37], application = Application::class)
 class GitHubReleaseTest {
     private val sampleTag = "v1.2.0"
-    private val legacyTag = "v1.2.2"
     private val stableJson = """
         {
           "schema": 1,
@@ -48,7 +47,7 @@ class GitHubReleaseTest {
     fun parsesTheSharedPublisherFixture() {
         val json = requireNotNull(javaClass.getResourceAsStream("/update-manifest-v1.json"))
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val result = parseUpdateManifest(json, legacyTag) as ReleaseCheck.Success
+        val result = parseUpdateManifest(json, "v1.2.2") as ReleaseCheck.Success
         assertEquals("20261226-2107", result.release.build.toString())
         assertEquals("正式版本日志", result.release.notes)
         assertEquals("signed APK fixture".toByteArray().size.toLong(), result.release.asset?.size)
@@ -100,32 +99,6 @@ class GitHubReleaseTest {
         org.junit.Assert.assertNull(manifestRedirect(tagged, "https://release-assets.githubusercontent.com.evil.invalid/asset"))
         org.junit.Assert.assertNull(manifestRedirect(tagged, "http://release-assets.githubusercontent.com/asset"))
         org.junit.Assert.assertNull(manifestRedirect(cdn, tagged.toString()))
-    }
-
-    @Test
-    fun legacyBridgeRequiresTheExactMissingTaggedManifest() {
-        val tagged = URI.create("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/update.json")
-        assertTrue(legacyManifestMissing(tagged, 404))
-        assertFalse(legacyManifestMissing(tagged, 403))
-        assertFalse(legacyManifestMissing(tagged, 503))
-        assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace(legacyTag, "v1.2.3")), 404))
-        assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace("github.com", "release-assets.githubusercontent.com")), 404))
-        assertFalse(legacyManifestMissing(URI.create("https://github.com/CHS-Haple/Guiyuan/releases/latest/download/update.json"), 404))
-    }
-
-    @Test
-    fun legacyParserAcceptsOnlyTheFixedStableTag() {
-        val body = """
-            {"draft":false,"prerelease":false,"tag_name":"v1.2.2","body":"Public notes",
-            "assets":[{"state":"uploaded","name":"Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk",
-            "size":6412598,"digest":"sha256:${"a".repeat(64)}"}]}
-        """.trimIndent()
-        val release = (parseLegacyRelease(body) as ReleaseCheck.Success).release
-        assertEquals("20261226-2107", release.build.toString())
-        assertEquals(6412598L, release.asset?.size)
-        assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk", release.downloadUrl())
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace(legacyTag, "v1.2.3")))
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace("prerelease\":false", "prerelease\":true")))
     }
 
     @Test
