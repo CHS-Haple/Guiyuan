@@ -55,6 +55,7 @@ internal fun Os4CascadingMenu(
             visible = state.mounted,
             enableWindowDim = false,
             enableBackHandler = false,
+            enableTouchBlocking = state.expanded,
             enterTransition = EnterTransition.None,
             exitTransition = ExitTransition.None,
             renderInRootScaffold = true,

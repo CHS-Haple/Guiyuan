@@ -251,7 +251,8 @@ fun BoxScope.GlassTransformPopup(
             }
         },
         onMeasured = onMeasured,
-        interactive = isTransformPopupInteractive(show, stacked),
+        interactive = !stacked,
+        dismissible = show,
         content = content,
     )
 
