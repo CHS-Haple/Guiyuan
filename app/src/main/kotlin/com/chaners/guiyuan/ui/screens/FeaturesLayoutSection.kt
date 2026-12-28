@@ -44,7 +44,7 @@ internal fun LazyListScope.featureLayoutSection(
             featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
         },
         PreferenceCardItem("signal-rows") {
-            featureSignalRowChoices(search, visual, visualRepo, enabled, bothSidesSearch)
+            SignalArrangementChoices(settings, wifiStandardNativeWeight, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
         },
         PreferenceCardItem("both-sides") {
@@ -70,7 +70,7 @@ private fun ColumnScope.featureLayoutChoices(
     val enabled = feature.enabled
     featureLayoutSelection(settings, wifiStandardNativeWeight)
     featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
-    featureSignalRowChoices(search, visual, visualRepo, enabled, bothSidesSearch)
+    SignalArrangementChoices(settings, wifiStandardNativeWeight, bothSidesSearch)
 }
 
 @Composable
@@ -96,29 +96,6 @@ private fun ColumnScope.featureLayoutSelection(
             onSelect = visualRepo::setLayout,
         )
     }
-}
-
-private data class DualRowOptions(val labels: List<String>, val bothSidesSearch: Boolean)
-
-@Composable
-private fun ColumnScope.featureSignalRowChoices(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    bothSidesSearch: Boolean,
-) {
-    val signalDotArrangements = listOf(
-        stringResource(R.string.signal_dot_arrangement_curved),
-        stringResource(R.string.signal_dot_arrangement_horizontal),
-    )
-    val dualSignalDotArrangements = signalDotArrangements +
-        stringResource(R.string.signal_dot_arrangement_both_sides)
-    featureSingleRowSignalDots(search, visual, visualRepo, enabled, signalDotArrangements)
-    featureDualRowSignalDots(
-        search, visual, visualRepo, enabled,
-        DualRowOptions(labels = dualSignalDotArrangements, bothSidesSearch = bothSidesSearch),
-    )
 }
 
 @Composable
@@ -147,67 +124,6 @@ private fun ColumnScope.featureDualSignalToggle(
             enabled = enabled,
             onCheckedChange = visualRepo::setDualSignal,
         )
-    }
-}
-
-@Composable
-private fun ColumnScope.featureSingleRowSignalDots(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    signalDotArrangements: List<String>,
-) {
-    if (search.matches(R.string.single_row_signal_dot_arrangement_title)) {
-        UiDropdownPreference(
-            title = stringResource(R.string.single_row_signal_dot_arrangement_title),
-            summary = stringResource(R.string.outer_signal_dots_only_summary),
-            items = signalDotArrangements,
-            selectedIndex = visual.singleRowDotArrangement.ordinal,
-            enabled = enabled,
-            startAction = {
-                SemanticLeadingIcon(
-                    R.drawable.ic_material_symbol_sim_card,
-                    enabled,
-                    R.drawable.ic_material_symbol_layers,
-                )
-            },
-            onSelectedIndexChange = { index ->
-                SignalDotArrangement.entries.getOrNull(index)?.let(visualRepo::setSingleRowDotArrangement)
-            },
-        )
-    }
-}
-
-@Composable
-private fun ColumnScope.featureDualRowSignalDots(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    options: DualRowOptions,
-) {
-    AnimatedPreferenceGroup(visible = visual.dualSignal) {
-        if (search.matches(R.string.dual_row_signal_dot_arrangement_title) ||
-            (options.bothSidesSearch && visual.dualRowDotArrangement != SignalDotArrangement.BOTH_SIDES)) {
-            UiDropdownPreference(
-                title = stringResource(R.string.dual_row_signal_dot_arrangement_title),
-                summary = stringResource(R.string.outer_signal_dots_only_summary),
-                items = options.labels,
-                selectedIndex = visual.dualRowDotArrangement.ordinal,
-                enabled = enabled,
-                startAction = {
-                    SemanticLeadingIcon(
-                        R.drawable.ic_material_symbol_sim_cards,
-                        enabled,
-                        R.drawable.ic_material_symbol_layers,
-                    )
-                },
-                onSelectedIndexChange = { index ->
-                    SignalDotArrangement.entries.getOrNull(index)?.let(visualRepo::setDualRowDotArrangement)
-                },
-            )
-        }
     }
 }
 

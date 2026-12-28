@@ -85,6 +85,32 @@ class VisualRepoAndroidPrefsTest {
     }
 
     @Test
+    fun signalArrangementSelectionWritesOnlyTheCorrespondingRowInTheActiveLayout() {
+        val repo = VisualRepo(context)
+        val prefs = context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        val layout = ContentLayout.BATTERY_CENTER
+        repo.setLayout(layout)
+        repo.setDualSignal(true)
+        val before = prefs.all.toMap()
+
+        repo.setSingleRowDotArrangement(SignalDotArrangement.HORIZONTAL)
+        val single = before + (
+            visualProfileKey(layout, SINGLE_ROW_DOT_STYLE_KEY) to SignalDotArrangement.HORIZONTAL.persistedValue
+        )
+        assertEquals(single, prefs.all)
+        assertEquals(SignalDotArrangement.HORIZONTAL, repo.current().singleRowDotArrangement)
+
+        repo.setDualRowDotArrangement(SignalDotArrangement.CURVED)
+        assertEquals(
+            single + (visualProfileKey(layout, DUAL_ROW_DOT_ARRANGEMENT_KEY) to SignalDotArrangement.CURVED.persistedValue),
+            prefs.all,
+        )
+        assertEquals(SignalDotArrangement.CURVED, repo.current().dualRowDotArrangement)
+        assertEquals(SignalDotArrangement.HORIZONTAL, repo.current().singleRowDotArrangement)
+        assertEquals(ContentLayout.BATTERY_CENTER, repo.current().layout)
+    }
+
+    @Test
     fun fontAndWifiStandardPreferencesAreSharedAcrossContentLayouts() {
         val repo = VisualRepo(context)
         repo.setWifiStandardMode(WifiStandardMode.ALWAYS)
