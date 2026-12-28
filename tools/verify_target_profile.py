@@ -121,8 +121,8 @@ network_source_hook_constants = {
     "wifiIconCollected": ("WIFI_ICON_EMITTER_CLASS_NAME", "WIFI_ICON_EMIT_METHOD_NAME"),
     "mobileBinderBind": ("MOBILE_BINDER_CLASS_NAME", "MOBILE_BIND_METHOD_NAME"),
     "mobileSignalCollected": (
-        "MOBILE_SIGNAL_EMITTER_CLASS_NAME",
-        "MOBILE_SIGNAL_EMIT_METHOD_NAME",
+        "MOBILE_SIGNAL_EMITTER_CLASS",
+        "MOBILE_SIGNAL_EMIT_METHOD",
     ),
 }
 for hook_name, (class_constant, method_constant) in network_source_hook_constants.items():
@@ -148,7 +148,7 @@ observer_text = OBSERVER_PATH.read_text(encoding="utf-8")
 observer_hook_contracts = {
     "homeIconAdded": ("HOME_MANAGER_CLASS", 'method.name == "'),
     "homeManagerRegistered": (
-        "STATUS_BAR_ICON_CONTROLLER_IMPL_CLASS",
+        "ICON_CONTROLLER_IMPL_CLASS",
         'method.name == "',
     ),
     "statusIconVisibility": (
@@ -210,19 +210,19 @@ battery_source_class = source_string_constant(
 
 battery_hook_constants = {
     "batteryMeterLevelChanged": (
-        "BATTERY_METER_VIEW_CLASS_NAME", "BATTERY_LEVEL_METHOD_NAME",
+        "BATTERY_METER_VIEW_CLASS", "BATTERY_LEVEL_METHOD_NAME",
     ),
     "batteryMeterChargeStateChanged": (
-        "BATTERY_METER_VIEW_CLASS_NAME", "CHARGE_STATE_METHOD_NAME",
+        "BATTERY_METER_VIEW_CLASS", "CHARGE_STATE_METHOD_NAME",
     ),
     "batteryMeterPowerSaveChanged": (
-        "BATTERY_METER_VIEW_CLASS_NAME", "POWER_SAVE_METHOD_NAME",
+        "BATTERY_METER_VIEW_CLASS", "POWER_SAVE_METHOD_NAME",
     ),
     "batteryMeterPerformanceModeChanged": (
-        "BATTERY_METER_VIEW_CLASS_NAME", "PERFORMANCE_METHOD_NAME",
+        "BATTERY_METER_VIEW_CLASS", "PERFORMANCE_METHOD_NAME",
     ),
     "batteryIconMiuiOptimizationChanged": (
-        "BATTERY_ICON_VIEW_CLASS_NAME", "MIUI_OPTIMIZATION_METHOD_NAME",
+        "BATTERY_ICON_VIEW_CLASS_NAME", "MIUI_OPTIMIZATION_METHOD",
     ),
 }
 for hook_name, (class_constant, method_constant) in battery_hook_constants.items():
@@ -321,21 +321,21 @@ lifecycle_hook_specs = (
         "controlCenterVisibility",
         CC_CONTRACT_PATH,
         "CONTROL_CENTER_CLASS",
-        "CONTROL_CENTER_VISIBLE_METHOD",
+        "CC_VISIBLE_METHOD",
         "(Z)V",
     ),
     (
         "controlCenterExpansion",
         CC_CONTRACT_PATH,
-        "CONTROL_CENTER_HEADER_CALLBACK_CLASS",
-        "CONTROL_CENTER_EXPANSION_METHOD",
+        "CC_HEADER_CALLBACK_CLASS",
+        "CC_EXPANSION_METHOD",
         "(F)V",
     ),
     (
         "controlCenterAppearance",
         CC_CONTRACT_PATH,
-        "CONTROL_CENTER_HEADER_CALLBACK_CLASS",
-        "CONTROL_CENTER_APPEARANCE_METHOD",
+        "CC_HEADER_CALLBACK_CLASS",
+        "CC_APPEARANCE_METHOD",
         "(ZZ)V",
     ),
 )
@@ -401,7 +401,7 @@ if not set(native_status_views.values()).issubset(verified_systemui):
 inventory_text = NATIVE_STATUS_INVENTORY_PATH.read_text(encoding="utf-8")
 inventory_constants = {
     "mobileNetwork": re.search(
-        r'MOBILE_NETWORK_VIEW_CLASS_NAME\s*=\s*\n?\s*"([^"]+)"',
+        r'MOBILE_NETWORK_VIEW_CLASS\s*=\s*\n?\s*"([^"]+)"',
         inventory_text,
     ),
     "wifi": re.search(
@@ -428,7 +428,7 @@ if not set(native_status_containers.values()).issubset(verified_systemui):
 
 container_constants = {
     "miuiStatusIcons": re.search(
-        r'(?m)^\s*const val MIUI_STATUS_ICON_CONTAINER_CLASS_NAME\s*=\s*\n?\s*"([^"]+)"',
+        r'(?m)^\s*const val MIUI_ICON_CONTAINER_CLASS\s*=\s*\n?\s*"([^"]+)"',
         inventory_text,
     ),
     "statusIcons": re.search(
