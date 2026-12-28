@@ -531,6 +531,7 @@ jobs:
                   ( "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ) ) ]]; then
             APKS+=("app/build/outputs/apk/release/app-release-unsigned.apk")
           fi
+          bash tools/test_verify_xposed_metadata.sh
           bash tools/verify_xposed_metadata.sh "${APKS[@]}"
 
 
