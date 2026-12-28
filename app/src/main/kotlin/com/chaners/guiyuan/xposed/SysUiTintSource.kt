@@ -2,6 +2,7 @@ package com.chaners.guiyuan.xposed
 
 import android.view.View
 import android.widget.TextView
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import io.github.libxposed.api.XposedInterface.HookHandle
@@ -16,8 +17,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal object SysUiTintSource {
 
-    const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     const val UPDATE_TINT_METHOD_NAME = "updateLightDarkTint"
     const val ON_DARK_CHANGED_INTERNAL_METHOD = "onDarkChangedInternal"
     const val HOOK_COUNT = 2
@@ -100,7 +99,7 @@ internal object SysUiTintSource {
         companion object {
             fun resolve(classLoader: ClassLoader): TintNativeMembers {
                 val batteryClass =
-                    Class.forName(BATTERY_VIEW_CLASS_NAME, false, classLoader)
+                    Class.forName(BATTERY_VIEW_CLASS, false, classLoader)
                 val percentField =
                     batteryClass.getDeclaredField("mBatteryPercentView")
                         .apply { isAccessible = true }

@@ -162,7 +162,7 @@ internal object SysUiBatteryEvidence {
 
     fun nativeBatteryMeter(host: Any): View? {
         val root = host as? ViewGroup ?: return null
-        val container = root.directNativeChild(SysUiBatterySource.BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
+        val container = root.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS) as? ViewGroup
             ?: return null
         return container.directNativeChild(SysUiBatterySource.BATTERY_METER_VIEW_CLASS)
     }

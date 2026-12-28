@@ -5,6 +5,10 @@ import com.chaners.guiyuan.xposed.RenderNativeEvidence.geometrySummary
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.xposed.CcNativeContract.CC_FAKE_STATUS_BAR_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.performance.ModelSurface
@@ -17,14 +21,6 @@ import java.lang.ref.WeakReference
 import java.util.ArrayDeque
 
 internal object CcRenderSession {
-    private const val FAKE_ROOT_CLASS_NAME =
-        "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
-    private const val BATTERY_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     private const val MAX_PREARM_LAYOUT_ATTEMPTS = 2
     private const val CC_MAIN_THREAD_REQUIRED = "main-thread-required"
     private const val CC_SCENE_INELIGIBLE = "scene-ineligible"
@@ -58,7 +54,7 @@ internal object CcRenderSession {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
             return PrearmResult.Failure(CC_MAIN_THREAD_REQUIRED)
         }
-        if (host.javaClass.name != FAKE_ROOT_CLASS_NAME) {
+        if (host.javaClass.name != CC_FAKE_STATUS_BAR_CLASS) {
             return PrearmResult.Failure("fake-root-type-mismatch")
         }
         if (!host.isAttachedToWindow) {
@@ -105,20 +101,20 @@ internal object CcRenderSession {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
             return AttachFailure(CC_MAIN_THREAD_REQUIRED)
         }
-        if (host.javaClass.name != FAKE_ROOT_CLASS_NAME) {
+        if (host.javaClass.name != CC_FAKE_STATUS_BAR_CLASS) {
             return AttachFailure("fake-root-type-mismatch")
         }
         val statusBarArea =
-            host.uniqueDescendant(BATTERY_CONTAINER_CLASS_NAME)
+            host.uniqueDescendant(BATTERY_CONTAINER_CLASS)
                 ?: return AttachFailure(
                     "fake-status-bar-area-unresolved",
                     retryAfterLayout = true,
                 )
         val statusIcons =
-            statusBarArea.directNativeChild(STATUS_ICON_CONTAINER_CLASS_NAME) as? ViewGroup
+            statusBarArea.directNativeChild(MIUI_ICON_CONTAINER_CLASS) as? ViewGroup
                 ?: return AttachFailure("status-icons-missing", retryAfterLayout = true)
         val battery =
-            statusBarArea.directNativeChild(BATTERY_VIEW_CLASS_NAME) as? ViewGroup
+            statusBarArea.directNativeChild(BATTERY_VIEW_CLASS) as? ViewGroup
                 ?: return AttachFailure("battery-view-missing", retryAfterLayout = true)
         val carrier =
             SysUiCarrierMetrics.resolveView(battery)

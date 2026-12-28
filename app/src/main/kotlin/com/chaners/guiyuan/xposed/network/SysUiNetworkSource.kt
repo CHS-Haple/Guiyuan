@@ -5,6 +5,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MOBILE_NETWORK_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.WIFI_VIEW_CLASS
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.COLLECTOR_CLASS_ID_FIELD
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.EmitterHooks
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.InstallStageException
@@ -64,8 +68,6 @@ internal object SysUiNetworkSource {
         "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWifiViewModel"
     const val HOME_WIFI_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.HomeWifiViewModel"
-    private const val HOME_WIFI_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView"
     private const val WIFI_VIEW_BINDING_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder\$bind\$2"
     private const val MODERN_STATUS_BAR_VIEW_CLASS =
@@ -75,10 +77,6 @@ internal object SysUiNetworkSource {
 
     const val MOBILE_BINDER_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder"
-    private const val NATIVE_MOBILE_VIEW_CLASS =
-        "com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView"
-    private const val NATIVE_HOME_ICON_GROUP_CLASS =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
     const val MOBILE_BIND_METHOD_NAME = "bind"
     const val MOBILE_LOCATION_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.LocationBasedMobileViewModel"
@@ -1081,8 +1079,8 @@ internal object SysUiNetworkSource {
         val icons = NativeParticipantAccess.groupFor(host) ?: return null
         val battery = icons.parent as? ViewGroup ?: return null
         if (
-            icons.javaClass.name != NATIVE_HOME_ICON_GROUP_CLASS ||
-            battery.javaClass.name != "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer" ||
+            icons.javaClass.name != MIUI_ICON_CONTAINER_CLASS ||
+            battery.javaClass.name != BATTERY_CONTAINER_CLASS ||
             battery.parent !== host ||
             icons.childCount > 64
         ) return null
@@ -1091,7 +1089,7 @@ internal object SysUiNetworkSource {
         for (index in 0 until icons.childCount) {
             val root = icons.getChildAt(index) as? ViewGroup ?: continue
             if (
-                root.javaClass.name != HOME_WIFI_VIEW_CLASS_NAME ||
+                root.javaClass.name != WIFI_VIEW_CLASS ||
                 NativeStatusSlots.resourceEntryName(root) != "wifi_combo" ||
                 !root.isAttachedToWindow
             ) continue
@@ -1673,8 +1671,8 @@ internal object SysUiNetworkSource {
         val nativeHome =
             view.isAttachedToWindow &&
                 wifi.isAttachedToWindow &&
-                icons.javaClass.name == NATIVE_HOME_ICON_GROUP_CLASS &&
-                battery.javaClass.name == "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer" &&
+                icons.javaClass.name == MIUI_ICON_CONTAINER_CLASS &&
+                battery.javaClass.name == BATTERY_CONTAINER_CLASS &&
                 battery.parent === SysUiHostRegistry.current()
         if (nativeHome) {
             nativeWifiViewModel(wifi)?.let { wifiRoots[wifi] = WifiBinding(it) }
@@ -1698,7 +1696,7 @@ internal object SysUiNetworkSource {
         var current: View? = view
         while (current != null) {
             val root = current as? ViewGroup
-            if (root?.javaClass?.name == NATIVE_MOBILE_VIEW_CLASS) {
+            if (root?.javaClass?.name == MOBILE_NETWORK_VIEW_CLASS) {
                 val homeGroup = nativeHomeMobileGroup() ?: return null
                 val id = resolvedHomeMobileSub(root, homeGroup) ?: return null
                 return MobilePresentationBinding(root, id)
@@ -1735,7 +1733,7 @@ internal object SysUiNetworkSource {
         val host = SysUiHostRegistry.current() ?: return null
         val group = NativeParticipantAccess.groupFor(host) ?: return null
         return group.takeIf {
-            it.javaClass.name == NATIVE_HOME_ICON_GROUP_CLASS &&
+            it.javaClass.name == MIUI_ICON_CONTAINER_CLASS &&
                 it.childCount <= 64
         }
     }
@@ -1749,7 +1747,7 @@ internal object SysUiNetworkSource {
         attached: Boolean,
         directHomeChild: Boolean,
     ): Boolean =
-        className == NATIVE_MOBILE_VIEW_CLASS &&
+        className == MOBILE_NETWORK_VIEW_CLASS &&
             slot == "mobile" &&
             resourceEntry == "mobile_combo" &&
             attached &&

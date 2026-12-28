@@ -8,16 +8,16 @@ import com.chaners.guiyuan.performance.OwnedWorkPath
 internal object NativeStatusInventory {
     const val MOBILE_NETWORK_VIEW_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView"
-    const val WIFI_VIEW_CLASS_NAME =
+    const val WIFI_VIEW_CLASS =
         "com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView"
-    const val BATTERY_VIEW_CLASS_NAME =
+    const val BATTERY_VIEW_CLASS =
         "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
 
     const val MIUI_ICON_CONTAINER_CLASS =
         "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    const val STATUS_ICON_CONTAINER_CLASS_NAME =
+    const val STATUS_ICON_CONTAINER_CLASS =
         "com.android.systemui.statusbar.phone.StatusIconContainer"
-    const val BATTERY_CONTAINER_CLASS_NAME =
+    const val BATTERY_CONTAINER_CLASS =
         "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
 
     private const val MAX_SCANNED_VIEWS = 1024

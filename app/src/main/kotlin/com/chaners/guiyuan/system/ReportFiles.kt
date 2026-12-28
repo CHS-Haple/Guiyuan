@@ -26,9 +26,6 @@ internal object ReportFiles {
     fun fileName(kind: ReportKind, now: OffsetDateTime = OffsetDateTime.now()): String =
         GeneratedFileNames.create(kind.prefix, ".txt", now)
 
-    private fun shareFileName(kind: ReportKind): String =
-        GeneratedFileNames.create(kind.sharePrefix, ".txt", unique = true)
-
     suspend fun write(
         context: Context,
         uri: Uri,
@@ -88,7 +85,10 @@ internal object ReportFiles {
 
     private fun insertPendingReport(resolver: ContentResolver, kind: ReportKind): Uri {
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, shareFileName(kind))
+            put(
+                MediaStore.MediaColumns.DISPLAY_NAME,
+                GeneratedFileNames.create(kind.sharePrefix, ".txt", unique = true),
+            )
             put(MediaStore.MediaColumns.MIME_TYPE, MIME_TYPE)
             put(MediaStore.MediaColumns.RELATIVE_PATH, ManagedReportShares.SHARE_PATH)
             put(MediaStore.MediaColumns.IS_PENDING, 1)

@@ -2,16 +2,12 @@ package com.chaners.guiyuan.xposed
 
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import java.lang.ref.WeakReference
 
 internal object StatusBarStableSession {
-    private const val BATTERY_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-
     private var current: Session? = null
     private val retirement = RetirementGate<Session>()
 
@@ -31,9 +27,9 @@ internal object StatusBarStableSession {
         val hostView = host as? ViewGroup
             ?: return "host-not-view-group"
 
-        val batteryContainer = hostView.directNativeChild(BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
+        val batteryContainer = hostView.directNativeChild(BATTERY_CONTAINER_CLASS) as? ViewGroup
             ?: return "battery-container-missing"
-        val batteryView = batteryContainer.directNativeChild(BATTERY_VIEW_CLASS_NAME) as? ViewGroup
+        val batteryView = batteryContainer.directNativeChild(BATTERY_VIEW_CLASS) as? ViewGroup
             ?: return "battery-view-missing"
 
         val existing = current
@@ -177,7 +173,7 @@ internal object StatusBarStableSession {
         }
 
         private fun reportSlotMetrics(container: ViewGroup, view: ViewGroup) {
-            val statusIcons = container.directNativeChild(STATUS_ICON_CONTAINER_CLASS_NAME) as? ViewGroup
+            val statusIcons = container.directNativeChild(MIUI_ICON_CONTAINER_CLASS) as? ViewGroup
             val layoutParams = view.layoutParams
             val margins = layoutParams as? ViewGroup.MarginLayoutParams
             val adjacentGap = statusIcons?.let { icons -> view.left - icons.right } ?: -1

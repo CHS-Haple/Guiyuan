@@ -7,6 +7,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.ViewParent
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
@@ -19,13 +22,6 @@ import com.chaners.guiyuan.xposed.network.SysUiCarrierMetrics
 import java.lang.ref.WeakReference
 
 internal object HomeRenderSession {
-    private const val BATTERY_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-
     private const val SOURCE_NATIVE_PRE_DRAW = "native-pre-draw"
 
     private var current: Session? = null
@@ -72,11 +68,11 @@ internal object HomeRenderSession {
         if (retirement.pending != null) return "home-render-release-incomplete"
         val hostView = host as? ViewGroup
             ?: return "host-not-view-group"
-        val batteryContainer = hostView.directNativeChild(BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
+        val batteryContainer = hostView.directNativeChild(BATTERY_CONTAINER_CLASS) as? ViewGroup
             ?: return "battery-container-missing"
-        val statusIcons = batteryContainer.directNativeChild(STATUS_ICON_CONTAINER_CLASS_NAME) as? ViewGroup
+        val statusIcons = batteryContainer.directNativeChild(MIUI_ICON_CONTAINER_CLASS) as? ViewGroup
             ?: return "status-icons-missing"
-        val batteryView = batteryContainer.directNativeChild(BATTERY_VIEW_CLASS_NAME) as? ViewGroup
+        val batteryView = batteryContainer.directNativeChild(BATTERY_VIEW_CLASS) as? ViewGroup
             ?: return "battery-view-missing"
         val batteryCarrier =
             SysUiCarrierMetrics.resolveView(batteryView)
