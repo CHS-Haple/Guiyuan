@@ -46,6 +46,71 @@ class VisualRepoAndroidPrefsTest {
     }
 
     @Test
+    fun contentLayoutChoicesReadEverySavedProfileWithoutSelectingIt() {
+        val repo = VisualRepo(context)
+        val prefs = context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        val scales = mapOf(
+            ContentLayout.NETWORK_CENTER to 0.7f,
+            ContentLayout.MOBILE_CENTER to 0.8f,
+            ContentLayout.BATTERY_CENTER to 0.9f,
+        )
+        scales.forEach { (layout, scale) ->
+            repo.setLayout(layout)
+            repo.setCombinedScale(scale)
+        }
+        repo.setLayout(ContentLayout.MOBILE_CENTER)
+        repo.setDualSignal(true)
+        repo.setFontFamily(FontFamilyChoice.SANS)
+        val before = prefs.all.toMap()
+
+        val choices = repo.currentLayouts()
+
+        assertEquals(ContentLayout.MOBILE_CENTER, choices.selected)
+        assertEquals(repo.current(), choices.active)
+        assertEquals(ContentLayout.entries.toSet(), choices.profiles.keys)
+        choices.profiles.forEach { (layout, visual) ->
+            assertEquals(layout, visual.layout)
+            assertEquals(scales.getValue(layout), visual.combinedScale, 0f)
+            assertTrue(visual.dualSignal)
+            assertEquals(FontFamilyChoice.SANS, visual.typography.family)
+        }
+        assertEquals(before, prefs.all)
+
+        repo.setLayout(ContentLayout.NETWORK_CENTER)
+        assertEquals(
+            before + (CONTENT_LAYOUT_KEY to ContentLayout.NETWORK_CENTER.persistedValue),
+            prefs.all,
+        )
+        assertEquals(choices.profiles.getValue(ContentLayout.NETWORK_CENTER), repo.current())
+    }
+
+    @Test
+    fun signalArrangementSelectionWritesOnlyTheCorrespondingRowInTheActiveLayout() {
+        val repo = VisualRepo(context)
+        val prefs = context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        val layout = ContentLayout.BATTERY_CENTER
+        repo.setLayout(layout)
+        repo.setDualSignal(true)
+        val before = prefs.all.toMap()
+
+        repo.setSingleRowDotArrangement(SignalDotArrangement.HORIZONTAL)
+        val single = before + (
+            visualProfileKey(layout, SINGLE_ROW_DOT_STYLE_KEY) to SignalDotArrangement.HORIZONTAL.persistedValue
+        )
+        assertEquals(single, prefs.all)
+        assertEquals(SignalDotArrangement.HORIZONTAL, repo.current().singleRowDotArrangement)
+
+        repo.setDualRowDotArrangement(SignalDotArrangement.CURVED)
+        assertEquals(
+            single + (visualProfileKey(layout, DUAL_ROW_DOT_ARRANGEMENT_KEY) to SignalDotArrangement.CURVED.persistedValue),
+            prefs.all,
+        )
+        assertEquals(SignalDotArrangement.CURVED, repo.current().dualRowDotArrangement)
+        assertEquals(SignalDotArrangement.HORIZONTAL, repo.current().singleRowDotArrangement)
+        assertEquals(ContentLayout.BATTERY_CENTER, repo.current().layout)
+    }
+
+    @Test
     fun fontAndWifiStandardPreferencesAreSharedAcrossContentLayouts() {
         val repo = VisualRepo(context)
         repo.setWifiStandardMode(WifiStandardMode.ALWAYS)

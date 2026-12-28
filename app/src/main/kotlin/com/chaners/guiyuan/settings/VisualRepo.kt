@@ -3,6 +3,13 @@ package com.chaners.guiyuan.settings
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
 
+internal data class LayoutProfiles(
+    val selected: ContentLayout,
+    val profiles: Map<ContentLayout, VisualCfg>,
+) {
+    val active: VisualCfg get() = profiles.getValue(selected)
+}
+
 internal class VisualRepo(context: Context) {
     private val preferences =
         context.applicationContext.getSharedPreferences(
@@ -19,6 +26,17 @@ internal class VisualRepo(context: Context) {
         observePreferenceChanges(preferences, ::isVisualPreferenceKey, ::current)
 
     fun current(): VisualCfg = preferences.readVisualCfg()
+
+    val layouts: Flow<LayoutProfiles> =
+        observePreferenceChanges(preferences, ::isVisualPreferenceKey, ::currentLayouts)
+
+    fun currentLayouts(): LayoutProfiles {
+        val selected = preferences.readLayout()
+        val dual = preferences.dualSignalEnabled()
+        return LayoutProfiles(selected, ContentLayout.entries.associateWith { layout ->
+            preferences.readVisualCfg(dual = dual, layoutOverride = layout)
+        })
+    }
 
     private fun activeProfileKey(baseKey: String): String =
         visualProfileKey(preferences.readLayout(), baseKey)

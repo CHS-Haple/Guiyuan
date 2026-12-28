@@ -28,7 +28,7 @@ import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-// Both Home and Sandbox must invalidate native-resource previews on configuration changes.
+// Preview callers must invalidate native resources on configuration changes.
 @Composable
 internal fun rememberPreviewRenderModel(
     state: PreviewSandboxUiState,
@@ -36,7 +36,6 @@ internal fun rememberPreviewRenderModel(
     resources: PreviewSysUiResources,
     lowBatteryThreshold: Int,
 ): RenderModel {
-    val configuration = LocalConfiguration.current
     val selection = visual.typography
     val context = LocalContext.current.applicationContext
     val nativeWeight = if (visual.wifiStandardMode != WifiStandardMode.OFF &&
@@ -47,6 +46,19 @@ internal fun rememberPreviewRenderModel(
                 .collectAsState(initial = NativeFontAxis.Reports()).value.wifiStandard.nativeWeight
         }
     } else null
+    return rememberPreviewRenderModel(state, visual, resources, lowBatteryThreshold, nativeWeight)
+}
+
+@Composable
+internal fun rememberPreviewRenderModel(
+    state: PreviewSandboxUiState,
+    visual: VisualCfg,
+    resources: PreviewSysUiResources,
+    lowBatteryThreshold: Int,
+    nativeWeight: Int?,
+): RenderModel {
+    val configuration = LocalConfiguration.current
+    val selection = visual.typography
     return remember(state, visual.dualSignal, selection, resources, lowBatteryThreshold, configuration, nativeWeight) {
         state.toRenderModel(
             resources,
@@ -86,7 +98,7 @@ internal fun SandboxFullPreview(
             model = model,
             visual = visual,
             modifier = Modifier
-                .width(SandboxPreviewWidth)
+                .width(PreviewReferenceWidth)
                 .height(SandboxPreviewHeight),
         )
     }
@@ -100,14 +112,14 @@ internal fun SandboxDockIcon(
     visual: VisualCfg,
 ) {
     val compactHeight = TopAppBarDefaults.SmallTopAppBarCenterHeight
-    val compactWidth = compactHeight * (SandboxPreviewWidth.value / SandboxPreviewHeight.value)
+    val compactWidth = compactHeight * (PreviewReferenceWidth.value / SandboxPreviewHeight.value)
     StatusPreview(
         model = model,
         visual = visual,
         modifier = Modifier.size(compactWidth, compactHeight),
-        referenceSize = DpSize(SandboxPreviewWidth, SandboxPreviewHeight),
+        referenceSize = DpSize(PreviewReferenceWidth, SandboxPreviewHeight),
     )
 }
 
-private val SandboxPreviewWidth = 120.dp
+internal val PreviewReferenceWidth = 120.dp
 private val SandboxPreviewHeight = 184.dp
