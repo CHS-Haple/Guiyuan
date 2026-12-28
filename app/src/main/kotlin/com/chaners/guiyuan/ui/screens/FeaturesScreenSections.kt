@@ -114,6 +114,9 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
 ) {
     val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
     val visual = layouts.active
+    if (!search.filtering && matches.layout) {
+        featureContentLayoutSection(settings, resources.wifiStandardWeight.nativeDefault)
+    }
     if (matches.display) {
         featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
     }

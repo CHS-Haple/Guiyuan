@@ -11,6 +11,8 @@
     <string name="features_title">Features</string>
     <string name="section_display_transition">Display &amp; transitions</string>
     <string name="section_layout_size">Layout &amp; size</string>
+    <string name="section_signal_arrangement">Signal arrangement</string>
+    <string name="section_geometry">Size &amp; position</string>
     <string name="section_network">Network</string>
     <string name="dual_signal_title">Dual-SIM signal dots</string>
     <string name="dual_signal_summary">Show dual-SIM signal dots when both SIM cards are detected</string>
