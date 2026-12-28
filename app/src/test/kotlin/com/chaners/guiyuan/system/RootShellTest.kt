@@ -111,13 +111,16 @@ class RootShellTest {
     fun cancellingCommandStopsItsProcessAndRemovesFile() = runBlocking {
         val dir = temp.newFolder()
         val pidFile = File(dir, "pid")
+        // Publish a complete PID before the reader sees the file.
+        val pendingPid = File(dir, "pid.pending")
         val job =
             async {
                 RootShell.execute(
                     ProcessBuilder(
                         "sh",
                         "-c",
-                        "printf '%s' \$\$ > '${pidFile.absolutePath}'; exec sleep 12",
+                        "printf '%s' \$\$ > '${pendingPid.absolutePath}' && " +
+                            "mv '${pendingPid.absolutePath}' '${pidFile.absolutePath}' && exec sleep 12",
                     ),
                     timeoutSeconds = 12,
                     cacheDir = dir,
