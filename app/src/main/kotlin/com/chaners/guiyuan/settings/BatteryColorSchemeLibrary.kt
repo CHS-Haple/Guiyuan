@@ -4,18 +4,18 @@ import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.Flow
 
-internal const val BATTERY_COLOR_SCHEME_CUSTOM_MAX = 5
-internal const val BATTERY_COLOR_SCHEME_NAME_MAX_CODE_POINTS = 24
-internal const val BATTERY_COLOR_SCHEME_HYPEROS_KEY = "builtin:hyperos"
+internal const val SCHEME_CUSTOM_MAX = 5
+internal const val SCHEME_NAME_MAX_CODE_POINTS = 24
+internal const val SCHEME_HYPEROS_KEY = "builtin:hyperos"
 internal const val BATTERY_COLOR_SCHEME_IOS_KEY = "builtin:ios"
-internal const val BATTERY_COLOR_SCHEME_LOW_SATURATION_KEY = "builtin:low_saturation"
+internal const val SCHEME_LOW_SATURATION_KEY = "builtin:low_saturation"
 
 private const val CUSTOM_SCHEME_KEY_PREFIX = "custom:"
 
 internal class BatterySchemeRepo(private val preferences: SharedPreferences) {
     constructor(context: Context) : this(
         context.applicationContext.getSharedPreferences(
-            COMBINED_STATUS_VISUAL_PREFS_NAME,
+            VISUAL_PREFS_NAME,
             Context.MODE_PRIVATE,
         ),
     )
@@ -33,14 +33,14 @@ internal class BatterySchemeRepo(private val preferences: SharedPreferences) {
         BatterySchemePersistence.readLibrary(preferences)
 
     fun nextAvailableCustomId(library: BatteryColorSchemeLibrary = current()): Int? =
-        (1..BATTERY_COLOR_SCHEME_CUSTOM_MAX).firstOrNull { id ->
+        (1..SCHEME_CUSTOM_MAX).firstOrNull { id ->
             library.customSchemes.none { it.id == id }
         }
 
     fun activateScheme(key: String) {
         val library = current()
         val target =
-            if (library.containsKey(key)) key else BATTERY_COLOR_SCHEME_HYPEROS_KEY
+            if (library.containsKey(key)) key else SCHEME_HYPEROS_KEY
         val updated = library.copy(activeSchemeKey = target)
         val editor = preferences.edit()
         writeBatterySchemeLibrary(editor, updated)
@@ -53,7 +53,7 @@ internal class BatterySchemeRepo(private val preferences: SharedPreferences) {
         fromSchemeKey: String,
     ): Int? {
         val library = current()
-        if (library.customSchemes.size >= BATTERY_COLOR_SCHEME_CUSTOM_MAX) return null
+        if (library.customSchemes.size >= SCHEME_CUSTOM_MAX) return null
         val id = nextAvailableCustomId(library) ?: return null
         val sourceBuiltIn =
             BatteryBuiltInColorScheme.fromKey(fromSchemeKey)

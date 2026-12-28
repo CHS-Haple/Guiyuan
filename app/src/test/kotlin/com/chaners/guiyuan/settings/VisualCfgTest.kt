@@ -8,7 +8,7 @@ import org.junit.Test
 class VisualCfgTest {
     @Test
     fun topReadoutRawScalesUseSharedDefaultsAndBounds() {
-        assertEquals(BATTERY_TOP_TEXT_SCALE_DEFAULT, topTextScaleRaw(Float.NaN), 0f)
+        assertEquals(TOP_TEXT_SCALE_DEFAULT, topTextScaleRaw(Float.NaN), 0f)
         assertEquals(BATTERY_TOP_TEXT_SCALE_MIN, topTextScaleRaw(-1f), 0f)
         assertEquals(BATTERY_TOP_TEXT_SCALE_MAX, topTextScaleRaw(10f), 0f)
         assertEquals(TOP_CHARGE_ICON_SCALE_DEFAULT, topChargingIconScaleRaw(Float.NaN), 0f)
@@ -45,8 +45,8 @@ class VisualCfgTest {
         assertEquals(
             BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
             Float.NaN.finiteIn(
-                BATTERY_TOP_TEXT_UI_SCALE_MIN,
-                BATTERY_TOP_TEXT_UI_SCALE_MAX,
+                TOP_TEXT_UI_SCALE_MIN,
+                TOP_TEXT_UI_SCALE_MAX,
                 BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
             ),
             0f,
@@ -68,8 +68,8 @@ class VisualCfgTest {
         assertEquals(1f, settings.combinedScale, 0.0001f)
         assertEquals(1f, settings.outerWeightScale, 0.0001f)
         assertEquals(1f, settings.wifiScale, 0.0001f)
-        assertEquals(0.85f, BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT, 0.0001f)
-        assertEquals(BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT, settings.bothSidesActivityScale, 0.0001f)
+        assertEquals(0.85f, BOTH_SIDES_INFO_SCALE_DEFAULT, 0.0001f)
+        assertEquals(BOTH_SIDES_INFO_SCALE_DEFAULT, settings.bothSidesActivityScale, 0.0001f)
         assertEquals(1f, settings.copy(bothSidesActivityScale = 1f).normalized().bothSidesActivityScale, 0.0001f)
         assertEquals(0f, settings.wifiOffsetY, 0f)
         assertEquals(0f, settings.mobileTypeOffsetY, 0f)
@@ -260,8 +260,8 @@ class VisualCfgLayoutTest {
                     mobileTypeScale = invalid,
                 )
             val normalized = raw.normalized()
-            assertEquals(BATTERY_TOP_TEXT_SCALE_DEFAULT, normalized.topTextScale, 0f)
-            assertEquals(BATTERY_TOP_VERTICAL_OFFSET_DEFAULT, normalized.topOffsetY, 0f)
+            assertEquals(TOP_TEXT_SCALE_DEFAULT, normalized.topTextScale, 0f)
+            assertEquals(BATTERY_TOP_OFFSET_Y_DEFAULT, normalized.topOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.wifiOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.mobileTypeOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.curvedSignalDotOffsetY, 0f)
@@ -286,7 +286,7 @@ class VisualCfgLayoutTest {
                 bothSidesActivityOffsetY = invalid,
                 bothSidesChargingOffsetY = invalid,
             ).normalized()
-            assertEquals(BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT, restored.bothSidesActivityScale, 0f)
+            assertEquals(BOTH_SIDES_INFO_SCALE_DEFAULT, restored.bothSidesActivityScale, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, restored.bothSidesActivityOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, restored.bothSidesChargingOffsetY, 0f)
         }
@@ -295,7 +295,7 @@ class VisualCfgLayoutTest {
             bothSidesActivityOffsetY = Float.MAX_VALUE,
             bothSidesChargingOffsetY = Float.MAX_VALUE,
         ).normalized()
-        assertEquals(BOTH_SIDES_BOTTOM_INFO_SCALE_MAX, above.bothSidesActivityScale, 0f)
+        assertEquals(BOTH_SIDES_INFO_SCALE_MAX, above.bothSidesActivityScale, 0f)
         assertEquals(NETWORK_TOP_OFFSET_MAX, above.bothSidesActivityOffsetY, 0f)
         assertEquals(NETWORK_TOP_OFFSET_MAX, above.bothSidesChargingOffsetY, 0f)
 
@@ -304,7 +304,7 @@ class VisualCfgLayoutTest {
             bothSidesActivityOffsetY = -Float.MAX_VALUE,
             bothSidesChargingOffsetY = -Float.MAX_VALUE,
         ).normalized()
-        assertEquals(BOTH_SIDES_BOTTOM_INFO_SCALE_MIN, below.bothSidesActivityScale, 0f)
+        assertEquals(BOTH_SIDES_INFO_SCALE_MIN, below.bothSidesActivityScale, 0f)
         assertEquals(NETWORK_TOP_OFFSET_MIN, below.bothSidesActivityOffsetY, 0f)
         assertEquals(NETWORK_TOP_OFFSET_MIN, below.bothSidesChargingOffsetY, 0f)
     }

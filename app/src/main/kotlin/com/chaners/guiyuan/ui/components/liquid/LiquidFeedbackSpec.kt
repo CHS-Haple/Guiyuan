@@ -49,7 +49,7 @@ internal fun liquidOuterReachPx(panel: Float, lens: Float, band: Float): Float {
 }
 
 /** Local overhang of the live selection lens, before the panel's placement transform. */
-internal fun liquidRailLocalLensOverhangPx(
+internal fun railLocalLensOverhangPx(
     panelWidthPx: Float,
     lensRightPx: Float,
     animatedLensX: Float,

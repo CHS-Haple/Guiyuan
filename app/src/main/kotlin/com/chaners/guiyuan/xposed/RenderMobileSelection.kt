@@ -158,7 +158,7 @@ internal object RenderMobileSelection {
         }
     }
 
-    fun resolveNetworkActivityResource(
+    fun resolveNetworkActivityRes(
         snapshot: StatusStateStore.Snapshot,
         presentation: PresentationStore.Snapshot,
         selectedSubscriptionId: Int,

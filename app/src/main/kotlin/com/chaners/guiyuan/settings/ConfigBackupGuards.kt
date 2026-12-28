@@ -80,9 +80,9 @@ internal object ConfigBackupGuards {
     internal fun validateBatterySchemes(backup: ConfigBackup) {
         val schemes = backup.batterySchemes
         require(
-            schemes.customSchemes.size <= BATTERY_COLOR_SCHEME_CUSTOM_MAX &&
+            schemes.customSchemes.size <= SCHEME_CUSTOM_MAX &&
                 schemes.customSchemes.map { it.id }.distinct().size == schemes.customSchemes.size &&
-                schemes.customSchemes.all { it.id in 1..BATTERY_COLOR_SCHEME_CUSTOM_MAX }
+                schemes.customSchemes.all { it.id in 1..SCHEME_CUSTOM_MAX }
         ) { "Invalid custom color scheme IDs" }
         val validSchemeKeys =
             BatteryBuiltInColorScheme.entries.map { it.key }.toSet() +

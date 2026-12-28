@@ -67,7 +67,7 @@ internal fun rememberReleaseUpdateIcon() =
     rememberSymbolPainter(MiuixIcons.Symbol.Update, weight = SymbolWeights.Demibold)
 
 @Composable
-internal fun AboutReleaseCheckPreference(check: AboutReleaseCheck) {
+internal fun AboutReleaseCheckPref(check: AboutReleaseCheck) {
     BasicComponent(
         title = stringResource(R.string.update_title),
         summary = stringResource(R.string.update_about_summary),

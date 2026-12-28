@@ -1,7 +1,7 @@
 package com.chaners.guiyuan.settings
 
 
-internal const val COMBINED_STATUS_VISUAL_PREFS_NAME = "combined_status_visual"
+internal const val VISUAL_PREFS_NAME = "combined_status_visual"
 internal const val CONTENT_LAYOUT_KEY = "content_layout"
 internal const val DUAL_SIGNAL_ENABLED_KEY = "dual_signal_enabled"
 internal const val DUAL_PROFILES_INITIALIZED_KEY = "dual_profiles_initialized"
@@ -9,23 +9,23 @@ internal const val DUAL_ROW_DOT_ARRANGEMENT_KEY = "content_style"
 internal const val SINGLE_ROW_DOT_STYLE_KEY = "single_row_dot_style"
 internal const val BOTH_SIDES_ACTIVITY_KEY = "left_right_activity"
 // Retired B1754 preference; earlier "show while idle" does not mean "hide while idle".
-internal const val LEGACY_BOTH_SIDES_SHOW_IDLE_ACTIVITY_KEY = "left_right_show_idle_activity"
+internal const val LEGACY_SHOW_IDLE_ACTIVITY_KEY = "left_right_show_idle_activity"
 internal const val BOTH_SIDES_HIDE_IDLE_ACTIVITY_KEY = "left_right_hide_idle_activity"
 internal const val BOTH_SIDES_CHARGING_KEY = "left_right_charging"
 // Keep the B1750 disk key for the activity icon when splitting the two sizes.
 internal const val BOTH_SIDES_ACTIVITY_SCALE_KEY = "left_right_bottom_info_scale"
 internal const val BOTH_SIDES_ACTIVITY_OFFSET_Y_KEY = "left_right_activity_offset_y"
 internal const val BOTH_SIDES_CHARGING_OFFSET_Y_KEY = "left_right_charging_offset_y"
-internal const val BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT = 0.85f
-internal const val BOTH_SIDES_BOTTOM_INFO_SCALE_MIN = 0.7f
-internal const val BOTH_SIDES_BOTTOM_INFO_SCALE_MAX = 1.2f
+internal const val BOTH_SIDES_INFO_SCALE_DEFAULT = 0.85f
+internal const val BOTH_SIDES_INFO_SCALE_MIN = 0.7f
+internal const val BOTH_SIDES_INFO_SCALE_MAX = 1.2f
 internal const val LEGACY_HORIZONTAL_LOWER_SINGLE_ROW_KEY = "single_row_flat_dots"
 // v1.0.0 released key, consumed once when introducing three layout profiles.
 internal const val LEGACY_DUAL_DOT_STYLE_KEY = "dual_dot_style"
-internal const val SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY = "shared_content_style_schema"
+internal const val DOT_ARRANGEMENT_SCHEMA_KEY = "shared_content_style_schema"
 // Keep the original persisted names; these offsets now serve both SIM modes.
 internal const val MOBILE_SIGNAL_DOT_OFFSET_Y_KEY = "mobile_signal_dot_offset_y"
-internal const val MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY = "mobile_signal_dot_offset_schema"
+internal const val SIGNAL_DOT_OFFSET_SCHEMA_KEY = "mobile_signal_dot_offset_schema"
 // Retired V1 persisted names remain readable for migration and archive compatibility.
 internal const val CURVED_SIGNAL_DOT_OFFSET_Y_KEY = "dual_default_offset_y"
 internal const val HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY = "dual_duo_offset_y"
@@ -41,20 +41,20 @@ internal fun mobileTypeBottomOffsetDefault(layout: ContentLayout): Float =
 internal const val MOBILE_FOLLOWS_BATTERY_COLOR_KEY = "mobile_follows_battery_color"
 internal const val CENTER_FOLLOWS_BATTERY_COLOR_KEY = "center_follows_battery_color"
 internal const val BATTERY_TOP_READOUT_ENABLED_KEY = "battery_top_readout_enabled"
-internal const val BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY =
+internal const val TOP_TEXT_USE_BATTERY_COLOR_KEY =
     "battery_top_text_follows_battery_color"
 internal const val TOP_CHARGE_ICON_ENABLED_KEY =
     "battery_top_charging_icon_enabled"
 internal const val TOP_CHARGE_ICON_ON_LEFT_KEY = "battery_top_charging_icon_on_left"
 internal const val TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY =
     "battery_top_charging_icon_follows_battery_color"
-internal const val BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY =
+internal const val BATTERY_FILL_FOLLOWS_RETRACT_KEY =
     "battery_fill_follows_retract_endpoint"
 internal const val CC_TINT_TRANSITION_KEY =
     "control_center_tint_transition_enabled"
 internal const val BATTERY_TOP_TEXT_SCALE_KEY = "battery_top_text_scale"
 internal const val BATTERY_TOP_TEXT_WEIGHT_KEY = "battery_top_text_weight"
-internal const val BATTERY_TOP_VERTICAL_OFFSET_KEY = "battery_top_vertical_offset"
+internal const val BATTERY_TOP_OFFSET_Y_KEY = "battery_top_vertical_offset"
 internal const val WIFI_VERTICAL_OFFSET_KEY = "wifi_vertical_offset"
 internal const val MOBILE_TYPE_VERTICAL_OFFSET_KEY = "mobile_type_vertical_offset"
 internal const val TOP_CHARGE_ICON_SCALE_KEY = "battery_top_charging_icon_scale"
@@ -78,15 +78,15 @@ internal const val VPN_NETWORK_LAST_COLOR_KEY = "vpn_network_last_color"
 internal const val WIFI_STANDARD_WEIGHT_DEFAULT = 0
 internal const val LEGACY_FONT_WEIGHT_TEST_MODE_KEY = "font_weight_test_mode"
 internal const val BATTERY_COLOR_PRESET_KEY = "battery_color_preset"
-internal const val BATTERY_COLOR_MODE_NORMAL_KEY = "battery_color_mode_normal"
-internal const val BATTERY_COLOR_MODE_POWER_SAVE_KEY = "battery_color_mode_power_save"
-internal const val BATTERY_COLOR_MODE_PERFORMANCE_KEY = "battery_color_mode_performance"
-internal const val BATTERY_COLOR_MODE_SUPER_POWER_SAVE_KEY = "battery_color_mode_super_power_save"
-internal const val BATTERY_COLOR_MODE_CHARGING_KEY = "battery_color_mode_charging"
+internal const val COLOR_MODE_NORMAL_KEY = "battery_color_mode_normal"
+internal const val COLOR_MODE_POWER_SAVE_KEY = "battery_color_mode_power_save"
+internal const val COLOR_MODE_PERF_KEY = "battery_color_mode_performance"
+internal const val COLOR_MODE_SUPER_POWER_SAVE_KEY = "battery_color_mode_super_power_save"
+internal const val COLOR_MODE_CHARGING_KEY = "battery_color_mode_charging"
 internal const val BATTERY_COLOR_MODE_LOW_KEY = "battery_color_mode_low"
 internal const val BATTERY_COLOR_NORMAL_KEY = "battery_color_normal"
 internal const val BATTERY_COLOR_POWER_SAVE_KEY = "battery_color_power_save"
-internal const val BATTERY_COLOR_PERFORMANCE_KEY = "battery_color_performance"
+internal const val BATTERY_PERF_COLOR_KEY = "battery_color_performance"
 internal const val BATTERY_COLOR_SUPER_POWER_SAVE_KEY = "battery_color_super_power_save"
 internal const val BATTERY_COLOR_CHARGING_KEY = "battery_color_charging"
 internal const val BATTERY_COLOR_LOW_KEY = "battery_color_low"
@@ -97,13 +97,13 @@ internal val PROFILE_VISUAL_BASE_KEYS =
         MOBILE_FOLLOWS_BATTERY_COLOR_KEY,
         CENTER_FOLLOWS_BATTERY_COLOR_KEY,
         BATTERY_TOP_READOUT_ENABLED_KEY,
-        BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY,
+        TOP_TEXT_USE_BATTERY_COLOR_KEY,
         TOP_CHARGE_ICON_ENABLED_KEY,
         TOP_CHARGE_ICON_ON_LEFT_KEY,
         TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY,
         BATTERY_TOP_TEXT_SCALE_KEY,
         BATTERY_TOP_TEXT_WEIGHT_KEY,
-        BATTERY_TOP_VERTICAL_OFFSET_KEY,
+        BATTERY_TOP_OFFSET_Y_KEY,
         WIFI_VERTICAL_OFFSET_KEY,
         MOBILE_TYPE_VERTICAL_OFFSET_KEY,
         DUAL_ROW_DOT_ARRANGEMENT_KEY,
@@ -140,7 +140,7 @@ internal val BATTERY_COLOR_KEYS =
 
 internal val GLOBAL_VISUAL_KEYS =
     setOf(
-        BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY,
+        BATTERY_FILL_FOLLOWS_RETRACT_KEY,
         CC_TINT_TRANSITION_KEY,
         FONT_FAMILY_KEY,
         FONT_WEIGHT_MODE_KEY,
@@ -152,29 +152,29 @@ internal val GLOBAL_VISUAL_KEYS =
     ) + BATTERY_COLOR_KEYS
 
 // Persisted text scale is physical; UI percentages use the 1.3x reference.
-internal const val BATTERY_TOP_TEXT_UI_SCALE_REFERENCE = 1.3f
-internal const val BATTERY_TOP_TEXT_UI_SCALE_MIN = 0.4f
-internal const val BATTERY_TOP_TEXT_UI_SCALE_MAX = 1.6f
+internal const val TOP_TEXT_UI_SCALE_REF = 1.3f
+internal const val TOP_TEXT_UI_SCALE_MIN = 0.4f
+internal const val TOP_TEXT_UI_SCALE_MAX = 1.6f
 internal const val BATTERY_TOP_TEXT_UI_SCALE_DEFAULT = 1.2f
-internal const val BATTERY_TOP_TEXT_SCALE_DEFAULT =
-    BATTERY_TOP_TEXT_UI_SCALE_REFERENCE * BATTERY_TOP_TEXT_UI_SCALE_DEFAULT
+internal const val TOP_TEXT_SCALE_DEFAULT =
+    TOP_TEXT_UI_SCALE_REF * BATTERY_TOP_TEXT_UI_SCALE_DEFAULT
 internal const val BATTERY_TOP_TEXT_SCALE_MIN =
-    BATTERY_TOP_TEXT_UI_SCALE_REFERENCE * BATTERY_TOP_TEXT_UI_SCALE_MIN
+    TOP_TEXT_UI_SCALE_REF * TOP_TEXT_UI_SCALE_MIN
 internal const val BATTERY_TOP_TEXT_SCALE_MAX =
-    BATTERY_TOP_TEXT_UI_SCALE_REFERENCE * BATTERY_TOP_TEXT_UI_SCALE_MAX
-internal const val BATTERY_TOP_TEXT_WEIGHT_DEFAULT = 600
+    TOP_TEXT_UI_SCALE_REF * TOP_TEXT_UI_SCALE_MAX
+internal const val TOP_TEXT_WEIGHT_DEFAULT = 600
 internal const val BATTERY_TOP_TEXT_WEIGHT_MIN = 1
 internal const val BATTERY_TOP_TEXT_WEIGHT_MAX = 1000
 // Persisted offset stays physical; UI zero maps to the +3 reference.
-internal const val BATTERY_TOP_VERTICAL_OFFSET_UI_REFERENCE = 3f
-internal const val BATTERY_TOP_VERTICAL_OFFSET_UI_MIN = -10f
-internal const val BATTERY_TOP_VERTICAL_OFFSET_UI_MAX = 10f
-internal const val BATTERY_TOP_VERTICAL_OFFSET_DEFAULT =
-    BATTERY_TOP_VERTICAL_OFFSET_UI_REFERENCE
-internal const val BATTERY_TOP_VERTICAL_OFFSET_MIN =
-    BATTERY_TOP_VERTICAL_OFFSET_UI_REFERENCE + BATTERY_TOP_VERTICAL_OFFSET_UI_MIN
-internal const val BATTERY_TOP_VERTICAL_OFFSET_MAX =
-    BATTERY_TOP_VERTICAL_OFFSET_UI_REFERENCE + BATTERY_TOP_VERTICAL_OFFSET_UI_MAX
+internal const val BATTERY_TOP_OFFSET_UI_REF = 3f
+internal const val BATTERY_TOP_OFFSET_UI_MIN = -10f
+internal const val BATTERY_TOP_OFFSET_UI_MAX = 10f
+internal const val BATTERY_TOP_OFFSET_Y_DEFAULT =
+    BATTERY_TOP_OFFSET_UI_REF
+internal const val BATTERY_TOP_OFFSET_Y_MIN =
+    BATTERY_TOP_OFFSET_UI_REF + BATTERY_TOP_OFFSET_UI_MIN
+internal const val BATTERY_TOP_OFFSET_Y_MAX =
+    BATTERY_TOP_OFFSET_UI_REF + BATTERY_TOP_OFFSET_UI_MAX
 internal const val NETWORK_TOP_OFFSET_DEFAULT = 0f
 internal const val NETWORK_TOP_OFFSET_MIN = -10f
 internal const val NETWORK_TOP_OFFSET_MAX = 10f
@@ -214,7 +214,7 @@ internal const val WIFI_WEIGHT_MAX = 130
 internal const val WIFI_SIZE_SCALE_DEFAULT = 1f
 internal const val WIFI_SIZE_SCALE_MIN = 0.40f
 internal const val WIFI_SIZE_SCALE_MAX = 1.25f
-internal const val WIFI_STANDARD_SIZE_SCALE_DEFAULT = 1f
+internal const val WIFI_STANDARD_SCALE_DEFAULT = 1f
 internal const val WIFI_STANDARD_SIZE_SCALE_MIN = WIFI_SIZE_SCALE_MIN
 internal const val WIFI_STANDARD_SIZE_SCALE_MAX = WIFI_SIZE_SCALE_MAX
 internal const val AIRPLANE_WEIGHT_DEFAULT = 100
@@ -235,11 +235,11 @@ internal const val MOBILE_TYPE_WEIGHT_MAX = 1000
 
 internal fun batteryColorModeKey(slot: BatteryColorSlot): String =
     when (slot) {
-        BatteryColorSlot.NORMAL -> BATTERY_COLOR_MODE_NORMAL_KEY
-        BatteryColorSlot.POWER_SAVE -> BATTERY_COLOR_MODE_POWER_SAVE_KEY
-        BatteryColorSlot.PERFORMANCE -> BATTERY_COLOR_MODE_PERFORMANCE_KEY
-        BatteryColorSlot.SUPER_POWER_SAVE -> BATTERY_COLOR_MODE_SUPER_POWER_SAVE_KEY
-        BatteryColorSlot.CHARGING -> BATTERY_COLOR_MODE_CHARGING_KEY
+        BatteryColorSlot.NORMAL -> COLOR_MODE_NORMAL_KEY
+        BatteryColorSlot.POWER_SAVE -> COLOR_MODE_POWER_SAVE_KEY
+        BatteryColorSlot.PERFORMANCE -> COLOR_MODE_PERF_KEY
+        BatteryColorSlot.SUPER_POWER_SAVE -> COLOR_MODE_SUPER_POWER_SAVE_KEY
+        BatteryColorSlot.CHARGING -> COLOR_MODE_CHARGING_KEY
         BatteryColorSlot.LOW -> BATTERY_COLOR_MODE_LOW_KEY
     }
 
@@ -247,7 +247,7 @@ internal fun batteryColorOverrideKey(slot: BatteryColorSlot): String =
     when (slot) {
         BatteryColorSlot.NORMAL -> BATTERY_COLOR_NORMAL_KEY
         BatteryColorSlot.POWER_SAVE -> BATTERY_COLOR_POWER_SAVE_KEY
-        BatteryColorSlot.PERFORMANCE -> BATTERY_COLOR_PERFORMANCE_KEY
+        BatteryColorSlot.PERFORMANCE -> BATTERY_PERF_COLOR_KEY
         BatteryColorSlot.SUPER_POWER_SAVE -> BATTERY_COLOR_SUPER_POWER_SAVE_KEY
         BatteryColorSlot.CHARGING -> BATTERY_COLOR_CHARGING_KEY
         BatteryColorSlot.LOW -> BATTERY_COLOR_LOW_KEY

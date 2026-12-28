@@ -2,11 +2,11 @@ package com.chaners.guiyuan.settings
 
 internal fun limitCustomSchemeName(value: String): String {
     val codePointCount = value.codePointCount(0, value.length)
-    if (codePointCount <= BATTERY_COLOR_SCHEME_NAME_MAX_CODE_POINTS) return value
+    if (codePointCount <= SCHEME_NAME_MAX_CODE_POINTS) return value
     val endIndex =
         value.offsetByCodePoints(
             0,
-            BATTERY_COLOR_SCHEME_NAME_MAX_CODE_POINTS,
+            SCHEME_NAME_MAX_CODE_POINTS,
         )
     return value.substring(0, endIndex)
 }

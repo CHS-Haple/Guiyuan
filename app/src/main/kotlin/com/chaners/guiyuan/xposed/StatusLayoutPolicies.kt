@@ -1,6 +1,6 @@
 package com.chaners.guiyuan.xposed
 
-import com.chaners.guiyuan.settings.BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
+import com.chaners.guiyuan.settings.BATTERY_TOP_OFFSET_Y_DEFAULT
 import com.chaners.guiyuan.settings.COMBINED_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MAX
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MIN
@@ -19,7 +19,7 @@ internal object TopInfoOffsetPolicy {
         if (layout != ContentLayout.BATTERY_CENTER) {
             rawOffset
         } else {
-            BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
+            BATTERY_TOP_OFFSET_Y_DEFAULT
         }
 
     fun networkTranslationDelta(

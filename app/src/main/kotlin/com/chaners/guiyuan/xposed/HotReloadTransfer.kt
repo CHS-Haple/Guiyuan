@@ -35,7 +35,7 @@ internal object HotReloadTransfer {
     private const val VISUAL_PAYLOAD_SIZE = 5
     private const val NATIVE_PAYLOAD_SIZE = 6
 
-    private const val CONTROL_CENTER_FAKE_ROOT_CLASS_NAME =
+    private const val CC_FAKE_ROOT_CLASS =
         "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
 
     fun capture(
@@ -153,7 +153,7 @@ internal object HotReloadTransfer {
     private fun verifiedFakeHost(candidate: ViewGroup?): ViewGroup? =
         candidate?.takeIf { host ->
             host.isAttachedToWindow &&
-                host.javaClass.name == CONTROL_CENTER_FAKE_ROOT_CLASS_NAME
+                host.javaClass.name == CC_FAKE_ROOT_CLASS
         }
 
     internal fun readOpaqueTint(payload: Array<*>, index: Int): Int? =

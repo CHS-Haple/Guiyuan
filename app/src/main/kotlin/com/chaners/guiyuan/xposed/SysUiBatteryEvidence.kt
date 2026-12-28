@@ -19,7 +19,7 @@ internal object SysUiBatteryEvidence {
         val iconClass =
             Class.forName(SysUiBatterySource.BATTERY_ICON_VIEW_CLASS_NAME, false, classLoader)
         val meterClass =
-            Class.forName(SysUiBatterySource.BATTERY_METER_VIEW_CLASS_NAME, false, classLoader)
+            Class.forName(SysUiBatterySource.BATTERY_METER_VIEW_CLASS, false, classLoader)
         private val levelField = iconClass.batteryRequiredField("mLevel")
         private val chargingField = iconClass.batteryRequiredField("mCharging")
         private val meterIconField = meterClass.batteryRequiredField("mBatteryIconView")
@@ -164,7 +164,7 @@ internal object SysUiBatteryEvidence {
         val root = host as? ViewGroup ?: return null
         val container = root.directNativeChild(SysUiBatterySource.BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
             ?: return null
-        return container.directNativeChild(SysUiBatterySource.BATTERY_METER_VIEW_CLASS_NAME)
+        return container.directNativeChild(SysUiBatterySource.BATTERY_METER_VIEW_CLASS)
     }
 
 }

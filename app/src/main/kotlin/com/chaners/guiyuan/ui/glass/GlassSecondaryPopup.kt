@@ -71,7 +71,7 @@ fun BoxScope.GlassSecondaryPopup(
     ) { if (it) 1f else 0f }
     val active = show || state.currentState || !state.isIdle
     val backProgress = rememberSecondaryBackProgress(show, active, onDismissRequest, materialAnchor)
-    ObserveSecondaryPopupFinish(show, state, onDismissFinished)
+    ObserveSecondaryFinish(show, state, onDismissFinished)
     if (!active) return
     val direction = LocalLayoutDirection.current
     val source = materialAnchor.surface
@@ -130,7 +130,7 @@ private fun rememberSecondaryBackProgress(
 
 // One effect owner for completion; the panel may remain composed during its exit.
 @Composable
-private fun ObserveSecondaryPopupFinish(
+private fun ObserveSecondaryFinish(
     show: Boolean,
     state: MutableTransitionState<Boolean>,
     onDismissFinished: (() -> Unit)?,

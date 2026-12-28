@@ -18,7 +18,7 @@ class VisualDotStyleMigrationTest {
             assertEquals(SignalDotArrangement.CURVED, prefs.readVisualCfg(false, layout).dualRowDotArrangement)
             assertEquals(SignalDotArrangement.CURVED, prefs.readVisualCfg(true, layout).dualRowDotArrangement)
         }
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         assertFalse(prefs.contains(visualModeKey(false, LEGACY_DUAL_DOT_STYLE_KEY)))
         assertFalse(prefs.contains(visualModeKey(true, LEGACY_DUAL_DOT_STYLE_KEY)))
         val snapshot = prefs.all.toMap()
@@ -48,7 +48,7 @@ class VisualDotStyleMigrationTest {
         for (activeDual in listOf(false, true)) {
             val prefs = VisualTestPreferences()
             val layout = ContentLayout.NETWORK_CENTER
-            prefs.edit().putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 3)
+            prefs.edit().putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 3)
                 .putBoolean(DUAL_SIGNAL_ENABLED_KEY, activeDual)
                 .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
                 .putString(
@@ -71,7 +71,7 @@ class VisualDotStyleMigrationTest {
                 if (activeDual) SignalDotArrangement.HORIZONTAL else SignalDotArrangement.BOTH_SIDES,
                 prefs.readVisualCfg(true, layout).dualRowDotArrangement,
             )
-            assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+            assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
             val snapshot = prefs.all.toMap()
             migrateSignalDotArrangements(prefs)
             assertEquals(snapshot, prefs.all)
@@ -147,7 +147,7 @@ class VisualDotStyleMigrationTest {
             .putFloat(shared, 0.72f)
             .putFloat(legacyDual, 1.18f)
             .putString(CONTENT_LAYOUT_KEY, layout.persistedValue)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .apply()
         migrateSharedLayoutVisuals(prefs)
         assertEquals(1.18f, prefs.readVisualCfg(dual = true).wifiScale, 0f)

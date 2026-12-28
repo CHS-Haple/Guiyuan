@@ -36,13 +36,13 @@ internal object TransitionTypographyPolicy {
 }
 
 internal object BatteryNumberFollowerPolicy {
-    private const val CHARGING_HIDE_COMPLETE_RING_LIFETIME = 0.40f
+    private const val CHARGE_HIDE_COMPLETE_LIFETIME = 0.40f
     private const val CHARGING_TARGET_TRAVEL_COMPLETE = 0.80f
     private const val CHARGING_TARGET_REVEAL_START = 0.85f
     private const val CHARGING_TARGET_REVEAL_COMPLETE = 0.90f
 
     private val chargingHideEndProgress =
-        firstProgressAtOrAboveRingLifetime(CHARGING_HIDE_COMPLETE_RING_LIFETIME)
+        firstProgressAtOrAboveRingLifetime(CHARGE_HIDE_COMPLETE_LIFETIME)
 
     fun chargingVisibleFraction(
         progress: Float,
@@ -68,7 +68,7 @@ internal object BatteryNumberFollowerPolicy {
         return (
             1f -
                 ringLifetime /
-                    CHARGING_HIDE_COMPLETE_RING_LIFETIME
+                    CHARGE_HIDE_COMPLETE_LIFETIME
         ).coerceIn(0f, 1f)
     }
 

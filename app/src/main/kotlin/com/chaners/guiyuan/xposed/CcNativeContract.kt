@@ -10,16 +10,16 @@ import java.lang.reflect.Method
 internal object CcNativeContract {
     private const val CONTROL_CENTER_CLASS =
         "com.miui.systemui.controlcenter.container.ControlCenterExpandControllerDelegate"
-    private const val CONTROL_CENTER_EXPANSION_METHOD = "onExpansionChanged"
-    private const val CONTROL_CENTER_APPEARANCE_METHOD = "onAppearanceChanged"
-    private const val CONTROL_CENTER_VISIBLE_METHOD = "onVisibleChanged"
-    private const val CONTROL_CENTER_HEADER_CALLBACK_CLASS =
+    private const val CC_EXPANSION_METHOD = "onExpansionChanged"
+    private const val CC_APPEARANCE_METHOD = "onAppearanceChanged"
+    private const val CC_VISIBLE_METHOD = "onVisibleChanged"
+    private const val CC_HEADER_CALLBACK_CLASS =
         "com.android.systemui.controlcenter.shade.ControlCenterHeaderExpandController\$controlCenterCallback\$1"
     private const val CONTROL_CENTER_HEADER_CLASS =
         "com.android.systemui.controlcenter.shade.ControlCenterHeaderExpandController"
     private const val COMBINED_HEADER_CLASS =
         "com.android.systemui.controlcenter.shade.CombinedHeaderController"
-    private const val CONTROL_CENTER_FAKE_STATUS_BAR_CLASS =
+    private const val CC_FAKE_STATUS_BAR_CLASS =
         "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
     private const val DAGGER_LAZY_CLASS = "dagger.Lazy"
 
@@ -38,13 +38,13 @@ internal object CcNativeContract {
                 val visibleMethod =
                     ccClass
                         .getDeclaredMethod(
-                            CONTROL_CENTER_VISIBLE_METHOD,
+                            CC_VISIBLE_METHOD,
                             Boolean::class.javaPrimitiveType,
                         )
                         .apply { isAccessible = true }
                 val fakeStatusBarClass =
                     Class.forName(
-                        CONTROL_CENTER_FAKE_STATUS_BAR_CLASS,
+                        CC_FAKE_STATUS_BAR_CLASS,
                         false,
                         classLoader,
                     )
@@ -58,21 +58,21 @@ internal object CcNativeContract {
                         ?: error("control-center-fake-attached-method-missing")
                 val headerCallbackClass =
                     Class.forName(
-                        CONTROL_CENTER_HEADER_CALLBACK_CLASS,
+                        CC_HEADER_CALLBACK_CLASS,
                         false,
                         classLoader,
                     )
                 val expansionMethod =
                     headerCallbackClass
                         .getDeclaredMethod(
-                            CONTROL_CENTER_EXPANSION_METHOD,
+                            CC_EXPANSION_METHOD,
                             Float::class.javaPrimitiveType,
                         )
                         .apply { isAccessible = true }
                 val appearanceMethod =
                     headerCallbackClass
                         .getDeclaredMethod(
-                            CONTROL_CENTER_APPEARANCE_METHOD,
+                            CC_APPEARANCE_METHOD,
                             Boolean::class.javaPrimitiveType,
                             Boolean::class.javaPrimitiveType,
                         )
@@ -178,7 +178,7 @@ internal object CcNativeContract {
                 optionalNativeRead {
                     val callbackClass =
                         Class.forName(
-                            CONTROL_CENTER_HEADER_CALLBACK_CLASS,
+                            CC_HEADER_CALLBACK_CLASS,
                             false,
                             classLoader,
                         )

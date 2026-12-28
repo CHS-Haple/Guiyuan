@@ -52,7 +52,7 @@ internal object NativeMobileTypePresentation {
                 }
             }
 
-        val singleView = NativeStatusSlots.findResourceView(root, MOBILE_TYPE_SINGLE_RESOURCE_ENTRY)
+        val singleView = NativeStatusSlots.findResourceView(root, MOBILE_TYPE_SINGLE_RES_ENTRY)
         if (singleView is TextView) {
             val text = singleView.text?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) {
@@ -160,7 +160,7 @@ internal object NativeMobileTypePresentation {
         if (beforeMeasure) {
             return if (label == MOBILE_TYPE_DOUBLE_PLUS_LABEL) {
                 NetworkType(
-                    label = MOBILE_TYPE_DOUBLE_PLUS_BASE_LABEL,
+                    label = MOBILE_DOUBLE_PLUS_BASE_LABEL,
                     enhanced = true,
                     source = NetworkTypeSource.MOBILE_TYPE_DRAWABLE,
                 )
@@ -181,9 +181,9 @@ internal object NativeMobileTypePresentation {
     }
 
     private const val MOBILE_TYPE_RESOURCE_ENTRY = "mobile_type"
-    private const val MOBILE_TYPE_SINGLE_RESOURCE_ENTRY = "mobile_type_single"
+    private const val MOBILE_TYPE_SINGLE_RES_ENTRY = "mobile_type_single"
     private const val MOBILE_TYPE_FIELD = "mMobileType"
     private const val MOBILE_TYPE_ENHANCED_FIELD = "mShowMobileTypeDoublePlus"
     private const val MOBILE_TYPE_DOUBLE_PLUS_LABEL = "5G++"
-    private const val MOBILE_TYPE_DOUBLE_PLUS_BASE_LABEL = "5G"
+    private const val MOBILE_DOUBLE_PLUS_BASE_LABEL = "5G"
 }

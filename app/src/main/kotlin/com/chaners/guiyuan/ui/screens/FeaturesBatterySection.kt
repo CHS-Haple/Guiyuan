@@ -8,8 +8,8 @@ import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.TOP_CHARGE_ICON_UI_SCALE_MAX
 import com.chaners.guiyuan.settings.TOP_CHARGE_ICON_UI_SCALE_MIN
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_MAX
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_MIN
+import com.chaners.guiyuan.settings.TOP_TEXT_UI_SCALE_MAX
+import com.chaners.guiyuan.settings.TOP_TEXT_UI_SCALE_MIN
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
@@ -289,7 +289,7 @@ private enum class BatteryTopScaleRow(
         R.string.battery_top_text_size,
         R.drawable.ic_material_symbol_battery_5_bar,
         null,
-        BATTERY_TOP_TEXT_UI_SCALE_MIN..BATTERY_TOP_TEXT_UI_SCALE_MAX,
+        TOP_TEXT_UI_SCALE_MIN..TOP_TEXT_UI_SCALE_MAX,
     ),
     CHARGING_ICON(
         R.string.battery_top_charging_icon_size,

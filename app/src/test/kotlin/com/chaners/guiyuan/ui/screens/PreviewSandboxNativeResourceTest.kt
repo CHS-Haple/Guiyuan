@@ -38,23 +38,23 @@ class PreviewSandboxNativeResourceTest {
         val wifi = PreviewCenterSource.WIFI
         val mobile = PreviewCenterSource.MOBILE
         assertEquals(listOf("stat_sys_wifi_out"),
-            previewActivityResourceNames(wifi, PreviewNetworkActivity.UPLOAD))
+            previewActivityResNames(wifi, PreviewNetworkActivity.UPLOAD))
         assertEquals(listOf("stat_sys_wifi_in"),
-            previewActivityResourceNames(wifi, PreviewNetworkActivity.DOWNLOAD))
+            previewActivityResNames(wifi, PreviewNetworkActivity.DOWNLOAD))
         assertEquals(listOf("stat_sys_wifi_inout"),
-            previewActivityResourceNames(wifi, PreviewNetworkActivity.BOTH))
+            previewActivityResNames(wifi, PreviewNetworkActivity.BOTH))
         assertEquals(listOf("stat_sys_signal_out_left", "stat_sys_signal_out"),
-            previewActivityResourceNames(mobile, PreviewNetworkActivity.UPLOAD))
+            previewActivityResNames(mobile, PreviewNetworkActivity.UPLOAD))
         assertEquals(listOf("stat_sys_signal_in_left", "stat_sys_signal_in"),
-            previewActivityResourceNames(mobile, PreviewNetworkActivity.DOWNLOAD))
+            previewActivityResNames(mobile, PreviewNetworkActivity.DOWNLOAD))
         assertEquals(listOf("stat_sys_signal_inout_left", "stat_sys_signal_inout"),
-            previewActivityResourceNames(mobile, PreviewNetworkActivity.BOTH))
-        assertTrue(previewActivityResourceNames(wifi, PreviewNetworkActivity.IDLE).isEmpty())
+            previewActivityResNames(mobile, PreviewNetworkActivity.BOTH))
+        assertTrue(previewActivityResNames(wifi, PreviewNetworkActivity.IDLE).isEmpty())
         assertEquals(
             listOf("stat_sys_signal_data_left"),
-            previewActivityResourceNames(mobile, PreviewNetworkActivity.IDLE),
+            previewActivityResNames(mobile, PreviewNetworkActivity.IDLE),
         )
-        assertTrue(previewActivityResourceNames(PreviewCenterSource.AIRPLANE,
+        assertTrue(previewActivityResNames(PreviewCenterSource.AIRPLANE,
             PreviewNetworkActivity.BOTH).isEmpty())
         assertEquals(PreviewNetworkActivity.BOTH, PreviewSandboxUiState().networkActivity)
     }
@@ -66,17 +66,17 @@ class PreviewSandboxNativeResourceTest {
                 "hollow_battery_meter_charging",
                 "tiny_battery_charging",
             ),
-            previewChargingResourceNames(PreviewChargingState.CHARGING),
+            previewChargeResNames(PreviewChargingState.CHARGING),
         )
         assertEquals(
             listOf(
                 "hollow_battery_meter_quick_charging",
                 "tiny_battery_quick_charging",
             ),
-            previewChargingResourceNames(PreviewChargingState.SUPER_FAST_CHARGING),
+            previewChargeResNames(PreviewChargingState.SUPER_FAST_CHARGING),
         )
         assertTrue(
-            previewChargingResourceNames(PreviewChargingState.NOT_CHARGING).isEmpty(),
+            previewChargeResNames(PreviewChargingState.NOT_CHARGING).isEmpty(),
         )
     }
 

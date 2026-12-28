@@ -19,7 +19,7 @@ class VisualRepoNetworkPersistenceTest {
 
     @Before
     fun clearPreferences() {
-        context.getSharedPreferences(COMBINED_STATUS_VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
 

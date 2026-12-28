@@ -13,8 +13,8 @@ internal fun AboutThirdPartyScreen(onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val miuixVersion = BuildConfig.MIUIX_VERSION
     val runtimeDependencies = remember(miuixVersion) { aboutRuntimeDependencies(miuixVersion) }
-    val compileTimeDependencies = remember { aboutCompileTimeDependencies() }
-    val developmentDependencies = remember { aboutDevelopmentDependencies() }
+    val compileTimeDependencies = remember { aboutCompileDeps() }
+    val developmentDependencies = remember { aboutDevDeps() }
 
     SettingsPage(
         title = stringResource(R.string.about_third_party_title),

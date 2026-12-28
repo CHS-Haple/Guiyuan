@@ -38,9 +38,9 @@ fun BackdropEffectScope.lens(
     val dispersionEnabled = chromaticAberration > 0f
     val shaderString =
         if (dispersionEnabled) {
-            ROUNDED_RECT_REFRACTION_WITH_DISPERSION_SHADER
+            ROUND_RECT_REFRACTION_DISPERSION_SHADER
         } else {
-            ROUNDED_RECT_REFRACTION_SHADER
+            ROUND_RECT_REFRACTION_SHADER
         }
     val key = if (dispersionEnabled) "LiquidGlassLensDispersion" else "LiquidGlassLens"
 
@@ -117,7 +117,7 @@ float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
 }
 """
 
-private const val ROUNDED_RECT_REFRACTION_SHADER = """
+private const val ROUND_RECT_REFRACTION_SHADER = """
 uniform shader content;
 
 uniform float2 size;
@@ -153,7 +153,7 @@ half4 main(float2 coord) {
 }
 """
 
-private const val ROUNDED_RECT_REFRACTION_WITH_DISPERSION_SHADER = """
+private const val ROUND_RECT_REFRACTION_DISPERSION_SHADER = """
 uniform shader content;
 
 uniform float2 size;

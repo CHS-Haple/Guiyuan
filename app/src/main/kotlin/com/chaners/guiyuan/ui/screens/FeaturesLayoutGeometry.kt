@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BATTERY_TOP_VERTICAL_OFFSET_UI_MAX
-import com.chaners.guiyuan.settings.BATTERY_TOP_VERTICAL_OFFSET_UI_MIN
+import com.chaners.guiyuan.settings.BATTERY_TOP_OFFSET_UI_MAX
+import com.chaners.guiyuan.settings.BATTERY_TOP_OFFSET_UI_MIN
 import com.chaners.guiyuan.settings.COMBINED_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MAX
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MIN
@@ -81,7 +81,7 @@ private fun ColumnScope.featureRelativePositionOffsets(
                 ),
                 enabled = enabled && visual.layout != ContentLayout.BATTERY_CENTER,
                 range = NumericSliderRange(
-                    valueRange = BATTERY_TOP_VERTICAL_OFFSET_UI_MIN.. BATTERY_TOP_VERTICAL_OFFSET_UI_MAX,
+                    valueRange = BATTERY_TOP_OFFSET_UI_MIN.. BATTERY_TOP_OFFSET_UI_MAX,
                     unit = NumericSliderUnit.INTEGER,
                     steps = 19,
                     keyPoints = listOf(0f),

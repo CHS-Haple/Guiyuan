@@ -5,10 +5,10 @@ internal fun topReadoutDefault(layout: ContentLayout): Boolean =
 
 internal fun topTextScaleRaw(uiScale: Float): Float =
     (uiScale.finiteIn(
-        BATTERY_TOP_TEXT_UI_SCALE_MIN,
-        BATTERY_TOP_TEXT_UI_SCALE_MAX,
+        TOP_TEXT_UI_SCALE_MIN,
+        TOP_TEXT_UI_SCALE_MAX,
         BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
-    ) * BATTERY_TOP_TEXT_UI_SCALE_REFERENCE).coerceIn(
+    ) * TOP_TEXT_UI_SCALE_REF).coerceIn(
         BATTERY_TOP_TEXT_SCALE_MIN,
         BATTERY_TOP_TEXT_SCALE_MAX,
     )
@@ -24,10 +24,10 @@ internal fun topChargingIconScaleRaw(uiScale: Float): Float =
     )
 
 internal fun topTextUiScale(rawScale: Float): Float =
-    (rawScale / BATTERY_TOP_TEXT_UI_SCALE_REFERENCE)
+    (rawScale / TOP_TEXT_UI_SCALE_REF)
         .coerceIn(
-            BATTERY_TOP_TEXT_UI_SCALE_MIN,
-            BATTERY_TOP_TEXT_UI_SCALE_MAX,
+            TOP_TEXT_UI_SCALE_MIN,
+            TOP_TEXT_UI_SCALE_MAX,
         )
 
 internal fun topChargingIconUiScale(rawScale: Float): Float =
@@ -38,26 +38,26 @@ internal fun topChargingIconUiScale(rawScale: Float): Float =
         )
 
 internal fun topOffsetYUi(rawOffset: Float): Float =
-    (rawOffset - BATTERY_TOP_VERTICAL_OFFSET_UI_REFERENCE)
+    (rawOffset - BATTERY_TOP_OFFSET_UI_REF)
         .coerceIn(
-            BATTERY_TOP_VERTICAL_OFFSET_UI_MIN,
-            BATTERY_TOP_VERTICAL_OFFSET_UI_MAX,
+            BATTERY_TOP_OFFSET_UI_MIN,
+            BATTERY_TOP_OFFSET_UI_MAX,
         )
 
 internal fun topOffsetYRaw(uiOffset: Float): Float =
     (
         uiOffset.coerceIn(
-            BATTERY_TOP_VERTICAL_OFFSET_UI_MIN,
-            BATTERY_TOP_VERTICAL_OFFSET_UI_MAX,
-        ) + BATTERY_TOP_VERTICAL_OFFSET_UI_REFERENCE
+            BATTERY_TOP_OFFSET_UI_MIN,
+            BATTERY_TOP_OFFSET_UI_MAX,
+        ) + BATTERY_TOP_OFFSET_UI_REF
     ).coerceIn(
-        BATTERY_TOP_VERTICAL_OFFSET_MIN,
-        BATTERY_TOP_VERTICAL_OFFSET_MAX,
+        BATTERY_TOP_OFFSET_Y_MIN,
+        BATTERY_TOP_OFFSET_Y_MAX,
     )
 
 internal fun topOffsetYDefault(layout: ContentLayout): Float =
     if (layout != ContentLayout.BATTERY_CENTER) {
         topOffsetYRaw(3f)
     } else {
-        BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
+        BATTERY_TOP_OFFSET_Y_DEFAULT
     }

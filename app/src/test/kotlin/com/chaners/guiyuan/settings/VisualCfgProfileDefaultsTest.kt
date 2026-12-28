@@ -90,8 +90,8 @@ class VisualCfgProfileDefaultsTest {
 
     @Test
     fun batteryTopScaleRangesAreFortyToOneHundredSixtyPercent() {
-        assertEquals(0.4f, BATTERY_TOP_TEXT_UI_SCALE_MIN, 0.0001f)
-        assertEquals(1.6f, BATTERY_TOP_TEXT_UI_SCALE_MAX, 0.0001f)
+        assertEquals(0.4f, TOP_TEXT_UI_SCALE_MIN, 0.0001f)
+        assertEquals(1.6f, TOP_TEXT_UI_SCALE_MAX, 0.0001f)
         assertEquals(0.4f, TOP_CHARGE_ICON_UI_SCALE_MIN, 0.0001f)
         assertEquals(1.6f, TOP_CHARGE_ICON_UI_SCALE_MAX, 0.0001f)
 

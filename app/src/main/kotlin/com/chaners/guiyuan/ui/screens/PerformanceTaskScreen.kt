@@ -64,7 +64,7 @@ internal fun PerformanceTaskScreen(showResult: Boolean, onBack: () -> Unit) {
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycle = lifecycleOwner.lifecycle
-    val help = rememberPerformanceCheckHelp()
+    val help = rememberPerfCheckHelp()
     val nav = LocalNavTransitionScope.current
     var details by remember { mutableStateOf(false) }
 

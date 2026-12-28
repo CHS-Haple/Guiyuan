@@ -89,7 +89,7 @@ internal object ConfigBackupFormat {
         val compatibleRoot = ConfigBackupLegacyUpgrade.upgradeLegacyProfiles(root)
         requireCanonicalTypes(compatibleRoot, ConfigBackup.serializer().descriptor)
         val decoded = json.decodeFromJsonElement(ConfigBackup.serializer(), compatibleRoot)
-        return normalizeImported(ConfigBackupLegacyUpgrade.upgradeReleasedTwoLayoutProfiles(decoded)).also(::validate)
+        return normalizeImported(ConfigBackupLegacyUpgrade.upgradeTwoLayoutProfiles(decoded)).also(::validate)
     }
 
     // Preserve wire types: kotlinx serialization may otherwise accept quoted

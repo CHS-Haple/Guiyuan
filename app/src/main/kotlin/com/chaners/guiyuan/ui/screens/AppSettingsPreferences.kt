@@ -48,7 +48,7 @@ internal class AppSettingsEntryState(
 )
 
 @Composable
-internal fun rememberAppSettingsEntryState(runtimeBusy: Boolean): AppSettingsEntryState {
+internal fun rememberAppSettingsState(runtimeBusy: Boolean): AppSettingsEntryState {
     val context = LocalContext.current.applicationContext
     val app = remember(context) { context as GyApplication }
     val configFlow = remember(context) { SettingsEntryPrefs.observe(context) }

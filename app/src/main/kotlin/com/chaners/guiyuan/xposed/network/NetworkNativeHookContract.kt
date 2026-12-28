@@ -4,16 +4,16 @@ import android.view.ViewGroup
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_BINDER_CLASS_NAME
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_BIND_METHOD_NAME
-import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_ICON_VIEW_MODEL_CLASS_NAME
-import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_LOCATION_VIEW_MODEL_CLASS_NAME
-import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_SIGNAL_EMITTER_CLASS_NAME
-import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_SIGNAL_EMIT_METHOD_NAME
-import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_VIEW_LOGGER_CLASS_NAME
+import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_ICON_VM_CLASS
+import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_LOCATION_VM_CLASS
+import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_SIGNAL_EMITTER_CLASS
+import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_SIGNAL_EMIT_METHOD
+import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.MOBILE_VIEW_LOGGER_CLASS
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_BINDER_CLASS_NAME
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_BIND_METHOD_NAME
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_ICON_EMITTER_CLASS_NAME
 import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_ICON_EMIT_METHOD_NAME
-import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_LOCATION_VIEW_MODEL_CLASS_NAME
+import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_LOCATION_VM_CLASS
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.ICON_RESOURCE_CLASS_NAME
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.IconResourceIdAccessor
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.WIFI_ICON_VISIBLE_CLASS_NAME
@@ -23,7 +23,7 @@ import java.lang.reflect.Method
 
 // Native signature resolution only; installation, binding and rollback stay with the source.
 internal object NetworkNativeHookContract {
-    const val COLLECTOR_CLASS_ID_FIELD_NAME = "\$r8\$classId"
+    const val COLLECTOR_CLASS_ID_FIELD = "\$r8\$classId"
 
     data class WifiSeedContract(
         val wifiIconGetter: Method?,
@@ -55,7 +55,7 @@ internal object NetworkNativeHookContract {
             }
         val wifiLocationVmClass =
             atStage("wifi.resolve.locationViewModelClass") {
-                Class.forName(WIFI_LOCATION_VIEW_MODEL_CLASS_NAME, false, classLoader)
+                Class.forName(WIFI_LOCATION_VM_CLASS, false, classLoader)
             }
         val wifiBindMethod =
             atStage("wifi.resolve.bindMethod") {
@@ -126,7 +126,7 @@ internal object NetworkNativeHookContract {
         val wifiIconClassIdField =
             atStage("wifi.resolve.classIdField") {
                 wifiIconEmitterClass
-                    .getDeclaredField(COLLECTOR_CLASS_ID_FIELD_NAME)
+                    .getDeclaredField(COLLECTOR_CLASS_ID_FIELD)
                     .apply { isAccessible = true }
             }
         return EmitterHooks(wifiIconEmitMethod, wifiIconImageField, wifiIconClassIdField)
@@ -154,15 +154,15 @@ internal object NetworkNativeHookContract {
             }
         val mobileLocationVmClass =
             atStage("mobile.resolve.locationViewModelClass") {
-                Class.forName(MOBILE_LOCATION_VIEW_MODEL_CLASS_NAME, false, classLoader)
+                Class.forName(MOBILE_LOCATION_VM_CLASS, false, classLoader)
             }
         val mobileIconVmClass =
             atStage("mobile.resolve.iconViewModelClass") {
-                Class.forName(MOBILE_ICON_VIEW_MODEL_CLASS_NAME, false, classLoader)
+                Class.forName(MOBILE_ICON_VM_CLASS, false, classLoader)
             }
         val mobileLoggerClass =
             atStage("mobile.resolve.loggerClass") {
-                Class.forName(MOBILE_VIEW_LOGGER_CLASS_NAME, false, classLoader)
+                Class.forName(MOBILE_VIEW_LOGGER_CLASS, false, classLoader)
             }
         val mobileBindMethod =
             atStage("mobile.resolve.bindMethod") {
@@ -188,13 +188,13 @@ internal object NetworkNativeHookContract {
     private fun resolveMobileEmitter(classLoader: ClassLoader): EmitterHooks {
         val mobileSignalEmitterClass =
             atStage("mobile.resolve.signalEmitterClass") {
-                Class.forName(MOBILE_SIGNAL_EMITTER_CLASS_NAME, false, classLoader)
+                Class.forName(MOBILE_SIGNAL_EMITTER_CLASS, false, classLoader)
             }
         val mobileSignalEmitMethod =
             atStage("mobile.resolve.signalEmitMethod") {
                 resolveEmitterMethod(
                     emitterClass = mobileSignalEmitterClass,
-                    methodName = MOBILE_SIGNAL_EMIT_METHOD_NAME,
+                    methodName = MOBILE_SIGNAL_EMIT_METHOD,
                 )
             }
         val mobileImageField =
@@ -206,7 +206,7 @@ internal object NetworkNativeHookContract {
         val mobileClassIdField =
             atStage("mobile.resolve.classIdField") {
                 mobileSignalEmitterClass
-                    .getDeclaredField(COLLECTOR_CLASS_ID_FIELD_NAME)
+                    .getDeclaredField(COLLECTOR_CLASS_ID_FIELD)
                     .apply { isAccessible = true }
             }
         return EmitterHooks(mobileSignalEmitMethod, mobileImageField, mobileClassIdField)

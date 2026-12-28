@@ -22,7 +22,7 @@ internal class WifiStandardNativeContract private constructor(
 
     fun homeFlow(viewModel: Any?): Any? =
         optionalNativeRead {
-            viewModel?.takeIf { it.javaClass.name == SysUiNetworkSource.HOME_WIFI_VIEW_MODEL_CLASS_NAME }
+            viewModel?.takeIf { it.javaClass.name == SysUiNetworkSource.HOME_WIFI_VM_CLASS }
                 ?.let { viewModelFlow.invoke(it) }
                 ?.takeIf(nativeFlowType::isInstance)
         }
@@ -41,7 +41,7 @@ internal class WifiStandardNativeContract private constructor(
         fun resolve(loader: ClassLoader): WifiStandardNativeContract {
             val producer = Class.forName(PRODUCER, false, loader)
             val owner = Class.forName(INJECT, false, loader)
-            val viewModel = Class.forName(SysUiNetworkSource.WIFI_LOCATION_VIEW_MODEL_CLASS_NAME, false, loader)
+            val viewModel = Class.forName(SysUiNetworkSource.WIFI_LOCATION_VM_CLASS, false, loader)
             // Resolve the type graph from SystemUI members. R8 can rewrite literal
             // coroutine class names to the module's own obfuscated classes.
             val ownerFlow = owner.getDeclaredField("wifiStandardFlow").apply { isAccessible = true }

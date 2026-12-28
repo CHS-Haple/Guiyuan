@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 internal class VisualRepo(context: Context) {
     private val preferences =
         context.applicationContext.getSharedPreferences(
-            COMBINED_STATUS_VISUAL_PREFS_NAME,
+            VISUAL_PREFS_NAME,
             Context.MODE_PRIVATE,
         )
 
@@ -68,9 +68,9 @@ internal class VisualRepo(context: Context) {
 
     fun setBothSidesActivityScale(scale: Float) {
         writeProfileFloat(BOTH_SIDES_ACTIVITY_SCALE_KEY, scale.finiteIn(
-            BOTH_SIDES_BOTTOM_INFO_SCALE_MIN,
-            BOTH_SIDES_BOTTOM_INFO_SCALE_MAX,
-            BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT,
+            BOTH_SIDES_INFO_SCALE_MIN,
+            BOTH_SIDES_INFO_SCALE_MAX,
+            BOTH_SIDES_INFO_SCALE_DEFAULT,
         ))
     }
 
@@ -125,14 +125,14 @@ internal class VisualRepo(context: Context) {
         val layout = preferences.readLayout()
         val dual = preferences.dualSignalEnabled()
         val readoutKey = visualProfileKey(layout, BATTERY_TOP_READOUT_ENABLED_KEY)
-        val offsetKey = visualProfileKey(layout, BATTERY_TOP_VERTICAL_OFFSET_KEY)
+        val offsetKey = visualProfileKey(layout, BATTERY_TOP_OFFSET_Y_KEY)
         val editor = preferences.edit().putBoolean(readoutKey, enabled)
         if (
             layout == ContentLayout.BATTERY_CENTER &&
             enabled &&
             !preferences.profileBoolean(layout, BATTERY_TOP_READOUT_ENABLED_KEY, false) &&
             !preferences.contains(offsetKey) &&
-            !preferences.contains(visualModeKey(dual, BATTERY_TOP_VERTICAL_OFFSET_KEY))
+            !preferences.contains(visualModeKey(dual, BATTERY_TOP_OFFSET_Y_KEY))
         ) {
             editor.putFloat(offsetKey, topOffsetYRaw(5f))
         }
@@ -140,7 +140,7 @@ internal class VisualRepo(context: Context) {
     }
 
     fun setTopTextFollowsBatteryColor(enabled: Boolean) {
-        writeProfileBoolean(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, enabled)
+        writeProfileBoolean(TOP_TEXT_USE_BATTERY_COLOR_KEY, enabled)
     }
 
     fun setChargingIcon(enabled: Boolean) {
@@ -158,7 +158,7 @@ internal class VisualRepo(context: Context) {
     fun setFillFollowsRetract(enabled: Boolean) {
         preferences
             .edit()
-            .putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, enabled)
+            .putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_KEY, enabled)
             .apply()
     }
 
@@ -188,11 +188,11 @@ internal class VisualRepo(context: Context) {
     fun setTopOffsetY(offset: Float) {
         val uiOffset =
             offset.finiteIn(
-                BATTERY_TOP_VERTICAL_OFFSET_UI_MIN,
-                BATTERY_TOP_VERTICAL_OFFSET_UI_MAX,
+                BATTERY_TOP_OFFSET_UI_MIN,
+                BATTERY_TOP_OFFSET_UI_MAX,
                 0f,
             )
-        writeProfileFloat(BATTERY_TOP_VERTICAL_OFFSET_KEY, topOffsetYRaw(uiOffset))
+        writeProfileFloat(BATTERY_TOP_OFFSET_Y_KEY, topOffsetYRaw(uiOffset))
     }
 
     fun setWifiOffsetY(offset: Float) {
@@ -233,7 +233,7 @@ internal class VisualRepo(context: Context) {
 
     fun setWifiStandardScale(scale: Float) {
         preferences.edit().putFloat(WIFI_STANDARD_SIZE_SCALE_KEY, scale.finiteIn(
-            WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+            WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SCALE_DEFAULT,
         )).apply()
     }
 

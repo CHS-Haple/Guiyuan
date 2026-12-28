@@ -69,7 +69,7 @@ internal fun <T> performanceCheckAnchors(access: T, module: T, conditions: T): M
 )
 
 @Composable
-internal fun rememberPerformanceCheckHelp(): GuidePermissionHelp {
+internal fun rememberPerfCheckHelp(): GuidePermissionHelp {
     val access = rememberGlassPopupAnchor()
     val module = rememberGlassPopupAnchor()
     val conditions = rememberGlassPopupAnchor()

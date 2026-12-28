@@ -255,7 +255,7 @@ internal object CcRenderSession {
 
         val adoptedCompact =
             transferredCompactReady &&
-                SysUiPresentationOwner.adoptCcLayoutAfterHotReload() is SysUiPresentationOwner.Result.Active
+                SysUiPresentationOwner.adoptCcReloadLayout() is SysUiPresentationOwner.Result.Active
         SysUiPresentationRuntime.emitPassiveDiagnostic {
             if (sinks.isDetailedDiagEnabled()) {
                 sinks.onEvent(

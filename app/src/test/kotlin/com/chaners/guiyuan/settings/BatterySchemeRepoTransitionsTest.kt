@@ -12,23 +12,23 @@ class BatterySchemeRepoTransitionsTest {
     fun customSchemeCapacityAndHolesReuseTheFirstFreeId() {
         val prefs = VisualTestPreferences()
         val repo = BatterySchemeRepo(prefs)
-        val ids = (1..BATTERY_COLOR_SCHEME_CUSTOM_MAX).map { index ->
-            repo.createCustom("Scheme $index", BATTERY_COLOR_SCHEME_HYPEROS_KEY)
+        val ids = (1..SCHEME_CUSTOM_MAX).map { index ->
+            repo.createCustom("Scheme $index", SCHEME_HYPEROS_KEY)
         }
-        assertEquals((1..BATTERY_COLOR_SCHEME_CUSTOM_MAX).toList(), ids)
+        assertEquals((1..SCHEME_CUSTOM_MAX).toList(), ids)
         assertNull(repo.nextAvailableCustomId())
         val beforeFullAttempt = prefs.writeCount
-        assertNull(repo.createCustom("Overflow", BATTERY_COLOR_SCHEME_HYPEROS_KEY))
+        assertNull(repo.createCustom("Overflow", SCHEME_HYPEROS_KEY))
         assertEquals(beforeFullAttempt, prefs.writeCount)
 
         repo.deleteCustom(2)
         assertEquals(2, repo.nextAvailableCustomId())
         assertEquals(2, repo.createCustom("Reused", BATTERY_COLOR_SCHEME_IOS_KEY))
         val library = repo.current()
-        assertEquals(BATTERY_COLOR_SCHEME_CUSTOM_MAX, library.customSchemes.size)
-        assertEquals(BATTERY_COLOR_SCHEME_HYPEROS_KEY, library.activeSchemeKey)
+        assertEquals(SCHEME_CUSTOM_MAX, library.customSchemes.size)
+        assertEquals(SCHEME_HYPEROS_KEY, library.activeSchemeKey)
         assertEquals(BatteryBuiltInColorScheme.IOS, requireNotNull(library.customById(2)).baseTemplate)
-        assertEquals((1..BATTERY_COLOR_SCHEME_CUSTOM_MAX).toSet(), library.customSchemes.map { it.id }.toSet())
+        assertEquals((1..SCHEME_CUSTOM_MAX).toSet(), library.customSchemes.map { it.id }.toSet())
     }
 
     @Test
@@ -57,9 +57,9 @@ class BatterySchemeRepoTransitionsTest {
     fun inactiveEditsStayIsolatedAndSourceChangesSync() {
         val prefs = VisualTestPreferences()
         val repo = BatterySchemeRepo(prefs)
-        val id = requireNotNull(repo.createCustom("Inactive", BATTERY_COLOR_SCHEME_HYPEROS_KEY))
+        val id = requireNotNull(repo.createCustom("Inactive", SCHEME_HYPEROS_KEY))
         repo.setCustomColor(id, BatteryColorSlot.CHARGING, 0x00123456)
-        assertEquals(BATTERY_COLOR_SCHEME_HYPEROS_KEY, repo.current().activeSchemeKey)
+        assertEquals(SCHEME_HYPEROS_KEY, repo.current().activeSchemeKey)
         assertNull(prefs.readVisualCfg().batteryColorOverrides.charging)
         assertEquals(
             0xFF123456.toInt(),
@@ -90,7 +90,7 @@ class BatterySchemeRepoTransitionsTest {
         repo.activateScheme(customSchemeKey(id))
         repo.setCustomColor(id, BatteryColorSlot.CHARGING, 0x00123456)
         repo.activateScheme("custom:missing")
-        assertEquals(BATTERY_COLOR_SCHEME_HYPEROS_KEY, repo.current().activeSchemeKey)
+        assertEquals(SCHEME_HYPEROS_KEY, repo.current().activeSchemeKey)
         assertEquals(BatteryColorPreset.HYPEROS, prefs.readVisualCfg().batteryColorPreset)
         assertEquals(BatteryColorMode.PRESET, prefs.readVisualCfg().batteryColorModes.charging)
         assertNull(prefs.readVisualCfg().batteryColorOverrides.charging)
@@ -102,7 +102,7 @@ class BatterySchemeRepoTransitionsTest {
         val prefs = VisualTestPreferences()
         val repo = BatterySchemeRepo(prefs)
         val active = requireNotNull(repo.createCustom("Active", BATTERY_COLOR_SCHEME_IOS_KEY))
-        val inactive = requireNotNull(repo.createCustom("Inactive", BATTERY_COLOR_SCHEME_HYPEROS_KEY))
+        val inactive = requireNotNull(repo.createCustom("Inactive", SCHEME_HYPEROS_KEY))
         repo.activateScheme(customSchemeKey(active))
         repo.setCustomColor(active, BatteryColorSlot.CHARGING, 0x002468AC)
         repo.setCustomColor(inactive, BatteryColorSlot.CHARGING, 0x00123456)

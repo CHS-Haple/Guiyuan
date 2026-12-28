@@ -46,10 +46,10 @@ internal fun rememberPerfReportActions(
     state: PerformanceState?,
     reportContext: PerformanceReportContext?,
     snackbar: SnackbarHostState,
-): PerfReportActions = rememberPerfReportDispatcher(snackbar).actions(state, reportContext)
+): PerfReportActions = rememberReportDispatcher(snackbar).actions(state, reportContext)
 
 @Composable
-internal fun rememberPerfReportDispatcher(snackbar: SnackbarHostState): PerfReportDispatcher {
+internal fun rememberReportDispatcher(snackbar: SnackbarHostState): PerfReportDispatcher {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
