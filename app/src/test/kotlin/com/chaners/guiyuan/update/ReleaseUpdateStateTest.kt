@@ -28,6 +28,8 @@ class ReleaseUpdateStateTest {
         "v${BuildConfig.VERSION_NAME}",
         "Public notes",
     )
+    private val legacyRetryAt = "retry_at"
+    private val legacyRetryStatus = "retry_status"
     private val day = 24L * 60 * 60 * 1000
 
     private fun StableRelease.withOfficialAsset(size: Long, hashDigit: Char): StableRelease =
@@ -186,7 +188,7 @@ class ReleaseUpdateStateTest {
 
     @Test
     fun oldApiRateLimitDoesNotBlockTheStaticManifestTransport() = runBlocking {
-        prefs.edit().clear().putLong("retry_at", day + 120_000L).putInt("retry_status", 403).commit()
+        prefs.edit().clear().putLong(legacyRetryAt, day + 120_000L).putInt(legacyRetryStatus, 403).commit()
         var calls = 0
         val result = ReleaseCheck.Success(latest)
         val state = ReleaseUpdateState(prefs, { calls++; result }) { day }
@@ -196,7 +198,7 @@ class ReleaseUpdateStateTest {
 
     @Test
     fun legacyBridgeRespectsOldRetryButCannotBlockTheNextManifest() = runBlocking {
-        prefs.edit().clear().putLong("retry_at", day + 120_000L).putInt("retry_status", 403).commit()
+        prefs.edit().clear().putLong(legacyRetryAt, day + 120_000L).putInt(legacyRetryStatus, 403).commit()
         var now = day
         var staticCalls = 0
         var legacyCalls = 0
@@ -217,7 +219,7 @@ class ReleaseUpdateStateTest {
         assertEquals(result, state.check(manual = true))
         assertEquals(3, staticCalls)
         assertEquals(1, legacyCalls)
-        assertFalse(prefs.contains("retry_at"))
+        assertFalse(prefs.contains(legacyRetryAt))
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.chaners.guiyuan.BuildConfig
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+internal const val MAX_RELEASE_METADATA_BYTES = 512 * 1024
 private const val RELEASE_PAGE = "https://github.com/CHS-Haple/Guiyuan/releases/tag/"
 private const val RELEASE_DOWNLOAD = "https://github.com/CHS-Haple/Guiyuan/releases/download/"
 private val sha256Pattern = Regex("[0-9a-f]{64}")

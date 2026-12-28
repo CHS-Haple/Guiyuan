@@ -521,9 +521,10 @@ recipient/device evidence.
 ## Official release updates stay in the app process
 
 **Decision:** check the public GitHub latest stable Release asset `update.json`,
-manually or with optional foreground checking, normally at least 24 hours after the
-last actual check. The About action opens a MIUIX sheet directly; onboarding
-and app settings reuse the same automatic-check preference (off by default).
+manually or with optional foreground checking, normally at least 24 hours
+after the last actual check. The About action opens a MIUIX sheet directly;
+onboarding and app settings reuse the same automatic-check preference
+(off by default).
 The manifest is generated from the verified signed official APK and stable
 release notes during publication, with bounded earlier official notes. The
 client follows only the repository's fixed latest-asset permalink, its exact
@@ -534,8 +535,9 @@ The existing v1.2.2 Release is deliberately unchanged: only an HTTP 404 at its
 exact verified tagged manifest URL permits one legacy request to the fixed
 v1.2.2 API tag endpoint, with the previous API cooldown. This temporary bridge
 must be removed once the next stable Release supplies its manifest. Other
-tags, network errors and access failures never trigger the bridge. The same sheet renders actual localized release notes and
-locally groups a complete requested history range. History is presentation-only;
+tags, network errors and access failures never trigger the bridge. The same
+sheet renders actual localized release notes and locally groups a complete
+requested history range. History is presentation-only;
 invalid or incomplete history never revokes the verified latest APK. The
 legacy API retry window is not inherited by the distinct asset transport.
 The schema-1 manifest contains `tag`, `build`, `notes`, `apk` (name, size,

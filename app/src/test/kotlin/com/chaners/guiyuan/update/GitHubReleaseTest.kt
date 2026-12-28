@@ -13,6 +13,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
 class GitHubReleaseTest {
+    private val sampleTag = "v1.2.0"
+    private val legacyTag = "v1.2.2"
     private val stableJson = """
         {
           "schema": 1,
@@ -25,7 +27,7 @@ class GitHubReleaseTest {
         }
     """.trimIndent()
 
-    private fun parse(json: String = stableJson) = parseUpdateManifest(json, "v1.2.0")
+    private fun parse(json: String = stableJson) = parseUpdateManifest(json, sampleTag)
 
     @Test
     fun officialReleaseUsesItsVerifiedAssetBuildAndFixedPage() {
@@ -46,11 +48,11 @@ class GitHubReleaseTest {
     fun parsesTheSharedPublisherFixture() {
         val json = requireNotNull(javaClass.getResourceAsStream("/update-manifest-v1.json"))
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val result = parseUpdateManifest(json, "v1.2.2") as ReleaseCheck.Success
+        val result = parseUpdateManifest(json, legacyTag) as ReleaseCheck.Success
         assertEquals("20261226-2107", result.release.build.toString())
         assertEquals("正式版本日志", result.release.notes)
         assertEquals("signed APK fixture".toByteArray().size.toLong(), result.release.asset?.size)
-        assertEquals(listOf("v1.2.0", "v1.0.0"), result.history?.map { it.tag })
+        assertEquals(listOf(sampleTag, "v1.0.0"), result.history?.map { it.tag })
         assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk",
             result.release.downloadUrl())
     }
@@ -61,7 +63,7 @@ class GitHubReleaseTest {
         assertEquals(expected, parse(stableJson.replace("\"schema\": 1", "\"schema\": 2")))
         assertEquals(expected, parse(stableJson.replace("-release.apk", "-canary.apk")))
         assertEquals(expected, parse(stableJson.replace("20261225", "20260230")))
-        assertEquals(expected, parse(stableJson.replace("v1.2.0", "v1.2.0-rc1")))
+        assertEquals(expected, parse(stableJson.replace(sampleTag, "v1.2.0-rc1")))
         assertEquals(expected, parseUpdateManifest(stableJson, "v1.2.1"))
         assertEquals(expected, parse(stableJson.replace("6306046", "0")))
         assertEquals(expected, parse("{invalid"))
@@ -83,14 +85,14 @@ class GitHubReleaseTest {
         val cdn = URI.create("https://release-assets.githubusercontent.com/github-production-release-asset/1378689448/36a49488-c711-41d2-a4cc-dfd68de0c063?signature=test")
         assertEquals(tagged, manifestRedirect(latest, tagged.toString()))
         assertEquals(tagged, manifestRedirect(latest, tagged.rawPath))
-        assertEquals("v1.2.0", manifestTag(tagged))
+        assertEquals(sampleTag, manifestTag(tagged))
         assertEquals(cdn, manifestRedirect(tagged, cdn.toString()))
         for (bad in listOf(null, "http://github.com" + tagged.rawPath,
             "https://github.com.evil.invalid" + tagged.rawPath,
             "https://github.com:444" + tagged.rawPath,
             "https://other@github.com" + tagged.rawPath,
             tagged.toString().replace("update.json", "other.json"),
-            tagged.toString().replace("v1.2.0", "nightly"),
+            tagged.toString().replace(sampleTag, "nightly"),
             tagged.toString() + "?q=1", cdn.toString())) {
             org.junit.Assert.assertNull(manifestRedirect(latest, bad))
         }
@@ -106,7 +108,7 @@ class GitHubReleaseTest {
         assertTrue(legacyManifestMissing(tagged, 404))
         assertFalse(legacyManifestMissing(tagged, 403))
         assertFalse(legacyManifestMissing(tagged, 503))
-        assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace("v1.2.2", "v1.2.3")), 404))
+        assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace(legacyTag, "v1.2.3")), 404))
         assertFalse(legacyManifestMissing(URI.create(tagged.toString().replace("github.com", "release-assets.githubusercontent.com")), 404))
         assertFalse(legacyManifestMissing(URI.create("https://github.com/CHS-Haple/Guiyuan/releases/latest/download/update.json"), 404))
     }
@@ -122,7 +124,7 @@ class GitHubReleaseTest {
         assertEquals("20261226-2107", release.build.toString())
         assertEquals(6412598L, release.asset?.size)
         assertEquals("https://github.com/CHS-Haple/Guiyuan/releases/download/v1.2.2/Guiyuan-1.2.2-HyperOS-20261226-2107-release.apk", release.downloadUrl())
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace("v1.2.2", "v1.2.3")))
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace(legacyTag, "v1.2.3")))
         assertEquals(ReleaseCheck.Failed(UpdateFailure.InvalidRelease), parseLegacyRelease(body.replace("prerelease\":false", "prerelease\":true")))
     }
 

@@ -12,8 +12,6 @@ import org.json.JSONObject
 
 // GitHub's stable release-asset permalink; do not use a REST endpoint or payload URLs.
 private val manifestEndpoint = URI.create("https://github.com/CHS-Haple/Guiyuan/releases/latest/download/update.json")
-private const val LEGACY_TAG = "v1.2.2"
-private const val MAX_MANIFEST_BYTES = 512 * 1024
 private val tagPath = Regex("/CHS-Haple/Guiyuan/releases/download/(v[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5})/update\\.json")
 
 private fun trustedHttps(uri: URI): Boolean =
@@ -39,10 +37,6 @@ internal fun manifestRedirect(from: URI, location: String?): URI? {
         else -> null
     }
 }
-
-// The existing v1.2.2 release deliberately will not receive a manifest.
-internal fun legacyManifestMissing(uri: URI, status: Int): Boolean =
-    status == HttpURLConnection.HTTP_NOT_FOUND && manifestTag(uri) == LEGACY_TAG
 
 private fun invalidManifest() = ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
 
@@ -117,8 +111,8 @@ private fun fetchUpdateManifest(): ReleaseCheck {
             when (connection.responseCode) {
                 HttpURLConnection.HTTP_OK -> {
                     val expected = tag ?: return invalidManifest()
-                    val bytes = connection.inputStream.use { it.readNBytes(MAX_MANIFEST_BYTES + 1) }
-                    if (bytes.size > MAX_MANIFEST_BYTES) return invalidManifest()
+                    val bytes = connection.inputStream.use { it.readNBytes(MAX_RELEASE_METADATA_BYTES + 1) }
+                    if (bytes.size > MAX_RELEASE_METADATA_BYTES) return invalidManifest()
                     return parseUpdateManifest(bytes.toString(Charsets.UTF_8), expected)
                 }
                 301, 302, 303, 307, 308 -> {
@@ -137,62 +131,4 @@ private fun fetchUpdateManifest(): ReleaseCheck {
         }
     }
     return invalidManifest()
-}
-
-/** Temporary compatibility only while the deliberately unchanged v1.2.2 is latest. */
-internal suspend fun fetchLegacyRelease(): ReleaseCheck = runInterruptible(Dispatchers.IO) {
-    try {
-        val endpoint = URI.create("https://api.github.com/repos/CHS-Haple/Guiyuan/releases/tags/$LEGACY_TAG")
-        val connection = endpoint.toURL().openConnection() as HttpsURLConnection
-        try {
-            connection.requestMethod = "GET"
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "Guiyuan-UpdateCheck")
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                releaseHttpFailure(connection)
-            } else {
-                val bytes = connection.inputStream.use { it.readNBytes(MAX_MANIFEST_BYTES + 1) }
-                if (bytes.size > MAX_MANIFEST_BYTES) invalidManifest()
-                else parseLegacyRelease(bytes.toString(Charsets.UTF_8))
-            }
-        } finally {
-            connection.disconnect()
-        }
-    } catch (_: IOException) {
-        ReleaseCheck.Failed(UpdateFailure.Network)
-    }
-}
-
-internal fun parseLegacyRelease(json: String): ReleaseCheck = try {
-    parseLegacyRelease(JSONObject(json))
-} catch (_: JSONException) {
-    ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-}
-
-private fun parseLegacyRelease(release: JSONObject): ReleaseCheck {
-    if (release.getBoolean("draft") || release.getBoolean("prerelease")) {
-        return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-    }
-    val tag = release.getString("tag_name")
-    val version = tag.removePrefix("v")
-    if (tag != LEGACY_TAG || !validReleaseVersion(version)) return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-    val assets = release.getJSONArray("assets")
-    val prefix = "Guiyuan-$version-HyperOS-"
-    val suffix = "-release.apk"
-    val matches = (0 until assets.length()).mapNotNull { index ->
-        val asset = assets.getJSONObject(index)
-        val name = asset.getString("name")
-        if (asset.optString("state") == "uploaded" && name.startsWith(prefix) && name.endsWith(suffix)) {
-            ReleaseBuild.parse(name.removePrefix(prefix).removeSuffix(suffix))?.let { it to asset }
-        } else null
-    }
-    val (build, file) = matches.singleOrNull() ?: return ReleaseCheck.Failed(UpdateFailure.InvalidRelease)
-    val download = ReleaseAsset.verified(file.getString("name"), file.optLong("size"), file.optString("digest"))
-
-    val notes = if (release.isNull("body")) "" else release.optString("body")
-    return ReleaseCheck.Success(StableRelease(version, build, tag, notes, download))
 }
