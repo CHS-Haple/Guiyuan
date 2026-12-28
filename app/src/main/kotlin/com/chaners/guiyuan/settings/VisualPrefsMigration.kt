@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 
 // Convert the retired lower-row switch using its old effective behavior.
 // A single-row choice is shared across SIM modes within each content layout.
-internal fun migrateSignalDotArrangementsIfNeeded(
+internal fun migrateSignalDotArrangements(
     prefs: SharedPreferences,
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
@@ -48,7 +48,7 @@ internal fun migrateSignalDotArrangementsIfNeeded(
 
 // The retired opt-in-show switch cannot be inverted into a new opt-in-hide
 // setting: false previously meant default-off, not an explicit hide request.
-internal fun retireLegacyIdleActivityPreference(prefs: SharedPreferences) {
+internal fun retireLegacyIdleActivityPref(prefs: SharedPreferences) {
     val retired = buildSet {
         add(LEGACY_BOTH_SIDES_SHOW_IDLE_ACTIVITY_KEY)
         for (layout in ContentLayout.entries) {
@@ -82,7 +82,7 @@ private fun copyLegacyVisualValue(
 
 internal const val SHARED_LAYOUT_VISUAL_SCHEMA_KEY = "shared_layout_visual_schema"
 
-internal fun migrateSharedLayoutVisualsIfNeeded(
+internal fun migrateSharedLayoutVisuals(
     prefs: SharedPreferences,
     preserveMigratedSignalStyles: Boolean = false,
     sharedEditor: SharedPreferences.Editor? = null,
@@ -141,21 +141,21 @@ internal fun migrateVisualPrefsIfNeeded(preferences: SharedPreferences) {
         // Both steps must become durable together: a restart between writes could
         // discard a newly migrated dot style while retiring the old SIM bank.
         val editor = preferences.edit()
-        migrateSignalDotArrangementsIfNeeded(preferences, editor)
-        migrateSharedLayoutVisualsIfNeeded(preferences, preserveMigratedSignalStyles = true, sharedEditor = editor)
+        migrateSignalDotArrangements(preferences, editor)
+        migrateSharedLayoutVisuals(preferences, preserveMigratedSignalStyles = true, sharedEditor = editor)
         // Include the new offset in this same durable migration transaction.
-        migrateMobileSignalDotOffsetIfNeeded(preferences, sharedEditor = editor)
+        migrateSignalDotOffset(preferences, sharedEditor = editor)
         check(editor.commit()) { "Could not commit visual preference migration" }
     } else {
-        migrateSignalDotArrangementsIfNeeded(preferences)
-        migrateSharedLayoutVisualsIfNeeded(preferences)
-        migrateMobileSignalDotOffsetIfNeeded(preferences)
+        migrateSignalDotArrangements(preferences)
+        migrateSharedLayoutVisuals(preferences)
+        migrateSignalDotOffset(preferences)
     }
 }
 
 // Retire the two style-specific settings after both earlier visual migrations.
 // A both-sides arrangement has no movable dots, so keep the single-row choice.
-internal fun migrateMobileSignalDotOffsetIfNeeded(
+internal fun migrateSignalDotOffset(
     prefs: SharedPreferences,
     sharedEditor: SharedPreferences.Editor? = null,
 ) {

@@ -122,7 +122,7 @@ fun BoxScope.GlassTransformPopup(
                 center.value > TransformVisibilityThreshold
         }
     }
-    val backProgress = rememberGlassPopupBackProgress(
+    val backProgress = rememberPopupBackProgress(
         show = show,
         active = active,
         enabled = show && !stacked,

@@ -60,7 +60,7 @@ import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
 import com.chaners.guiyuan.ui.components.topBarBackdropSource
 import com.chaners.guiyuan.ui.layout.pageContentPadding
 import com.chaners.guiyuan.ui.layout.pageScrollEffects
-import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
+import com.chaners.guiyuan.ui.layout.rememberOverscrollCallback
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import com.chaners.guiyuan.ui.navigation.AppRoute
@@ -116,7 +116,7 @@ private fun HomeScreenScrollingContent(
     padding: PaddingValues,
 ) {
     val canScroll = frame.scrollState.canScrollBackward || frame.scrollState.canScrollForward
-    val onOverscrollChanged = rememberPageOverscrollCallback(frame.scrollBehavior)
+    val onOverscrollChanged = rememberOverscrollCallback(frame.scrollBehavior)
     val contentPadding = pageContentPadding(
         innerPadding = padding,
         outerBottomPadding = contents.layout.bottomContentPadding,

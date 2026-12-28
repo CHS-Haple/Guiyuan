@@ -10,7 +10,7 @@ import org.junit.Test
 
 class PerformanceOwnedWorkTest {
     @After
-    fun reset() = PerformanceActivityCounters.retire()
+    fun reset() = PerfActivityCounters.retire()
 
     @Test
     fun selectedWorkUsesSameLeaseAndRetainsSlowCallWithoutChangingReturn() {
@@ -22,14 +22,14 @@ class PerformanceOwnedWorkTest {
             override fun linuxTid() = 42
         }
         val token = "123e4567-e89b-42d3-a456-426614174000"
-        PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
+        PerfActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
         val result = Any()
-        assertSame(result, PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.VISUAL_CONFIG) {
+        assertSame(result, PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.VISUAL_CONFIG) {
             now += 6_000_000L
             result
         })
-        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { now += 500_000L }
-        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
+        PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FEATURE_CONFIG) { now += 500_000L }
+        val summary = requireNotNull(PerfActivityCounters.finish(token, 31_000L))
         val timing = requireNotNull(summary.ownedWorkTiming)
         assertEquals(listOf(1L, 1L, 0L, 0L), timing.paths.take(4).map { it.samples })
         assertEquals(listOf(6_000_000L, 500_000L, 0L, 0L), timing.paths.take(4).map { it.totalNs })
@@ -38,7 +38,7 @@ class PerformanceOwnedWorkTest {
         assertEquals(SlowPath.VISUAL_CONFIG, summary.slowPaths?.events?.single()?.path)
         assertEquals(42, summary.slowPaths?.events?.single()?.linuxTid)
         val endedReads = reads
-        assertSame(result, PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FONT_REFRESH) { result })
+        assertSame(result, PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.FONT_REFRESH) { result })
         assertEquals(endedReads, reads)
     }
 
@@ -51,15 +51,15 @@ class PerformanceOwnedWorkTest {
             override fun linuxTid() = 42
         }
         val token = "123e4567-e89b-42d3-a456-426614174000"
-        PerformanceActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
+        PerfActivityCounters.begin(ActivityRequest(token, 1_000L, 31_000L), 1_000L, clock)
         fun coordinate(): Boolean {
             now += 7_000_000L
             return true
         }
-        val proceed = PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) { coordinate() }
+        val proceed = PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) { coordinate() }
         assertEquals(true, proceed)
-        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { now += 5_000_000L }
-        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31_000L))
+        PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { now += 5_000_000L }
+        val summary = requireNotNull(PerfActivityCounters.finish(token, 31_000L))
         val timing = requireNotNull(summary.ownedWorkTiming)
         assertEquals(7_000_000L, timing.paths[OwnedWorkPath.CC_PRE_DRAW.ordinal].maxNs)
         assertEquals(5_000_000L, timing.paths[OwnedWorkPath.CC_TRANSITION_DRAW.ordinal].maxNs)

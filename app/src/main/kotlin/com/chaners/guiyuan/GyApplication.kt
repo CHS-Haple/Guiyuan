@@ -24,7 +24,7 @@ import com.chaners.guiyuan.settings.isVisualPreferenceKey
 import com.chaners.guiyuan.settings.migrateVisualPrefsIfNeeded
 import com.chaners.guiyuan.sandbox.SandboxClient
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
-import com.chaners.guiyuan.system.PerformanceActivityClient
+import com.chaners.guiyuan.system.PerfActivityClient
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.RestartTarget
@@ -70,7 +70,7 @@ class GyApplication :
     private val performanceSessionDelegate = lazy {
         PerformanceSession(
             this,
-            PerformanceActivityClient { xposedService },
+            PerfActivityClient { xposedService },
             config = { readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs) },
         )
     }

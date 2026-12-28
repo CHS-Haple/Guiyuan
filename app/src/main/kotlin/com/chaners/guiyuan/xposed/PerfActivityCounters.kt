@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLongArray
  */
 internal enum class RedrawOrigin { MODEL, TINT, VISUAL, VIEWPORT, OTHER }
 
-internal object PerformanceActivityCounters {
+internal object PerfActivityCounters {
     internal class Active(request: ActivityRequest, val beganMs: Long, val clock: PerformanceProbeClock) {
         @Volatile
         var request = request
@@ -44,12 +44,12 @@ internal object PerformanceActivityCounters {
         fun recordFraction(value: Float) = cc.recordFraction(value)
         fun finishVisibility() = cc.finish()
         fun finishExpansion() = cc.expansionEvidence()
-        val modelTiming = PerformancePathTimingAccumulator()
-        val drawTiming = PerformancePathTimingAccumulator()
-        val stateReceipts = PerformanceStateReceiptObservation()
-        val ownedWork = Array(OwnedWorkPath.entries.size) { PerformancePathTimingAccumulator() }
+        val modelTiming = PathTimingAccumulator()
+        val drawTiming = PathTimingAccumulator()
+        val stateReceipts = StateReceiptAccumulator()
+        val ownedWork = Array(OwnedWorkPath.entries.size) { PathTimingAccumulator() }
         val ownedActivity = AtomicLongArray(OwnedActivityEvent.entries.size)
-        val dispatchTiming = Array(DispatchPath.entries.size * 2) { PerformancePathTimingAccumulator() }
+        val dispatchTiming = Array(DispatchPath.entries.size * 2) { PathTimingAccumulator() }
         val slowPaths = PerformanceSlowPaths(clock)
         val beganNanos = slowPaths.anchorNs
 

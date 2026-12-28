@@ -129,7 +129,7 @@ class OuterGeometryArrangementTest {
     }
 
     @Test
-    fun unavailableMarkScalesWithOuterWeightWithoutChangingItsIndependentProportions() {
+    fun unavailableMarkScalesWithOuterWeightAndKeepsProportions() {
         for (scale in TEST_SCALES) {
             val geometry = OuterGeometry.resolve(scale)
 

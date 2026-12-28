@@ -52,14 +52,14 @@ class SysUiNetworkSourceTest {
     @Test
     fun nativeOwnerIsRequiredEvenWhenBinderHasAValidId() {
         assertNull(
-            SysUiNetworkSource.consistentHomeMobileSubscription(
+            SysUiNetworkSource.consistentHomeMobileSub(
                 nativeId = null,
                 binderObserved = true,
                 binderId = 1,
             ),
         )
         assertNull(
-            SysUiNetworkSource.consistentHomeMobileSubscription(
+            SysUiNetworkSource.consistentHomeMobileSub(
                 nativeId = -1,
                 binderObserved = false,
                 binderId = null,
@@ -71,7 +71,7 @@ class SysUiNetworkSourceTest {
     fun nativeOwnerCanRecoverMissingBinderButRejectsConflictingReceipts() {
         assertEquals(
             2,
-            SysUiNetworkSource.consistentHomeMobileSubscription(
+            SysUiNetworkSource.consistentHomeMobileSub(
                 nativeId = 2,
                 binderObserved = false,
                 binderId = null,
@@ -79,14 +79,14 @@ class SysUiNetworkSourceTest {
         )
         assertEquals(
             2,
-            SysUiNetworkSource.consistentHomeMobileSubscription(
+            SysUiNetworkSource.consistentHomeMobileSub(
                 nativeId = 2,
                 binderObserved = true,
                 binderId = 2,
             ),
         )
         assertNull(
-            SysUiNetworkSource.consistentHomeMobileSubscription(
+            SysUiNetworkSource.consistentHomeMobileSub(
                 nativeId = 2,
                 binderObserved = true,
                 binderId = 1,
@@ -94,7 +94,7 @@ class SysUiNetworkSourceTest {
         )
         // An invalid explicit Binder bind must block stale native ownership.
         assertNull(
-            SysUiNetworkSource.consistentHomeMobileSubscription(
+            SysUiNetworkSource.consistentHomeMobileSub(
                 nativeId = 2,
                 binderObserved = true,
                 binderId = null,

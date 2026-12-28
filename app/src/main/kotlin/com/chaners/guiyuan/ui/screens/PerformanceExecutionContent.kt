@@ -318,7 +318,7 @@ private fun PhaseProgressCard(
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-            PerformanceProgressIndicator(state, timing, progress.fraction)
+            PerfProgressIndicator(state, timing, progress.fraction)
         }
     }
 }

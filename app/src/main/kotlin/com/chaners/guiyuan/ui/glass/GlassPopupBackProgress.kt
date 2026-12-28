@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * their final fraction through exit; the local menu clears it when no longer active.
  */
 @Composable
-internal fun rememberGlassPopupBackProgress(
+internal fun rememberPopupBackProgress(
     show: Boolean,
     active: Boolean,
     enabled: Boolean,

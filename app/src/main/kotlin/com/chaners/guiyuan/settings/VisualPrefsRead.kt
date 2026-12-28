@@ -75,13 +75,13 @@ private fun SharedPreferences.readBatteryProfileVisualCfg(
         centerFollowsBatteryColor = flag(CENTER_FOLLOWS_BATTERY_COLOR_KEY, false),
         showTopReadout = flag(BATTERY_TOP_READOUT_ENABLED_KEY, topReadoutDefault(layout)),
         topTextFollowsBatteryColor = flag(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, true),
-        showChargingIcon = flag(BATTERY_TOP_CHARGING_ICON_ENABLED_KEY, true),
-        topChargingIconOnLeft = flag(BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY, false),
-        topChargingIconFollowsBatteryColor = flag(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, true),
+        showChargingIcon = flag(TOP_CHARGE_ICON_ENABLED_KEY, true),
+        topChargingIconOnLeft = flag(TOP_CHARGE_ICON_ON_LEFT_KEY, false),
+        topChargingIconFollowsBatteryColor = flag(TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY, true),
         topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, BATTERY_TOP_TEXT_SCALE_DEFAULT),
         topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
         topOffsetY = topOffset,
-        topChargingIconScale = size(BATTERY_TOP_CHARGING_ICON_SCALE_KEY, BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT),
+        topChargingIconScale = size(TOP_CHARGE_ICON_SCALE_KEY, TOP_CHARGE_ICON_SCALE_DEFAULT),
     )
 }
 
@@ -89,7 +89,7 @@ private fun SharedPreferences.readBatteryProfileVisualCfg(
 private fun SharedPreferences.readSharedVisualCfg(profile: VisualCfg): VisualCfg =
     profile.copy(
         fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, true),
-        ccTintTransition = getBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, true),
+        ccTintTransition = getBoolean(CC_TINT_TRANSITION_KEY, true),
         wifiStandardMode = WifiStandardMode.fromPersisted(getString(WIFI_STANDARD_MODE_KEY, null)),
         wifiStandardScale = getFloat(WIFI_STANDARD_SIZE_SCALE_KEY, WIFI_STANDARD_SIZE_SCALE_DEFAULT),
         wifiStandardWeight = getInt(WIFI_STANDARD_WEIGHT_KEY, WIFI_STANDARD_WEIGHT_DEFAULT),

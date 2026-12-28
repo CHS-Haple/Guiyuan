@@ -2,7 +2,7 @@ package com.chaners.guiyuan.system
 
 import com.chaners.guiyuan.settings.RuntimeSnapshot
 
-internal class TestPerformanceEnvironment : PerformanceSessionEnvironment {
+internal class TestPerformanceEnvironment : PerfSessionEnv {
     var timeout: () -> Long? = { 120_000L }
     var screenInteractive: () -> Boolean = { true }
     var observation: ((PerformanceInterruption) -> Unit) -> AutoCloseable = { AutoCloseable {} }

@@ -101,7 +101,7 @@ internal object FullAodTransitionSource {
     ) {
         SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[FullAod]") {
             val onEvent = diagnostics.onEvent
-            if (onEvent != null && diagnostics.isDetailedDiagnosticsEnabled()) {
+            if (onEvent != null && diagnostics.isDetailedDiagEnabled()) {
                 val rawArg0 = chain.getArg(0) as? Boolean
                 val rawArg1 = chain.getArg(1) as? Boolean
                 onEvent(

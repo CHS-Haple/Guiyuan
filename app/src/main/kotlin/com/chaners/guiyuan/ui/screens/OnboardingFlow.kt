@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.OnboardingPrefs
-import com.chaners.guiyuan.settings.AgreementReadingRequirements
+import com.chaners.guiyuan.settings.AgreementReadRequirements
 import com.chaners.guiyuan.ui.navigation.appSwipeDismissDirection
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
 import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
@@ -116,7 +116,7 @@ private class GuideAgreementSession {
         documentPhase = AgreementDocumentPhase.Visible
     }
 
-    fun acknowledge(checked: Boolean, required: AgreementReadingRequirements): Int? {
+    fun acknowledge(checked: Boolean, required: AgreementReadRequirements): Int? {
         if (!checked) {
             policyAccepted = false
             return null

@@ -67,7 +67,7 @@ private data class ReportMenuItem(
 )
 
 @Composable
-private fun reportMenuGroups(report: PerformanceReportActions, deletion: ReportMenuDeletion?): List<List<ReportMenuItem>> {
+private fun reportMenuGroups(report: PerfReportActions, deletion: ReportMenuDeletion?): List<List<ReportMenuItem>> {
     val export = ReportMenuItem(
         stringResource(R.string.performance_export), remember { MiuixIcons.Symbol.Download.toImageVector() },
         report.enabled, report.onExport,
@@ -88,7 +88,7 @@ private fun reportMenuGroups(report: PerformanceReportActions, deletion: ReportM
 /** One report action model and transform lifecycle for page, history row and sheet. */
 @Composable
 internal fun PerformanceReportMenu(
-    report: PerformanceReportActions,
+    report: PerfReportActions,
     placement: ReportMenuPlacement,
     deletion: ReportMenuDeletion? = null,
     backdrop: Backdrop? = LocalGlassBackdrop.current,

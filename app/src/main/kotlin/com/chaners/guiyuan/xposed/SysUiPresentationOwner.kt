@@ -190,7 +190,7 @@ internal object SysUiPresentationOwner {
             familyRetirement.pending == null
 
     internal fun homeCarrierVisible(): Boolean =
-        current?.isNativeCarrierPresentationVisible() == true
+        current?.isNativeCarrierVisible() == true
 
     @Synchronized
     internal fun homeBatteryNativeHidden(): Boolean? = current?.nativeHomeBatteryHidden()
@@ -539,7 +539,7 @@ internal object SysUiPresentationOwner {
     @Synchronized
     fun activateKeyguard(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
-        deferNativeLayoutOwnershipUntilCommit: Boolean = false,
+        deferNativeLayoutOwnership: Boolean = false,
         onEvent: (String) -> Unit,
         onFailNative: (String) -> Unit,
         onReady: (Result.Active) -> Unit,
@@ -548,8 +548,8 @@ internal object SysUiPresentationOwner {
             surface = KeyguardFamilySurface.KEYGUARD,
             resolved = resolved,
             preMaskBeforeLayout = false,
-            deferNativeLayoutOwnershipUntilCommit =
-                deferNativeLayoutOwnershipUntilCommit,
+            deferNativeLayoutOwnership =
+                deferNativeLayoutOwnership,
             handlers = KeyguardFamilyHandlers(onEvent, onFailNative, onReady),
         )
 
@@ -561,7 +561,7 @@ internal object SysUiPresentationOwner {
         )
 
     @Synchronized
-    fun commitKeyguardDeferredLayoutOwnership(): Result {
+    fun commitKeyguardLayoutClaim(): Result {
         val session =
             keyguardFamilyCurrent
                 ?: return Result.Inactive(0)
@@ -569,7 +569,7 @@ internal object SysUiPresentationOwner {
             return Result.Failure("keyguard-family-surface-mismatch")
         }
         val masked =
-            session.commitDeferredNativeLayoutOwnership()
+            session.commitDeferredLayoutClaim()
                 ?: return Result.Failure(
                     "keyguard-deferred-layout-commit-unavailable",
                 )
@@ -596,7 +596,7 @@ internal object SysUiPresentationOwner {
             surface = KeyguardFamilySurface.AOD,
             resolved = resolved,
             preMaskBeforeLayout = preMaskBeforeLayout,
-            deferNativeLayoutOwnershipUntilCommit = false,
+            deferNativeLayoutOwnership = false,
             handlers = KeyguardFamilyHandlers(onEvent, onFailNative, onReady),
         )
 
@@ -611,7 +611,7 @@ internal object SysUiPresentationOwner {
         surface: KeyguardFamilySurface,
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         preMaskBeforeLayout: Boolean,
-        deferNativeLayoutOwnershipUntilCommit: Boolean,
+        deferNativeLayoutOwnership: Boolean,
         handlers: KeyguardFamilyHandlers,
     ): Result {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
@@ -647,7 +647,7 @@ internal object SysUiPresentationOwner {
             surface = surface,
             resolved = resolved,
             preMaskBeforeLayout = preMaskBeforeLayout,
-            deferNativeLayoutOwnershipUntilCommit = deferNativeLayoutOwnershipUntilCommit,
+            deferNativeLayoutOwnership = deferNativeLayoutOwnership,
             contract = PresentationNativeContracts(
                 field, addMethod, setMethod, IgnoreScope.SESSION, hideField,
             ),
@@ -699,7 +699,7 @@ internal object SysUiPresentationOwner {
         surface: KeyguardFamilySurface,
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         preMaskBeforeLayout: Boolean,
-        deferNativeLayoutOwnershipUntilCommit: Boolean,
+        deferNativeLayoutOwnership: Boolean,
         contract: PresentationNativeContracts,
     ): Result {
         val existing = keyguardFamilyCurrent
@@ -709,8 +709,8 @@ internal object SysUiPresentationOwner {
             session.start(
                 deferVisualMaskUntilLayout = true,
                 preMaskBeforeLayout = preMaskBeforeLayout,
-                deferNativeLayoutOwnershipUntilCommit =
-                    deferNativeLayoutOwnershipUntilCommit,
+                deferNativeLayoutOwnership =
+                    deferNativeLayoutOwnership,
                 onLayoutReady = { maskedViews ->
                     onKeyguardFamilyLayoutReady(
                         session = session,
@@ -774,7 +774,7 @@ internal object SysUiPresentationOwner {
 
     internal data class CcPresentationHandlers(
         val onEvent: (String) -> Unit,
-        val isDetailedDiagnosticsEnabled: () -> Boolean,
+        val isDetailedDiagEnabled: () -> Boolean,
         val onFailNative: (String) -> Unit,
         val onReady: (Result.Active) -> Unit,
     )
@@ -840,7 +840,7 @@ internal object SysUiPresentationOwner {
         contract: PresentationNativeContracts,
     ): Result {
         val (host, statusIcons, batteryContainer, battery, batteryCarrier) = target
-        val (onEvent, isDetailedDiagnosticsEnabled, onFailNative, onReady) = handlers
+        val (onEvent, isDetailedDiagEnabled, onFailNative, onReady) = handlers
         controlCenterSinks = ActivationSinks(guardedDiagnostic(onEvent), onFailNative, onReady)
 
         val existing = controlCenterCurrent
@@ -867,7 +867,7 @@ internal object SysUiPresentationOwner {
                 callbacks = PresentationCallbacks(
                     onEvent = { event -> controlCenterSinks?.event?.invoke(event) },
                     onFailure = ::onCcSessionFailure,
-                    isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
+                    isDetailedDiagEnabled = isDetailedDiagEnabled,
                 ),
             ).also { created ->
                 controlCenterCurrent = created
@@ -993,7 +993,7 @@ internal object SysUiPresentationOwner {
             keyguard?.let { stopFamily(it, HOT_RELOAD_OLD_GENERATION, requestLayout) } ?: 0
         }
 
-        clearPresentationCallbacksAndPeerState()
+        clearCallbacksAndPeerState()
 
         throwIfCleanupIncomplete("hotReload-release-incomplete", failures)
         return homeRestored + keyguardFamilyRestored + controlCenterRestored
@@ -1143,7 +1143,7 @@ internal object SysUiPresentationOwner {
                 if (
                     refreshMasksAfter &&
                     session.reconcileCcNativeLayout() &&
-                    session.validateNativeLayoutBeforeVisualMask()
+                    session.validateLayoutBeforeMask()
                 ) {
                     val masked = session.refreshClipMasks()
                     session.onNativeLayoutCompleted(masked)
@@ -1172,7 +1172,7 @@ internal object SysUiPresentationOwner {
                     steadyMirrorActive = session.isSteadyPeerMirrorActive(),
                 )
             if (nativeShowing && !exposed) {
-                session.reportSteadyPeerMirrorIslandSuppression()
+                session.reportMirrorIslandSuppression()
             }
             exposed
         }
@@ -1376,7 +1376,7 @@ internal object SysUiPresentationOwner {
         return if (remaining.isEmpty()) reason else reason + "-hook-cleanup-failed"
     }
 
-    private fun clearPresentationCallbacksAndPeerState() {
+    private fun clearCallbacksAndPeerState() {
         controlCenterSinks = null
         eventSink = null
         failNativeSink = null
@@ -1402,7 +1402,7 @@ internal object SysUiPresentationOwner {
         controlCenterCurrent = null
         keyguardFamilyCurrent = null
         keyguardFamilySurface = null
-        clearPresentationCallbacksAndPeerState()
+        clearCallbacksAndPeerState()
     }
 
     /** Transient native identities; Session copies only weak references. */
@@ -1432,7 +1432,7 @@ internal object SysUiPresentationOwner {
     private class PresentationCallbacks(
         val onEvent: (String) -> Unit,
         val onFailure: (Session, String) -> Unit,
-        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
+        val isDetailedDiagEnabled: () -> Boolean = { true },
     )
 
     private class Session(
@@ -1451,7 +1451,7 @@ internal object SysUiPresentationOwner {
         private val retainReservationOnWidthLoss = surface.retainReservationOnWidthLoss
         private val onEvent = callbacks.onEvent
         private val onFailure = callbacks.onFailure
-        private val isDetailedDiagnosticsEnabled = callbacks.isDetailedDiagnosticsEnabled
+        private val isDetailedDiagEnabled = callbacks.isDetailedDiagEnabled
         private val host = WeakReference(native.host)
         private val statusIcons = WeakReference(native.statusIcons)
         private val batteryContainer = WeakReference(native.batteryContainer)
@@ -1732,7 +1732,7 @@ internal object SysUiPresentationOwner {
             return HomePrivacyLayoutPolicy.occupiesEnd(state)
         }
 
-        fun isNativeCarrierPresentationVisible(): Boolean {
+        fun isNativeCarrierVisible(): Boolean {
             val carrier = batteryContainer.get() ?: return false
             return active &&
                 carrier.isAttachedToWindow &&
@@ -1755,25 +1755,25 @@ internal object SysUiPresentationOwner {
         fun start(
             deferVisualMaskUntilLayout: Boolean = false,
             preMaskBeforeLayout: Boolean = false,
-            deferNativeLayoutOwnershipUntilCommit: Boolean = false,
+            deferNativeLayoutOwnership: Boolean = false,
             onLayoutReady: ((Int) -> Unit)? = null,
         ): Int {
             this.deferVisualMaskUntilLayout = deferVisualMaskUntilLayout
             this.layoutReadyCallback = onLayoutReady
             return if (started) {
-                restartPresentation(preMaskBeforeLayout, deferNativeLayoutOwnershipUntilCommit)
+                restartPresentation(preMaskBeforeLayout, deferNativeLayoutOwnership)
             } else {
-                startPresentation(preMaskBeforeLayout, deferNativeLayoutOwnershipUntilCommit)
+                startPresentation(preMaskBeforeLayout, deferNativeLayoutOwnership)
             }
         }
 
         private fun restartPresentation(
             preMaskBeforeLayout: Boolean,
-            deferNativeLayoutOwnershipUntilCommit: Boolean,
+            deferNativeLayoutOwnership: Boolean,
         ): Int {
             if (
                 nativeLayoutOwnershipDeferred &&
-                !deferNativeLayoutOwnershipUntilCommit
+                !deferNativeLayoutOwnership
             ) {
                 val group =
                     statusIcons.get()
@@ -1793,7 +1793,7 @@ internal object SysUiPresentationOwner {
                 )
             }
             if (
-                deferNativeLayoutOwnershipUntilCommit &&
+                deferNativeLayoutOwnership &&
                 ownedPersistentIgnoredSlots == null &&
                 appliedPadding == null
             ) {
@@ -1817,7 +1817,7 @@ internal object SysUiPresentationOwner {
         }
 
         /** Listener registration is scoped to this live presentation session. */
-        private fun registerPresentationLayoutListeners(group: ViewGroup) {
+        private fun registerLayoutListeners(group: ViewGroup) {
             nativePadding = PaddingState.from(group)
             battery.get()?.addOnLayoutChangeListener(reservationWidthListener)
             batteryCarrier.get()?.addOnLayoutChangeListener(reservationWidthListener)
@@ -1868,7 +1868,7 @@ internal object SysUiPresentationOwner {
 
         private fun startPresentation(
             preMaskBeforeLayout: Boolean,
-            deferNativeLayoutOwnershipUntilCommit: Boolean,
+            deferNativeLayoutOwnership: Boolean,
         ): Int {
             lifecycle = Lifecycle.RUNNING
             host.get()?.addOnAttachStateChangeListener(this)
@@ -1878,8 +1878,8 @@ internal object SysUiPresentationOwner {
                         onFailNative(REASON_STATUS_ICON_GROUP_RELEASED)
                         return 0
                     }
-            registerPresentationLayoutListeners(group)
-            if (deferNativeLayoutOwnershipUntilCommit) {
+            registerLayoutListeners(group)
+            if (deferNativeLayoutOwnership) {
                 nativeLayoutOwnershipDeferred = true
                 compactLayoutReady = false
                 val masked = refreshClipMasks()
@@ -1904,7 +1904,7 @@ internal object SysUiPresentationOwner {
             return refreshClipMasks()
         }
 
-        fun commitDeferredNativeLayoutOwnership(): Int? {
+        fun commitDeferredLayoutClaim(): Int? {
             if (
                 !active ||
                 !started ||
@@ -2188,7 +2188,7 @@ internal object SysUiPresentationOwner {
             ignoredSlotsField.get(group) as? MutableList<String>
 
         /** SystemUI remains the ignored-slot writer; verify its own post-add state. */
-        private fun addAndVerifyPersistentIgnoredSlots(
+        private fun addAndVerifyIgnoredSlots(
             group: ViewGroup,
             method: java.lang.reflect.Method,
             owned: List<String>,
@@ -2233,12 +2233,12 @@ internal object SysUiPresentationOwner {
                 )
             val applied =
                 runCatching {
-                    addAndVerifyPersistentIgnoredSlots(group, addMethod, owned)
+                    addAndVerifyIgnoredSlots(group, addMethod, owned)
                 }
             if (applied.isFailure) {
                 val failure = applied.exceptionOrNull()
                 failure?.let(::rethrowFatal)
-                val rollback = rollbackFailedPersistentIgnoredSlots(group, owned)
+                val rollback = rollbackIgnoredSlots(group, owned)
                 onFailNative(
                     "ignored-slots-session-add-" +
                         (failure?.message ?: failure?.javaClass?.simpleName ?: "unknown") +
@@ -2263,7 +2263,7 @@ internal object SysUiPresentationOwner {
 
         // Restore only Guiyuan-owned slots after a failed native add. Keep
         // unrelated native additions, and retain failure if verification fails.
-        private fun rollbackFailedPersistentIgnoredSlots(
+        private fun rollbackIgnoredSlots(
             group: ViewGroup,
             owned: List<String>,
         ): Boolean =
@@ -2465,7 +2465,7 @@ internal object SysUiPresentationOwner {
             if (lastReservationDelta != reservationDelta) {
                 lastReservationDelta = reservationDelta
                 val shouldReport =
-                    surfaceName != CONTROL_CENTER_FAKE_SURFACE || isDetailedDiagnosticsEnabled()
+                    surfaceName != CONTROL_CENTER_FAKE_SURFACE || isDetailedDiagEnabled()
                 if (shouldReport) {
                     onEvent(
                         eventPrefix + " endReservation nativeHide=" + nativeHide +
@@ -2633,7 +2633,7 @@ internal object SysUiPresentationOwner {
         }
 
         fun observeNativeFakeCarrierGeometry() {
-            if (surfaceName != CONTROL_CENTER_FAKE_SURFACE || !isDetailedDiagnosticsEnabled()) return
+            if (surfaceName != CONTROL_CENTER_FAKE_SURFACE || !isDetailedDiagEnabled()) return
             val nativeHost = host.get() ?: return
             val width = nativeHost.layoutParams?.width ?: return
             if (lastObservedNativeFakeWidthPx == width) return
@@ -2681,7 +2681,7 @@ internal object SysUiPresentationOwner {
             return masked
         }
 
-        fun validateNativeLayoutBeforeVisualMask(): Boolean =
+        fun validateLayoutBeforeMask(): Boolean =
             active && started &&
                 (surfaceName != CONTROL_CENTER_FAKE_SURFACE ||
                     (nativeFakeCarrierLayoutSettled() &&
@@ -2764,7 +2764,7 @@ internal object SysUiPresentationOwner {
                 surfaceName == CONTROL_CENTER_FAKE_SURFACE &&
                 steadyPeerMirrorActive
 
-        fun reportSteadyPeerMirrorIslandSuppression() {
+        fun reportMirrorIslandSuppression() {
             if (mirrorIslandSuppressionLogged) return
             mirrorIslandSuppressionLogged = true
             onEvent(

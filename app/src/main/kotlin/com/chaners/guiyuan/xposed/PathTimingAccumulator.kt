@@ -4,7 +4,7 @@ import com.chaners.guiyuan.performance.ActivityPathTiming
 import com.chaners.guiyuan.performance.ActivityTimingBands
 
 /** Bounded, active-test-only aggregate; never retain individual samples. */
-internal class PerformancePathTimingAccumulator {
+internal class PathTimingAccumulator {
     private var samples = 0L
     private var totalNs = 0L
     private var maxNs = 0L

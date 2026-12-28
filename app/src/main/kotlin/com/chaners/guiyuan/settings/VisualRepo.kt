@@ -12,7 +12,7 @@ internal class VisualRepo(context: Context) {
 
     init {
         migrateVisualPrefsIfNeeded(preferences)
-        retireLegacyIdleActivityPreference(preferences)
+        retireLegacyIdleActivityPref(preferences)
     }
 
     val settings: Flow<VisualCfg> =
@@ -144,15 +144,15 @@ internal class VisualRepo(context: Context) {
     }
 
     fun setChargingIcon(enabled: Boolean) {
-        writeProfileBoolean(BATTERY_TOP_CHARGING_ICON_ENABLED_KEY, enabled)
+        writeProfileBoolean(TOP_CHARGE_ICON_ENABLED_KEY, enabled)
     }
 
     fun setTopChargingIconOnLeft(onLeft: Boolean) {
-        writeProfileBoolean(BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY, onLeft)
+        writeProfileBoolean(TOP_CHARGE_ICON_ON_LEFT_KEY, onLeft)
     }
 
     fun setTopChargingIconFollowsBatteryColor(enabled: Boolean) {
-        writeProfileBoolean(BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, enabled)
+        writeProfileBoolean(TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY, enabled)
     }
 
     fun setFillFollowsRetract(enabled: Boolean) {
@@ -165,7 +165,7 @@ internal class VisualRepo(context: Context) {
     fun setCcTintTransition(enabled: Boolean) {
         preferences
             .edit()
-            .putBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, enabled)
+            .putBoolean(CC_TINT_TRANSITION_KEY, enabled)
             .apply()
     }
 
@@ -308,7 +308,7 @@ internal class VisualRepo(context: Context) {
     fun setTopChargingIconScale(scale: Float) {
         val layout = preferences.readLayout()
         writeProfileFloat(
-            BATTERY_TOP_CHARGING_ICON_SCALE_KEY,
+            TOP_CHARGE_ICON_SCALE_KEY,
             topChargingIconScaleRaw(scale),
             layout,
         )

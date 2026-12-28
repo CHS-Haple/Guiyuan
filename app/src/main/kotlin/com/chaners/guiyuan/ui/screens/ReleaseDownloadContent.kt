@@ -54,7 +54,7 @@ internal fun ObserveReleaseDownload(download: ReleaseDownloadState, show: Boolea
 }
 
 /** The selected footer task is independent of the displayed release article. */
-internal data class ReleaseDownloadActionSelection(
+internal data class DownloadSelection(
     val phase: DownloadPhase,
     val candidate: StableRelease?,
     val separateActive: StableRelease?,
@@ -63,7 +63,7 @@ internal data class ReleaseDownloadActionSelection(
 @Composable
 internal fun ReleaseDownloadActions(
     download: ReleaseDownloadState,
-    selection: ReleaseDownloadActionSelection,
+    selection: DownloadSelection,
     onCheck: (() -> Unit)?,
     onDownload: (StableRelease) -> Unit,
     onDismiss: () -> Unit,

@@ -10,13 +10,13 @@ internal object SysUiKeyguardAodEvidence {
     // Optional AOD diagnostics are separate from native transition ownership.
     fun diagnosticCallback(
         onEvent: ((String) -> Unit)?,
-        isDetailedDiagnosticsEnabled: () -> Boolean,
+        isDetailedDiagEnabled: () -> Boolean,
         warned: AtomicBoolean,
     ): ((AodUpdate) -> Unit)? =
         onEvent?.let { sink ->
             { update ->
                 SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[Aod]") {
-                    if (isDetailedDiagnosticsEnabled()) {
+                    if (isDetailedDiagEnabled()) {
                         sink(
                             "keyguardAod source=" + update.source +
                                 " toAod=" + update.toAod +

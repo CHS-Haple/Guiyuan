@@ -36,7 +36,7 @@ class PerformanceRoundValidationTest {
     }
 
     @Test
-    fun exploratoryQuickAcceptsKnownEndpointChangesWithoutChangingControlledPolicy() {
+    fun exploratoryQuickAcceptsChangesButControlledPolicyIsUnchanged() {
         val changed = round.copy(after = conditions.copy(plugged = 1), configMatched = false)
         assertNull(roundValidationIssue(PerformanceMode.QUICK, changed, allowEnvironmentChanges = true))
         assertEquals(PerformanceInterruption.ENVIRONMENT_CHANGED, roundValidationIssue(PerformanceMode.QUICK, changed))

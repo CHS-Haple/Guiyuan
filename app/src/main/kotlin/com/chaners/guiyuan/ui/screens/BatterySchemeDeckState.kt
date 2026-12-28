@@ -56,7 +56,7 @@ internal fun buildSchemeDeckPages(
 }
 
 @Composable
-internal fun BatterySchemeOverviewIndicator(
+internal fun SchemeIndicator(
     pages: List<BatterySchemePage>,
     pagerState: PagerState,
     target: androidx.compose.runtime.MutableIntState,

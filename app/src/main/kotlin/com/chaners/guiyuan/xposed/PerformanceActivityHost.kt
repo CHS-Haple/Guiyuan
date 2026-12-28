@@ -35,7 +35,7 @@ internal object PerformanceActivityHost {
         val previous = activeRequest
         if (request == previous) return
         if (request != null && previous != null && request.token == previous.token) {
-            if (!PerformanceActivityCounters.advance(request, now)) return
+            if (!PerfActivityCounters.advance(request, now)) return
             activeRequest = request
             handler.removeCallbacks(expiry)
             if (request.finishElapsedMs != null) finishCurrent()
@@ -50,7 +50,7 @@ internal object PerformanceActivityHost {
         if (request.manual) lastManualCreatedMs = request.createdElapsedMs
         activeRequest = request
         onComplete = completed
-        PerformanceActivityCounters.begin(request, now, AndroidProbeClock)
+        PerfActivityCounters.begin(request, now, AndroidProbeClock)
         scheduleExpiry(request, now)
     }
 
@@ -62,7 +62,7 @@ internal object PerformanceActivityHost {
         handler.removeCallbacks(expiry)
         activeRequest = null
         onComplete = null
-        PerformanceActivityCounters.retire()
+        PerfActivityCounters.retire()
     }
 
     fun retire() {
@@ -79,7 +79,7 @@ internal object PerformanceActivityHost {
         val callback = onComplete
         activeRequest = null
         onComplete = null
-        PerformanceActivityCounters.finish(token, SystemClock.elapsedRealtime())?.let { result ->
+        PerfActivityCounters.finish(token, SystemClock.elapsedRealtime())?.let { result ->
             runCatching { callback?.invoke(result) }.onFailure { error ->
                 SysUiFatal.rethrow(error)
                 Log.w("CombinedStatus", "Unable to publish optional performance summary", error)

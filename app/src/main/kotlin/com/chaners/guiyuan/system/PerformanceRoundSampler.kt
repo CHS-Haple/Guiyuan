@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 internal enum class TraceExecutionPhase { WAITING, STARTING, STARTED, UNAVAILABLE, FINALIZING }
 
 /** Both workload types use the same CPU measurement source. */
-internal fun interface PerformanceCpuMeasurement {
+internal fun interface PerfCpuMeasurement {
     suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome
 
     suspend fun manual(onWindowStarted: () -> Unit, awaitEnd: suspend () -> Unit): CpuOutcome {
@@ -27,8 +27,8 @@ internal fun interface PerformanceCpuMeasurement {
 
 /** Bounded sample acquisition; timing and observation boundaries remain session-owned. */
 internal class PerformanceRoundSampler(
-    private val measure: PerformanceCpuMeasurement,
-    private val runtime: PerformanceRuntimeAccess?,
+    private val measure: PerfCpuMeasurement,
+    private val runtime: PerfRuntimeAccess?,
     private val onTracePhase: (TraceExecutionPhase) -> Unit = {},
 ) {
     suspend fun sample(
@@ -192,7 +192,7 @@ internal class PerformanceRoundSampler(
 
     @Suppress("TooGenericExceptionCaught")
     private suspend fun readActivitySafely(
-        client: PerformanceActivityClient,
+        client: PerfActivityClient,
         context: Context,
         request: com.chaners.guiyuan.performance.ActivityRequest,
         pid: Int,

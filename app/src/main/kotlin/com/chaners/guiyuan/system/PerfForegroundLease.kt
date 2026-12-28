@@ -7,7 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Session-owned native service lease; only the session callback changes performance state. */
-internal class PerformanceForegroundLease(
+internal class PerfForegroundLease(
     private val context: Context?,
     private val isSessionActive: () -> Boolean,
     private val onLost: () -> Unit,

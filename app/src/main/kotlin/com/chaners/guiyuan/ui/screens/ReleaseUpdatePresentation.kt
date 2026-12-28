@@ -256,7 +256,7 @@ private fun ReleaseSheetActionSlot(
         hasActive = active != null,
         matchesDownloadCandidate = candidate != null && candidate.downloadUrl() != null && (active == null || active.asset == candidate.asset),
     )
-    val selection = ReleaseDownloadActionSelection(
+    val selection = DownloadSelection(
         phase, candidate, active?.takeIf { phase.ownsAction && it.identity != display.release?.identity },
     )
     // The footer owns changes in download/install state, never the scrolling article.

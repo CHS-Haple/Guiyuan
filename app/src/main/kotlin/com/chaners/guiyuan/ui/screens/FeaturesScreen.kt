@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.ui.TopLevelPageSearch
+import com.chaners.guiyuan.ui.HubPageSearch
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 
 @Composable
@@ -13,12 +13,12 @@ internal fun FeaturesScreen(
     bottomContentPadding: Dp,
     visible: Boolean,
     snackbarState: SnackbarHostState,
-    pageSearch: TopLevelPageSearch,
+    pageSearch: HubPageSearch,
 ) {
     val search = pageSearch.state
-    val resources = rememberFeaturesScreenResources()
-    val backup = rememberFeaturesBackupController(snackbarState)
-    val toggles = rememberFeaturesOverlayToggles()
+    val resources = rememberFeatureResources()
+    val backup = rememberBackupController(snackbarState)
+    val toggles = rememberFeatureOverlays()
     LaunchedEffect(visible) {
         if (!visible) search.close()
     }

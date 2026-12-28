@@ -57,7 +57,7 @@ internal class LiquidNavEntranceState(initiallyVisible: Boolean) {
 
 /** The same visible-source contract and animation specs as upstream GlassNavigationBar. */
 @Composable
-internal fun rememberLiquidNavEntranceState(visible: Boolean): LiquidNavEntranceState {
+internal fun rememberLiquidEntranceState(visible: Boolean): LiquidNavEntranceState {
     val state = remember { LiquidNavEntranceState(visible) }
     LaunchedEffect(visible) {
         if (visible) state.enter() else state.exit()

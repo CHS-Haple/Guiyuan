@@ -24,7 +24,7 @@ internal fun RailLiquidIndicator(
     geometry: RailPanelGeometry,
     motion: RailPanelMotion,
     colors: RailPanelColors,
-    interaction: NavigationRailInteraction,
+    interaction: NavRailInteraction,
 ) {
     val pressedIndex = interaction.pressedIndex
     val selectedIndex = context.selection.selectedIndex
@@ -89,7 +89,7 @@ private fun railLensTracking(
     motion: RailPanelMotion,
     geometry: RailPanelGeometry,
     index: Int,
-    interaction: NavigationRailInteraction,
+    interaction: NavRailInteraction,
 ): RailLensTracking {
     val density = LocalDensity.current
     return RailLensTracking(motion.liquid.lensEdge) {

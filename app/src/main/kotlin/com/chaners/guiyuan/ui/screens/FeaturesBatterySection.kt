@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN
+import com.chaners.guiyuan.settings.TOP_CHARGE_ICON_UI_SCALE_MAX
+import com.chaners.guiyuan.settings.TOP_CHARGE_ICON_UI_SCALE_MIN
 import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_MAX
 import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_MIN
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
@@ -19,7 +19,7 @@ import com.chaners.guiyuan.settings.LOW_BATTERY_THRESHOLD_MIN
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 import com.chaners.guiyuan.settings.topChargingIconUiScale
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT
+import com.chaners.guiyuan.settings.TOP_CHARGE_ICON_UI_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.topTextUiScale
 import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_DEFAULT
 import kotlin.math.roundToInt
@@ -232,7 +232,7 @@ private fun ColumnScope.batteryChargingIcon(
             BatteryTopScaleSlider(
                 row = BatteryTopScaleRow.CHARGING_ICON,
                 value = chargingIconUiScale,
-                defaultValue = BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
+                defaultValue = TOP_CHARGE_ICON_UI_SCALE_DEFAULT,
                 enabled = enabled && visual.showChargingIcon,
                 onValueChange = visualRepo::setTopChargingIconScale,
             )
@@ -295,7 +295,7 @@ private enum class BatteryTopScaleRow(
         R.string.battery_top_charging_icon_size,
         R.drawable.ic_material_symbol_bolt,
         R.string.battery_charging_size_summary,
-        BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN..BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
+        TOP_CHARGE_ICON_UI_SCALE_MIN..TOP_CHARGE_ICON_UI_SCALE_MAX,
     ),
 }
 

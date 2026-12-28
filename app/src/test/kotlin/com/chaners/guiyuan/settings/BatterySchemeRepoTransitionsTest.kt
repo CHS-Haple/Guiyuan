@@ -54,7 +54,7 @@ class BatterySchemeRepoTransitionsTest {
     }
 
     @Test
-    fun inactiveEditsCannotLeakIntoActiveProjectionAndSourceChangesRemainSynchronized() {
+    fun inactiveEditsStayIsolatedAndSourceChangesSync() {
         val prefs = VisualTestPreferences()
         val repo = BatterySchemeRepo(prefs)
         val id = requireNotNull(repo.createCustom("Inactive", BATTERY_COLOR_SCHEME_HYPEROS_KEY))

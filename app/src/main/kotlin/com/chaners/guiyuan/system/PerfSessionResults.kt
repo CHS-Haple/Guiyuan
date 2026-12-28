@@ -21,7 +21,7 @@ internal interface PerformanceHistoryAccess {
 }
 
 /** Result evidence and history IO share the session's main-thread admission boundary. */
-internal class PerformanceSessionResults(
+internal class PerfSessionResults(
     private val historyStore: PerformanceHistoryStore,
     private val sessionBusy: () -> Boolean,
     private val filesContext: Context? = null,

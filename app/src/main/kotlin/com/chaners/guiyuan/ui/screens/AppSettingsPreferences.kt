@@ -128,7 +128,7 @@ internal fun AppSettingsRows(
     AppLanguageRow(lang, onLangChange)
     AppLauncherIconRow(iconHidden, onIconHiddenChange)
     AppSettingsEntryRows(entryState)
-    AutomaticReleaseUpdatePreference()
+    AutoUpdateCheckPref()
 }
 
 @Composable

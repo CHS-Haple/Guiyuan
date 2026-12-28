@@ -34,7 +34,7 @@ internal fun PerformanceDetailClose(progressive: Boolean, onDismiss: () -> Unit,
 @Composable
 internal fun PerformanceDetailMore(
     progressive: Boolean,
-    report: PerformanceReportActions,
+    report: PerfReportActions,
     sheetBackdrop: Backdrop?,
     scrolled: Boolean,
     deletion: ReportMenuDeletion?,

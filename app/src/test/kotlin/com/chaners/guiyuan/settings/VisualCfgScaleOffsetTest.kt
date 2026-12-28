@@ -47,7 +47,7 @@ class VisualCfgScaleOffsetTest {
     }
 
     @Test
-    fun networkCenteredTopOffsetDefaultsToPlusThreeWithoutChangingBatteryCenteredReference() {
+    fun networkCenteredTopOffsetDefaultsToPlusThreeWithBatteryUnchanged() {
         val network = VisualCfg()
         assertEquals(ContentLayout.NETWORK_CENTER, network.layout)
         assertEquals(false, network.showTopReadout)

@@ -47,7 +47,7 @@ internal object SysUiTintSource {
         private val onTintState: (TintUpdate) -> Unit,
         private val onRuntimeFailure: (Throwable) -> Unit,
         private val onEvent: ((String) -> Unit)?,
-        private val isDetailedDiagnosticsEnabled: () -> Boolean,
+        private val isDetailedDiagEnabled: () -> Boolean,
     ) {
         private val warned = AtomicBoolean(false)
         fun hooker(source: String, reportNativeArguments: Boolean): Hooker =
@@ -68,7 +68,7 @@ internal object SysUiTintSource {
                             onRuntimeFailure = onRuntimeFailure,
                         )
                     SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[Tint]") {
-                        if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                        if (onEvent != null && isDetailedDiagEnabled()) {
                             SysUiTintDiagnosticProbe.probeBatteryIconAuthority(
                                 sourceView = sourceView,
                                 iconField = iconField,
@@ -136,7 +136,7 @@ internal object SysUiTintSource {
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
         val onEvent = diagnostics.onEvent
-        val isDetailedDiagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        val isDetailedDiagEnabled = diagnostics.isDetailedDiagEnabled
         check(!hooksReady && failedInstallHandles.isEmpty()) { "tint-hooks-already-installed" }
 
         val native = TintNativeMembers.resolve(classLoader)
@@ -147,7 +147,7 @@ internal object SysUiTintSource {
             onTintState = onTintState,
             onRuntimeFailure = onRuntimeFailure,
             onEvent = onEvent,
-            isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
+            isDetailedDiagEnabled = isDetailedDiagEnabled,
         )
 
         val updateHandle =

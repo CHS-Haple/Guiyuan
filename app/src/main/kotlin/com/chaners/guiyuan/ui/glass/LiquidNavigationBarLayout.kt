@@ -51,7 +51,7 @@ internal fun LiquidNavigationBarLayout(
         animationSpec = GlassMotion.navShowHide(),
         label = "glassNavigationAction",
     )
-    val presentedAction = rememberNavigationTrailingAction(trailingAction, actionProgress)
+    val presentedAction = rememberNavTrailingAction(trailingAction, actionProgress)
     Layout(
         modifier = modifier,
         content = {

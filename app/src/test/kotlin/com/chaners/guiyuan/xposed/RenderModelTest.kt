@@ -117,7 +117,7 @@ class RenderModelTest {
     }
 
     @Test
-    fun nativeMobileActivityVisibilityOutranksTemporaryWifiStateWhenCenterIsEmpty() {
+    fun nativeMobileActivityWinsOverTemporaryWifiWithEmptyCenter() {
         val observed = vpnHandoffActivity()
         val lost = vpnHandoffPresentation()
         for (wifi in listOf(

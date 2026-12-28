@@ -31,7 +31,7 @@ class PerformanceFindingsTest {
     }
 
     @Test
-    fun missingOptionalEvidenceIsNotZeroAndInterruptedOrMismatchedWindowsAreNotAggregated() {
+    fun missingEvidenceIsNotZeroAndInvalidWindowsAreExcluded() {
         val round = round()
         val observed = (round.activity as ModuleActivityOutcome.Measured).value
         val missing = round.copy(activity = ModuleActivityOutcome.Measured(observed.copy(

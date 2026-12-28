@@ -15,7 +15,7 @@ class VisualLayoutMigrationTest {
             .putFloat(visualModeKey(true, shared), 7f)
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, false)
             .apply()
-        migrateSharedLayoutVisualsIfNeeded(prefs)
+        migrateSharedLayoutVisuals(prefs)
         assertEquals(-4f, prefs.readVisualCfg(false, layout).wifiOffsetY, 0f)
         assertEquals(-4f, prefs.readVisualCfg(true, layout).wifiOffsetY, 0f)
     }

@@ -46,7 +46,7 @@ internal object SysUiKeyguardAodSource {
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
         val onEvent = diagnostics.onEvent
-        val isDetailedDiagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        val isDetailedDiagEnabled = diagnostics.isDetailedDiagEnabled
         check(!hooksReady && failedInstallHandles.isEmpty()) { "keyguard-aod-hooks-already-installed" }
 
         val batteryClass = Class.forName(BATTERY_VIEW_CLASS, false, classLoader)
@@ -71,7 +71,7 @@ internal object SysUiKeyguardAodSource {
 
         val warned = AtomicBoolean(false)
         val onDiagnostic =
-            SysUiKeyguardAodEvidence.diagnosticCallback(onEvent, isDetailedDiagnosticsEnabled, warned)
+            SysUiKeyguardAodEvidence.diagnosticCallback(onEvent, isDetailedDiagEnabled, warned)
         val handles = ArrayList<HookHandle>(HOOK_COUNT)
         try {
             handles +=

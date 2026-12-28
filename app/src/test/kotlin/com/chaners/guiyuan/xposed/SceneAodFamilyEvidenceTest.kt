@@ -36,7 +36,7 @@ class SceneAodFamilyEvidenceTest {
     fun ccSourceUsesFamilyHistoryForDirection() {
         assertEquals(
             SourceScene.HOME,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.HOME,
                 steadySourceScene = SourceScene.KEYGUARD,
                 lastStableFamilyScene =
@@ -45,7 +45,7 @@ class SceneAodFamilyEvidenceTest {
         )
         assertEquals(
             SourceScene.HOME,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.KEYGUARD,
                 steadySourceScene = SourceScene.HOME,
                 lastStableFamilyScene =
@@ -54,7 +54,7 @@ class SceneAodFamilyEvidenceTest {
         )
         assertEquals(
             SourceScene.KEYGUARD,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.KEYGUARD,
                 steadySourceScene = SourceScene.HOME,
                 lastStableFamilyScene =
@@ -63,7 +63,7 @@ class SceneAodFamilyEvidenceTest {
         )
         assertEquals(
             SourceScene.KEYGUARD,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.HOME,
                 steadySourceScene = SourceScene.KEYGUARD,
                 lastStableFamilyScene =
@@ -76,14 +76,14 @@ class SceneAodFamilyEvidenceTest {
     fun ccSourceFallsBackOrUsesIncomingPresentation() {
         assertEquals(
             SourceScene.HOME,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.HOME,
                 steadySourceScene = SourceScene.UNKNOWN,
             ),
         )
         assertEquals(
             SourceScene.KEYGUARD,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.HOME,
                 steadySourceScene = SourceScene.KEYGUARD,
                 lastStableFamilyScene =
@@ -93,7 +93,7 @@ class SceneAodFamilyEvidenceTest {
         )
         assertEquals(
             SourceScene.HOME,
-            SceneCcPolicy.resolveControlCenterSourceScene(
+            SceneCcPolicy.resolveCcSourceScene(
                 reportedSourceScene = SourceScene.HOME,
                 steadySourceScene = SourceScene.HOME,
                 lastStableFamilyScene =
@@ -104,7 +104,7 @@ class SceneAodFamilyEvidenceTest {
     }
 
     @Test
-    fun singleEnabledFamilyFallsBackConservativelyWhenVisualEvidenceIsUnavailable() {
+    fun singleEnabledFamilyFallsBackWithoutVisualEvidence() {
         data class Case(
             val keyguard: Boolean,
             val alpha: Float?,

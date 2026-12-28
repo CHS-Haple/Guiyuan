@@ -271,7 +271,7 @@ private fun RailRowLabel(
 /** The same indicator follows the active destination through the entire morph. */
 internal class RailIndicatorSelection(
     val index: Int,
-    val interaction: NavigationRailInteraction,
+    val interaction: NavRailInteraction,
     val pressed: Boolean,
 )
 

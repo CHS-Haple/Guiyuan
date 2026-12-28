@@ -83,7 +83,7 @@ internal fun SettingsHubScreen(
                     AppSettingsEntryRows(entryState)
                 },
                 PreferenceCardItem("automatic-updates") {
-                    AutomaticReleaseUpdatePreference()
+                    AutoUpdateCheckPref()
                 },
             ),
         )

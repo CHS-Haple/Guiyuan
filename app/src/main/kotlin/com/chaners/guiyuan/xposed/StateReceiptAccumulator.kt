@@ -13,7 +13,7 @@ import com.chaners.guiyuan.performance.StateReceiptEvidence
 internal enum class StateReceiptSource { BATTERY, WIFI, MOBILE_SIGNAL }
 
 /** One existing active lease, one lock, six fixed timing groups; no individual event allocation. */
-internal class PerformanceStateReceiptObservation {
+internal class StateReceiptAccumulator {
     private val completed = LongArray(StateReceiptSource.entries.size)
     private val published = LongArray(StateReceiptSource.entries.size)
     private val timing = Array(StatePathTimingEvidence.GROUPS) { StatePathAccumulator() }

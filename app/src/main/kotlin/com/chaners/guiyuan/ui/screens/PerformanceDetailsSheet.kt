@@ -48,7 +48,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal data class PerformanceDetailsData(
     val state: PerformanceState,
     val reportContext: PerformanceReportContext?,
-    val report: PerformanceReportActions,
+    val report: PerfReportActions,
     val deletion: ReportMenuDeletion?,
 )
 

@@ -13,7 +13,7 @@ import com.chaners.guiyuan.ui.components.dialogActionGap
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 
 @Composable
-internal fun DiagnosticsClearHistoryDialog(
+internal fun ClearDiagHistoryDialog(
     show: Boolean,
     busy: Boolean,
     onDismiss: () -> Unit,

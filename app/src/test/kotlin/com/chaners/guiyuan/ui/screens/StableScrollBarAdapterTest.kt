@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class StableLazyListScrollBarAdapterTest {
+class StableScrollBarAdapterTest {
     @Test fun samePixelTravelHasSameOffsetAcrossDifferentRowHeights() {
         val heights = intArrayOf(100, 400, 100)
         val inShort = observedPixelOffset(heights, 0, 40, 200.0, 0) -

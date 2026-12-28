@@ -46,8 +46,8 @@ internal object HomeRenderSession {
     internal class Sinks(
         val onEvent: (String) -> Unit,
         val onLatencySample: ((RuntimeRenderLatencySample) -> Unit)? = null,
-        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        val onPresentationReadinessChanged: ((Boolean, String) -> Unit)? = null,
+        val isDetailedDiagEnabled: () -> Boolean = { true },
+        val onReadinessChanged: ((Boolean, String) -> Unit)? = null,
         val onHomeFrameDrawn: (() -> Unit)? = null,
         val onBatteryDrawn: ((RenderModel, Long) -> Unit)? = null,
         val onNativeConfigurationChanged: (() -> Unit)? = null,
@@ -65,7 +65,7 @@ internal object HomeRenderSession {
     fun attach(
         host: Any,
         sinks: Sinks,
-        initialControlCenterAllowsHome: Boolean = true,
+        initialCcAllowsHome: Boolean = true,
         initialTintState: TintState? = null,
         allowLiveTintSeed: Boolean = true,
     ): String? {
@@ -93,7 +93,7 @@ internal object HomeRenderSession {
 
         existing?.let { stop(it) }
         val seed = HomeSessionSeed(
-            controlCenterAllowsHome = initialControlCenterAllowsHome,
+            controlCenterAllowsHome = initialCcAllowsHome,
             tintState = initialTintState,
             allowLiveTintSeed = allowLiveTintSeed,
             featureEnabled = FeaturePrefsOwner.current().enabled,
@@ -157,8 +157,8 @@ internal object HomeRenderSession {
     }
 
     @Synchronized
-    fun onControlCenterAuthorityChanged(homeEligible: Boolean) {
-        current?.updateControlCenterHomeEligibility(
+    fun onCcAuthorityChanged(homeEligible: Boolean) {
+        current?.updateCcHomeEligibility(
             homeEligible = homeEligible,
             source = "source-availability",
         )
@@ -184,7 +184,7 @@ internal object HomeRenderSession {
     fun currentTintState(): TintState? = current?.currentTintState()
 
     @Synchronized
-    fun currentTransitionSourceWitness(): TransitionSourceWitness? =
+    fun currentSourceWitness(): TransitionSourceWitness? =
         current?.transitionSourceWitness()
 
     @Synchronized
@@ -279,7 +279,7 @@ internal object HomeRenderSession {
         private val initialTintState = seed.tintState
         private val allowLiveTintSeed = seed.allowLiveTintSeed
         private val nativeViews = HomeNativeAttachment(native)
-        private var lastCompletedDrawElapsedRealtimeMs = 0L
+        private var lastDrawRealtimeMs = 0L
         private var lastDrawnCharging: Boolean? = null
         private var lastDrawnBatterySemantic: BatterySemanticState? = null
         private val probeView =
@@ -308,7 +308,7 @@ internal object HomeRenderSession {
                         }
                     },
                     onDrawn = {
-                        lastCompletedDrawElapsedRealtimeMs = SystemClock.elapsedRealtime()
+                        lastDrawRealtimeMs = SystemClock.elapsedRealtime()
                         if (
                             !homeFrameDrawnAfterPanel &&
                             HomeRenderSession.current === this &&
@@ -478,13 +478,13 @@ internal object HomeRenderSession {
             )
         }
 
-        fun updateControlCenterHomeEligibility(
+        fun updateCcHomeEligibility(
             homeEligible: Boolean,
             source: String,
         ) {
             if (Looper.myLooper() !== Looper.getMainLooper()) {
                 nativeViews.host.get()?.post {
-                    updateControlCenterHomeEligibility(
+                    updateCcHomeEligibility(
                         homeEligible = homeEligible,
                         source = source,
                     )
@@ -529,10 +529,10 @@ internal object HomeRenderSession {
             return "renderVisibility=${probeView.visibility}" +
                 " renderShown=${probeView.isShown}" +
                 " renderShownSemantics=overlay-parent-unparented" +
-                " lastCompletedDrawElapsedRealtimeMs=$lastCompletedDrawElapsedRealtimeMs" +
+                " lastCompletedDrawElapsedRealtimeMs=$lastDrawRealtimeMs" +
                 " lastDrawAgeMs=" +
-                (if (lastCompletedDrawElapsedRealtimeMs > 0L) {
-                    SystemClock.elapsedRealtime() - lastCompletedDrawElapsedRealtimeMs
+                (if (lastDrawRealtimeMs > 0L) {
+                    SystemClock.elapsedRealtime() - lastDrawRealtimeMs
                 } else "never") +
                 " renderAlpha=${probeView.alpha}" +
                 " renderBounds=${probeView.left}..${probeView.right}" +
@@ -706,7 +706,7 @@ internal object HomeRenderSession {
         }
 
         private fun layoutProbe(source: String = "native-layout") =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
         private fun updateAnchorLayout(source: String) {
             if (moveFailed) return
@@ -882,12 +882,12 @@ internal object HomeRenderSession {
                     " controlCenterHomeEligible=" + controlCenterAllowsHome +
                     " featureEnabled=" + featureEnabled
             }
-            sinks.onPresentationReadinessChanged?.invoke(ownerReady, source)
+            sinks.onReadinessChanged?.invoke(ownerReady, source)
         }
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message())
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message())
             }
         }
     }
