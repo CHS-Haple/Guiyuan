@@ -46,6 +46,45 @@ class VisualRepoAndroidPrefsTest {
     }
 
     @Test
+    fun contentLayoutChoicesReadEverySavedProfileWithoutSelectingIt() {
+        val repo = VisualRepo(context)
+        val prefs = context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        val scales = mapOf(
+            ContentLayout.NETWORK_CENTER to 0.7f,
+            ContentLayout.MOBILE_CENTER to 0.8f,
+            ContentLayout.BATTERY_CENTER to 0.9f,
+        )
+        scales.forEach { (layout, scale) ->
+            repo.setLayout(layout)
+            repo.setCombinedScale(scale)
+        }
+        repo.setLayout(ContentLayout.MOBILE_CENTER)
+        repo.setDualSignal(true)
+        repo.setFontFamily(FontFamilyChoice.SANS)
+        val before = prefs.all.toMap()
+
+        val choices = repo.currentLayouts()
+
+        assertEquals(ContentLayout.MOBILE_CENTER, choices.selected)
+        assertEquals(repo.current(), choices.active)
+        assertEquals(ContentLayout.entries.toSet(), choices.profiles.keys)
+        choices.profiles.forEach { (layout, visual) ->
+            assertEquals(layout, visual.layout)
+            assertEquals(scales.getValue(layout), visual.combinedScale, 0f)
+            assertTrue(visual.dualSignal)
+            assertEquals(FontFamilyChoice.SANS, visual.typography.family)
+        }
+        assertEquals(before, prefs.all)
+
+        repo.setLayout(ContentLayout.NETWORK_CENTER)
+        assertEquals(
+            before + (CONTENT_LAYOUT_KEY to ContentLayout.NETWORK_CENTER.persistedValue),
+            prefs.all,
+        )
+        assertEquals(choices.profiles.getValue(ContentLayout.NETWORK_CENTER), repo.current())
+    }
+
+    @Test
     fun fontAndWifiStandardPreferencesAreSharedAcrossContentLayouts() {
         val repo = VisualRepo(context)
         repo.setWifiStandardMode(WifiStandardMode.ALWAYS)

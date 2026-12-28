@@ -30,6 +30,10 @@ Resolved dependency versions come from Gradle, not this document.
   [GroupedCardItems example](https://github.com/compose-miuix-ui/miuix/blob/a09d4f3268ece3fc262d0bba433a3941a312bb9a/example/shared/src/commonMain/kotlin/component/GroupedCardItems.kt)
   in `app/src/main/kotlin/com/chaners/guiyuan/ui/screens/GroupedPreferenceSection.kt`.
   Apache-2.0; [license copy](miuix-glass/LICENSE).
+- **MIUIX content-layout selection:** Adapted the visual single-choice card from
+  the upstream [ThemeSettingsPage example](https://github.com/compose-miuix-ui/miuix/blob/73b8e854c59cb1d8e45de24fffa39ddd47e10835/example/shared/src/commonMain/kotlin/ThemeSettingsPage.kt)
+  in `app/src/main/kotlin/com/chaners/guiyuan/ui/screens/ContentLayoutPicker.kt`.
+  Apache-2.0; [license copy](miuix-glass/LICENSE).
 - **MIUIX background effect:** Local source under
   `app/src/main/kotlin/top/yukonga/miuix/kmp/effect/bg/` is adapted from
   [MIUIX effect](https://github.com/compose-miuix-ui/miuix/pull/321),

@@ -12,6 +12,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
+import com.chaners.guiyuan.settings.LayoutProfiles
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 import top.yukonga.miuix.kmp.basic.Text
@@ -21,9 +22,11 @@ internal data class FeaturesSectionSettings(
     val search: PageSearch,
     val feature: FeatureCfg,
     val featureRepo: FeatureRepo,
-    val visual: VisualCfg,
+    val layouts: LayoutProfiles,
     val visualRepo: VisualRepo,
-)
+) {
+    val visual: VisualCfg get() = layouts.active
+}
 
 internal data class FeaturesSectionResources(
     val mobileWeight: FeatureWeightUi,
@@ -109,16 +112,15 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, visual, visualRepo) = settings
+    val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
+    val visual = layouts.active
     if (matches.display) {
         featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
     }
     if (matches.layout) {
         featureLayoutSection(
-            search = search,
-            visual = visual,
-            visualRepo = visualRepo,
-            enabled = featureCfg.enabled,
+            settings = settings,
+            wifiStandardNativeWeight = resources.wifiStandardWeight.nativeDefault,
             bothSidesChargingSearch = matches.bothSidesCharging,
         )
     }
@@ -151,7 +153,8 @@ private fun LazyListScope.featureScreenBatteryManagement(
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, visual, visualRepo) = settings
+    val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
+    val visual = layouts.active
     if (matches.battery) {
         featureBatterySection(
             search = search,

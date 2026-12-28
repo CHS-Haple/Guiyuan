@@ -31,7 +31,7 @@ internal fun FeaturesScreen(
         featureScreenSections(
             settings = FeaturesSectionSettings(
                 search, resources.settings.feature, resources.settings.featureRepo,
-                resources.settings.visual, resources.settings.visualRepo,
+                resources.settings.layouts, resources.settings.visualRepo,
             ),
             resources = FeaturesSectionResources(
                 resources.battery.mobileWeight, resources.battery.batteryWeight,
