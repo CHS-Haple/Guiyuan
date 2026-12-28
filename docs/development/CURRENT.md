@@ -107,12 +107,15 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `b149b24b`.
-[#524](https://github.com/compose-miuix-ui/miuix/pull/524) aligns smooth outlines;
-[#549](https://github.com/compose-miuix-ui/miuix/pull/549) refines bar transitions.
-[#2277](https://github.com/CHS-Haple/Guiyuan/pull/2277) records independent Maven,
-source-matched Full CI and the maintainer's B2109 device acceptance. The existing
-v1.2.2 B2107 release retains its `07186eb1` dependency graph.
+The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `73b8e854`.
+[#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280) records independent Maven,
+source-matched Full CI and B2112 device acceptance. Upstream [#556](https://github.com/compose-miuix-ui/miuix/pull/556)
+releases popup input during exit while retaining content and scroll state;
+[#557](https://github.com/compose-miuix-ui/miuix/pull/557) corrects interrupted
+navigation and predictive Back lifecycle. Native binary checkboxes use the
+published Boolean overload. The newer `b461048b` progressive-blur revision is
+deferred after Sheet banding on the device; its specific rendering cause is
+unconfirmed. The v1.2.2 B2107 release retains its `07186eb1` dependency graph.
 Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
 corrects Sheet dismissal during drag rebound using the native shared layout.
 Its convex squircle contours keep curved card sources eligible for Expansion.
@@ -134,7 +137,8 @@ tested device, not all devices or HyperOS 4.0.100.
   sandbox's route-bound Expansion and its existing lease/theme lifecycle,
   About title threshold/tween, and full-screen corners except multi-window.
   Native overlay touch release and closing rebound follow the pinned graph;
-  local popup retirement and controlled query ownership stay unchanged.
+  local anchored popup exit releases input without dropping content or a committed
+  action; retirement and controlled query ownership stay local.
   Battery and agreement Sheet header padding follows their actual scroll
   states; the battery deck retains its dot rail and active page offset.
 - Dynamic color follows the pinned ThemeController and style-first example:
