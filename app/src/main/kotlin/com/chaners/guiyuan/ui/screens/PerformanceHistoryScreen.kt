@@ -92,7 +92,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     val listState = rememberLazyListState()
     val view = HistoryPageView(history, selecting, historyBusy, busy, interaction)
     val snackbar = remember { SnackbarHostState() }
-    val dispatcher = rememberPerfReportDispatcher(snackbar)
+    val dispatcher = rememberReportDispatcher(snackbar)
     val confirmDelete = rememberHistoryDeleteAction(historyAccess, view, interaction, snackbar, onSelectingChange)
 
     // Consume selection-mode Back before NavDisplay starts a page-pop animation.

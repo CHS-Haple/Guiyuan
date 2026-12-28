@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BATTERY_COLOR_SCHEME_CUSTOM_MAX
+import com.chaners.guiyuan.settings.SCHEME_CUSTOM_MAX
 import com.chaners.guiyuan.settings.BatteryBuiltInColorScheme
 import top.yukonga.miuix.kmp.basic.FloatingActionButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -99,7 +99,7 @@ private fun BatteryAddSchemeCardBody(count: Int, enabled: Boolean) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             ) {
                 HorizontalDivider()
-                BatterySchemeCapacityStatus(count, enabled)
+                SchemeCapacityStatus(count, enabled)
             }
         },
     ) { measurables, constraints ->
@@ -155,7 +155,7 @@ private fun AddSchemeGlyph(enabled: Boolean) {
 }
 
 @Composable
-private fun BatterySchemeCapacityStatus(count: Int, enabled: Boolean) {
+private fun SchemeCapacityStatus(count: Int, enabled: Boolean) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -178,7 +178,7 @@ private fun BatterySchemeCapacityStatus(count: Int, enabled: Boolean) {
                     modifier = Modifier.alignByBaseline(),
                 )
                 Text(
-                    text = "/ $BATTERY_COLOR_SCHEME_CUSTOM_MAX",
+                    text = "/ $SCHEME_CUSTOM_MAX",
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.alignByBaseline(),
@@ -189,7 +189,7 @@ private fun BatterySchemeCapacityStatus(count: Int, enabled: Boolean) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            repeat(BATTERY_COLOR_SCHEME_CUSTOM_MAX) { index ->
+            repeat(SCHEME_CUSTOM_MAX) { index ->
                 Surface(
                     modifier = Modifier.weight(1f).height(6.dp),
                     shape = CircleShape,

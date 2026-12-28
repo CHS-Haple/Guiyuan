@@ -186,7 +186,7 @@ private fun archivedVisualCases(visual: VisualBackup) = mapOf(
         dualSignal = false,
         combinedScale = 0.85f,
         batteryColorPreset = BatteryColorPreset.HYPEROS,
-    ) to BATTERY_COLOR_SCHEME_HYPEROS_KEY),
+    ) to SCHEME_HYPEROS_KEY),
     true to (VisualCfg(
         layout = visual.dualLayout,
         dualSignal = true,

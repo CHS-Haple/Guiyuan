@@ -123,7 +123,7 @@ internal fun BatterySchemeOverview(
     }
     UiOverlayBottomSheet(
         show = show,
-        modifier = Modifier.fillMaxHeight(BATTERY_COLOR_SHEET_HEIGHT_FRACTION)
+        modifier = Modifier.fillMaxHeight(COLOR_SHEET_HEIGHT_FRACTION)
             .then(if (sheetBackdrop != null) Modifier.layerBackdrop(sheetBackdrop) else Modifier),
         title = stringResource(R.string.battery_colors),
         backgroundColor = MiuixTheme.colorScheme.background,

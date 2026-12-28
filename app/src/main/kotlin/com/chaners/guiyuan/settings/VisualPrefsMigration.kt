@@ -8,7 +8,7 @@ internal fun migrateSignalDotArrangements(
     prefs: SharedPreferences,
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
-    if (prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) >= 4) return
+    if (prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0) >= 4) return
     val activeDual = prefs.dualSignalEnabled() &&
         prefs.getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false)
     val editor = sharedEditor ?: prefs.edit()
@@ -40,7 +40,7 @@ internal fun migrateSignalDotArrangements(
     }
     editor.remove(DUAL_ROW_DOT_ARRANGEMENT_KEY)
         .remove(LEGACY_HORIZONTAL_LOWER_SINGLE_ROW_KEY)
-        .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+        .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
     if (sharedEditor == null) {
         check(editor.commit()) { "Could not commit dot arrangement migration" }
     }
@@ -50,9 +50,9 @@ internal fun migrateSignalDotArrangements(
 // setting: false previously meant default-off, not an explicit hide request.
 internal fun retireLegacyIdleActivityPref(prefs: SharedPreferences) {
     val retired = buildSet {
-        add(LEGACY_BOTH_SIDES_SHOW_IDLE_ACTIVITY_KEY)
+        add(LEGACY_SHOW_IDLE_ACTIVITY_KEY)
         for (layout in ContentLayout.entries) {
-            val key = visualProfileKey(layout, LEGACY_BOTH_SIDES_SHOW_IDLE_ACTIVITY_KEY)
+            val key = visualProfileKey(layout, LEGACY_SHOW_IDLE_ACTIVITY_KEY)
             add(key)
             add(visualModeKey(false, key))
             add(visualModeKey(true, key))
@@ -135,7 +135,7 @@ internal fun migrateVisualPrefsIfNeeded(preferences: SharedPreferences) {
             "Could not retire temporary font weight preference"
         }
     }
-    val migratingDotStyles = preferences.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4
+    val migratingDotStyles = preferences.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4
     val migratingSharedLayout = preferences.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0) < 1
     if (migratingDotStyles && migratingSharedLayout) {
         // Both steps must become durable together: a restart between writes could
@@ -159,7 +159,7 @@ internal fun migrateSignalDotOffset(
     prefs: SharedPreferences,
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
-    if (prefs.getInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0) >= 1) return
+    if (prefs.getInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0) >= 1) return
     val currentDual = prefs.dualSignalEnabled()
     val editor = sharedEditor ?: prefs.edit()
     ContentLayout.entries.forEach { layout ->
@@ -170,7 +170,7 @@ internal fun migrateSignalDotOffset(
         ).remove(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY))
             .remove(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY))
     }
-    editor.putInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
+    editor.putInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
     if (sharedEditor == null) {
         check(editor.commit()) { "Could not commit mobile signal dot offset migration" }
     }
@@ -188,7 +188,7 @@ internal fun resetVisualPreferences(
     editor.putCurrentVisualSchema()
     writeBatterySchemeLibrary(
         editor,
-        schemes.copy(activeSchemeKey = BATTERY_COLOR_SCHEME_HYPEROS_KEY),
+        schemes.copy(activeSchemeKey = SCHEME_HYPEROS_KEY),
     )
     editor.apply()
 }

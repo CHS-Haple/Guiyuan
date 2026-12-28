@@ -22,7 +22,7 @@ import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.WIFI_SIZE_SCALE_MIN
-import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_DEFAULT
+import com.chaners.guiyuan.settings.WIFI_STANDARD_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_MAX
 import com.chaners.guiyuan.settings.WIFI_STANDARD_SIZE_SCALE_MIN
 import com.chaners.guiyuan.settings.WIFI_WEIGHT_DEFAULT
@@ -131,7 +131,7 @@ private fun MutableList<PreferenceCardItem>.networkWifiStandardControls(
                         value = visual.wifiStandardScale,
                         onValueChange = visualRepo::setWifiStandardScale,
                         row = NetworkSizeRow.WIFI_STANDARD,
-                        defaultValue = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+                        defaultValue = WIFI_STANDARD_SCALE_DEFAULT,
                         enabled = enabled && standardVisible,
                     )
                 }

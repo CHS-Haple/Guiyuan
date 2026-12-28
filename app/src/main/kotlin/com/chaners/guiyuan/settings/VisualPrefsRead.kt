@@ -9,7 +9,7 @@ internal fun SharedPreferences.readVisualCfg(
     val layout = layoutOverride ?: readLayout()
     // SystemUI may read an old remote snapshot before the app migrates its profile bank.
     val legacyDualBank = usesLegacyVisualBank(dual, layout)
-    val topOffset = profileFloat(layout, BATTERY_TOP_VERTICAL_OFFSET_KEY, topOffsetYDefault(layout), legacyDualBank)
+    val topOffset = profileFloat(layout, BATTERY_TOP_OFFSET_Y_KEY, topOffsetYDefault(layout), legacyDualBank)
     return readNetworkProfileVisualCfg(dual, layout, legacyDualBank, topOffset)
         .let { readBatteryProfileVisualCfg(it, layout, legacyDualBank, topOffset) }
         .let { readSharedVisualCfg(it) }
@@ -38,7 +38,7 @@ private fun SharedPreferences.readNetworkProfileVisualCfg(
         bothSidesShowActivity = flag(BOTH_SIDES_ACTIVITY_KEY, true),
         bothSidesHideIdleActivity = flag(BOTH_SIDES_HIDE_IDLE_ACTIVITY_KEY, false),
         bothSidesBottomCharging = flag(BOTH_SIDES_CHARGING_KEY, false),
-        bothSidesActivityScale = size(BOTH_SIDES_ACTIVITY_SCALE_KEY, BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT),
+        bothSidesActivityScale = size(BOTH_SIDES_ACTIVITY_SCALE_KEY, BOTH_SIDES_INFO_SCALE_DEFAULT),
         bothSidesActivityOffsetY = size(BOTH_SIDES_ACTIVITY_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
         bothSidesChargingOffsetY = size(BOTH_SIDES_CHARGING_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
         fixedLowerOpening = flag(LOWER_FIXED_OPENING_KEY, false),
@@ -74,12 +74,12 @@ private fun SharedPreferences.readBatteryProfileVisualCfg(
         mobileFollowsBatteryColor = flag(MOBILE_FOLLOWS_BATTERY_COLOR_KEY, false),
         centerFollowsBatteryColor = flag(CENTER_FOLLOWS_BATTERY_COLOR_KEY, false),
         showTopReadout = flag(BATTERY_TOP_READOUT_ENABLED_KEY, topReadoutDefault(layout)),
-        topTextFollowsBatteryColor = flag(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, true),
+        topTextFollowsBatteryColor = flag(TOP_TEXT_USE_BATTERY_COLOR_KEY, true),
         showChargingIcon = flag(TOP_CHARGE_ICON_ENABLED_KEY, true),
         topChargingIconOnLeft = flag(TOP_CHARGE_ICON_ON_LEFT_KEY, false),
         topChargingIconFollowsBatteryColor = flag(TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY, true),
-        topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, BATTERY_TOP_TEXT_SCALE_DEFAULT),
-        topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
+        topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, TOP_TEXT_SCALE_DEFAULT),
+        topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, TOP_TEXT_WEIGHT_DEFAULT),
         topOffsetY = topOffset,
         topChargingIconScale = size(TOP_CHARGE_ICON_SCALE_KEY, TOP_CHARGE_ICON_SCALE_DEFAULT),
     )
@@ -88,10 +88,10 @@ private fun SharedPreferences.readBatteryProfileVisualCfg(
 // Shared options must not silently become layout- or SIM-specific.
 private fun SharedPreferences.readSharedVisualCfg(profile: VisualCfg): VisualCfg =
     profile.copy(
-        fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, true),
+        fillFollowsRetract = getBoolean(BATTERY_FILL_FOLLOWS_RETRACT_KEY, true),
         ccTintTransition = getBoolean(CC_TINT_TRANSITION_KEY, true),
         wifiStandardMode = WifiStandardMode.fromPersisted(getString(WIFI_STANDARD_MODE_KEY, null)),
-        wifiStandardScale = getFloat(WIFI_STANDARD_SIZE_SCALE_KEY, WIFI_STANDARD_SIZE_SCALE_DEFAULT),
+        wifiStandardScale = getFloat(WIFI_STANDARD_SIZE_SCALE_KEY, WIFI_STANDARD_SCALE_DEFAULT),
         wifiStandardWeight = getInt(WIFI_STANDARD_WEIGHT_KEY, WIFI_STANDARD_WEIGHT_DEFAULT),
         vpnNetworkColor = optionalColor(VPN_NETWORK_COLOR_KEY),
         vpnNetworkLastColor = optionalColor(VPN_NETWORK_LAST_COLOR_KEY),
@@ -126,7 +126,7 @@ private fun SharedPreferences.usesLegacyVisualBank(
     dual &&
         getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0) < 1 &&
         // The local v4 style migration may leave a temporary old dual bank.
-        getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4 &&
+        getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4 &&
         getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false) &&
         PROFILE_VISUAL_BASE_KEYS.any { key ->
             contains(visualModeKey(true, visualProfileKey(layout, key)))

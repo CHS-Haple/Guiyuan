@@ -406,7 +406,7 @@ internal object SysUiPresentationOwner {
 
     // All three surfaces require the same native carrier width and mutable slot list.
     // Keep their failure reasons and retry policy distinct; this does not claim ownership.
-    private fun nativeLayoutPrerequisiteFailure(
+    private fun nativeLayoutPrereqFailure(
         field: Field,
         statusIcons: ViewGroup,
         batteryCarrier: View,
@@ -466,7 +466,7 @@ internal object SysUiPresentationOwner {
         val hideField =
             batteryHideField
                 ?: return Result.Failure(REASON_BATTERY_HIDE_FIELD_UNAVAILABLE)
-        nativeLayoutPrerequisiteFailure(field, statusIcons, batteryCarrier)?.let { return it }
+        nativeLayoutPrereqFailure(field, statusIcons, batteryCarrier)?.let { return it }
 
         return startHomePresentation(
             native = PresentationNativeViews(hostView, statusIcons, batteryContainer, battery, batteryCarrier),
@@ -634,7 +634,7 @@ internal object SysUiPresentationOwner {
         val hideField =
             batteryHideField
                 ?: return Result.Failure(REASON_BATTERY_HIDE_FIELD_UNAVAILABLE)
-        nativeLayoutPrerequisiteFailure(
+        nativeLayoutPrereqFailure(
             field, resolved.statusIcons, resolved.batteryCarrier, surfaceName = surface.surfaceName,
         )?.let { return it }
 
@@ -820,7 +820,7 @@ internal object SysUiPresentationOwner {
         val hideField =
             batteryHideField
                 ?: return Result.Failure(REASON_BATTERY_HIDE_FIELD_UNAVAILABLE)
-        nativeLayoutPrerequisiteFailure(
+        nativeLayoutPrereqFailure(
             field, statusIcons, batteryCarrier, retryAfterLayout = true,
         )?.let { return it }
 
@@ -896,7 +896,7 @@ internal object SysUiPresentationOwner {
     }
 
     @Synchronized
-    fun adoptCcLayoutAfterHotReload(): Result {
+    fun adoptCcReloadLayout(): Result {
         val session =
             controlCenterCurrent
                 ?: return Result.Inactive(0)
@@ -1840,7 +1840,7 @@ internal object SysUiPresentationOwner {
         }
 
         /** Await the existing native layout owner without introducing a visual or timer writer. */
-        private fun awaitNativeLayoutVisualHandoff(
+        private fun awaitNativeVisualHandoff(
             group: ViewGroup,
             preMaskBeforeLayout: Boolean,
         ): Int {
@@ -1897,7 +1897,7 @@ internal object SysUiPresentationOwner {
             if (adopted != null) return adopted
 
             if (deferVisualMaskUntilLayout) {
-                return awaitNativeLayoutVisualHandoff(group, preMaskBeforeLayout)
+                return awaitNativeVisualHandoff(group, preMaskBeforeLayout)
             }
 
             compactLayoutReady = true

@@ -20,7 +20,7 @@ class StatusStateStoreWorkloadTest {
             StatusStateStore.updateMobileSignal(1, signal)
             StatusStateStore.updateWifi(wifi)
             StatusStateStore.updateWifiActivity(120)
-            StatusStateStore.updateMobileActivityResource(1, 220, true)
+            StatusStateStore.updateMobileActivityRes(1, 220, true)
             val steady = StatusStateStore.snapshot()
             var published = 0
             repeat(10_000) {
@@ -29,7 +29,7 @@ class StatusStateStoreWorkloadTest {
                 if (StatusStateStore.updateMobileSignal(1, signal) != null) published++
                 if (StatusStateStore.updateWifi(wifi) != null) published++
                 if (StatusStateStore.updateWifiActivity(120) != null) published++
-                if (StatusStateStore.updateMobileActivityResource(1, 220, true) != null) published++
+                if (StatusStateStore.updateMobileActivityRes(1, 220, true) != null) published++
             }
             assertEquals(0, published)
             assertSame(steady, StatusStateStore.snapshot())

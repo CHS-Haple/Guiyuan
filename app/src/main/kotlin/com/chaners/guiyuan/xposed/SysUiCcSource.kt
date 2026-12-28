@@ -13,13 +13,13 @@ import java.lang.ref.WeakReference
 internal object SysUiCcSource {
     const val HOOK_COUNT = 4
 
-    private const val CONTROL_CENTER_EXPANSION_HOOK_ID =
+    private const val CC_EXPANSION_HOOK_ID =
         "combinedstatus.panel.control-center.expansion"
-    private const val CONTROL_CENTER_APPEARANCE_HOOK_ID =
+    private const val CC_APPEARANCE_HOOK_ID =
         "combinedstatus.panel.control-center.appearance"
-    private const val CONTROL_CENTER_VISIBLE_HOOK_ID =
+    private const val CC_VISIBLE_HOOK_ID =
         "combinedstatus.panel.control-center.visible"
-    private const val CONTROL_CENTER_FAKE_ATTACHED_HOOK_ID =
+    private const val CC_FAKE_ATTACHED_HOOK_ID =
         "combinedstatus.panel.control-center.fake-attached"
 
     private var probe = ProbeState()
@@ -61,13 +61,13 @@ internal object SysUiCcSource {
             handles +=
                 module
                     .hook(methods.visibleMethod)
-                    .setId(CONTROL_CENTER_VISIBLE_HOOK_ID)
+                    .setId(CC_VISIBLE_HOOK_ID)
                     .intercept(visibleHooker(callbacks, onEvent, isProbeEnabled))
 
             handles +=
                 module
                     .hook(methods.fakeAttachedMethod)
-                    .setId(CONTROL_CENTER_FAKE_ATTACHED_HOOK_ID)
+                    .setId(CC_FAKE_ATTACHED_HOOK_ID)
                     .intercept(fakeAttachedHooker(callbacks, onEvent, isProbeEnabled))
 
             // Native visibility is the CC runtime authority.
@@ -79,13 +79,13 @@ internal object SysUiCcSource {
             handles +=
                 module
                     .hook(methods.expansionMethod)
-                    .setId(CONTROL_CENTER_EXPANSION_HOOK_ID)
+                    .setId(CC_EXPANSION_HOOK_ID)
                     .intercept(expansionHooker(callbacks))
 
             handles +=
                 module
                     .hook(methods.appearanceMethod)
-                    .setId(CONTROL_CENTER_APPEARANCE_HOOK_ID)
+                    .setId(CC_APPEARANCE_HOOK_ID)
                     .intercept(appearanceHooker(callbacks))
 
             return handles
@@ -175,7 +175,7 @@ internal object SysUiCcSource {
                                 " attachedToWindow=" +
                                 root.isAttachedToWindow,
                         )
-                        describeFakeIslandContractOnce(root)?.let(onEvent)
+                        describeFakeIslandOnce(root)?.let(onEvent)
                     }
                 },
             )
@@ -267,7 +267,7 @@ internal object SysUiCcSource {
     }
 
     @Synchronized
-    private fun describeFakeIslandContractOnce(root: ViewGroup): String? {
+    private fun describeFakeIslandOnce(root: ViewGroup): String? {
         if (fakeIslandContractRootRef.get() === root) return null
         fakeIslandContractRootRef = WeakReference(root)
         return CcFakeIslandContractProbe.describe(root)

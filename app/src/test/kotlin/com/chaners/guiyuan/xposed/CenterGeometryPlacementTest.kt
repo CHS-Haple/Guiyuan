@@ -1,6 +1,6 @@
 package com.chaners.guiyuan.xposed
 
-import com.chaners.guiyuan.settings.BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
+import com.chaners.guiyuan.settings.BATTERY_TOP_OFFSET_Y_DEFAULT
 import com.chaners.guiyuan.settings.ContentLayout
 import com.chaners.guiyuan.settings.topOffsetYRaw
 import com.chaners.guiyuan.xposed.network.CenterIndicator
@@ -90,7 +90,7 @@ class CenterGeometryPlacementTest {
         val raw = topOffsetYRaw(5f)
 
         assertEquals(
-            BATTERY_TOP_VERTICAL_OFFSET_DEFAULT,
+            BATTERY_TOP_OFFSET_Y_DEFAULT,
             TopInfoOffsetPolicy.readoutRequestedOffset(
                 layout = ContentLayout.BATTERY_CENTER,
                 rawOffset = raw,

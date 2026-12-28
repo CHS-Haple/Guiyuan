@@ -44,7 +44,7 @@ internal val COMMON_BATTERY_COLORS =
 
 internal val BATTERY_COLOR_PREVIEW_SLOTS = BatteryColorSlot.entries
 
-internal const val BATTERY_COLOR_SHEET_HEIGHT_FRACTION = 0.84f
+internal const val COLOR_SHEET_HEIGHT_FRACTION = 0.84f
 internal val BATTERY_SCHEME_VERTICAL_GAP = 12.dp
 
 internal sealed interface BatterySchemePage {

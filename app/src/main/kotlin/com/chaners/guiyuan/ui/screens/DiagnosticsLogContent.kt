@@ -43,7 +43,7 @@ internal class DiagnosticsLogMotion(
 )
 
 @Composable
-internal fun rememberDiagnosticsLogMotion(
+internal fun rememberDiagLogMotion(
     snapshot: DiagSnapshot?,
     cachedSnapshot: DiagSnapshot?,
 ): DiagnosticsLogMotion {

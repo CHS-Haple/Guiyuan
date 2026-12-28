@@ -39,7 +39,7 @@ internal fun Density.railCollapsedVisualCenterOffset(
     val scale = liquidPanelPressScale(
         widthPx, panelHeight.toPx(), LiquidFeedbackSpec.PressedPanelGrowth.toPx(), liquid.press.value,
     )
-    val lensShift = railLiquidGroupCenterCorrection(
+    val lensShift = railLiquidCenterCorrection(
         liquid.lensEdge.overhangPx(
             widthPx, scale, LiquidFeedbackSpec.PressedLensGrowth.toPx(), RailCollapsedEndPadding.toPx(),
         ),
@@ -54,7 +54,7 @@ internal fun railCollapsedActionGroupShift(reservedWidthPx: Float, actionFractio
     -reservedWidthPx * actionFraction.fastCoerceIn(0f, 1f) * collapsedFraction.fastCoerceIn(0f, 1f) / 2f
 
 /** Fade the lens's group-centering correction with the action's existing visibility motion. */
-internal fun railLiquidGroupCenterCorrection(
+internal fun railLiquidCenterCorrection(
     endOverhangPx: Float,
     collapsedFraction: Float,
     actionFraction: Float,

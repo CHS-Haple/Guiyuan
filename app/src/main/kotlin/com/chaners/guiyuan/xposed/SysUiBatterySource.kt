@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal object SysUiBatterySource {
     const val BATTERY_ICON_VIEW_CLASS_NAME =
         "com.android.systemui.statusbar.views.MiuiBatteryMeterIconView"
-    const val BATTERY_METER_VIEW_CLASS_NAME =
+    const val BATTERY_METER_VIEW_CLASS =
         "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     internal const val BATTERY_CONTAINER_CLASS_NAME =
         "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
@@ -22,8 +22,8 @@ internal object SysUiBatterySource {
     const val CHARGE_STATE_METHOD_NAME = "onChargeStateChanged"
     const val POWER_SAVE_METHOD_NAME = "onPowerSaveChanged"
     const val PERFORMANCE_METHOD_NAME = "onPerformanceModeChanged"
-    const val MIUI_OPTIMIZATION_METHOD_NAME = "setMiuiOptimizationEnabled"
-    const val UPDATE_CHARGE_AND_TEXT_METHOD_NAME = "updateChargeAndText"
+    const val MIUI_OPTIMIZATION_METHOD = "setMiuiOptimizationEnabled"
+    const val UPDATE_CHARGE_TEXT_METHOD = "updateChargeAndText"
     const val HOOK_COUNT = 6
 
     private const val LEVEL_HOOK_ID = "combinedstatus.battery.level"
@@ -109,11 +109,11 @@ internal object SysUiBatterySource {
             ).apply { isAccessible = true }
         val miuiOptimizationMethod =
             iconClass.getDeclaredMethod(
-                MIUI_OPTIMIZATION_METHOD_NAME,
+                MIUI_OPTIMIZATION_METHOD,
                 Boolean::class.javaPrimitiveType,
             ).apply { isAccessible = true }
         val updateChargeAndTextMethod =
-            meterClass.getDeclaredMethod(UPDATE_CHARGE_AND_TEXT_METHOD_NAME)
+            meterClass.getDeclaredMethod(UPDATE_CHARGE_TEXT_METHOD)
                 .apply { isAccessible = true }
         return BatteryMethods(
             levelMethod = levelMethod,
@@ -168,7 +168,7 @@ internal object SysUiBatterySource {
             }
             val delivery =
                 synchronized(this) {
-                    updateChargingIconReceiptLocked(state)
+                    updateChargeIconReceiptLocked(state)
                     if (lastDelivery?.state == state) {
                         null
                     } else {
@@ -346,7 +346,7 @@ internal object SysUiBatterySource {
             // A reentrant hook delivery takes precedence over the initial native sample.
             if (lastDelivery === priorDelivery) {
                 lastDelivery = Delivery(state)
-                updateChargingIconReceiptLocked(state)
+                updateChargeIconReceiptLocked(state)
             }
         }
         return state
@@ -362,7 +362,7 @@ internal object SysUiBatterySource {
     }
 
     // Both deliveries update this receipt only while holding the source monitor.
-    private fun updateChargingIconReceiptLocked(state: StatusStateStore.BatteryState) {
+    private fun updateChargeIconReceiptLocked(state: StatusStateStore.BatteryState) {
         if (!state.charging) {
             lastChargingIconResId = null
         } else if (state.chargingIconResId != null) {

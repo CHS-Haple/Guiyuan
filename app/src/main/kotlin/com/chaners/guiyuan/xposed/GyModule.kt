@@ -156,7 +156,7 @@ class GyModule : XposedModule() {
             "frameworkVersion" to runCatching { frameworkVersion }.getOrNull(),
             "frameworkVersionCode" to runCatching { frameworkVersionCode }.getOrNull(),
         )
-        logCurrentDiagnosticsHealth()
+        logCurrentDiagHealth()
     }
 
     private fun settingsEntry(): Pair<SettingsEntry, SettingsEntryIcon> {
@@ -493,7 +493,7 @@ class GyModule : XposedModule() {
                 state = "ready",
                 "source" to "hotReload",
             )
-            logCurrentDiagnosticsHealth()
+            logCurrentDiagHealth()
 
             val classLoader = takeover.classLoader
             measureLifecycleStage("reload.new.batterySource") {
@@ -560,7 +560,7 @@ class GyModule : XposedModule() {
                     }
                 if (reason == null) {
                     measureLifecycleStage("reload.new.mainRestore") {
-                        restoreHotReloadRuntimeOnMain(
+                        restoreHotReloadOnMain(
                             capture = capture,
                             restored = restored,
                             removedHooks = removed,
@@ -659,7 +659,7 @@ class GyModule : XposedModule() {
         aodWindow = null
     }
 
-    private fun restoreHotReloadRuntimeOnMain(
+    private fun restoreHotReloadOnMain(
         capture: SysUiHostRegistry.Capture,
         restored: HotReloadTransfer.Restored,
         removedHooks: Int,
@@ -1005,7 +1005,7 @@ class GyModule : XposedModule() {
                         }
                     },
                     onMobileActivityResource = { subscriptionId, resourceId, visible ->
-                        StatusStateStore.updateMobileActivityResource(
+                        StatusStateStore.updateMobileActivityRes(
                             subscriptionId, resourceId, visible,
                         )?.let { snapshot ->
                             onCombinedStateChanged(
@@ -1292,7 +1292,7 @@ class GyModule : XposedModule() {
                 "nativeKeyguardShown" to keyguard?.host?.isShown,
                 "nativeStatusAlpha" to keyguard?.statusIcons?.alpha,
                 "nativeSleepLinkage" to
-                    keyguard?.let(SysUiSleepLinkageDiagnostic::read),
+                    keyguard?.let(SysUiSleepLinkageDiag::read),
             )
         }
         if (
@@ -2405,7 +2405,7 @@ class GyModule : XposedModule() {
                 component = "keyguardAod",
                 state = "sampled",
                 "source" to "animateFullAod:before",
-                "native" to host?.let(SysUiSleepLinkageDiagnostic::read),
+                "native" to host?.let(SysUiSleepLinkageDiag::read),
             )
         }
     }
@@ -2611,7 +2611,7 @@ class GyModule : XposedModule() {
                 "ccTransitionVisual" to CcTransitionOwner.visualState(),
                 "ccNativeVisual" to SysUiCcSource.nativeVisualState(),
                 "nativeSleepLinkage" to
-                    SysUiSleepLinkageDiagnostic.read(resolution.host),
+                    SysUiSleepLinkageDiag.read(resolution.host),
                 "nativeKeyguardShown" to resolution.host.host.isShown,
                 "nativeStatusShown" to resolution.host.statusIcons.isShown,
                 "nativeStatusAlpha" to resolution.host.statusIcons.alpha,
@@ -3168,7 +3168,7 @@ class GyModule : XposedModule() {
                         (SysUiKeyguardHostResolver.current()
                             as? SysUiKeyguardHostResolver.ResolveResult.Ready)
                             ?.host
-                            ?.let(SysUiSleepLinkageDiagnostic::read),
+                            ?.let(SysUiSleepLinkageDiag::read),
                     "ccVisible" to controlCenterSceneVisible,
                     "homeOverlayShown" to HomeRenderSession.isOverlayShown(),
                     "familyVisual" to KeyguardRenderSession.visualState(),
@@ -5235,7 +5235,7 @@ class GyModule : XposedModule() {
         logDiagnostic(Log.INFO, "visualSettings.changed", "renderer", *fields)
     }
 
-    private fun logCurrentDiagnosticsHealth() {
+    private fun logCurrentDiagHealth() {
         val state =
             when {
                 !BuildConfig.RUNTIME_DIAGNOSTICS -> "disabled"

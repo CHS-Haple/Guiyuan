@@ -79,7 +79,7 @@ internal object StatusStateStore {
 
     // The resource collector supplies a paired drawable and visibility receipt.
     @Synchronized
-    fun updateMobileActivityResource(
+    fun updateMobileActivityRes(
         subscriptionId: Int,
         resourceId: Int?,
         visible: Boolean,

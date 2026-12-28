@@ -71,7 +71,7 @@ class VisualPersistenceTest {
         assertFalse(prefs.contains(WIFI_SIZE_SCALE_KEY))
         assertEquals(ContentLayout.NETWORK_CENTER, prefs.readLayout())
         assertEquals(
-            BATTERY_COLOR_SCHEME_HYPEROS_KEY,
+            SCHEME_HYPEROS_KEY,
             prefs.getString("battery_color_scheme_library.active", null),
         )
         assertEquals("2,4", prefs.getString("battery_color_scheme_library.custom_order", null))
@@ -98,8 +98,8 @@ class VisualPersistenceTest {
         val prefs = VisualTestPreferences()
         resetVisualPreferences(prefs, BatteryColorSchemeLibrary())
         assertEquals(1, prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0))
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
-        assertEquals(1, prefs.getInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(1, prefs.getInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
         assertTrue(prefs.getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false))
 
         prefs.edit()
@@ -146,7 +146,7 @@ class VisualPersistenceTest {
     @Test
     fun oldStyleOffsetsMigrateCurrentSelectionOnceWithoutLosingLayouts() {
         val prefs = VisualTestPreferences()
-        prefs.edit().putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+        prefs.edit().putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .putInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 1)
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, false)
             .putString(
@@ -159,7 +159,7 @@ class VisualPersistenceTest {
             .apply()
 
         migrateSignalDotOffset(prefs)
-        assertEquals(1, prefs.getInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
+        assertEquals(1, prefs.getInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
         val network = prefs.readVisualCfg(layoutOverride = ContentLayout.NETWORK_CENTER)
         assertEquals(-5f, network.activeSignalDotOffsetY, 0f)
         assertEquals(-5f, network.copy(singleRowDotArrangement = SignalDotArrangement.CURVED).activeSignalDotOffsetY, 0f)
@@ -241,7 +241,7 @@ class VisualPersistenceTest {
     fun bothSidesMigratesTheSingleRowOffsetWithoutMovingFixedDualDots() {
         val prefs = VisualTestPreferences()
         val layout = ContentLayout.NETWORK_CENTER
-        prefs.edit().putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+        prefs.edit().putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .putInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 1)
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, true)
             .putString(visualProfileKey(layout, DUAL_ROW_DOT_ARRANGEMENT_KEY), SignalDotArrangement.BOTH_SIDES.persistedValue)
@@ -279,7 +279,7 @@ class VisualPersistenceTest {
         }
         val saved = topOffsetYRaw(-2f)
         prefs.edit()
-            .putFloat(visualProfileKey(ContentLayout.NETWORK_CENTER, BATTERY_TOP_VERTICAL_OFFSET_KEY), saved)
+            .putFloat(visualProfileKey(ContentLayout.NETWORK_CENTER, BATTERY_TOP_OFFSET_Y_KEY), saved)
             .apply()
         assertEquals(
             -2f,

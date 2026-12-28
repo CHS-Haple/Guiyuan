@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT
-import com.chaners.guiyuan.settings.BOTH_SIDES_BOTTOM_INFO_SCALE_MAX
-import com.chaners.guiyuan.settings.BOTH_SIDES_BOTTOM_INFO_SCALE_MIN
+import com.chaners.guiyuan.settings.BOTH_SIDES_INFO_SCALE_DEFAULT
+import com.chaners.guiyuan.settings.BOTH_SIDES_INFO_SCALE_MAX
+import com.chaners.guiyuan.settings.BOTH_SIDES_INFO_SCALE_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
@@ -108,10 +108,10 @@ private fun ColumnScope.featureBothSidesActivityScale(
                 ),
                 enabled = enabled,
                 range = NumericSliderRange(
-                    valueRange = BOTH_SIDES_BOTTOM_INFO_SCALE_MIN..BOTH_SIDES_BOTTOM_INFO_SCALE_MAX,
+                    valueRange = BOTH_SIDES_INFO_SCALE_MIN..BOTH_SIDES_INFO_SCALE_MAX,
                     unit = NumericSliderUnit.RATIO,
                     steps = 9,
-                    keyPoints = listOf(BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT),
+                    keyPoints = listOf(BOTH_SIDES_INFO_SCALE_DEFAULT),
                     magnetThreshold = 0.035f,
                     hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                 ),

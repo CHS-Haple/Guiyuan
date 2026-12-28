@@ -57,7 +57,7 @@ internal fun DiagnosticsScreen(
         )
 
     var snapshot by remember { mutableStateOf(cachedSnapshot) }
-    val logMotion = rememberDiagnosticsLogMotion(snapshot, cachedSnapshot)
+    val logMotion = rememberDiagLogMotion(snapshot, cachedSnapshot)
     var loading by remember { mutableStateOf(true) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }

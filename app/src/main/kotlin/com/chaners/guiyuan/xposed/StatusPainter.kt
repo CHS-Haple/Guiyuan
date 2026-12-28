@@ -9,7 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
-import com.chaners.guiyuan.settings.BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
+import com.chaners.guiyuan.settings.BATTERY_TOP_OFFSET_Y_DEFAULT
 import com.chaners.guiyuan.settings.COMBINED_SCALE_DEFAULT
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MAX
 import com.chaners.guiyuan.settings.COMBINED_SCALE_MIN
@@ -1726,13 +1726,13 @@ internal class StatusPainter(
         )
     }
 
-    private fun batteryReadoutPreferredCenterY(
+    private fun readoutPreferredCenterY(
         visual: VisualCfg,
     ): Float =
         if (visual.layout == ContentLayout.BATTERY_CENTER) {
             BATTERY_COMPONENT_CENTER_Y +
-                BATTERY_TOP_DEFAULT_OPTICAL_RISE +
-                BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
+                TOP_DEFAULT_OPTICAL_RISE +
+                BATTERY_TOP_OFFSET_Y_DEFAULT
         } else {
             BATTERY_TOP_CONTENT_CENTER_Y
         }
@@ -1908,7 +1908,7 @@ internal class StatusPainter(
                 ?.takeIf { chargingSlotVisible && it != 0 }
         val chargingIconSize =
             if (chargingSlotVisible) {
-                BATTERY_TOP_CHARGING_ICON_SIZE *
+                TOP_CHARGE_ICON_SIZE *
                     visual.topChargingIconScale
             } else {
                 0f
@@ -1989,8 +1989,8 @@ internal class StatusPainter(
 
         val groupBaseCenterY =
             batteryTopBaseCenterY(
-                preferredCenterY = batteryReadoutPreferredCenterY(visual),
-                defaultOpticalRise = BATTERY_TOP_DEFAULT_OPTICAL_RISE,
+                preferredCenterY = readoutPreferredCenterY(visual),
+                defaultOpticalRise = TOP_DEFAULT_OPTICAL_RISE,
             )
         val groupCenterY =
             batteryTopCenterY(
@@ -2139,7 +2139,7 @@ internal class StatusPainter(
         if (!layout.textVisible) return
         val sourceWeight = layout.textWeight
         val resolvedTargetWeight =
-            targetWeight?.coerceIn(BATTERY_TOP_WEIGHT_TRANSITION_MIN, BATTERY_TOP_WEIGHT_TRANSITION_MAX)
+            targetWeight?.coerceIn(TOP_WEIGHT_TRANSITION_MIN, TOP_WEIGHT_TRANSITION_MAX)
                 ?: sourceWeight
         val progress = motionProgress.coerceIn(0f, 1f)
         val weight =
@@ -2284,8 +2284,8 @@ internal class StatusPainter(
         val resolvedTargetWeight =
             targetWeight
                 ?.coerceIn(
-                    BATTERY_TOP_WEIGHT_TRANSITION_MIN,
-                    BATTERY_TOP_WEIGHT_TRANSITION_MAX,
+                    TOP_WEIGHT_TRANSITION_MIN,
+                    TOP_WEIGHT_TRANSITION_MAX,
                 )
                 ?: sourceWeight
         val currentWeight =
@@ -3327,7 +3327,7 @@ internal class StatusPainter(
         // consumes the verified SystemUI face and capability, including sandbox leases.
         val previewFont = previewFonts?.mobile.takeIf { preview && indicator.typeface == null }
         val weight = indicator.weight ?: previewFont?.weight
-        configureMobileTypeTextStyle(
+        configureMobileTextStyle(
             nativeFace = indicator.typeface ?: previewFont?.face,
             weight = weight?.support?.resolve(geometry.mobileTypeWeight),
             fontWeight = weight,
@@ -3508,7 +3508,7 @@ internal class StatusPainter(
         return ink
     }
 
-    private fun configureMobileTypeTextStyle(
+    private fun configureMobileTextStyle(
         nativeFace: Typeface?,
         weight: Int?,
         fontWeight: NativeFontWeight?,
@@ -4517,7 +4517,7 @@ internal class StatusPainter(
         const val BOTH_SIDES_BOTTOM_INK_CENTER_Y =
             BATTERY_COMPONENT_CENTER_Y + OuterGeometry.RING_RADIUS
         const val BATTERY_TOP_TEXT_SIZE = 24f
-        const val BATTERY_TOP_CHARGING_ICON_SIZE = 18f
+        const val TOP_CHARGE_ICON_SIZE = 18f
         const val BOTH_SIDES_BOTTOM_SLOT_WIDTH = 19f
         const val BOTH_SIDES_BOTTOM_SLOT_HEIGHT = 22f
         // Native charging and traffic assets have different intrinsic optical frames.
@@ -4526,14 +4526,14 @@ internal class StatusPainter(
         const val BATTERY_TOP_ICON_TEXT_GAP = 1f
         const val BATTERY_TOP_RING_VISUAL_CLEARANCE = 2f
         const val BATTERY_BOTTOM_RING_VISUAL_CLEARANCE = 4f
-        const val BATTERY_TOP_DEFAULT_OPTICAL_RISE = 1.5f
+        const val TOP_DEFAULT_OPTICAL_RISE = 1.5f
         const val BATTERY_TOP_CONTENT_CENTER_Y = 16f
         const val TOP_SLOT_CENTER_Y =
             BATTERY_TOP_CONTENT_CENTER_Y -
-                BATTERY_TOP_DEFAULT_OPTICAL_RISE -
-                BATTERY_TOP_VERTICAL_OFFSET_DEFAULT
-        const val BATTERY_TOP_WEIGHT_TRANSITION_MIN = 100
-        const val BATTERY_TOP_WEIGHT_TRANSITION_MAX = 1000
+                TOP_DEFAULT_OPTICAL_RISE -
+                BATTERY_TOP_OFFSET_Y_DEFAULT
+        const val TOP_WEIGHT_TRANSITION_MIN = 100
+        const val TOP_WEIGHT_TRANSITION_MAX = 1000
 
     }
 

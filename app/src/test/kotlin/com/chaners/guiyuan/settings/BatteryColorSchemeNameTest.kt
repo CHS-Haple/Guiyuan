@@ -15,7 +15,7 @@ class BatteryColorSchemeNameTest {
         assertNull(customSchemeId("custom:"))
         assertNull(customSchemeId("custom:3-extra"))
         assertNull(customSchemeId("Custom:3"))
-        assertNull(customSchemeId(BATTERY_COLOR_SCHEME_HYPEROS_KEY))
+        assertNull(customSchemeId(SCHEME_HYPEROS_KEY))
     }
     @Test
     fun customSchemeNamesNormalizePastedControlAndBidiCharacters() {
@@ -37,7 +37,7 @@ class BatteryColorSchemeNameTest {
             limitCustomSchemeName("1234567890123456789012345"),
         )
         val emoji = "\uD83D\uDE80"
-        val twentyFourEmoji = emoji.repeat(BATTERY_COLOR_SCHEME_NAME_MAX_CODE_POINTS)
+        val twentyFourEmoji = emoji.repeat(SCHEME_NAME_MAX_CODE_POINTS)
         assertEquals(
             twentyFourEmoji,
             limitCustomSchemeName(twentyFourEmoji + emoji),

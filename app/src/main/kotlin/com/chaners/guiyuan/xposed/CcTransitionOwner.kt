@@ -52,10 +52,10 @@ internal object CcTransitionOwner {
     private val replacedNetworkSlots = setOf(
         WIFI_SLOT, MOBILE_SLOT, STACKED_MOBILE_SLOT, AIRPLANE_SLOT, NO_SIM_SLOT,
     )
-    private const val BATTERY_NUMBER_PROBE_MAX_VIEWS = 16
-    private const val BATTERY_NUMBER_PROBE_MAX_DEPTH = 4
-    private const val BATTERY_NUMBER_PROBE_MAX_PAINTS = 8
-    private const val BATTERY_NUMBER_MIN_TEXT_SIZE_PX = 8f
+    private const val BATTERY_NUM_PROBE_MAX_VIEWS = 16
+    private const val BATTERY_NUM_PROBE_MAX_DEPTH = 4
+    private const val BATTERY_NUM_PROBE_MAX_PAINTS = 8
+    private const val BATTERY_NUM_MIN_TEXT_PX = 8f
 
     private var visible = false
     private var sceneEligible = false
@@ -1917,7 +1917,7 @@ internal object CcTransitionOwner {
                     carrierFrames = carrierFrames,
                 )
             }
-            drawSupplementalAirplaneReveal(
+            drawExtraAirplaneReveal(
                 canvas = canvas,
                 rootView = rootView,
                 sourceParentGeometry = sourceParentGeometry,
@@ -1929,7 +1929,7 @@ internal object CcTransitionOwner {
                 opacity = opacity,
                 carrierFrames = carrierFrames,
             )
-            drawSupplementalNoSimReveal(
+            drawExtraNoSimReveal(
                 canvas = canvas,
                 rootView = rootView,
                 sourceParentGeometry = sourceParentGeometry,
@@ -2091,7 +2091,7 @@ internal object CcTransitionOwner {
             }
         }
 
-        private fun drawSupplementalAirplaneReveal(
+        private fun drawExtraAirplaneReveal(
             canvas: Canvas,
             rootView: View,
             sourceParentGeometry: FloatArray,
@@ -2170,7 +2170,7 @@ internal object CcTransitionOwner {
             canvas.restoreToCount(save)
         }
 
-        private fun drawSupplementalNoSimReveal(
+        private fun drawExtraNoSimReveal(
             canvas: Canvas,
             rootView: View,
             sourceParentGeometry: FloatArray,
@@ -3009,7 +3009,7 @@ internal object CcTransitionOwner {
                     }
             val compatibilityOptical =
                 if (nativeOptical == null) {
-                    resolveCompatibilityOpticalTarget(
+                    resolveCompatOpticalTarget(
                         slotRoot = slotRoot,
                         preferredChildEntries = target.preferredChildEntries,
                     )
@@ -3534,7 +3534,7 @@ internal object CcTransitionOwner {
                 subscriptionId = null,
                 requiresOpticalGeometry = true,
                 fallbackBounds = bounds,
-                textWeight = batteryNumberTypefaceWeight(paint),
+                textWeight = batteryNumTypefaceWeight(paint),
                 textStyle = captureTextStyle(paint),
                 preferFallbackGeometry = true,
             )
@@ -3550,7 +3550,7 @@ internal object CcTransitionOwner {
             )
             val candidates = ArrayList<Candidate>()
             fun collect(view: View, depth: Int) {
-                if (depth > BATTERY_NUMBER_PROBE_MAX_DEPTH) return
+                if (depth > BATTERY_NUM_PROBE_MAX_DEPTH) return
                 if (view is TextView && view.visibility == View.VISIBLE) {
                     val value = view.text?.toString().orEmpty()
                     val digits = value.filter(Char::isDigit)
@@ -3620,7 +3620,7 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun batteryNumberTypefaceWeight(paint: Paint): Int? =
+        private fun batteryNumTypefaceWeight(paint: Paint): Int? =
             readOrNull { paint.typeface?.weight }?.takeIf { it > 0 }
 
         private fun captureTextStyle(
@@ -3628,7 +3628,7 @@ internal object CcTransitionOwner {
         ): StatusPainter.TransitionTextStyle =
             StatusPainter.TransitionTextStyle(
                 typeface = paint.typeface,
-                weight = batteryNumberTypefaceWeight(paint),
+                weight = batteryNumTypefaceWeight(paint),
                 fakeBoldText = paint.isFakeBoldText,
                 textScaleX = paint.textScaleX,
                 textSkewX = paint.textSkewX,
@@ -3695,7 +3695,7 @@ internal object CcTransitionOwner {
                         field.get(view) as? Paint
                     }
                 }
-                .filter { paint -> paint.textSize > BATTERY_NUMBER_MIN_TEXT_SIZE_PX }
+                .filter { paint -> paint.textSize > BATTERY_NUM_MIN_TEXT_PX }
                 .maxByOrNull { paint ->
                     paint.textSize +
                         (if (paint.textAlign == Paint.Align.CENTER) 8f else 0f) +
@@ -3783,7 +3783,7 @@ internal object CcTransitionOwner {
 
             val descendants = ArrayList<String>()
             fun collect(view: View, depth: Int) {
-                if (descendants.size >= BATTERY_NUMBER_PROBE_MAX_VIEWS) return
+                if (descendants.size >= BATTERY_NUM_PROBE_MAX_VIEWS) return
                 val entry =
                     NativeStatusSlots.resourceEntryName(view)
                         ?.lowercase()
@@ -3799,11 +3799,11 @@ internal object CcTransitionOwner {
                 ) {
                     descendants += viewToken(view)
                 }
-                if (depth >= BATTERY_NUMBER_PROBE_MAX_DEPTH) return
+                if (depth >= BATTERY_NUM_PROBE_MAX_DEPTH) return
                 val group = view as? ViewGroup ?: return
                 for (index in 0 until group.childCount) {
                     collect(group.getChildAt(index), depth + 1)
-                    if (descendants.size >= BATTERY_NUMBER_PROBE_MAX_VIEWS) return
+                    if (descendants.size >= BATTERY_NUM_PROBE_MAX_VIEWS) return
                 }
             }
             collect(battery, 0)
@@ -3820,7 +3820,7 @@ internal object CcTransitionOwner {
                                 readOrNull {
                                     field.isAccessible = true
                                     val paint = field.get(owner) as? Paint ?: return@readOrNull null
-                                    val weight = batteryNumberTypefaceWeight(paint) ?: -1
+                                    val weight = batteryNumTypefaceWeight(paint) ?: -1
                                     field.name +
                                         ":textSize=" + paint.textSize +
                                         ":weight=" + weight +
@@ -3829,7 +3829,7 @@ internal object CcTransitionOwner {
                                 }
                             }
                             .filterNotNull()
-                            .take(BATTERY_NUMBER_PROBE_MAX_PAINTS)
+                            .take(BATTERY_NUM_PROBE_MAX_PAINTS)
                             .toList()
                     }
                     .orEmpty()
@@ -3910,7 +3910,7 @@ internal object CcTransitionOwner {
             return candidates.singleOrNull()
         }
 
-        private fun resolveCompatibilityOpticalTarget(
+        private fun resolveCompatOpticalTarget(
             slotRoot: View,
             preferredChildEntries: List<String>,
         ): View? {

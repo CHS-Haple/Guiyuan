@@ -68,7 +68,7 @@ internal fun aboutRuntimeDependencies(miuixVersion: String): List<AboutDependenc
         ),
     )
 
-internal fun aboutCompileTimeDependencies(): List<AboutDependency> =
+internal fun aboutCompileDeps(): List<AboutDependency> =
     listOf(
         AboutDependency(
             name = "libxposed API",
@@ -79,7 +79,7 @@ internal fun aboutCompileTimeDependencies(): List<AboutDependency> =
         ),
     )
 
-internal fun aboutDevelopmentDependencies(): List<AboutDependency> =
+internal fun aboutDevDeps(): List<AboutDependency> =
     listOf(
         AboutDependency(
             name = "Gradle Wrapper",

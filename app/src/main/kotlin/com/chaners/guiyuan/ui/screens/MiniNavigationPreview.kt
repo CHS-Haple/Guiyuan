@@ -101,7 +101,7 @@ internal fun MiniNavigationPreview(
     ) {
         when {
             standardNav -> MiniStandardNavPreview(displayed.navContent, glassNavigation)
-            liquidBackdrop != null -> MiniLiquidNavigationPreview(displayed.navContent, displayed.liquidMode, dark, liquidBackdrop, entrance)
+            liquidBackdrop != null -> MiniLiquidNavPreview(displayed.navContent, displayed.liquidMode, dark, liquidBackdrop, entrance)
             else -> MiniFloatingNavPreview(displayed.navContent, miuixBackdrop)
         }
     }
@@ -178,7 +178,7 @@ private fun MiniPreviewFrame(
 }
 
 @Composable
-private fun MiniLiquidNavigationPreview(
+private fun MiniLiquidNavPreview(
     content: NavContent,
     liquidMode: LiquidMode,
     dark: Boolean,

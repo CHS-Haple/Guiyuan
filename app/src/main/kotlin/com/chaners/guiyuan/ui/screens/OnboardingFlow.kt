@@ -222,7 +222,7 @@ internal fun OnboardingFlow(
         app.refreshXposedStatus()
         rootCheck.refresh()
     }
-    val entryState = rememberAppSettingsEntryState(runtimeBusy = false)
+    val entryState = rememberAppSettingsState(runtimeBusy = false)
 
     GuideRootCheckEffects(step, app, rootCheck)
     // MIUIX's BottomSheetContentLayout owns Back/drag dismissal and predictive motion.

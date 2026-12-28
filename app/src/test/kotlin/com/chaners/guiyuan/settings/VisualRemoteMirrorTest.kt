@@ -109,7 +109,7 @@ class VisualRemoteMirrorTest {
                 dualRowDotArrangement = SignalDotArrangement.CURVED,
             ),
         ).apply()
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         assertEquals(1, prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0))
         assertTrue(prefs.contains(oldDualScale))
         for (dual in listOf(false, true)) {
@@ -226,7 +226,7 @@ class VisualRemoteMirrorTest {
         val layout = ContentLayout.BATTERY_CENTER
         prefs.edit()
             .putString(visualModeKey(false, CONTENT_LAYOUT_KEY), layout.persistedValue)
-            .putFloat(visualProfileKey(layout, BATTERY_TOP_VERTICAL_OFFSET_KEY), topOffsetYRaw(5f))
+            .putFloat(visualProfileKey(layout, BATTERY_TOP_OFFSET_Y_KEY), topOffsetYRaw(5f))
             .apply()
 
         val initial = prefs.readVisualCfg()
@@ -250,7 +250,7 @@ class VisualRemoteMirrorTest {
     fun legacyNetworkCenteredReadoutDoesNotAffectNewNetworkOffsets() {
         val prefs = VisualTestPreferences()
         prefs.edit()
-            .putFloat(visualProfileKey(ContentLayout.NETWORK_CENTER, BATTERY_TOP_VERTICAL_OFFSET_KEY), topOffsetYRaw(6f))
+            .putFloat(visualProfileKey(ContentLayout.NETWORK_CENTER, BATTERY_TOP_OFFSET_Y_KEY), topOffsetYRaw(6f))
             .apply()
         assertEquals(0f, prefs.readVisualCfg().wifiOffsetY, 0f)
         assertEquals(0f, prefs.readVisualCfg().mobileTypeOffsetY, 0f)

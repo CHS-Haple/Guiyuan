@@ -21,7 +21,7 @@ class VisualRepoAndroidPrefsTest {
 
     @Before
     fun clearVisualPreferences() {
-        context.getSharedPreferences(COMBINED_STATUS_VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
 
@@ -68,7 +68,7 @@ class VisualRepoAndroidPrefsTest {
         repo.setWifiStandardWeight(3000)
         assertEquals(1000, repo.current().wifiStandardWeight)
         repo.setWifiStandardScale(Float.NaN)
-        assertEquals(WIFI_STANDARD_SIZE_SCALE_DEFAULT, repo.current().wifiStandardScale, 0.001f)
+        assertEquals(WIFI_STANDARD_SCALE_DEFAULT, repo.current().wifiStandardScale, 0.001f)
         repo.setTopTextWeight(Int.MAX_VALUE)
         assertEquals(BATTERY_TOP_TEXT_WEIGHT_MAX, repo.current().topTextWeight)
     }

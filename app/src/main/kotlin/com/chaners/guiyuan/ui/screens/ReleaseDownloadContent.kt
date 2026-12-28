@@ -77,7 +77,7 @@ internal fun ReleaseDownloadActions(
     val performanceBusy = app.performanceSession.busy.collectAsState().value
     var confirmCancel by remember(download.activeId) { mutableStateOf(false) }
     val cancelable = phase.canCancel
-    CancelReleaseDownloadDialog(
+    CancelDownloadDialog(
         show = confirmCancel && cancelable,
         onDismiss = { confirmCancel = false },
         onCancel = {
@@ -158,7 +158,7 @@ private val installValidationMessages = setOf(
 )
 
 @Composable
-private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
+private fun CancelDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
     UiOverlayDialog(
         show = show,
         title = stringResource(R.string.update_cancel_title),

@@ -90,11 +90,11 @@ class PerfActivityClientTest {
             timedOut = false,
             error = null,
         )
-        assertNotNull(parseVerifiedModuleActivitySummary(snapshot(valid), request, 4321))
-        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(truncated = true)), request, 4321))
-        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(exitCode = 1)), request, 4321))
-        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(timedOut = true)), request, 4321))
-        assertNull(parseVerifiedModuleActivitySummary(snapshot(valid.copy(error = "access-denied")), request, 4321))
+        assertNotNull(parseVerifiedModuleActivity(snapshot(valid), request, 4321))
+        assertNull(parseVerifiedModuleActivity(snapshot(valid.copy(truncated = true)), request, 4321))
+        assertNull(parseVerifiedModuleActivity(snapshot(valid.copy(exitCode = 1)), request, 4321))
+        assertNull(parseVerifiedModuleActivity(snapshot(valid.copy(timedOut = true)), request, 4321))
+        assertNull(parseVerifiedModuleActivity(snapshot(valid.copy(error = "access-denied")), request, 4321))
         assertTrue(valid.isSuccess)
         assertEquals(ModuleActivityOutcome.Unavailable(ModuleActivityFailure.LOG_OUTPUT_TRUNCATED),
             interpretModuleActivityLog(snapshot(valid.copy(truncated = true)), request, 4321))

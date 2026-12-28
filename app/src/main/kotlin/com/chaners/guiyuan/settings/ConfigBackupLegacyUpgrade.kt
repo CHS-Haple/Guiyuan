@@ -13,12 +13,12 @@ internal object ConfigBackupLegacyUpgrade {
     private const val PROFILES_JSON_KEY = "profiles"
     private const val DUAL_DOT_STYLE_JSON_KEY = "dualDotStyle"
     private const val LEGACY_IDLE_ACTIVITY_JSON_KEY = "leftRightShowIdleActivity"
-    private const val LEGACY_SINGLE_ROW_FLAT_DOTS_JSON_KEY = "singleRowFlatDots"
+    private const val LEGACY_FLAT_DOTS_JSON_KEY = "singleRowFlatDots"
     private const val SINGLE_ROW_DOT_STYLE_JSON_KEY = "singleRowDotStyle"
 
     // Only released 1.0.0 two-layout backups are upgraded. Other
     // profile counts are invalid, never silently filled or truncated.
-    fun upgradeReleasedTwoLayoutProfiles(decoded: ConfigBackup): ConfigBackup {
+    fun upgradeTwoLayoutProfiles(decoded: ConfigBackup): ConfigBackup {
         val profiles = decoded.visual.profiles
         return if (profiles.size == 4 &&
             profiles.map { it.layout }.toSet() ==
@@ -47,7 +47,7 @@ internal object ConfigBackupLegacyUpgrade {
         val visual = root[VISUAL_JSON_KEY] as? JsonObject ?: return root
         val profiles = visual[PROFILES_JSON_KEY] as? JsonArray ?: return root
         val hasOldSingleRow = profiles.any {
-            it is JsonObject && LEGACY_SINGLE_ROW_FLAT_DOTS_JSON_KEY in it
+            it is JsonObject && LEGACY_FLAT_DOTS_JSON_KEY in it
         }
         val hasOldDualOrIdle = profiles.any {
             it is JsonObject &&
@@ -84,19 +84,19 @@ internal object ConfigBackupLegacyUpgrade {
 
     // Drop retired single-row booleans without accepting conflicts or changing wire types.
     private fun upgradeLegacySingleRowProfile(profile: JsonElement): JsonElement {
-        if (profile !is JsonObject || LEGACY_SINGLE_ROW_FLAT_DOTS_JSON_KEY !in profile) {
+        if (profile !is JsonObject || LEGACY_FLAT_DOTS_JSON_KEY !in profile) {
             return profile
         }
         require(SINGLE_ROW_DOT_STYLE_JSON_KEY !in profile) {
             "Conflicting single-row styles"
         }
-        val old = profile[LEGACY_SINGLE_ROW_FLAT_DOTS_JSON_KEY] as? JsonPrimitive
+        val old = profile[LEGACY_FLAT_DOTS_JSON_KEY] as? JsonPrimitive
         require(old != null && !old.isString && old.booleanOrNull != null) {
             "Invalid legacy single-row style"
         }
         val horizontal = old.booleanOrNull == true &&
             (profile[DUAL_DOT_STYLE_JSON_KEY] as? JsonPrimitive)?.content == "DUO"
-        return JsonObject(profile.filterKeys { it != LEGACY_SINGLE_ROW_FLAT_DOTS_JSON_KEY } +
+        return JsonObject(profile.filterKeys { it != LEGACY_FLAT_DOTS_JSON_KEY } +
             (SINGLE_ROW_DOT_STYLE_JSON_KEY to JsonPrimitive(if (horizontal) "DUO" else "DEFAULT")))
     }
 }

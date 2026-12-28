@@ -56,7 +56,7 @@ class PerformanceLogReaderTest {
         val snapshot = DiagLogReader.Snapshot(
             DiagLogReader.Source.LspModules, captured, lines, DiagLogSessions.latestSession(lines),
         )
-        assertNotNull(parseVerifiedModuleActivitySummary(snapshot, request, 4321))
+        assertNotNull(parseVerifiedModuleActivity(snapshot, request, 4321))
     }
 
     @Test
@@ -76,6 +76,6 @@ class PerformanceLogReaderTest {
         )
         assertTrue(result.isSuccess)
         assertEquals(3, lines.size)
-        assertNull(parseVerifiedModuleActivitySummary(snapshot, request, 4321))
+        assertNull(parseVerifiedModuleActivity(snapshot, request, 4321))
     }
 }

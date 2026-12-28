@@ -9,7 +9,7 @@ internal object NativeParticipantAccess {
         "com.android.systemui.statusbar.phone.MiuiPhoneStatusBarView"
     private const val DEPENDENCY =
         "com.android.systemui.Dependency"
-    private val STATUS_BAR_ICON_CONTROLLER_CANDIDATES =
+    private val ICON_CONTROLLER_CANDIDATES =
         listOf(
             "com.android.systemui.statusbar.phone.ui.StatusBarIconController",
             "com.android.systemui.statusbar.phone.StatusBarIconController",
@@ -61,10 +61,10 @@ internal object NativeParticipantAccess {
         classLoader: ClassLoader,
         manager: Any,
     ): Any? =
-        dependencyStatusBarIconController(classLoader)
+        dependencyIconController(classLoader)
             ?: manager.readField("mController")
 
-    private fun dependencyStatusBarIconController(classLoader: ClassLoader): Any? {
+    private fun dependencyIconController(classLoader: ClassLoader): Any? {
         val dependencyClass = classOrNull(DEPENDENCY, classLoader) ?: return null
         val getMethod =
             optionalNativeRead {
@@ -79,7 +79,7 @@ internal object NativeParticipantAccess {
                     }?.apply { isAccessible = true }
             } ?: return null
 
-        for (className in STATUS_BAR_ICON_CONTROLLER_CANDIDATES) {
+        for (className in ICON_CONTROLLER_CANDIDATES) {
             val controllerType = classOrNull(className, classLoader) ?: continue
             val controller = optionalNativeRead { getMethod.invoke(null, controllerType) }
             if (controller != null) return controller

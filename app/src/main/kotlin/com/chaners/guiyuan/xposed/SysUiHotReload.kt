@@ -192,7 +192,7 @@ internal object SysUiHotReload {
                     view.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
                 val icons =
                     battery?.let { parent ->
-                        parent.directNativeChild(NativeStatusInventory.MIUI_STATUS_ICON_CONTAINER_CLASS_NAME)
+                        parent.directNativeChild(NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS)
                     }
                 (icons ?: view).requestLayout()
             }

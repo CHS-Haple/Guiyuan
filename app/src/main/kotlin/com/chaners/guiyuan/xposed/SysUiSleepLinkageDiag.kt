@@ -1,7 +1,7 @@
 package com.chaners.guiyuan.xposed
 
 // Passive deep-diagnostics reader. Never installs native hooks or owns presentation state.
-internal object SysUiSleepLinkageDiagnostic {
+internal object SysUiSleepLinkageDiag {
     // Native screen-off decision, sampled only by detailed AOD diagnostics.
     fun read(resolved: SysUiKeyguardHostResolver.ResolvedHost): String? {
         return SysUiPresentationRuntime.optionalNativeRead {

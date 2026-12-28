@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
-import com.chaners.guiyuan.settings.BATTERY_COLOR_SCHEME_HYPEROS_KEY
+import com.chaners.guiyuan.settings.SCHEME_HYPEROS_KEY
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.customSchemeKey
@@ -114,7 +114,7 @@ private fun batterySchemeCatalog(
         onAdd = {
             state.createRequest =
                 CreateRequest(
-                    sourceKey = BATTERY_COLOR_SCHEME_HYPEROS_KEY,
+                    sourceKey = SCHEME_HYPEROS_KEY,
                     targetSlot = null,
                     nextId = nextCustomId,
                 )
@@ -158,7 +158,7 @@ internal fun BatteryColorDetailSheet(
     val latestShowDetail = rememberUpdatedState(state.showDetail)
     UiOverlayBottomSheet(
         show = detailVisible,
-        modifier = Modifier.fillMaxHeight(BATTERY_COLOR_SHEET_HEIGHT_FRACTION)
+        modifier = Modifier.fillMaxHeight(COLOR_SHEET_HEIGHT_FRACTION)
             .then(if (detailBackdrop != null) Modifier.layerBackdrop(detailBackdrop) else Modifier),
         title =
             detailSlot?.let { slot ->

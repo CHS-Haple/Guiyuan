@@ -43,7 +43,7 @@ private const val EVENT_DIAGNOSTICS_LEVEL = "diagnostics.level"
 private const val EVENT_VISUAL_SETTINGS_CHANGED = "visualSettings.changed"
 private const val EVENT_FEATURE_SETTINGS_CHANGED = "featureSettings.changed"
 private const val EVENT_HOT_RELOAD_PREPARE = "hotReload.prepare"
-private const val EVENT_HOT_RELOAD_GENERATION_HANDOFF = "hotReload.generationHandoff"
+private const val EVENT_HOT_RELOAD_HANDOFF = "hotReload.generationHandoff"
 private const val EVENT_HOT_RELOAD_MIGRATION = "hotReload.migration"
 private const val EVENT_HOT_RELOAD_RESTORE = "hotReload.restore"
 private const val EVENT_HOT_RELOAD_COMPLETE = "hotReload.complete"
@@ -90,7 +90,7 @@ internal fun logTitle(
             "hotReload.cleanup" -> R.string.diagnostics_log_event_hot_reload_cleanup
             EVENT_BATTERY_RECONCILE -> R.string.diagnostics_log_event_battery_reconcile
             EVENT_HOT_RELOAD_PREPARE -> R.string.diagnostics_log_event_hot_reload_prepare
-            EVENT_HOT_RELOAD_GENERATION_HANDOFF -> R.string.diagnostics_log_event_hot_reload_handoff
+            EVENT_HOT_RELOAD_HANDOFF -> R.string.diagnostics_log_event_hot_reload_handoff
             EVENT_HOT_RELOAD_MIGRATION -> R.string.diagnostics_log_event_hot_reload_migration
             EVENT_HOT_RELOAD_RESTORE -> R.string.diagnostics_log_event_hot_reload_restore
             EVENT_HOT_RELOAD_COMPLETE -> R.string.diagnostics_log_event_hot_reload
@@ -212,7 +212,7 @@ internal fun shouldElideLogSummaryState(entry: LogEntry, reason: String?, proble
             EVENT_RUNTIME_PREFERENCES_BIND, EVENT_DIAGNOSTICS_BIND,
             EVENT_HOST_RESTORE, EVENT_SESSION_ATTACH, EVENT_RENDERER_ATTACH,
             EVENT_HOT_RELOAD_RESTORE, EVENT_HOT_RELOAD_COMPLETE,
-            EVENT_HOT_RELOAD_GENERATION_HANDOFF, EVENT_MOBILE_RECOVERY,
+            EVENT_HOT_RELOAD_HANDOFF, EVENT_MOBILE_RECOVERY,
             -> entry.state.equals("ready", true)
             EVENT_RUNTIME_TEARDOWN -> entry.state.equals("released", true)
             EVENT_HOT_RELOAD_PREPARE -> entry.state.equals("preparing", true)
@@ -320,7 +320,7 @@ internal val RUNTIME_EVENTS =
         EVENT_FEATURE_SETTINGS_CHANGED,
         EVENT_VISUAL_SETTINGS_CHANGED,
         EVENT_HOT_RELOAD_PREPARE,
-        EVENT_HOT_RELOAD_GENERATION_HANDOFF,
+        EVENT_HOT_RELOAD_HANDOFF,
         EVENT_HOT_RELOAD_MIGRATION,
         EVENT_HOT_RELOAD_RESTORE,
         EVENT_HOT_RELOAD_COMPLETE,

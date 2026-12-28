@@ -21,7 +21,7 @@ internal object NativePresentationResolver {
             SysUiNetworkSource.mobilePresentationBindings()
                 .filter { binding -> binding.root.isAttachedToWindow }
         val semanticActiveSubIds = linkedSetOf<Int>()
-        val boundSubscriptionIds = collectBoundSubscriptionIds(state, bindings, semanticActiveSubIds)
+        val boundSubscriptionIds = collectBoundSubIds(state, bindings, semanticActiveSubIds)
         val platformSubscriptions = bindings.firstOrNull()?.root?.context?.let(::activeSubscriptions)
         val platformActive = platformSubscriptions?.mapTo(linkedSetOf<Int>()) { it.first }
         val resolvedActive =
@@ -88,7 +88,7 @@ internal object NativePresentationResolver {
     )
 
     /** Retain native binding order while collecting only semantically confirmed SIMs. */
-    private fun collectBoundSubscriptionIds(
+    private fun collectBoundSubIds(
         state: StatusStateStore.Snapshot,
         bindings: List<SysUiNetworkSource.MobilePresentationBinding>,
         semanticActiveIds: MutableSet<Int>,
