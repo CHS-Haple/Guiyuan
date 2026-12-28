@@ -41,7 +41,7 @@ private fun event(
     ) + extra,
 )
 
-class PerformanceActivityClientTest {
+class PerfActivityClientTest {
     @Test
     fun parsesMatchingTokenCurrentSystemUiPidAndRuntimeGeneration() {
         val observed = parseModuleActivitySummary(listOf(event()), request, 4321)

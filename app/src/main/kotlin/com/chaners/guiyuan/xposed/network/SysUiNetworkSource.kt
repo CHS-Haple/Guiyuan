@@ -49,7 +49,7 @@ internal object SysUiNetworkSource {
     internal data class Diagnostics(
         val onRuntimeFailure: (String, Throwable) -> Unit,
         val onEvent: ((String) -> Unit)?,
-        val isDetailedDiagnosticsEnabled: () -> Boolean,
+        val isDetailedDiagEnabled: () -> Boolean,
     )
 
     const val WIFI_BINDER_CLASS_NAME =
@@ -198,7 +198,7 @@ internal object SysUiNetworkSource {
         sinks: Sinks,
         diagnostics: Diagnostics,
     ): InstallResult {
-        val (_, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (_, onEvent, isDetailedDiagEnabled) = diagnostics
         val warned = AtomicBoolean(false)
         fun warn(error: Throwable) {
             rethrowFatal(error)
@@ -220,7 +220,7 @@ internal object SysUiNetworkSource {
             }
         val diagnosticEnabled: () -> Boolean = {
             try {
-                isDetailedDiagnosticsEnabled()
+                isDetailedDiagEnabled()
             } catch (error: Throwable) {
                 warn(error)
                 false
@@ -229,7 +229,7 @@ internal object SysUiNetworkSource {
         val guardedDiagnostics =
             diagnostics.copy(
                 onEvent = diagnosticEvent,
-                isDetailedDiagnosticsEnabled = diagnosticEnabled,
+                isDetailedDiagEnabled = diagnosticEnabled,
             )
         val optionalFailures = mutableListOf<InstallFailure>()
         val wifi = installWifi(module, classLoader, sinks, guardedDiagnostics, optionalFailures)
@@ -596,7 +596,7 @@ internal object SysUiNetworkSource {
         diagnostics: Diagnostics,
     ): Hooker {
         val onWifiActivity = sinks.onWifiActivity
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         return Hooker { chain ->
             val result = chain.proceed()
             if (active.get()) {
@@ -610,7 +610,7 @@ internal object SysUiNetworkSource {
                         // Capture the native witness before Guiyuan's
                         // update may change presentation or masking.
                         val nativeWitness =
-                            if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                            if (onEvent != null && isDetailedDiagEnabled()) {
                                 optionalNativeRead { NetworkNativeEvidence.nativeActivityObservation(image, result) }
                             } else null
                         onWifiActivity(taggedResId)
@@ -642,7 +642,7 @@ internal object SysUiNetworkSource {
         diagnostics: Diagnostics,
     ): Hooker {
         val onMobileActivityResource = sinks.onMobileActivityResource
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         return Hooker { chain ->
             val result = chain.proceed()
             if (active.get()) {
@@ -650,9 +650,9 @@ internal object SysUiNetworkSource {
                 val binding = image?.let(::findNativeHomeMobileBinding)
                 if (image != null && binding != null) {
                     try {
-                        val taggedResId = nativeMobileActivityResourceId(image)
+                        val taggedResId = nativeMobileActivityResId(image)
                         val nativeWitness =
-                            if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                            if (onEvent != null && isDetailedDiagEnabled()) {
                                 optionalNativeRead { NetworkNativeEvidence.nativeActivityObservation(image, result) }
                             } else null
                         val rootVisible = visibility.read(binding.root)
@@ -706,7 +706,7 @@ internal object SysUiNetworkSource {
         diagnostics: Diagnostics,
     ): Hooker {
         val onMobileActivityVisibility = sinks.onMobileActivityVisibility
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         return Hooker { chain ->
             val result = chain.proceed()
             if (
@@ -740,8 +740,8 @@ internal object SysUiNetworkSource {
                         callbackFailed("mobile-activity-visibility", error, onRuntimeFailure)
                     }
                 }
-                if (onEvent != null && isDetailedDiagnosticsEnabled()) {
-                    val taggedResId = image?.let(::nativeMobileActivityResourceId)
+                if (onEvent != null && isDetailedDiagEnabled()) {
+                    val taggedResId = image?.let(::nativeMobileActivityResId)
                     optionalNativeRead {
                         onEvent.invoke(
                             "networkPipeline mobile activityVisibility " +
@@ -772,7 +772,7 @@ internal object SysUiNetworkSource {
             }
     }
 
-    private fun nativeMobileActivityResourceId(image: ImageView): Int? =
+    private fun nativeMobileActivityResId(image: ImageView): Int? =
         (image.tag as? Number)?.toInt()?.takeIf { id ->
             id > 0 && image.drawable != null
         }
@@ -866,11 +866,11 @@ internal object SysUiNetworkSource {
 
     @Synchronized
     fun mobilePresentationBindings(): List<MobilePresentationBinding> {
-        val homeGroup = currentNativeHomeMobileGroup() ?: return emptyList()
+        val homeGroup = nativeHomeMobileGroup() ?: return emptyList()
         return buildList {
             for (index in 0 until homeGroup.childCount) {
                 val root = homeGroup.getChildAt(index) as? ViewGroup ?: continue
-                val id = resolvedHomeMobileSubscription(root, homeGroup) ?: continue
+                val id = resolvedHomeMobileSub(root, homeGroup) ?: continue
                 add(MobilePresentationBinding(root, id))
             }
         }
@@ -957,7 +957,7 @@ internal object SysUiNetworkSource {
         sinks: Sinks,
         diagnostics: Diagnostics,
     ) {
-        val diagnosticEvent = diagnostics.onEvent?.takeIf { diagnostics.isDetailedDiagnosticsEnabled() }
+        val diagnosticEvent = diagnostics.onEvent?.takeIf { diagnostics.isDetailedDiagEnabled() }
         optionalNativeRead {
             diagnosticEvent?.invoke(
                 "networkPipeline wifi bound " +
@@ -1314,7 +1314,7 @@ internal object SysUiNetworkSource {
     ) {
         // Missing native evidence has no applied delivery/cache transaction.
         if (image == null || semantic == null) return
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         var deliveredKey: String? = null
         try {
             val taggedResId =
@@ -1347,7 +1347,7 @@ internal object SysUiNetworkSource {
             if (changed) {
                 deliveredKey = eventKey
                 deliverWifiSemantic(effective.state, sinks)
-                if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                if (onEvent != null && isDetailedDiagEnabled()) {
                     optionalNativeRead {
                         onEvent(
                             appliedWifiEventMessage(
@@ -1423,7 +1423,7 @@ internal object SysUiNetworkSource {
         receipt.pending = candidate
         receipt.previous = synchronized(this) { mobileRoots.put(nativeRoot, candidate) }
         receipt.bindingChanged = receipt.previous?.subscriptionId != nextId
-        if (receipt.bindingChanged && diagnostics.onEvent != null && diagnostics.isDetailedDiagnosticsEnabled()) {
+        if (receipt.bindingChanged && diagnostics.onEvent != null && diagnostics.isDetailedDiagEnabled()) {
             receipt.bindingLog = optionalNativeRead {
                 "networkPipeline mobile bound " +
                     "stage=beforeProceed " +
@@ -1567,7 +1567,7 @@ internal object SysUiNetworkSource {
             1, 2 -> sinks.onPresentationChanged?.invoke()
         }
 
-        if (diagnostics.onEvent != null && diagnostics.isDetailedDiagnosticsEnabled()) {
+        if (diagnostics.onEvent != null && diagnostics.isDetailedDiagEnabled()) {
             receipt.eventLog = optionalNativeRead {
                 "networkPipeline mobile iconEvent " +
                     "phase=beforeProceed " +
@@ -1699,8 +1699,8 @@ internal object SysUiNetworkSource {
         while (current != null) {
             val root = current as? ViewGroup
             if (root?.javaClass?.name == NATIVE_MOBILE_VIEW_CLASS_NAME) {
-                val homeGroup = currentNativeHomeMobileGroup() ?: return null
-                val id = resolvedHomeMobileSubscription(root, homeGroup) ?: return null
+                val homeGroup = nativeHomeMobileGroup() ?: return null
+                val id = resolvedHomeMobileSub(root, homeGroup) ?: return null
                 return MobilePresentationBinding(root, id)
             }
             // Do not resurrect a stale or non-Home Binder receipt.
@@ -1712,17 +1712,17 @@ internal object SysUiNetworkSource {
 
     // An explicit Binder receipt is a consistency witness. Neither a stale
     // receipt nor a failed native read may invent the owner of a Home signal.
-    private fun resolvedHomeMobileSubscription(root: ViewGroup, group: ViewGroup): Int? {
-        val nativeId = nativeHomeMobileSubscription(root, group)
+    private fun resolvedHomeMobileSub(root: ViewGroup, group: ViewGroup): Int? {
+        val nativeId = nativeHomeMobileSub(root, group)
         val binder = mobileRoots[root]
-        return consistentHomeMobileSubscription(
+        return consistentHomeMobileSub(
             nativeId = nativeId,
             binderObserved = binder != null,
             binderId = binder?.subscriptionId,
         )
     }
 
-    internal fun consistentHomeMobileSubscription(
+    internal fun consistentHomeMobileSub(
         nativeId: Int?,
         binderObserved: Boolean,
         binderId: Int?,
@@ -1731,7 +1731,7 @@ internal object SysUiNetworkSource {
             id >= 0 && (!binderObserved || binderId == id)
         }
 
-    private fun currentNativeHomeMobileGroup(): ViewGroup? {
+    private fun nativeHomeMobileGroup(): ViewGroup? {
         val host = SysUiHostRegistry.current() ?: return null
         val group = NativeParticipantAccess.groupFor(host) ?: return null
         return group.takeIf {
@@ -1755,7 +1755,7 @@ internal object SysUiNetworkSource {
             attached &&
             directHomeChild
 
-    private fun nativeHomeMobileSubscription(root: ViewGroup, homeGroup: ViewGroup): Int? {
+    private fun nativeHomeMobileSub(root: ViewGroup, homeGroup: ViewGroup): Int? {
         if (!isNativeHomeMobileRootIdentity(
                 className = root.javaClass.name,
                 slot = NativeStatusSlots.slotOf(root),

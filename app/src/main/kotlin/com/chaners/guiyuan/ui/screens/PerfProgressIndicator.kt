@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 
 /** Only the indicator reads frame-updated state; countdown and instructions remain second-based. */
 @Composable
-internal fun PerformanceProgressIndicator(
+internal fun PerfProgressIndicator(
     state: PerformanceState,
     timing: PerformancePhaseTiming?,
     fraction: Float,

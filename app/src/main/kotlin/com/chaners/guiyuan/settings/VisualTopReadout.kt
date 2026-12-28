@@ -15,12 +15,12 @@ internal fun topTextScaleRaw(uiScale: Float): Float =
 
 internal fun topChargingIconScaleRaw(uiScale: Float): Float =
     (uiScale.finiteIn(
-        TOP_CHARGING_ICON_UI_SCALE_MIN,
-        TOP_CHARGING_ICON_UI_SCALE_MAX,
-        TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
-    ) * TOP_CHARGING_ICON_UI_SCALE_REFERENCE).coerceIn(
-        TOP_CHARGING_ICON_SCALE_MIN,
-        TOP_CHARGING_ICON_SCALE_MAX,
+        TOP_CHARGE_ICON_UI_SCALE_MIN,
+        TOP_CHARGE_ICON_UI_SCALE_MAX,
+        TOP_CHARGE_ICON_UI_SCALE_DEFAULT,
+    ) * TOP_CHARGE_ICON_UI_SCALE_REF).coerceIn(
+        TOP_CHARGE_ICON_SCALE_MIN,
+        TOP_CHARGE_ICON_SCALE_MAX,
     )
 
 internal fun topTextUiScale(rawScale: Float): Float =
@@ -31,10 +31,10 @@ internal fun topTextUiScale(rawScale: Float): Float =
         )
 
 internal fun topChargingIconUiScale(rawScale: Float): Float =
-    (rawScale / TOP_CHARGING_ICON_UI_SCALE_REFERENCE)
+    (rawScale / TOP_CHARGE_ICON_UI_SCALE_REF)
         .coerceIn(
-            TOP_CHARGING_ICON_UI_SCALE_MIN,
-            TOP_CHARGING_ICON_UI_SCALE_MAX,
+            TOP_CHARGE_ICON_UI_SCALE_MIN,
+            TOP_CHARGE_ICON_UI_SCALE_MAX,
         )
 
 internal fun topOffsetYUi(rawOffset: Float): Float =

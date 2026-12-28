@@ -50,7 +50,7 @@ internal object NativePresentationResolver {
         val target = selectNativePresentationRoot(mode, visible, effectiveDataSubscriptionId)
 
         val networkTypeSubscriptionId =
-            NativeSubscriptionPolicy.selectNetworkTypeSubscriptionId(
+            NativeSubscriptionPolicy.selectNetworkTypeSubId(
                 effectiveDataSubscriptionId = effectiveDataSubscriptionId,
                 presentationRootSubscriptionId = target?.subscriptionId,
                 boundSubscriptionIds = activeBindingSubIds,

@@ -63,14 +63,14 @@ internal fun SandboxSegmentedField(
                 startAction = { SemanticLeadingIcon(field.iconRes, detailRes = field.detailRes) },
                 onSelectedIndexChange = onSelected,
                 modifier = Modifier.fillMaxWidth(),
-                insideMargin = SandboxPreferenceInsideMargin,
+                insideMargin = SandboxPrefInsideMargin,
             )
         } else {
             BasicComponent(
                 title = title,
                 startAction = { SemanticLeadingIcon(field.iconRes, detailRes = field.detailRes) },
                 modifier = Modifier.fillMaxWidth(),
-                insideMargin = SandboxPreferenceInsideMargin,
+                insideMargin = SandboxPrefInsideMargin,
                 bottomAction = {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
@@ -110,15 +110,15 @@ private fun sandboxSegmentedRequiredWidth(options: List<String>): Int {
                 GlassSegmentedTabRowDefaults.TrackPadding * 2 +
                     GlassSegmentedTabRowDefaults.TabPaddingHorizontal * (options.size * 2) +
                     GlassSegmentedTabRowDefaults.TabGap * (options.size - 1).coerceAtLeast(0) +
-                    SandboxPreferenceInsideMargin.calculateStartPadding(layoutDirection) +
-                    SandboxPreferenceInsideMargin.calculateEndPadding(layoutDirection)
+                    SandboxPrefInsideMargin.calculateStartPadding(layoutDirection) +
+                    SandboxPrefInsideMargin.calculateEndPadding(layoutDirection)
                 ).roundToPx()
         }
         widest * options.size + spacing
     }
 }
 
-internal val SandboxPreferenceInsideMargin =
+internal val SandboxPrefInsideMargin =
     PaddingValues(
         horizontal = 16.dp,
         vertical = 10.dp,

@@ -37,7 +37,7 @@ import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
 import com.chaners.guiyuan.ui.components.topBarBackdropSource
 import com.chaners.guiyuan.ui.layout.pageContentPadding
 import com.chaners.guiyuan.ui.layout.pageScrollEffects
-import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
+import com.chaners.guiyuan.ui.layout.rememberOverscrollCallback
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -81,7 +81,7 @@ internal fun PreviewSandboxScreen(
             }
         }
     }
-    val onOverscrollChanged = rememberPageOverscrollCallback(scrollBehavior)
+    val onOverscrollChanged = rememberOverscrollCallback(scrollBehavior)
     val density = LocalDensity.current
     val dockHeight = with(density) { dockLayout.dockHeightPx.toDp() }
     val dock: @Composable () -> Unit = {
@@ -129,7 +129,7 @@ internal fun PreviewSandboxScreen(
                         .padding(contentPadding),
             ) {
                 Box(Modifier.fillMaxWidth().onSizeChanged { dockLayout.previewHeightPx = it.height }) {
-                    PreviewSandboxPrimarySection(state, renderModel, visual)
+                    SandboxPrimarySection(state, renderModel, visual)
                 }
                 previewSandboxRows(display, choices, visual, actions)
             }

@@ -91,13 +91,13 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY),
         cfg.topTextFollowsBatteryColor,
     ).putBoolean(
-        visualProfileKey(layout, TOP_CHARGING_ICON_ENABLED_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_ENABLED_KEY),
         cfg.showChargingIcon,
     ).putBoolean(
-        visualProfileKey(layout, TOP_CHARGING_ICON_ON_LEFT_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_ON_LEFT_KEY),
         cfg.topChargingIconOnLeft,
     ).putBoolean(
-        visualProfileKey(layout, TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY),
         cfg.topChargingIconFollowsBatteryColor,
     ).putFloat(
         visualProfileKey(layout, BATTERY_TOP_TEXT_SCALE_KEY),
@@ -124,7 +124,7 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY),
         cfg.bothSidesSignalDotOffsetY,
     ).putFloat(
-        visualProfileKey(layout, TOP_CHARGING_ICON_SCALE_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_SCALE_KEY),
         cfg.topChargingIconScale,
     )
 }

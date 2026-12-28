@@ -16,7 +16,7 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.system.ComparisonMetric
 import com.chaners.guiyuan.system.ComparisonStatus
 import com.chaners.guiyuan.system.ComparisonValue
-import com.chaners.guiyuan.system.PerformanceHistoryComparison
+import com.chaners.guiyuan.system.PerfHistoryComparison
 import com.chaners.guiyuan.system.PerformanceResultSnapshot
 import com.chaners.guiyuan.ui.components.UiOverlayBottomSheet
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -26,8 +26,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun PerformanceComparisonSheet(
-    overlay: HistoryOverlay<PerformanceHistoryComparison>,
-    comparison: PerformanceHistoryComparison,
+    overlay: HistoryOverlay<PerfHistoryComparison>,
+    comparison: PerfHistoryComparison,
 ) {
     val scroll = rememberScrollState()
     UiOverlayBottomSheet(
@@ -55,7 +55,7 @@ internal fun PerformanceComparisonSheet(
 }
 
 @Composable
-private fun ComparisonIdentityCard(comparison: PerformanceHistoryComparison) {
+private fun ComparisonIdentityCard(comparison: PerfHistoryComparison) {
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
             title = stringResource(comparison.status.titleRes()),

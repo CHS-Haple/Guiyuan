@@ -17,7 +17,7 @@ import com.chaners.guiyuan.xposed.network.SysUiNetworkSource.WIFI_LOCATION_VIEW_
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.ICON_RESOURCE_CLASS_NAME
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.IconResourceIdAccessor
 import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.WIFI_ICON_VISIBLE_CLASS_NAME
-import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.resolveIconResourceIdAccessor
+import com.chaners.guiyuan.xposed.network.WifiNativeSemantic.resolveIconResIdAccessor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 
@@ -81,7 +81,7 @@ internal object NetworkNativeHookContract {
             }
         val iconResourceIdAccessor =
             atStage("wifi.resolve.iconResourceIdAccessor") {
-                resolveIconResourceIdAccessor(iconResourceClass)
+                resolveIconResIdAccessor(iconResourceClass)
             }
         val emitter = resolveWifiEmitter(classLoader)
         val wifiIconGetter =

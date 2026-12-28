@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLongArray
  */
 internal enum class RedrawOrigin { MODEL, TINT, VISUAL, VIEWPORT, OTHER }
 
-internal object PerformanceActivityCounters {
+internal object PerfActivityCounters {
     internal class Active(request: ActivityRequest, val beganMs: Long, val clock: PerformanceProbeClock) {
         @Volatile
         var request = request

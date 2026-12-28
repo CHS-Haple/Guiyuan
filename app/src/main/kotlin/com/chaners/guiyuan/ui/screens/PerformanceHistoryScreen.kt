@@ -92,7 +92,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     val listState = rememberLazyListState()
     val view = HistoryPageView(history, selecting, historyBusy, busy, interaction)
     val snackbar = remember { SnackbarHostState() }
-    val dispatcher = rememberPerformanceReportDispatcher(snackbar)
+    val dispatcher = rememberPerfReportDispatcher(snackbar)
     val confirmDelete = rememberHistoryDeleteAction(historyAccess, view, interaction, snackbar, onSelectingChange)
 
     // Consume selection-mode Back before NavDisplay starts a page-pop animation.
@@ -198,7 +198,7 @@ private fun HistoryToolbar(view: HistoryPageView, interaction: HistoryPageIntera
 private fun HistoryOverlays(
     view: HistoryPageView,
     interaction: HistoryPageInteraction,
-    dispatcher: PerformanceReportDispatcher,
+    dispatcher: PerfReportDispatcher,
     confirmDelete: () -> Unit,
 ) {
     val details = interaction.details
@@ -226,7 +226,7 @@ private fun HistoryOverlays(
 private fun LazyListScope.historyRows(
     view: HistoryPageView,
     interaction: HistoryPageInteraction,
-    dispatcher: PerformanceReportDispatcher,
+    dispatcher: PerfReportDispatcher,
     onSelectingChange: (Boolean) -> Unit,
 ) {
     if (view.visible.isNotEmpty()) {

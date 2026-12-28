@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 
-internal data class SandboxNetworkOptions(
+internal data class SandboxNetOptions(
     val networkMode: List<String>,
     val dataSim: List<String>,
     val dualSim: List<String>,
@@ -20,16 +20,16 @@ internal data class SandboxBatteryOptions(
 )
 
 internal data class PreviewSandboxOptions(
-    val network: SandboxNetworkOptions,
+    val network: SandboxNetOptions,
     val battery: SandboxBatteryOptions,
 )
 
 @Composable
 internal fun previewSandboxOptions(): PreviewSandboxOptions =
-    PreviewSandboxOptions(sandboxNetworkOptions(), sandboxBatteryOptions())
+    PreviewSandboxOptions(sandboxNetOptions(), sandboxBatteryOptions())
 
 @Composable
-private fun sandboxNetworkOptions(): SandboxNetworkOptions {
+private fun sandboxNetOptions(): SandboxNetOptions {
     val networkModeOptions =
         listOf(
             stringResource(R.string.home_preview_network_none),
@@ -74,7 +74,7 @@ private fun sandboxNetworkOptions(): SandboxNetworkOptions {
         stringResource(R.string.home_preview_activity_idle),
     )
 
-    return SandboxNetworkOptions(
+    return SandboxNetOptions(
         networkModeOptions, dataSimOptions, dualSimOptions, mobileNetworkChoices,
         mobileNetworkOptions, wifiOptions, networkActivityOptions,
     )

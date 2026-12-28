@@ -29,7 +29,7 @@ internal object NativeStatusObserver {
 
     private inline fun reportEvent(message: () -> String) {
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onEvent?.invoke(message())
+            diagnostics?.takeIf { it.isDetailedDiagEnabled() }?.onEvent?.invoke(message())
         }
     }
 
@@ -487,7 +487,7 @@ internal object NativeStatusObserver {
     }
 
     @Synchronized
-    fun currentAppliedStatusIconTint(): Int? =
+    fun appliedStatusIconTint(): Int? =
         readTintEvidence(activeGroup?.get()).applied(lastDelivery.presentation.appliedTint)
 
     private fun refreshStatusPresentationLocked(
@@ -532,7 +532,7 @@ internal object NativeStatusObserver {
         tint: TintEvidence,
     ) {
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            val emit = diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onStatusPresentation
+            val emit = diagnostics?.takeIf { it.isDetailedDiagEnabled() }?.onStatusPresentation
             if (emit != null) {
                 val authority = when {
                     tint.locationAware != null -> "dispatcher-location-aware"

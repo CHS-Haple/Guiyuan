@@ -77,7 +77,7 @@ internal fun AboutReleaseCheckPreference(check: AboutReleaseCheck) {
 }
 
 @Composable
-internal fun AutoCheckUpdatesPreference() {
+internal fun AutoUpdateCheckPref() {
     val updates = (LocalContext.current.applicationContext as GyApplication).releaseUpdates
     SwitchPreference(
         title = stringResource(R.string.update_auto),

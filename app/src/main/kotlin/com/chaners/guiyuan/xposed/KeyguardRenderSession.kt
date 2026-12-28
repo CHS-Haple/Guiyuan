@@ -33,7 +33,7 @@ internal object KeyguardRenderSession {
     // Match Home and CC: one callback route per attaching renderer generation.
     internal class Sinks(
         val onEvent: (String) -> Unit,
-        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
+        val isDetailedDiagEnabled: () -> Boolean = { true },
         val onReadinessChanged: ((Boolean) -> Unit)? = null,
     )
 
@@ -102,7 +102,7 @@ internal object KeyguardRenderSession {
             Session(
                 resolved = resolved,
                 onEvent = sinks.onEvent,
-                isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
+                isDetailedDiagEnabled = sinks.isDetailedDiagEnabled,
                 scene = scene,
                 initialFeatureEnabled = featureEnabled,
                 onReadinessChanged = sinks.onReadinessChanged,
@@ -166,7 +166,7 @@ internal object KeyguardRenderSession {
     }
 
     @Synchronized
-    fun currentTransitionSourceWitness(): TransitionSourceWitness? =
+    fun currentSourceWitness(): TransitionSourceWitness? =
         current?.transitionSourceWitness()
 
     @Synchronized
@@ -221,7 +221,7 @@ internal object KeyguardRenderSession {
     private class Session(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         private val onEvent: (String) -> Unit,
-        private val isDetailedDiagnosticsEnabled: () -> Boolean,
+        private val isDetailedDiagEnabled: () -> Boolean,
         private var scene: Scene,
         initialFeatureEnabled: Boolean,
         private var onReadinessChanged: ((Boolean) -> Unit)?,
@@ -444,7 +444,7 @@ internal object KeyguardRenderSession {
                 return
             }
 
-            if (isDetailedDiagnosticsEnabled()) {
+            if (isDetailedDiagEnabled()) {
                 aodDraw = AodDraw.WAITING
                 aodShown = false
                 observeAodVisibility(renderView)
@@ -620,7 +620,7 @@ internal object KeyguardRenderSession {
         }
 
         private fun layoutProbe() =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
 
         private fun updateAnchorLayout() {
             if (!resolveNativeAnchor(anchorRect)) {
@@ -724,7 +724,7 @@ internal object KeyguardRenderSession {
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (isDetailedDiagnosticsEnabled()) onEvent(message())
+                if (isDetailedDiagEnabled()) onEvent(message())
             }
         }
     }

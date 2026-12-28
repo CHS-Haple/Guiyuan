@@ -110,7 +110,7 @@ internal object SysUiCcSource {
         val handled = dispatchRuntimeCallback(
             callback = {
                 val visible = chain.getArg(0) as? Boolean
-                if (visible != null) PerformanceActivityCounters.ccVisibilityReceived(visible)
+                if (visible != null) PerfActivityCounters.ccVisibilityReceived(visible)
                 homeEligible = CcNativeEventPolicy.allowsHome(visible)
                 // One native header witness for this visibility event.
                 val contract = if (visible == true) anchorContract else null
@@ -195,7 +195,7 @@ internal object SysUiCcSource {
                     CcNativeEventPolicy.nativeFraction(
                         (chain.getArg(0) as? Number)?.toFloat(),
                     )
-                PerformanceActivityCounters.ccFractionReceived(fraction)
+                PerfActivityCounters.ccFractionReceived(fraction)
                 val contract = anchorContract
                 val header = contract?.headerFromCallback(chain.thisObject)
                 val transitionEndpoints =

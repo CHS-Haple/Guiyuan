@@ -303,7 +303,7 @@ internal fun DiagnosticsScreen(
             texts = refreshTexts,
         ),
         overlay = {
-            DiagnosticsClearHistoryDialog(
+            ClearDiagHistoryDialog(
                 show = clearConfirmOpen,
                 busy = clearingHistory,
                 onDismiss = { clearConfirmOpen = false },
@@ -312,7 +312,7 @@ internal fun DiagnosticsScreen(
         },
     ) {
         diagnosticsLogItems(
-            view = DiagnosticsLogPresentation(
+            view = DiagLogPresentation(
                 snapshot = snapshot,
                 filteredLog = filteredLog,
                 captureStatus = captureStatus,

@@ -35,7 +35,7 @@ internal data class PreparationCheck(
 )
 
 @Composable
-internal fun rememberPerformancePreparationCheck(
+internal fun rememberPerfPrepCheck(
     plan: PerformancePlan,
     attempt: Int,
     session: PerformanceSession,
@@ -57,7 +57,7 @@ internal fun rememberPerformancePreparationCheck(
 }
 
 @Composable
-internal fun PerformancePreparationContent(
+internal fun PerfPrepContent(
     plan: PerformancePlan,
     check: PreparationCheck,
     help: GuidePermissionHelp,
@@ -68,7 +68,7 @@ internal fun PerformancePreparationContent(
 }
 
 @Composable
-internal fun PerformancePreparationFooter(check: PreparationCheck, onRefresh: () -> Unit, onStart: () -> Unit) {
+internal fun PerfPrepFooter(check: PreparationCheck, onRefresh: () -> Unit, onStart: () -> Unit) {
     val ready = !check.checking && check.access == true && check.moduleAccess == true && check.issue == null
     TaskStageButton(
         text = stringResource(

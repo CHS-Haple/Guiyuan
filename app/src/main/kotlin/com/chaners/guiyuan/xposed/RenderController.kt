@@ -22,7 +22,7 @@ internal class RenderController(
     ): ModelUpdate {
         val defaultDataSubscriptionId =
             SysUiDefaultDataSubSource.currentSubscriptionId()
-        val real = PerformanceRenderCounters.measureModel(surface) {
+        val real = PerfRenderCounters.measureModel(surface) {
             RenderModel.from(
                 snapshot = snapshot,
                 presentation = PresentationStore.snapshot(),
@@ -38,7 +38,7 @@ internal class RenderController(
         val model = candidate?.let { preview ?: it }
 
         if (model != previous) {
-            PerformanceRenderCounters.modelChanged(surface, previous, model, preview != null)
+            PerfRenderCounters.modelChanged(surface, previous, model, preview != null)
             stableModel = model
             if (model != null) view.setModel(model, trace)
         }

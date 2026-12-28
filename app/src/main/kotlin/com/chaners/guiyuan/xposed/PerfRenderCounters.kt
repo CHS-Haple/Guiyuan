@@ -6,13 +6,13 @@ import com.chaners.guiyuan.performance.ModelField
 import com.chaners.guiyuan.performance.SlowPath
 import com.chaners.guiyuan.performance.SlowPathEvidence
 
-/** Existing model and render receipt paths; observation ownership stays with PerformanceActivityCounters. */
-internal object PerformanceRenderCounters {
+/** Existing model and render receipt paths; observation ownership stays with PerfActivityCounters. */
+internal object PerfRenderCounters {
     internal inline fun <T> measureModel(surface: ModelSurface? = null, block: () -> T): T =
         measurePath(ActivityMetric.MODEL_EVALUATIONS, surface, block)
 
     fun modelChanged(surface: ModelSurface, before: RenderModel?, after: RenderModel?, preview: Boolean) {
-        val session = PerformanceActivityCounters.currentObservation ?: return
+        val session = PerfActivityCounters.currentObservation ?: return
         if (!session.receiptAllowed()) return
         session.values.incrementAndGet(ActivityMetric.MODEL_CHANGED.ordinal)
         session.modelSurfaces.incrementAndGet(surface.ordinal)
@@ -25,18 +25,18 @@ internal object PerformanceRenderCounters {
     }
 
     fun redrawRequested(origin: RedrawOrigin = RedrawOrigin.OTHER) {
-        val session = PerformanceActivityCounters.currentObservation ?: return
+        val session = PerfActivityCounters.currentObservation ?: return
         if (!session.receiptAllowed()) return
         session.values.incrementAndGet(ActivityMetric.REDRAW_REQUESTS.ordinal)
         session.redrawOrigins.incrementAndGet(origin.ordinal)
     }
 
     fun directTransitionInvalidation() {
-        PerformanceActivityCounters.currentObservation?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size)
+        PerfActivityCounters.currentObservation?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size)
     }
 
     fun visibilityRedraw(revealed: Boolean) {
-        PerformanceActivityCounters.currentObservation?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
+        PerfActivityCounters.currentObservation?.takeIf { it.receiptAllowed() }?.redrawOrigins?.incrementAndGet(RedrawOrigin.entries.size + if (revealed) 1 else 2)
     }
 
     internal inline fun <T> measureDraw(surface: ModelSurface? = null, block: () -> T): T =
@@ -49,7 +49,7 @@ internal object PerformanceRenderCounters {
 
     // The disabled path never reads the clock or allocates a lambda.
     private inline fun <T> measurePath(metric: ActivityMetric, surface: ModelSurface?, block: () -> T): T {
-        val session = PerformanceActivityCounters.currentObservation ?: return block()
+        val session = PerfActivityCounters.currentObservation ?: return block()
         val started = session.clock.nowNs()
         if (!session.withinLease(started)) return block()
         val model = metric == ActivityMetric.MODEL_EVALUATIONS
@@ -57,7 +57,7 @@ internal object PerformanceRenderCounters {
         val result = block()
         val ended = session.clock.nowNs()
         val elapsed = ended - started
-        if (PerformanceActivityCounters.currentObservation === session && session.withinLease(ended)) {
+        if (PerfActivityCounters.currentObservation === session && session.withinLease(ended)) {
             if (!model) session.values.incrementAndGet(metric.ordinal)
             (if (model) session.modelTiming else session.drawTiming).record(elapsed)
             if (elapsed >= SlowPathEvidence.THRESHOLD_NS) {

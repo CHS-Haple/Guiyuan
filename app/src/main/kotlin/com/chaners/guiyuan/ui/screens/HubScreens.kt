@@ -53,7 +53,7 @@ import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
 import com.chaners.guiyuan.ui.components.topBarBackdropSource
 import com.chaners.guiyuan.ui.layout.pageContentPadding
 import com.chaners.guiyuan.ui.layout.pageScrollEffects
-import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
+import com.chaners.guiyuan.ui.layout.rememberOverscrollCallback
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
@@ -102,7 +102,7 @@ internal fun HubPage(
     val canScroll = listState.canScrollBackward || listState.canScrollForward
     val railProgress = LocalGlassRailProgress.current
     val density = LocalDensity.current
-    val onOverscrollChanged = rememberPageOverscrollCallback(scrollBehavior)
+    val onOverscrollChanged = rememberOverscrollCallback(scrollBehavior)
     val topBarBackdrop = rememberTopBarBackdrop()
     val searchExpanded = search?.active == true
     val searchMotion = rememberOs4SearchMotion(searchExpanded)
@@ -263,8 +263,8 @@ private fun rememberHubPageScroll(search: PageSearch?): HubPageScroll {
     val resultsState = rememberLazyListState()
     // A rotation invalidates row heights; search has separate list and cache owners.
     val orientation = LocalConfiguration.current.orientation
-    val browsingIndicator = rememberStableScrollBarAdapter(browsingState, orientation)
-    val resultsIndicator = rememberStableScrollBarAdapter(resultsState, search?.query to orientation)
+    val browsingIndicator = rememberStableScrollAdapter(browsingState, orientation)
+    val resultsIndicator = rememberStableScrollAdapter(resultsState, search?.query to orientation)
     val filtering = search?.filtering == true
     val listState = if (filtering) resultsState else browsingState
     val browsingScroll = MiuixScrollBehavior()

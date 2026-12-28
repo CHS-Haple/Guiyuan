@@ -280,7 +280,7 @@ internal class RenderView(
                 startCenterTransition(checkNotNull(previous))
 
             CenterTransitionPolicy.Decision.KEEP -> {
-                if (!preview) PerformanceRenderCounters.directTransitionInvalidation()
+                if (!preview) PerfRenderCounters.directTransitionInvalidation()
                 invalidate()
             }
 
@@ -303,7 +303,7 @@ internal class RenderView(
                         centerTransitionFraction =
                             (animator.animatedValue as Float)
                                 .coerceIn(0f, 1f)
-                        if (!preview) PerformanceRenderCounters.directTransitionInvalidation()
+                        if (!preview) PerfRenderCounters.directTransitionInvalidation()
                         invalidate()
                     }
                     addListener(
@@ -313,7 +313,7 @@ internal class RenderView(
                                     centerTransitionAnimator = null
                                     previousCenterIndicator = null
                                     centerTransitionFraction = 1f
-                                    if (!preview) PerformanceRenderCounters.directTransitionInvalidation()
+                                    if (!preview) PerfRenderCounters.directTransitionInvalidation()
                                     invalidate()
                                 }
                             }
@@ -355,11 +355,11 @@ internal class RenderView(
     }
 
     internal fun recordVisibilityRedraw(revealed: Boolean) {
-        if (!preview) PerformanceRenderCounters.visibilityRedraw(revealed)
+        if (!preview) PerfRenderCounters.visibilityRedraw(revealed)
     }
 
     private fun requestRedraw(origin: RedrawOrigin) {
-        if (!preview) PerformanceRenderCounters.redrawRequested(origin)
+        if (!preview) PerfRenderCounters.redrawRequested(origin)
         if (Looper.myLooper() === Looper.getMainLooper()) {
             invalidate()
         } else {
@@ -380,7 +380,7 @@ internal class RenderView(
         if (preview) {
             drawCurrentModel(canvas, current, tint, currentVisual)
         } else {
-            PerformanceRenderCounters.measureDraw(diagnosticSurface) { drawCurrentModel(canvas, current, tint, currentVisual) }
+            PerfRenderCounters.measureDraw(diagnosticSurface) { drawCurrentModel(canvas, current, tint, currentVisual) }
         }
         callbacks?.onModelDrawn?.invoke(current)
         callbacks?.onDrawn?.invoke(this)

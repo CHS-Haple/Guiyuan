@@ -77,7 +77,7 @@ internal data class SchemeOverviewModel(
     val canCreateCustom: Boolean,
 )
 
-internal data class SchemeSheetPresentation(
+internal data class SchemeSheetUi(
     val show: Boolean,
     val backdrop: LayerBackdrop?,
     val allowDismiss: Boolean,
@@ -92,7 +92,7 @@ internal data class SchemeOverviewActions(
 
 @Composable
 internal fun BatterySchemeOverview(
-    presentation: SchemeSheetPresentation,
+    presentation: SchemeSheetUi,
     model: SchemeOverviewModel,
     actions: SchemeOverviewActions,
 ) {
@@ -136,7 +136,7 @@ internal fun BatterySchemeOverview(
         onDismissRequest = onDismissRequest,
         onDismissFinished = { if (!show) retained = false },
         headerBottomContent = {
-            SchemeOverviewIndicator(pages, pagerState, target)
+            SchemeIndicator(pages, pagerState, target)
         },
         scrollOffset = currentScrollOffset,
     ) { innerPadding ->

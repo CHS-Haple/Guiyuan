@@ -8,7 +8,7 @@ import com.chaners.guiyuan.xposed.network.SysUiDefaultDataSubSource
 internal object SysUiCoreRuntime {
     internal data class AttachResult(
         val airplaneReady: Boolean,
-        val defaultDataSubscriptionReady: Boolean,
+        val defaultDataSubReady: Boolean,
         val connectivityReady: Boolean,
     )
 
@@ -16,7 +16,7 @@ internal object SysUiCoreRuntime {
     fun attach(
         context: Context,
         onAirplaneMode: (Boolean) -> Unit,
-        onDefaultDataSubscriptionChanged: (Int) -> Unit,
+        onDefaultDataSubChanged: (Int) -> Unit,
         onConnectivityState: (SysUiConnectivitySource.State) -> Unit,
         onEvent: ((String) -> Unit)?,
     ): AttachResult {
@@ -37,11 +37,11 @@ internal object SysUiCoreRuntime {
                     onEvent = onEvent,
                 )
             }
-        val defaultDataSubscriptionReady =
+        val defaultDataSubReady =
             attachSource("defaultDataSubscription") {
                 SysUiDefaultDataSubSource.attach(
                     context = context,
-                    onChanged = onDefaultDataSubscriptionChanged,
+                    onChanged = onDefaultDataSubChanged,
                     onEvent = onEvent,
                 )
             }
@@ -55,7 +55,7 @@ internal object SysUiCoreRuntime {
             }
         return AttachResult(
             airplaneReady = airplaneReady,
-            defaultDataSubscriptionReady = defaultDataSubscriptionReady,
+            defaultDataSubReady = defaultDataSubReady,
             connectivityReady = connectivityReady,
         )
     }

@@ -5,9 +5,9 @@ import com.chaners.guiyuan.settings.RuntimeSnapshot
 
 /** Read-only checks; the session remains the sole owner of state transitions. */
 internal class PerformanceSessionChecks(
-    private val environment: PerformanceSessionEnvironment,
+    private val environment: PerfSessionEnv,
     private val selectedPlan: () -> PerformancePlan,
-    private val activityClient: PerformanceActivityClient?,
+    private val activityClient: PerfActivityClient?,
 ) {
     /** Refresh only on an explicit preparation action; never rewrite a completed result. */
     @MainThread

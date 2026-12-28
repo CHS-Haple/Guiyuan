@@ -19,14 +19,14 @@ import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MAX
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 
-internal data class FeaturesSettingsResources(
+internal data class FeatureSettingsData(
     val featureRepo: FeatureRepo,
     val feature: FeatureCfg,
     val visualRepo: VisualRepo,
     val visual: VisualCfg,
 )
 
-internal data class FeaturesBatteryResources(
+internal data class FeatureBatteryData(
     val repository: BatterySchemeRepo,
     val schemes: BatteryColorSchemeLibrary,
     val mobileWeight: FeatureWeightUi,
@@ -34,13 +34,13 @@ internal data class FeaturesBatteryResources(
     val wifiStandardWeight: FeatureWeightUi,
 )
 
-internal data class FeaturesScreenResources(
-    val settings: FeaturesSettingsResources,
-    val battery: FeaturesBatteryResources,
+internal data class FeatureResources(
+    val settings: FeatureSettingsData,
+    val battery: FeatureBatteryData,
 )
 
 @Composable
-internal fun rememberFeaturesScreenResources(): FeaturesScreenResources {
+internal fun rememberFeatureResources(): FeatureResources {
     val context = LocalContext.current.applicationContext
     val featureRepo = remember(context) { FeatureRepo(context) }
     val feature by featureRepo.settings.collectAsState(initial = featureRepo.current())
@@ -67,8 +67,8 @@ internal fun rememberFeaturesScreenResources(): FeaturesScreenResources {
     )
     val schemeRepo = remember(context) { BatterySchemeRepo(context) }
     val schemes by schemeRepo.library.collectAsState(initial = schemeRepo.current())
-    return FeaturesScreenResources(
-        settings = FeaturesSettingsResources(featureRepo, feature, visualRepo, visual),
-        battery = FeaturesBatteryResources(schemeRepo, schemes, mobileWeight, batteryWeight, wifiStandardWeight),
+    return FeatureResources(
+        settings = FeatureSettingsData(featureRepo, feature, visualRepo, visual),
+        battery = FeatureBatteryData(schemeRepo, schemes, mobileWeight, batteryWeight, wifiStandardWeight),
     )
 }

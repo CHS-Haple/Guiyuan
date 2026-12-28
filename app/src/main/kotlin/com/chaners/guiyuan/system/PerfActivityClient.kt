@@ -24,7 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** No permanently running work: one request, one bounded wait, one log snapshot. */
-internal class PerformanceActivityClient(
+internal class PerfActivityClient(
     service: () -> XposedService?,
 ) {
     private val requests = ActivityRequestTransport(service)

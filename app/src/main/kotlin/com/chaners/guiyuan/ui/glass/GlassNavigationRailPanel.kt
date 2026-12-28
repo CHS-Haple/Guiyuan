@@ -157,7 +157,7 @@ private fun RailPanelColors.withLiquidIndicator(
 
 /** One interaction/scroll owner retained throughout the rail morph. */
 internal class RailPanelPointer(
-    val interaction: NavigationRailInteraction,
+    val interaction: NavRailInteraction,
     val expanded: androidx.compose.runtime.State<Boolean>,
     val headerBottom: androidx.compose.runtime.State<() -> Float>,
     val onSelect: androidx.compose.runtime.State<(Int) -> Unit>,
@@ -169,7 +169,7 @@ internal class RailPanelPointer(
 private fun rememberRailPanelInteraction(
     geometry: RailPanelGeometry,
     selection: RailPanelSelection,
-): NavigationRailInteraction {
+): NavRailInteraction {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val widths = remember(geometry.tabWidths, density) {
@@ -178,7 +178,7 @@ private fun rememberRailPanelInteraction(
     val startPx = with(density) { geometry.contentStart.roundToPx().toFloat() }
     val endPx = with(density) { RailCollapsedEndPadding.toPx() }
     val interaction = remember(widths.size, startPx, endPx, scope) {
-        NavigationRailInteraction(widths, startPx, endPx, selection.selectedIndex, scope)
+        NavRailInteraction(widths, startPx, endPx, selection.selectedIndex, scope)
     }
     val selectedIndex = selection.selectedIndex
     val pressed = interaction.pressedIndex >= 0
@@ -260,7 +260,7 @@ private fun RailPanelContents(
     geometry: RailPanelGeometry,
     motion: RailPanelMotion,
     colors: RailPanelColors,
-    interaction: NavigationRailInteraction,
+    interaction: NavRailInteraction,
 ) {
     val state = context.state
     val rowProgress = motion.rowProgress

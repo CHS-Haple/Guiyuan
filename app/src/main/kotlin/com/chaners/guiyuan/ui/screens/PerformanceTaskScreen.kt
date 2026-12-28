@@ -141,13 +141,13 @@ private fun PerformanceTaskPage(
     val snackbar = remember { SnackbarHostState() }
     val historyAccess = session.historyAccess
     val historyBusy by historyAccess.historyBusy.collectAsState()
-    val report = rememberPerformanceReportActions(result?.state, result?.reportContext, snackbar)
+    val report = rememberPerfReportActions(result?.state, result?.reportContext, snackbar)
         .let { it.copy(enabled = it.enabled && !historyBusy && display.resultAvailable) }
     val deletion = remember { HistoryOverlay<HistoryDeletion>() }
     var pendingDetailDeletion by remember { mutableStateOf<String?>(null) }
     val (details, onDetailsChange, _, _, _, onBack) = actions
     val check = if (!busy && terminal == null) {
-        rememberPerformancePreparationCheck(plan, attempt, session) {
+        rememberPerfPrepCheck(plan, attempt, session) {
             snapshotFlow { nav.role == NavRole.Top && !nav.isRunning }.first { it }
         }
     } else null
@@ -205,7 +205,7 @@ private fun PerformanceTaskFooter(
         when {
             display.busy -> PerformanceExecutionFooter(display.state, session)
             display.terminal != null -> PerformanceTerminalFooter(display.terminal, actions.onRetry, actions.onBack)
-            check != null -> PerformancePreparationFooter(check, actions.onRefresh, actions.onStart)
+            check != null -> PerfPrepFooter(check, actions.onRefresh, actions.onStart)
         }
     }
 }
@@ -213,7 +213,7 @@ private fun PerformanceTaskFooter(
 @Composable
 private fun TerminalReportMenu(
     result: PerformanceResultSnapshot,
-    report: PerformanceReportActions,
+    report: PerfReportActions,
     deletion: HistoryOverlay<HistoryDeletion>,
 ) {
     PerformanceReportMenu(
@@ -238,7 +238,7 @@ private fun PerformanceTaskContent(
         when {
             busy -> PerformanceExecutionContent(state, session)
             terminal != null -> PerformanceTerminalContent(terminal, onDetails)
-            check != null -> PerformancePreparationContent(plan, check, help)
+            check != null -> PerfPrepContent(plan, check, help)
         }
         Spacer(Modifier.height(24.dp))
     }

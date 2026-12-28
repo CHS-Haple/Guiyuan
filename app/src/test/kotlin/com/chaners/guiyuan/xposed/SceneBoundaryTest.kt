@@ -283,7 +283,7 @@ class SceneHomeAodFallbackTest {
     @Test
     fun disabledAodHomeFallbackRequiresHomeOriginAndOwnership() {
         assertTrue(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
+            SceneAodBoundaryPolicy.shouldArmAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = false,
@@ -292,7 +292,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
+            SceneAodBoundaryPolicy.shouldArmAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = false,
@@ -301,7 +301,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
+            SceneAodBoundaryPolicy.shouldArmAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = false,
@@ -310,7 +310,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            SceneAodBoundaryPolicy.shouldArmHomeNativeAodFallback(
+            SceneAodBoundaryPolicy.shouldArmAodFallback(
                 featureEnabled = true,
                 keyguardEnabled = true,
                 aodEnabled = true,
@@ -323,7 +323,7 @@ class SceneHomeAodFallbackTest {
     @Test
     fun disabledAodHomeFallbackConsumesOnNativeAnimationNotKeyguard() {
         assertTrue(
-            ScenePolicy.shouldConsumeHomeNativeAodFallback(
+            ScenePolicy.shouldConsumeAodFallback(
                 candidateActive = true,
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 toAod = true,
@@ -331,7 +331,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldConsumeHomeNativeAodFallback(
+            ScenePolicy.shouldConsumeAodFallback(
                 candidateActive = true,
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 toAod = false,
@@ -339,7 +339,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldConsumeHomeNativeAodFallback(
+            ScenePolicy.shouldConsumeAodFallback(
                 candidateActive = false,
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 toAod = true,
@@ -351,7 +351,7 @@ class SceneHomeAodFallbackTest {
     @Test
     fun disabledAodDirectTargetReleasesOnlyArmedHomeFallback() {
         assertTrue(
-            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
                 homeOwnedAtFullAodStart = true,
@@ -359,7 +359,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
                 homeOwnedAtFullAodStart = true,
@@ -367,7 +367,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = false,
                 homeOwnedAtFullAodStart = true,
@@ -375,7 +375,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
                 homeOwnedAtFullAodStart = true,
@@ -383,7 +383,7 @@ class SceneHomeAodFallbackTest {
             ),
         )
         assertFalse(
-            ScenePolicy.shouldReleaseHomeKeyguardForNativeAod(
+            ScenePolicy.shouldReleaseHomeKeyguardForAod(
                 settings = FeatureCfg(enabled = true, keyguard = true, aod = false),
                 homeNativeAodFallbackCandidate = true,
                 homeOwnedAtFullAodStart = false,

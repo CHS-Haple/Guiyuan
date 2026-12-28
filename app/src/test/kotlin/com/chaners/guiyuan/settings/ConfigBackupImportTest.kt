@@ -92,7 +92,7 @@ class ConfigBackupImportTest {
         assertEquals(BOTH_SIDES_BOTTOM_INFO_SCALE_MAX, visual.bothSidesActivityScale, 0f)
         assertEquals(NETWORK_TOP_OFFSET_MIN, visual.bothSidesActivityOffsetY, 0f)
         assertEquals(NETWORK_TOP_OFFSET_MAX, visual.bothSidesChargingOffsetY, 0f)
-        assertEquals(TOP_CHARGING_ICON_SCALE_MAX, visual.topChargingIconScale, 0f)
+        assertEquals(TOP_CHARGE_ICON_SCALE_MAX, visual.topChargingIconScale, 0f)
         assertEquals(COMBINED_SCALE_MAX, visual.combinedScale, 0f)
         assertEquals(OUTER_WEIGHT_SCALE_MAX, visual.outerWeightScale, 0f)
         assertEquals(WIFI_SIZE_SCALE_MAX, visual.wifiScale, 0f)

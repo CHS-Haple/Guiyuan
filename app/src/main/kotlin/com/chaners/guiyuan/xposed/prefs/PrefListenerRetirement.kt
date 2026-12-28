@@ -2,7 +2,7 @@ package com.chaners.guiyuan.xposed.prefs
 
 import android.content.SharedPreferences
 import com.chaners.guiyuan.xposed.RetirementGate
-import com.chaners.guiyuan.xposed.PerformanceOwnedWorkCounters
+import com.chaners.guiyuan.xposed.PerfOwnedWorkCounters
 import com.chaners.guiyuan.performance.OwnedActivityEvent
 
 // Keep the registered listener reachable until framework removal succeeds.
@@ -35,7 +35,7 @@ internal class PrefListenerRetirement(
                     succeeded = true
                     0
                 } finally {
-                    PerformanceOwnedWorkCounters.ownedActivity(if (succeeded) removed else failed)
+                    PerfOwnedWorkCounters.ownedActivity(if (succeeded) removed else failed)
                 }
             }
         }

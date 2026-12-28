@@ -13,7 +13,7 @@ internal data class SandboxUiActions(
     val onBack: () -> Unit,
 )
 
-internal data class SandboxNetworkActions(
+internal data class SandboxNetActions(
     val onAirplaneModeChange: (Boolean) -> Unit,
     val onNetworkModeChange: (PreviewNetworkMode) -> Unit,
     val onWifiStateChange: (PreviewWifiState) -> Unit,
@@ -33,7 +33,7 @@ internal data class SandboxSim2Actions(
     val onSim2NetworkChange: (PreviewMobileNetwork) -> Unit,
 )
 
-internal data class SandboxSimSelectionActions(
+internal data class SandboxSimSelectActions(
     val onDataSimChange: (PreviewDataSim) -> Unit,
     val onSimCardsChange: (PreviewSimCards) -> Unit,
 )
@@ -41,7 +41,7 @@ internal data class SandboxSimSelectionActions(
 internal data class SandboxSimActions(
     val first: SandboxSim1Actions,
     val second: SandboxSim2Actions,
-    val selection: SandboxSimSelectionActions,
+    val selection: SandboxSimSelectActions,
 )
 
 internal data class SandboxBatteryActions(
@@ -52,7 +52,7 @@ internal data class SandboxBatteryActions(
 
 internal data class PreviewSandboxActions(
     val ui: SandboxUiActions,
-    val network: SandboxNetworkActions,
+    val network: SandboxNetActions,
     val sims: SandboxSimActions,
     val battery: SandboxBatteryActions,
 )

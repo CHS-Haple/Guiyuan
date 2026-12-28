@@ -70,7 +70,7 @@ internal class NavigationActionControls(
 }
 
 /** One presentation for both optical surfaces, derived from the same live controls. */
-private data class NavigationActionPresentation(
+private data class NavActionPresentation(
     val label: String,
     val icon: VariableSymbol,
     val enabled: Boolean,
@@ -95,7 +95,7 @@ private data class NavigationActionPresentation(
 private fun LiquidNavigationAction(
     surface: NavigationActionSurface,
     mode: LiquidMode,
-    presentation: NavigationActionPresentation,
+    presentation: NavActionPresentation,
     pressLink: LiquidNavPressLink?,
     interactive: Boolean,
 ) {
@@ -164,7 +164,7 @@ internal fun NavigationTrailingAction(
     interactive: Boolean = true,
 ) {
     val reload = action == NavigationAction.HotReload
-    val presentation = NavigationActionPresentation(
+    val presentation = NavActionPresentation(
         label = stringResource(if (reload) R.string.hot_reload else R.string.feature_search),
         icon = if (reload) MiuixIcons.Symbol.Refresh else MiuixIcons.Symbol.Search,
         enabled = !reload || controls.hotReloadEnabled,

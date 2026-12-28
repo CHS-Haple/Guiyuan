@@ -19,7 +19,7 @@ internal object DiagLogSessions {
         return if (sessionId != null) {
             retainLatestTaggedSession(lines, tagged, sessionId)
         } else {
-            latestSessionFromLegacyMarkers(lines)
+            legacySessionFromMarkers(lines)
         }
     }
 
@@ -79,7 +79,7 @@ internal object DiagLogSessions {
             }
     }
 
-    private fun latestSessionFromLegacyMarkers(lines: List<String>): List<String> {
+    private fun legacySessionFromMarkers(lines: List<String>): List<String> {
         val buildToken = "build=" + BuildConfig.BUILD_ID
         val buildAnchor =
             lines.indexOfLast { line ->

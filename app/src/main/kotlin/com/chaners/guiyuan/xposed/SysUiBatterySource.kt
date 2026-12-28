@@ -69,7 +69,7 @@ internal object SysUiBatterySource {
         val onChargingIconResource: (Int) -> Unit,
         val onRuntimeFailure: (String, Throwable) -> Unit,
         val onEvent: ((String) -> Unit)?,
-        val isDetailedDiagnosticsEnabled: () -> Boolean,
+        val isDetailedDiagEnabled: () -> Boolean,
     )
 
     // Resolve every exact-ROM method before attempting the first Hook, so a
@@ -148,7 +148,7 @@ internal object SysUiBatterySource {
         fun report(message: () -> String) {
             val sink = sinks.onEvent ?: return
             SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[Battery]") {
-                if (sinks.isDetailedDiagnosticsEnabled()) sink(message())
+                if (sinks.isDetailedDiagEnabled()) sink(message())
             }
         }
 

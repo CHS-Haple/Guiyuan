@@ -28,7 +28,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun PreviewSandboxPrimarySection(
+internal fun SandboxPrimarySection(
     state: PreviewSandboxUiState,
     renderModel: RenderModel,
     visual: VisualCfg,
@@ -130,7 +130,7 @@ private fun SandboxNetworkContents(
         onCheckedChange = actions.network.onVpnVisibleChange,
         title = stringResource(R.string.home_preview_vpn),
         startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_vpn_key) },
-        insideMargin = SandboxPreferenceInsideMargin,
+        insideMargin = SandboxPrefInsideMargin,
     )
 }
 
@@ -166,7 +166,7 @@ private fun SandboxSimSelection(
                                         onDataSimChange(selected)
                                     }
                                 },
-                                insideMargin = SandboxPreferenceInsideMargin,
+                                insideMargin = SandboxPrefInsideMargin,
                                 maxHeight = 240.dp,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
@@ -197,7 +197,7 @@ private fun SandboxWifiControls(
                                 onSelectedIndexChange = { index ->
                                     PreviewWifiState.entries.getOrNull(index)?.let(onWifiStateChange)
                                 },
-                                insideMargin = SandboxPreferenceInsideMargin,
+                                insideMargin = SandboxPrefInsideMargin,
                                 maxHeight = 280.dp,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
@@ -210,7 +210,7 @@ private fun SandboxWifiControls(
                                 title = stringResource(R.string.home_preview_wifi_signal_title),
                                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_wifi) },
                                 valueText = signalValueText(state.wifiSignalLevel),
-                                insideMargin = SandboxPreferenceInsideMargin,
+                                insideMargin = SandboxPrefInsideMargin,
                                 valueRange = 0f..3f,
                                 steps = 2,
                                 showKeyPoints = true,
@@ -246,7 +246,7 @@ private fun SandboxWifiStandardControl(
                 if (standardEnabled) PreviewWifiStandard.entries.getOrNull(index)
                     ?.let(onChange)
             },
-            insideMargin = SandboxPreferenceInsideMargin,
+            insideMargin = SandboxPrefInsideMargin,
             maxHeight = 280.dp,
         )
     }
@@ -263,7 +263,7 @@ private fun SandboxMobileControls(
     val onSim2SignalLevelChange = actions.sims.second.onSim2SignalLevelChange
     val onSim2NetworkChange = actions.sims.second.onSim2NetworkChange
                         AnimatedPreferenceGroup(visible = state.mobileOptionsVisible && state.sim1Active) {
-                            SandboxMobileNetworkDropdown(
+                            SandboxMobileDropdown(
                                 titleRes = if (state.simCards == PreviewSimCards.BOTH) R.string.home_preview_sim1_network_title
                                     else R.string.home_preview_mobile_network_title,
                                 choices = choices.network.mobileChoices,
@@ -288,7 +288,7 @@ private fun SandboxMobileControls(
                         }
                         AnimatedPreferenceGroup(visible = state.sim2Active) {
                             AnimatedPreferenceGroup(visible = state.mobileOptionsVisible && state.sim2Active) {
-                                SandboxMobileNetworkDropdown(
+                                SandboxMobileDropdown(
                                     titleRes = R.string.home_preview_sim2_network_title,
                                     choices = choices.network.mobileChoices,
                                     options = choices.network.mobileOptions,
@@ -341,7 +341,7 @@ private fun SandboxActivityControls(
                                         ?.let(onNetworkActivityChange)
                                 }
                             },
-                            insideMargin = SandboxPreferenceInsideMargin,
+                            insideMargin = SandboxPrefInsideMargin,
                             maxHeight = 280.dp,
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -383,7 +383,7 @@ private fun previewSandboxBatteryRows(
             presentation = NumericSliderPresentation(
                 title = stringResource(R.string.home_preview_battery_level_title),
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
-                insideMargin = SandboxPreferenceInsideMargin,
+                insideMargin = SandboxPrefInsideMargin,
             ),
             range = NumericSliderRange(
                 valueRange = 0f..100f,

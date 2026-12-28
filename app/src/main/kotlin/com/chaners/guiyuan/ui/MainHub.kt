@@ -28,7 +28,7 @@ import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.ui.screens.ReleaseUpdateNotice
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
-import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
+import com.chaners.guiyuan.ui.glass.rememberGlassRailState
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
@@ -69,7 +69,7 @@ internal fun MainHub(
     val onRestart = { restartDialog.openIfAllowed(app) }
     val (glassNavigation, miuixBackdrop, navBackdrop, liquidBackdrop, railBackdrop, useGlassRail, useNativeRail, railContentWidth) =
         rememberHubNavigationLayout(appearance)
-    val railState = rememberGlassNavigationRailState()
+    val railState = rememberGlassRailState()
     val snapPageTransitions = rememberUpdatedState(useGlassRail && railState.expanded)
     val pageSelection = remember(pagerState, scope) {
         HubPagerSelection(pagerState, scope) { snapPageTransitions.value }

@@ -25,7 +25,7 @@ internal class NavigationRailSlot {
 }
 
 /** One press and one pair of indicator springs for the entire panel/capsule lifetime. */
-internal class NavigationRailInteraction(
+internal class NavRailInteraction(
     widths: List<Float>,
     val contentStart: Float,
     val endPadding: Float,

@@ -88,7 +88,7 @@ class GlassNavigationRailState(initialExpanded: Boolean) {
  * @param initialExpanded Whether the rail starts expanded.
  */
 @Composable
-fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavigationRailState = rememberSaveable(saver = GlassNavigationRailState.Saver) {
+fun rememberGlassRailState(initialExpanded: Boolean = true): GlassNavigationRailState = rememberSaveable(saver = GlassNavigationRailState.Saver) {
     GlassNavigationRailState(initialExpanded)
 }
 
@@ -125,7 +125,7 @@ internal fun GlassNavigationRail(
     destinations: GlassRailDestinations,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    state: GlassNavigationRailState = rememberGlassNavigationRailState(),
+    state: GlassNavigationRailState = rememberGlassRailState(),
     materialOverride: RailLiquidPaint? = null,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {

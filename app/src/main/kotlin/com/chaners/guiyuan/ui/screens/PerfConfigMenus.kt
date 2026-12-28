@@ -60,7 +60,7 @@ internal class PerformanceConfigMenu(
     var showHelp by mutableStateOf(false)
 }
 
-internal data class PerformanceConfigMenus(val scenario: PerformanceConfigMenu, val mode: PerformanceConfigMenu)
+internal data class PerfConfigMenus(val scenario: PerformanceConfigMenu, val mode: PerformanceConfigMenu)
 
 @Composable
 private fun rememberConfigMenu(titleRes: Int): PerformanceConfigMenu {
@@ -70,7 +70,7 @@ private fun rememberConfigMenu(titleRes: Int): PerformanceConfigMenu {
 }
 
 @Composable
-internal fun rememberPerformanceConfigMenus() = PerformanceConfigMenus(rememberConfigMenu(R.string.performance_scenario), rememberConfigMenu(R.string.performance_mode))
+internal fun rememberPerfConfigMenus() = PerfConfigMenus(rememberConfigMenu(R.string.performance_scenario), rememberConfigMenu(R.string.performance_mode))
 
 private data class ConfigOption(val title: String, val explanation: String)
 
@@ -95,7 +95,7 @@ private fun modeOptions() = listOf(
 )
 
 @Composable
-internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerformanceConfigMenus, enabled: Boolean) {
+internal fun PerformanceConfigRows(plan: PerformancePlan, menus: PerfConfigMenus, enabled: Boolean) {
     ConfigRow(
         selected = stringResource(plan.scenario.titleRes()),
         icon = R.drawable.ic_material_symbol_format_list_bulleted,
@@ -173,7 +173,7 @@ private fun ConfigRow(selected: String, @DrawableRes icon: Int, menu: Performanc
 
 @Composable
 internal fun PerformanceConfigPopups(
-    menus: PerformanceConfigMenus,
+    menus: PerfConfigMenus,
     plan: PerformancePlan,
     enabled: Boolean,
     onScenario: (PerformanceScenario) -> Unit,

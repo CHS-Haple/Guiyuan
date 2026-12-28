@@ -46,7 +46,7 @@ internal object CcRenderSession {
     // Retain the same callback routes from prearm through the resulting session.
     internal class Sinks(
         val onEvent: (String) -> Unit,
-        val isDetailedDiagnosticsEnabled: () -> Boolean,
+        val isDetailedDiagEnabled: () -> Boolean,
         val onProjectionReadinessChanged: (Boolean) -> Unit,
     )
 
@@ -257,7 +257,7 @@ internal object CcRenderSession {
             transferredCompactReady &&
                 SysUiPresentationOwner.adoptCcLayoutAfterHotReload() is SysUiPresentationOwner.Result.Active
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            if (sinks.isDetailedDiagnosticsEnabled()) {
+            if (sinks.isDetailedDiagEnabled()) {
                 sinks.onEvent(
                     if (adoptedCompact) {
                         "controlCenterProjection hotReloadRestore state=adopted-compact " +
@@ -492,7 +492,7 @@ internal object CcRenderSession {
 
         fun emit(message: String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message)
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message)
             }
         }
 
@@ -712,7 +712,7 @@ internal object CcRenderSession {
                         ),
                         handlers = SysUiPresentationOwner.CcPresentationHandlers(
                             onEvent = sinks.onEvent,
-                            isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
+                            isDetailedDiagEnabled = sinks.isDetailedDiagEnabled,
                             onFailNative = { reason ->
                                 setNativePresentationReady(
                                     ready = false,
@@ -888,7 +888,7 @@ internal object CcRenderSession {
         }
 
         private fun layoutProjection() =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
 
         private fun updateProjectionLayout() {
             if (retired) return
@@ -1044,7 +1044,7 @@ internal object CcRenderSession {
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message())
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message())
             }
         }
     }

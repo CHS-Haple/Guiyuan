@@ -16,19 +16,19 @@ import kotlinx.coroutines.launch
 
 /** App-process owner. All control/state writes are serialized on the main dispatcher. */
 internal class PerformanceSession(
-    measure: PerformanceCpuMeasurement,
+    measure: PerfCpuMeasurement,
     private val scope: CoroutineScope,
-    private val environment: PerformanceSessionEnvironment,
-    private val runtime: PerformanceRuntimeAccess? = null,
+    private val environment: PerfSessionEnv,
+    private val runtime: PerfRuntimeAccess? = null,
     private val prepare: suspend (PerformanceProtocol) -> Unit = { delay(it.preparationSeconds * 1_000L) },
     historyStore: PerformanceHistoryStore = PerformanceHistoryStore(),
 ) {
     constructor(
         context: Context,
-        activityClient: PerformanceActivityClient,
+        activityClient: PerfActivityClient,
         config: () -> RuntimeSnapshot,
     ) : this(
-        measure = object : PerformanceCpuMeasurement {
+        measure = object : PerfCpuMeasurement {
             override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
                 SystemUiCpuSampler.measure(context.applicationContext, duration, onWindowStarted)
 
@@ -36,8 +36,8 @@ internal class PerformanceSession(
                 SystemUiCpuSampler.measureManual(context.applicationContext, onWindowStarted, awaitEnd)
         },
         scope = CoroutineScope(Dispatchers.Main.immediate),
-        environment = AndroidPerformanceEnvironment(context.applicationContext, config),
-        runtime = PerformanceRuntimeAccess(context.applicationContext, activityClient),
+        environment = AndroidPerfEnv(context.applicationContext, config),
+        runtime = PerfRuntimeAccess(context.applicationContext, activityClient),
         historyStore = PerformanceHistoryStore(File(context.filesDir, "performance-history.json")),
     )
 
@@ -50,14 +50,14 @@ internal class PerformanceSession(
     private var job: Job? = null
     private var manualStop: CompletableDeferred<Unit>? = null
     private var observedEnvironmentChanges: MutableSet<PerformanceInterruption>? = null
-    val foreground = PerformanceForegroundLease(
+    val foreground = PerfForegroundLease(
         context = runtime?.context,
         isSessionActive = { job != null },
         onLost = { interrupt(PerformanceInterruption.BACKGROUND_UNAVAILABLE) },
     )
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
-    private val results = PerformanceSessionResults(historyStore, { busy.value }, runtime?.context)
+    private val results = PerfSessionResults(historyStore, { busy.value }, runtime?.context)
     val lastResult = results.lastResult
     val historyAccess: PerformanceHistoryAccess = results
 

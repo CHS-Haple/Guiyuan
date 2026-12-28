@@ -33,7 +33,7 @@ internal data class ComparisonValue(
     }
 }
 
-internal data class PerformanceHistoryComparison(
+internal data class PerfHistoryComparison(
     val earlier: PerformanceResultSnapshot,
     val later: PerformanceResultSnapshot,
     val status: ComparisonStatus,
@@ -43,14 +43,14 @@ internal data class PerformanceHistoryComparison(
 internal fun comparePerformanceHistory(
     earlier: PerformanceResultSnapshot,
     later: PerformanceResultSnapshot,
-): PerformanceHistoryComparison {
+): PerfHistoryComparison {
     val before = earlier.state as? PerformanceState.Finished
     val after = later.state as? PerformanceState.Finished
     val status = comparisonStatus(earlier, later, before, after)
     val activityComparable = before?.let(::activityWindowsComparable) == true &&
         after?.let(::activityWindowsComparable) == true
     val cpuComparable = before?.scenario != PerformanceScenario.CONTROL_CENTER || activityComparable
-    return PerformanceHistoryComparison(earlier, later, status, ComparisonMetric.entries.map { metric ->
+    return PerfHistoryComparison(earlier, later, status, ComparisonMetric.entries.map { metric ->
         val coverage = before?.let { completeTimingCoverage(it, metric) } == true &&
             after?.let { completeTimingCoverage(it, metric) } == true
         ComparisonValue(

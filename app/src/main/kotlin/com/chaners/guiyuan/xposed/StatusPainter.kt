@@ -18,7 +18,7 @@ import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.finiteIn
-import com.chaners.guiyuan.settings.TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
+import com.chaners.guiyuan.settings.TOP_CHARGE_ICON_RENDER_SCALE_REF
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryTopArcPolicy
 import com.chaners.guiyuan.settings.MOBILE_TYPE_BOTTOM_ZERO_REFERENCE
@@ -861,7 +861,7 @@ internal class StatusPainter(
                 centeredMobile -> centeredMobileBounds(outerGeometry, model.dualMobileLevels != null)
                 model.dualMobileLevels != null ->
                     dualMobileTransitionBounds(outerGeometry, visual.dualRowDotArrangement, visual.dualRowDotOffsetY)
-                else -> resolveSignalTransitionLayout(outerGeometry, model, visual.singleRowDotArrangement, visual.singleRowDotOffsetY).bounds
+                else -> signalTransitionLayout(outerGeometry, model, visual.singleRowDotArrangement, visual.singleRowDotOffsetY).bounds
             }
         specs +=
             TransitionComponentSpec(
@@ -1593,7 +1593,7 @@ internal class StatusPainter(
                     outerGeometry, visual.dualRowDotArrangement, visual.dualRowDotOffsetY,
                 )
             } else {
-                resolveSignalTransitionLayout(
+                signalTransitionLayout(
                     outerGeometry, model, visual.singleRowDotArrangement, visual.singleRowDotOffsetY,
                 ).bounds
             }
@@ -2211,7 +2211,7 @@ internal class StatusPainter(
         )
     }
 
-    fun transitionMobileTypeCurrentBounds(
+    fun transitionMobileTypeBounds(
         width: Int,
         height: Int,
         indicator: CenterIndicator.MobileType,
@@ -2258,7 +2258,7 @@ internal class StatusPainter(
         return mapNetworkTopTransitionBounds(baseLocal, nativeTransform, visual, indicator)
     }
 
-    fun transitionBatteryNumberCurrentBounds(
+    fun transitionBatteryNumberBounds(
         width: Int,
         height: Int,
         model: RenderModel,
@@ -3577,7 +3577,7 @@ internal class StatusPainter(
         return TransitionBounds(top.left, top.top, top.right, bottom.bottom)
     }
 
-    private fun resolveCenteredMobileTransitionLayout(
+    private fun centeredSignalTransitionLayout(
         geometry: OuterGeometry.Resolved,
         row: Int?,
     ): MobileSignalTransitionLayout {
@@ -3645,7 +3645,7 @@ internal class StatusPainter(
         return TransitionBounds(left, top, right, bottom)
     }
 
-    private fun resolveSignalTransitionLayout(
+    private fun signalTransitionLayout(
         geometry: OuterGeometry.Resolved,
         model: RenderModel,
         style: SignalDotArrangement,
@@ -3697,7 +3697,7 @@ internal class StatusPainter(
         )
     }
 
-    private fun resolveDualSignalTransitionLayout(
+    private fun dualSignalTransitionLayout(
         geometry: OuterGeometry.Resolved,
         row: Int,
         style: SignalDotArrangement,
@@ -3742,9 +3742,9 @@ internal class StatusPainter(
     ) {
         val layout =
             when {
-                centered -> resolveCenteredMobileTransitionLayout(geometry, row)
-                row != null -> resolveDualSignalTransitionLayout(geometry, row, style, mobileOffsetY)
-                else -> resolveSignalTransitionLayout(geometry, model, style, mobileOffsetY)
+                centered -> centeredSignalTransitionLayout(geometry, row)
+                row != null -> dualSignalTransitionLayout(geometry, row, style, mobileOffsetY)
+                else -> signalTransitionLayout(geometry, model, style, mobileOffsetY)
             }
         val radius =
             (if (row == null) geometry.mobileDotRadius
@@ -3793,10 +3793,10 @@ internal class StatusPainter(
                     TransitionNormalizedBounds(rect.left, rect.top, rect.right, rect.bottom)
                 }
                 val rowLayout =
-                    (if (centered) resolveCenteredMobileTransitionLayout(geometry, index)
-                     else resolveDualSignalTransitionLayout(geometry, index, style, mobileOffsetY))
+                    (if (centered) centeredSignalTransitionLayout(geometry, index)
+                     else dualSignalTransitionLayout(geometry, index, style, mobileOffsetY))
                         .copy(bounds = bounds)
-                drawSignalTransitionToExactBars(
+                drawSignalToExactBars(
                     canvas = canvas,
                     level = if (index == 0) model.dualMobileLevels.sim1
                         else model.dualMobileLevels.sim2,
@@ -3829,7 +3829,7 @@ internal class StatusPainter(
                 ?.takeIf { bars -> bars.size == MOBILE_DOT_COUNT }
                 ?.sortedBy { bar -> (bar.left + bar.right) / 2f }
         if (exactBars != null) {
-            drawSignalTransitionToExactBars(
+            drawSignalToExactBars(
                 canvas = canvas,
                 level = level,
                 tint = tint,
@@ -3901,7 +3901,7 @@ internal class StatusPainter(
         }
     }
 
-    private fun drawSignalTransitionToExactBars(
+    private fun drawSignalToExactBars(
         canvas: Canvas,
         level: Int?,
         tint: Int,
@@ -4153,7 +4153,7 @@ internal class StatusPainter(
     )
 
     private fun bothSidesBottomScale(visual: VisualCfg, charging: Boolean): Float =
-        if (charging) visual.topChargingIconScale / TOP_CHARGING_ICON_RENDER_SCALE_REFERENCE
+        if (charging) visual.topChargingIconScale / TOP_CHARGE_ICON_RENDER_SCALE_REF
         else visual.bothSidesActivityScale
 
     private fun bothSidesBottomCenterY(visual: VisualCfg, charging: Boolean): Float =

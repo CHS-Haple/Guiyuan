@@ -75,13 +75,13 @@ private fun SharedPreferences.readBatteryProfileVisualCfg(
         centerFollowsBatteryColor = flag(CENTER_FOLLOWS_BATTERY_COLOR_KEY, false),
         showTopReadout = flag(BATTERY_TOP_READOUT_ENABLED_KEY, topReadoutDefault(layout)),
         topTextFollowsBatteryColor = flag(BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY, true),
-        showChargingIcon = flag(TOP_CHARGING_ICON_ENABLED_KEY, true),
-        topChargingIconOnLeft = flag(TOP_CHARGING_ICON_ON_LEFT_KEY, false),
-        topChargingIconFollowsBatteryColor = flag(TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY, true),
+        showChargingIcon = flag(TOP_CHARGE_ICON_ENABLED_KEY, true),
+        topChargingIconOnLeft = flag(TOP_CHARGE_ICON_ON_LEFT_KEY, false),
+        topChargingIconFollowsBatteryColor = flag(TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY, true),
         topTextScale = size(BATTERY_TOP_TEXT_SCALE_KEY, BATTERY_TOP_TEXT_SCALE_DEFAULT),
         topTextWeight = weight(BATTERY_TOP_TEXT_WEIGHT_KEY, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
         topOffsetY = topOffset,
-        topChargingIconScale = size(TOP_CHARGING_ICON_SCALE_KEY, TOP_CHARGING_ICON_SCALE_DEFAULT),
+        topChargingIconScale = size(TOP_CHARGE_ICON_SCALE_KEY, TOP_CHARGE_ICON_SCALE_DEFAULT),
     )
 }
 

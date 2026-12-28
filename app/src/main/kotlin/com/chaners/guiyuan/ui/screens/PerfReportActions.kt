@@ -22,19 +22,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 
-internal data class PerformanceReportActions(
+internal data class PerfReportActions(
     val enabled: Boolean,
     val onExport: () -> Unit,
     val onShare: () -> Unit,
 )
 
-internal data class PerformanceReportDispatcher(
+internal data class PerfReportDispatcher(
     val enabled: Boolean,
     val export: (PerformanceState, PerformanceReportContext?) -> Unit,
     val share: (PerformanceState, PerformanceReportContext?) -> Unit,
 ) {
-    fun actions(state: PerformanceState?, context: PerformanceReportContext?): PerformanceReportActions =
-        PerformanceReportActions(
+    fun actions(state: PerformanceState?, context: PerformanceReportContext?): PerfReportActions =
+        PerfReportActions(
             enabled = enabled && state != null && PerformanceReport.canExport(state),
             onExport = { if (state != null) export(state, context) },
             onShare = { if (state != null) share(state, context) },
@@ -42,14 +42,14 @@ internal data class PerformanceReportDispatcher(
 }
 
 @Composable
-internal fun rememberPerformanceReportActions(
+internal fun rememberPerfReportActions(
     state: PerformanceState?,
     reportContext: PerformanceReportContext?,
     snackbar: SnackbarHostState,
-): PerformanceReportActions = rememberPerformanceReportDispatcher(snackbar).actions(state, reportContext)
+): PerfReportActions = rememberPerfReportDispatcher(snackbar).actions(state, reportContext)
 
 @Composable
-internal fun rememberPerformanceReportDispatcher(snackbar: SnackbarHostState): PerformanceReportDispatcher {
+internal fun rememberPerfReportDispatcher(snackbar: SnackbarHostState): PerfReportDispatcher {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
@@ -85,7 +85,7 @@ internal fun rememberPerformanceReportDispatcher(snackbar: SnackbarHostState): P
             if (message != null) snackbar.showSnackbar(message)
         }
     }
-    return PerformanceReportDispatcher(
+    return PerfReportDispatcher(
         enabled = !busy && pending == null,
         export = { state, reportContext ->
             dispatch(state) { captured ->

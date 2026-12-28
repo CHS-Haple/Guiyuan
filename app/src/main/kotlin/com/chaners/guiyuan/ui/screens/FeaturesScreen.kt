@@ -16,9 +16,9 @@ internal fun FeaturesScreen(
     pageSearch: HubPageSearch,
 ) {
     val search = pageSearch.state
-    val resources = rememberFeaturesScreenResources()
-    val backup = rememberFeaturesBackupController(snackbarState)
-    val toggles = rememberFeaturesOverlayToggles()
+    val resources = rememberFeatureResources()
+    val backup = rememberBackupController(snackbarState)
+    val toggles = rememberFeatureOverlays()
     LaunchedEffect(visible) {
         if (!visible) search.close()
     }

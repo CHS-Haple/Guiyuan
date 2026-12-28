@@ -110,7 +110,7 @@ private fun rememberSecondaryBackProgress(
     onDismissRequest: () -> Unit,
     materialAnchor: GlassPopupAnchor,
 ): androidx.compose.runtime.State<Float> {
-    val backProgress = rememberGlassPopupBackProgress(
+    val backProgress = rememberPopupBackProgress(
         show = show,
         active = active,
         enabled = show,

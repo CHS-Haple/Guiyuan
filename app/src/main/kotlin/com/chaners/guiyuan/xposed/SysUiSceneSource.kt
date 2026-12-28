@@ -36,7 +36,7 @@ internal object SysUiSceneSource {
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
         val onEvent = diagnostics.onEvent
-        val isDetailedDiagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        val isDetailedDiagEnabled = diagnostics.isDetailedDiagEnabled
         val batteryClass =
             Class.forName(BATTERY_VIEW_CLASS_NAME, false, classLoader)
         val stateField =
@@ -52,7 +52,7 @@ internal object SysUiSceneSource {
         val onDiagnostic: ((SceneUpdate) -> Unit)? = onEvent?.let { sink ->
             { update ->
                 SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[Scene]") {
-                    if (isDetailedDiagnosticsEnabled()) {
+                    if (isDetailedDiagEnabled()) {
                         sink(
                             "sceneState source=updateState" +
                                 " raw=" + update.rawState +

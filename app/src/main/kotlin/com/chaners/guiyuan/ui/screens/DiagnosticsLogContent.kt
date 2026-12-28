@@ -62,7 +62,7 @@ internal fun rememberDiagnosticsLogMotion(
     return DiagnosticsLogMotion(rise, risePx, placementSpec)
 }
 
-internal class DiagnosticsLogPresentation(
+internal class DiagLogPresentation(
     val snapshot: DiagSnapshot?,
     val filteredLog: DiagnosticsFilteredLog,
     val captureStatus: DiagnosticsCaptureStatus,
@@ -72,7 +72,7 @@ internal class DiagnosticsLogPresentation(
 )
 
 internal fun LazyListScope.diagnosticsLogItems(
-    view: DiagnosticsLogPresentation,
+    view: DiagLogPresentation,
     context: Context,
     onToggle: (String) -> Unit,
     onRetry: () -> Unit,
@@ -91,7 +91,7 @@ internal fun LazyListScope.diagnosticsLogItems(
 }
 
 private fun LazyListScope.diagnosticsHistoryItems(
-    view: DiagnosticsLogPresentation,
+    view: DiagLogPresentation,
     context: Context,
     onToggle: (String) -> Unit,
 ) {
@@ -134,7 +134,7 @@ private fun LazyListScope.diagnosticsHistoryItems(
 }
 
 private fun LazyListScope.diagnosticsEmptyItems(
-    view: DiagnosticsLogPresentation,
+    view: DiagLogPresentation,
     onRetry: () -> Unit,
 ) {
     when {
@@ -202,7 +202,7 @@ private fun LazyListScope.diagnosticsGuideItem(
     }
 }
 
-private fun LazyListScope.diagnosticsLogHeader(view: DiagnosticsLogPresentation) {
+private fun LazyListScope.diagnosticsLogHeader(view: DiagLogPresentation) {
     if (!view.captureStatus.showRootGuide) {
         // A changing notice must not insert a new key before the summary and shift the title.
         item(key = "diagnostics-header") {

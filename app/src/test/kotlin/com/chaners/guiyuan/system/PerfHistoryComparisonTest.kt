@@ -39,7 +39,7 @@ private fun record(
     )
 }
 
-class PerformanceHistoryComparisonTest {
+class PerfHistoryComparisonTest {
     @Test
     fun comparesMatchingRecordedConditionsAndNormalizesRates() {
         val comparison = comparePerformanceHistory(record(2.0), record(1.0))

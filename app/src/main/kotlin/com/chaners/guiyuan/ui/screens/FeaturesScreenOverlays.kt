@@ -18,7 +18,7 @@ internal data class FeaturesOverlayToggles(
 )
 
 @Composable
-internal fun rememberFeaturesOverlayToggles(): FeaturesOverlayToggles = FeaturesOverlayToggles(
+internal fun rememberFeatureOverlays(): FeaturesOverlayToggles = FeaturesOverlayToggles(
     mobileWeight = rememberSaveable { mutableStateOf(false) },
     batteryWeight = rememberSaveable { mutableStateOf(false) },
     wifiStandardWeight = rememberSaveable { mutableStateOf(false) },
@@ -29,7 +29,7 @@ internal fun rememberFeaturesOverlayToggles(): FeaturesOverlayToggles = Features
 
 @Composable
 internal fun FeaturesScreenOverlays(
-    resources: FeaturesScreenResources,
+    resources: FeatureResources,
     backup: FeaturesBackupController,
     toggles: FeaturesOverlayToggles,
 ) {
@@ -72,7 +72,7 @@ internal fun FeaturesScreenOverlays(
 
 @Composable
 private fun FeaturesScreenWeightOverlays(
-    resources: FeaturesScreenResources,
+    resources: FeatureResources,
     toggles: FeaturesOverlayToggles,
 ) {
     FeaturesWeightDialog(

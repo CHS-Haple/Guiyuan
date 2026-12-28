@@ -46,7 +46,7 @@ internal object HomeRenderSession {
     internal class Sinks(
         val onEvent: (String) -> Unit,
         val onLatencySample: ((RuntimeRenderLatencySample) -> Unit)? = null,
-        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
+        val isDetailedDiagEnabled: () -> Boolean = { true },
         val onReadinessChanged: ((Boolean, String) -> Unit)? = null,
         val onHomeFrameDrawn: (() -> Unit)? = null,
         val onBatteryDrawn: ((RenderModel, Long) -> Unit)? = null,
@@ -184,7 +184,7 @@ internal object HomeRenderSession {
     fun currentTintState(): TintState? = current?.currentTintState()
 
     @Synchronized
-    fun currentTransitionSourceWitness(): TransitionSourceWitness? =
+    fun currentSourceWitness(): TransitionSourceWitness? =
         current?.transitionSourceWitness()
 
     @Synchronized
@@ -706,7 +706,7 @@ internal object HomeRenderSession {
         }
 
         private fun layoutProbe(source: String = "native-layout") =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
         private fun updateAnchorLayout(source: String) {
             if (moveFailed) return
@@ -887,7 +887,7 @@ internal object HomeRenderSession {
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message())
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message())
             }
         }
     }

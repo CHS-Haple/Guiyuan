@@ -24,7 +24,7 @@ class NativePresentationResolverTest {
         assertEquals(listOf(7, 4), ordered.toList())
         assertEquals(
             7,
-            NativeSubscriptionPolicy.selectNetworkTypeSubscriptionId(
+            NativeSubscriptionPolicy.selectNetworkTypeSubId(
                 effectiveDataSubscriptionId = null,
                 presentationRootSubscriptionId = null,
                 boundSubscriptionIds = ordered,
@@ -106,7 +106,7 @@ class NativePresentationResolverTest {
     fun aggregatedNetworkTypeFollowsDefaultDataSubscription() {
         assertEquals(
             4,
-            NativeSubscriptionPolicy.selectNetworkTypeSubscriptionId(
+            NativeSubscriptionPolicy.selectNetworkTypeSubId(
                 effectiveDataSubscriptionId = 4,
                 presentationRootSubscriptionId = 1,
                 boundSubscriptionIds = listOf(1, 4),
@@ -118,7 +118,7 @@ class NativePresentationResolverTest {
     fun networkTypeFallsBackToPresentationRootWhenDefaultDataBindingIsMissing() {
         assertEquals(
             1,
-            NativeSubscriptionPolicy.selectNetworkTypeSubscriptionId(
+            NativeSubscriptionPolicy.selectNetworkTypeSubId(
                 effectiveDataSubscriptionId = 4,
                 presentationRootSubscriptionId = 1,
                 boundSubscriptionIds = listOf(1),

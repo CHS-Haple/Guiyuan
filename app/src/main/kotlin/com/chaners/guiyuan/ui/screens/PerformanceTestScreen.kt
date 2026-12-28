@@ -36,7 +36,7 @@ internal fun PerformanceTestScreen(onBack: () -> Unit, onOpenTask: (Boolean) -> 
     val busy by session.busy.collectAsState()
     val historyBusy by session.historyAccess.historyBusy.collectAsState()
     val plan = state.plan
-    val menus = rememberPerformanceConfigMenus()
+    val menus = rememberPerfConfigMenus()
     SettingsPage(
         title = stringResource(R.string.performance_test_title),
         onBack = onBack,

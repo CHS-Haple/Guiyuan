@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class DiagnosticsLogPresentationTest {
+class DiagLogPresentationTest {
     @Test
     fun essentialHealthAndLegacyNetworkEventsRemainVisible() {
         assertTrue(isRuntimeLog(diagTestStructuredEvent("diagnostics.snapshot")))

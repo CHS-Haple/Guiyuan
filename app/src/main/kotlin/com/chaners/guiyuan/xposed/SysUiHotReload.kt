@@ -184,7 +184,7 @@ internal object SysUiHotReload {
 
     // Failure-only native fallback. Ordinary same-host transfer must not
     // add a second native relayout after the new presentation is ready.
-    fun requestHomeRelayoutAfterTransferFailure(host: Any?) {
+    fun requestHomeRelayoutOnFailure(host: Any?) {
         val view = host as? ViewGroup ?: return
         val reflow = {
             if (view.isAttachedToWindow) {

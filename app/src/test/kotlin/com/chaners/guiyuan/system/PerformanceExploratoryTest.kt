@@ -186,7 +186,7 @@ class PerformanceExploratoryTest {
             this.timeout = { timeout }
         }
         val session = PerformanceSession(
-            measure = object : PerformanceCpuMeasurement {
+            measure = object : PerfCpuMeasurement {
                 override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
                     error("fixed sampler must not run")
 
@@ -225,7 +225,7 @@ class PerformanceExploratoryTest {
     fun explicitFinishProducesFinishedRecordInsteadOfCancellation() = runBlocking {
         var completedEndpoint = false
         val session = PerformanceSession(
-            measure = object : PerformanceCpuMeasurement {
+            measure = object : PerfCpuMeasurement {
                 override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
                     error("fixed sampler must not run")
 

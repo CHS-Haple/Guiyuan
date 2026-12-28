@@ -41,7 +41,7 @@ import com.chaners.guiyuan.ui.components.liquid.LiquidNavPressLink
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
 import com.chaners.guiyuan.ui.components.liquid.liquidNavBottomInset
 import com.chaners.guiyuan.ui.components.liquid.liquidNavEntrance
-import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavEntranceState
+import com.chaners.guiyuan.ui.components.liquid.rememberLiquidEntranceState
 import com.chaners.guiyuan.ui.components.measuredNavTouchExtension
 import com.chaners.guiyuan.ui.components.navTouchExtension
 import com.chaners.guiyuan.ui.components.navigationBottomPadding
@@ -195,7 +195,7 @@ internal fun HubLiquidBottomBar(
     val liquidPressLink = remember { LiquidNavPressLink() }
     val actionBounds = remember { NavTouchActionBounds() }
     val barVisible = rememberBottomBarVisible(bar.foreground)
-    val entrance = rememberLiquidNavEntranceState(barVisible)
+    val entrance = rememberLiquidEntranceState(barVisible)
     val interactive = barVisible && entrance.shown
     Column(
         modifier =

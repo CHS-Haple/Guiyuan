@@ -146,7 +146,7 @@ internal object ScenePolicy {
             (statusIconsPresentationAlpha == 0f ||
                 (statusIconsPresentationAlpha == 1f && nativeAodLayout))
 
-    fun shouldConsumeHomeNativeAodFallback(
+    fun shouldConsumeAodFallback(
         candidateActive: Boolean,
         settings: FeatureCfg,
         toAod: Boolean,
@@ -159,7 +159,7 @@ internal object ScenePolicy {
             toAod &&
             isAodAnimate
 
-    fun shouldReleaseHomeKeyguardForNativeAod(
+    fun shouldReleaseHomeKeyguardForAod(
         settings: FeatureCfg,
         homeNativeAodFallbackCandidate: Boolean,
         homeOwnedAtFullAodStart: Boolean,

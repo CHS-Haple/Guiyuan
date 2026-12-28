@@ -66,7 +66,7 @@ internal fun BatteryColorOverviewSheet(
     val nextCustomId = environment.creation.nextId
     val context = LocalContext.current
     BatterySchemeOverview(
-        presentation = SchemeSheetPresentation(
+        presentation = SchemeSheetUi(
             show = environment.show,
             backdrop = sheetBackdrop,
             allowDismiss = state.detailRequest == null,

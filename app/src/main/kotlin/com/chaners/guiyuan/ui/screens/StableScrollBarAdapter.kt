@@ -12,7 +12,7 @@ import kotlin.math.abs
 import top.yukonga.miuix.kmp.basic.ScrollBarAdapter
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 
-internal data class StableListIndicatorRange(
+internal data class ScrollIndicatorRange(
     val content: Double,
     val viewport: Double,
     val offset: Double,
@@ -102,15 +102,15 @@ internal data class PixelScrollProjection(
 /** Keep the upstream scrollbar's drawing, pointer handling and animations. */
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
-internal fun rememberStableScrollBarAdapter(
+internal fun rememberStableScrollAdapter(
     state: LazyListState,
     contentKey: Any? = null,
 ): ScrollBarAdapter = remember(state, contentKey) {
-    MeasuredListScrollBarAdapter(state)
+    MeasuredScrollAdapter(state)
 }
 
 @OptIn(ExperimentalScrollBarApi::class)
-private class MeasuredListScrollBarAdapter(
+private class MeasuredScrollAdapter(
     private val list: LazyListState,
 ) : ScrollBarAdapter {
     private var count = -1
@@ -155,7 +155,7 @@ private class MeasuredListScrollBarAdapter(
         unseenPixels, list.layoutInfo.mainAxisItemSpacing,
     )
 
-    private fun range(): StableListIndicatorRange {
+    private fun range(): ScrollIndicatorRange {
         val previous = projection
         val beforePosition = if (previous != null && unseenPixels > 0.0) physicalPosition() else 0.0
         val generation = cacheGeneration
@@ -164,7 +164,7 @@ private class MeasuredListScrollBarAdapter(
         val info = list.layoutInfo
         if (count <= 0 || (!list.canScrollForward && !list.canScrollBackward) || unseenPixels <= 0.0) {
             projection = null
-            return StableListIndicatorRange(0.0, 0.0, 0.0)
+            return ScrollIndicatorRange(0.0, 0.0, 0.0)
         }
         val viewport = info.viewportSize.height.toDouble().coerceAtLeast(0.0)
         val measured = observedPixelContentSize(itemPixels, unseenPixels, info.mainAxisItemSpacing)
@@ -182,7 +182,7 @@ private class MeasuredListScrollBarAdapter(
             !list.canScrollForward -> max
             else -> (projection?.toFraction(position) ?: 0.0) * max
         }
-        return StableListIndicatorRange(content, viewport, offset)
+        return ScrollIndicatorRange(content, viewport, offset)
     }
 
     override val contentSize: Double get() = range().content

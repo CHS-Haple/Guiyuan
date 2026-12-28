@@ -143,7 +143,7 @@ internal object SceneAodBoundaryPolicy {
         }
     }
 
-    fun shouldArmHomeNativeAodFallback(
+    fun shouldArmAodFallback(
         featureEnabled: Boolean,
         keyguardEnabled: Boolean,
         aodEnabled: Boolean,

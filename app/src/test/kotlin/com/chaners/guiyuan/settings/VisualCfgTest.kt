@@ -11,9 +11,9 @@ class VisualCfgTest {
         assertEquals(BATTERY_TOP_TEXT_SCALE_DEFAULT, topTextScaleRaw(Float.NaN), 0f)
         assertEquals(BATTERY_TOP_TEXT_SCALE_MIN, topTextScaleRaw(-1f), 0f)
         assertEquals(BATTERY_TOP_TEXT_SCALE_MAX, topTextScaleRaw(10f), 0f)
-        assertEquals(TOP_CHARGING_ICON_SCALE_DEFAULT, topChargingIconScaleRaw(Float.NaN), 0f)
-        assertEquals(TOP_CHARGING_ICON_SCALE_MIN, topChargingIconScaleRaw(-1f), 0f)
-        assertEquals(TOP_CHARGING_ICON_SCALE_MAX, topChargingIconScaleRaw(10f), 0f)
+        assertEquals(TOP_CHARGE_ICON_SCALE_DEFAULT, topChargingIconScaleRaw(Float.NaN), 0f)
+        assertEquals(TOP_CHARGE_ICON_SCALE_MIN, topChargingIconScaleRaw(-1f), 0f)
+        assertEquals(TOP_CHARGE_ICON_SCALE_MAX, topChargingIconScaleRaw(10f), 0f)
     }
 
 
@@ -52,11 +52,11 @@ class VisualCfgTest {
             0f,
         )
         assertEquals(
-            TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
+            TOP_CHARGE_ICON_UI_SCALE_DEFAULT,
             Float.NaN.finiteIn(
-                TOP_CHARGING_ICON_UI_SCALE_MIN,
-                TOP_CHARGING_ICON_UI_SCALE_MAX,
-                TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
+                TOP_CHARGE_ICON_UI_SCALE_MIN,
+                TOP_CHARGE_ICON_UI_SCALE_MAX,
+                TOP_CHARGE_ICON_UI_SCALE_DEFAULT,
             ),
             0f,
         )
@@ -267,7 +267,7 @@ class VisualCfgLayoutTest {
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.curvedSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.horizontalSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.bothSidesSignalDotOffsetY, 0f)
-            assertEquals(TOP_CHARGING_ICON_SCALE_DEFAULT, normalized.topChargingIconScale, 0f)
+            assertEquals(TOP_CHARGE_ICON_SCALE_DEFAULT, normalized.topChargingIconScale, 0f)
             assertEquals(COMBINED_SCALE_DEFAULT, normalized.combinedScale, 0f)
             assertEquals(OUTER_WEIGHT_SCALE_DEFAULT, normalized.outerWeightScale, 0f)
             assertEquals(WIFI_SIZE_SCALE_DEFAULT, normalized.wifiScale, 0f)

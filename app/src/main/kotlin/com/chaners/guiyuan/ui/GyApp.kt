@@ -60,11 +60,11 @@ import com.chaners.guiyuan.ui.screens.PerformanceHistoryScreen
 import com.chaners.guiyuan.ui.screens.PerformanceTaskScreen
 import com.chaners.guiyuan.ui.screens.PreviewSandboxScreen
 import com.chaners.guiyuan.ui.screens.SandboxBatteryActions
-import com.chaners.guiyuan.ui.screens.SandboxSimSelectionActions
+import com.chaners.guiyuan.ui.screens.SandboxSimSelectActions
 import com.chaners.guiyuan.ui.screens.SandboxSim2Actions
 import com.chaners.guiyuan.ui.screens.SandboxSim1Actions
 import com.chaners.guiyuan.ui.screens.SandboxSimActions
-import com.chaners.guiyuan.ui.screens.SandboxNetworkActions
+import com.chaners.guiyuan.ui.screens.SandboxNetActions
 import com.chaners.guiyuan.ui.screens.SandboxUiActions
 import com.chaners.guiyuan.ui.screens.PreviewSandboxActions
 import com.chaners.guiyuan.ui.screens.PreviewSandboxDisplay
@@ -454,7 +454,7 @@ private fun previewSandboxActions(
     selection: MutableState<PreviewSandboxUiState>,
 ): PreviewSandboxActions = PreviewSandboxActions(
     ui = ui,
-    network = SandboxNetworkActions(
+    network = SandboxNetActions(
         onAirplaneModeChange = { selection.value = selection.value.copy(airplaneMode = it) },
         onNetworkModeChange = { selection.value = selection.value.selectPreviewNetworkMode(it) },
         onWifiStateChange = { selection.value = selection.value.copy(wifiState = it) },
@@ -472,7 +472,7 @@ private fun previewSandboxActions(
             onSim2SignalLevelChange = { selection.value = selection.value.copy(sim2SignalLevel = it) },
             onSim2NetworkChange = { selection.value = selection.value.copy(sim2MobileNetwork = it) },
         ),
-        selection = SandboxSimSelectionActions(
+        selection = SandboxSimSelectActions(
             onDataSimChange = { selection.value = selection.value.copy(dataSim = it) },
             onSimCardsChange = { selection.value = selection.value.copy(simCards = it) },
         ),

@@ -54,9 +54,9 @@ internal fun BatterySchemeManageMenu(
     onDelete: () -> Unit,
 ) {
     if (isRuntimeShaderSupported()) {
-        GlassSchemeManageMenu(modifier, canCopy, onRename, onCopy, onDelete)
+        GlassSchemeMenu(modifier, canCopy, onRename, onCopy, onDelete)
     } else {
-        NativeSchemeManageMenu(modifier, canCopy, onRename, onCopy, onDelete)
+        NativeSchemeMenu(modifier, canCopy, onRename, onCopy, onDelete)
     }
 }
 
@@ -89,7 +89,7 @@ private class GlassManageMenuState {
 }
 
 @Composable
-private fun GlassSchemeManageMenu(
+private fun GlassSchemeMenu(
     modifier: Modifier,
     canCopy: Boolean,
     onRename: () -> Unit,
@@ -237,7 +237,7 @@ private fun GlassManageMenuItems(
 }
 
 @Composable
-private fun NativeSchemeManageMenu(
+private fun NativeSchemeMenu(
     modifier: Modifier,
     canCopy: Boolean,
     onRename: () -> Unit,
