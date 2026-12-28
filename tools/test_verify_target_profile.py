@@ -1,9 +1,10 @@
 """Regression checks for source/profile drift, without modifying the checkout."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
+import runpy
 import shutil
-import subprocess
-import sys
 import tempfile
 import unittest
 
@@ -23,19 +24,26 @@ class TargetProfileTest(unittest.TestCase):
         script.parent.mkdir()
         shutil.copyfile(ROOT / "tools/verify_target_profile.py", script)
 
-    def verify(self):
-        return subprocess.run(
-            [sys.executable, str(self.root / "tools/verify_target_profile.py")],
-            capture_output=True, text=True,
-        )
+    def verify(self, failure=None):
+        stdout, stderr = StringIO(), StringIO()
+        script = str(self.root / "tools/verify_target_profile.py")
+        # A fresh script namespace preserves the CLI's exit contract without a child process.
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            if failure is None:
+                runpy.run_path(script, run_name="__main__")
+            else:
+                with self.assertRaises(SystemExit) as result:
+                    runpy.run_path(script, run_name="__main__")
+                self.assertEqual(result.exception.code, 1)
+                self.assertIn(failure, stderr.getvalue())
+        return stdout.getvalue()
 
     def test_recorded_sources_agree(self):
-        result = self.verify()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.verify()
         profile = json.loads((self.root / PROFILE).read_text(encoding="utf-8"))
         self.assertIn(
             f"Recorded hook point source identities consistent: {len(profile['hookPoints'])}",
-            result.stdout,
+            output,
         )
 
     def test_hook_drift_fails(self):
@@ -74,9 +82,7 @@ class TargetProfileTest(unittest.TestCase):
                 self.assertEqual(text.count(original), 1)
                 try:
                     path.write_text(text.replace(original, replacement), encoding="utf-8")
-                    result = self.verify()
-                    self.assertEqual(result.returncode, 1, result.stdout)
-                    self.assertIn(hook, result.stderr)
+                    self.verify(failure=hook)
                 finally:
                     path.write_text(text, encoding="utf-8")
 
@@ -85,9 +91,7 @@ class TargetProfileTest(unittest.TestCase):
         profile = json.loads(path.read_text(encoding="utf-8"))
         profile["hookPoints"]["uncheckedHook"] = profile["hookPoints"]["homeNativeMoveGate"]
         path.write_text(json.dumps(profile), encoding="utf-8")
-        result = self.verify()
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("recorded hooks without source checks: uncheckedHook", result.stderr)
+        self.verify(failure="recorded hooks without source checks: uncheckedHook")
 
     def test_partial_literal_does_not_pass(self):
         path = self.root / SOURCE / "NativeStatusInventory.kt"
@@ -95,9 +99,7 @@ class TargetProfileTest(unittest.TestCase):
         original = '"com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView"'
         self.assertEqual(text.count(original), 1)
         path.write_text(text.replace(original, original + ' + "WrongSuffix"'), encoding="utf-8")
-        result = self.verify()
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("WIFI_VIEW_CLASS", result.stderr)
+        self.verify(failure="WIFI_VIEW_CLASS")
 
 
 if __name__ == "__main__":
