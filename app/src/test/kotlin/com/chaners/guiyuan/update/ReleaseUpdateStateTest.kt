@@ -28,6 +28,8 @@ class ReleaseUpdateStateTest {
         "v${BuildConfig.VERSION_NAME}",
         "Public notes",
     )
+    private val legacyRetryAt = "retry_at"
+    private val legacyRetryStatus = "retry_status"
     private val day = 24L * 60 * 60 * 1000
 
     private fun StableRelease.withOfficialAsset(size: Long, hashDigit: Char): StableRelease =
@@ -163,35 +165,74 @@ class ReleaseUpdateStateTest {
         assertEquals(2, requests)
     }
     @Test
-    fun historyCacheAndHistoryFailureNeverReplaceLatestDownloadAuthority() = runBlocking {
+    fun manifestHistoryIsCachedWithLatestAuthorityWithoutAnotherRequest() = runBlocking {
         prefs.edit().clear().commit()
-        var now = day
-        var calls = 0
-        val installed = "1.1.0"
-        val target = latest.copy(version = "1.2.1", tag = "v1.2.1")
-        val official = target.withOfficialAsset(9L, 'a')
-        val middle = HistoricalReleaseNote("v1.2.0", "earlier notes")
-        val entries = listOf(HistoricalReleaseNote("v$installed", "installed"), middle, HistoricalReleaseNote("v1.2.1", "current"))
-        val state = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }, {
-            calls++
-            if (calls == 1) ReleaseHistoryFetch.Success(entries)
-            else ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 120_000))
-        }) { now }
-        state.check(manual = true)
-        assertEquals(listOf(middle), state.historyNotes(installed, official, true))
-        assertEquals(listOf(middle), state.historyNotes(installed, official, false))
-        val reopened = ReleaseUpdateState(prefs, { ReleaseCheck.Success(official) }, {
-            calls++
-            ReleaseHistoryFetch.Failed(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 120_000))
-        }) { now }
-        assertEquals(listOf(middle), reopened.historyNotes(installed, official, true))
-        assertEquals(1, calls)
-        now += day
-        assertNull(state.historyNotes(installed, official, false))
-        assertNull(state.historyNotes(installed, official, true))
-        assertEquals(official.asset, state.lastKnownRelease?.release?.asset)
-        assertNull(state.historyNotes(installed, official, true))
-        assertEquals(2, calls)
+        var requests = 0
+        val official = latest.copy(version = "1.2.1", tag = "v1.2.1").withOfficialAsset(9L, 'a')
+        val history = listOf(HistoricalReleaseNote("v1.2.0", "earlier"), HistoricalReleaseNote("v1.1.0", "installed"))
+        val result = ReleaseCheck.Success(official, history)
+        val state = ReleaseUpdateState(prefs, { requests++; result }) { day }
+        assertEquals(result, state.check(manual = true))
+        assertEquals(1, requests)
+        assertEquals(history, state.lastKnownRelease?.history)
+        val network = ReleaseCheck.Failed(UpdateFailure.Network)
+        val reopened = ReleaseUpdateState(prefs, { requests++; network }) { day }
+        assertEquals(history, reopened.lastKnownRelease?.history)
+        assertEquals(official, reopened.lastKnownRelease?.downloadCandidate(network, day))
+        assertEquals(1, requests)
+        reopened.revokeCachedDownload(official)
+        assertEquals(history, reopened.lastKnownRelease?.history)
+        assertNull(reopened.lastKnownRelease?.downloadCandidate(network, day))
+        assertEquals(1, requests)
     }
+
+    @Test
+    fun oldApiRateLimitDoesNotBlockTheStaticManifestTransport() = runBlocking {
+        prefs.edit().clear().putLong(legacyRetryAt, day + 120_000L).putInt(legacyRetryStatus, 403).commit()
+        var calls = 0
+        val result = ReleaseCheck.Success(latest)
+        val state = ReleaseUpdateState(prefs, { calls++; result }) { day }
+        assertEquals(result, state.check(manual = true))
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun legacyBridgeRespectsOldRetryButCannotBlockTheNextManifest() = runBlocking {
+        prefs.edit().clear().putLong(legacyRetryAt, day + 120_000L).putInt(legacyRetryStatus, 403).commit()
+        var now = day
+        var staticCalls = 0
+        var legacyCalls = 0
+        val missing = ReleaseCheck.Failed(UpdateFailure.NoRelease, 404, legacyManifestMissing = true)
+        var manifest: ReleaseCheck = missing
+        val result = ReleaseCheck.Success(latest)
+        val state = ReleaseUpdateState(prefs, { staticCalls++; manifest }, {
+            legacyCalls++
+            ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 60_000L)
+        }) { now }
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, day + 120_000L), state.check(manual = true))
+        assertEquals(0, legacyCalls)
+        now += 120_000L
+        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 60_000L), state.check(manual = true))
+        assertEquals(1, legacyCalls)
+        assertEquals(0L, prefs.getLong("manifest_retry_at", 0L))
+        manifest = result
+        assertEquals(result, state.check(manual = true))
+        assertEquals(3, staticCalls)
+        assertEquals(1, legacyCalls)
+        assertFalse(prefs.contains(legacyRetryAt))
+    }
+
+    @Test
+    fun ordinaryFailuresNeverFetchTheLegacyEndpoint() = runBlocking {
+        prefs.edit().clear().commit()
+        var legacyCalls = 0
+        for (failure in listOf(ReleaseCheck.Failed(UpdateFailure.NoRelease, 404),
+            ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403), ReleaseCheck.Failed(UpdateFailure.Network))) {
+            val state = ReleaseUpdateState(prefs, { failure }, { legacyCalls++; ReleaseCheck.Success(latest) }) { day }
+            assertEquals(failure, state.check(manual = true))
+        }
+        assertEquals(0, legacyCalls)
+    }
+
 
 }

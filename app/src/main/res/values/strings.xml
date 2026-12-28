@@ -1151,7 +1151,6 @@
     <string name="update_current_changelog">Current version release notes</string>
     <string name="update_new_changelog">New version release notes</string>
     <string name="update_range_changelog">Release notes (%1$s → %2$s)</string>
-    <string name="update_history_loading">Loading earlier release notes</string>
     <string name="update_history_unavailable">Earlier release notes unavailable · Showing latest release only</string>
     <string name="update_official_changelog">Latest stable release notes</string>
     <string name="update_no_notes">No release notes provided</string>
