@@ -46,7 +46,7 @@ internal data class LogEntry(
             buildString {
                 append(timestamp.orEmpty())
                 append(':')
-                append(fields["sequence"].orEmpty())
+                append(fields[DiagProtocol.SEQUENCE].orEmpty())
                 append(':')
                 append(raw.hashCode())
             }
