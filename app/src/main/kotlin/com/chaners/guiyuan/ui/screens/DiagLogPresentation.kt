@@ -2,6 +2,7 @@ package com.chaners.guiyuan.ui.screens
 
 import android.content.Context
 import com.chaners.guiyuan.R
+import com.chaners.guiyuan.system.DiagProtocol
 import com.chaners.guiyuan.system.LogCategory
 import com.chaners.guiyuan.system.LogEntry
 import com.chaners.guiyuan.system.LogLevel
@@ -106,10 +107,10 @@ internal fun matchesFilter(
 
 private val LOG_META_FIELDS =
     setOf(
-        "sequence",
-        "sessionId",
-        "uptimeMs",
-        "healthSnapshot",
+        DiagProtocol.SEQUENCE,
+        DiagProtocol.SESSION_ID,
+        DiagProtocol.UPTIME_MS,
+        DiagProtocol.HEALTH_SNAPSHOT,
         "sampling",
     )
 

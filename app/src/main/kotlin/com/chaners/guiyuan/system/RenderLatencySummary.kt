@@ -39,7 +39,7 @@ internal object RenderLatencySummary {
             val fallback = snapshot.log.source == DiagLogReader.Source.LogcatFallback &&
                 entry.framework == "logcat" && entry.tag == "CombinedStatus"
             if (!entry.structured || (!nativeHost && !fallback) ||
-                entry.pid !in snapshot.log.liveSystemUiPids || entry.fields["sessionId"] != session ||
+                entry.pid !in snapshot.log.liveSystemUiPids || entry.fields[DiagProtocol.SESSION_ID] != session ||
                 entry.event != "pipeline.latency" || entry.component != "renderLatency" ||
                 entry.fields["sampling"] != "latest-visible-change-only"
             ) continue

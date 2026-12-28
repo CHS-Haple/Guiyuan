@@ -49,7 +49,7 @@ internal object DiagEvidenceSummary {
         val session = summary.session
 
         for (entry in snapshot.entries) {
-            if (!entry.structured || (session != null && entry.fields["sessionId"] != session)) {
+            if (!entry.structured || (session != null && entry.fields[DiagProtocol.SESSION_ID] != session)) {
                 continue
             }
             summary.structured++

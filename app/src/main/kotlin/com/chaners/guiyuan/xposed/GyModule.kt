@@ -613,7 +613,7 @@ class GyModule : XposedModule() {
                     "durationNs" to elapsed,
                     "linuxTid" to Process.myTid(),
                     "build" to BuildConfig.BUILD_ID,
-                    "healthSnapshot" to false,
+                    DiagProtocol.HEALTH_SNAPSHOT to false,
                 )
             }.onFailure { SysUiFatal.rethrow(it) }
         }
@@ -4215,7 +4215,7 @@ class GyModule : XposedModule() {
                     "disabled"
                 },
             "suppression" to if (keyguardRuntimeReady) "active" else "native",
-            "healthSnapshot" to false,
+            DiagProtocol.HEALTH_SNAPSHOT to false,
         )
     }
 
@@ -5325,7 +5325,7 @@ class GyModule : XposedModule() {
             "sourceToDrawUs" to sample.sourceToDrawUs,
             "commitMainThread" to sample.committedOnMainThread,
             "sampling" to "latest-visible-change-only",
-            "healthSnapshot" to false,
+            DiagProtocol.HEALTH_SNAPSHOT to false,
         )
     }
 
@@ -5384,9 +5384,9 @@ class GyModule : XposedModule() {
                         put(key, value.toString())
                     }
                 }
-                put("sessionId", runtimeSessionId)
-                put("uptimeMs", SystemClock.elapsedRealtime().toString())
-                put("sequence", diagnosticSequence.incrementAndGet().toString())
+                put(DiagProtocol.SESSION_ID, runtimeSessionId)
+                put(DiagProtocol.UPTIME_MS, SystemClock.elapsedRealtime().toString())
+                put(DiagProtocol.SEQUENCE, diagnosticSequence.incrementAndGet().toString())
             }
         log(
             level,

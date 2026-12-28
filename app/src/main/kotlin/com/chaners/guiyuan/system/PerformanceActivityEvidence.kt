@@ -93,7 +93,7 @@ private fun parseMatchingActivity(
     if (event.schemaVersion < DiagProtocol.SchemaVersion) return null
     if (event.state != "complete" || event.fields["requestToken"] != request.token) return null
     val build = event.fields["build"]?.takeIf { it.isNotBlank() } ?: return null
-    val session = event.fields["sessionId"] ?: return null
+    val session = event.fields[DiagProtocol.SESSION_ID] ?: return null
     if (!session.startsWith("$build-$currentPid-")) return null
     val start = event.fields["observedFromElapsedMs"]?.toLongOrNull() ?: return null
     val end = event.fields["observedUntilElapsedMs"]?.toLongOrNull() ?: return null

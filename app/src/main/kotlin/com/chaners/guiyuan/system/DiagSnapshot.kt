@@ -25,7 +25,7 @@ internal data class DiagSnapshot(
     private fun diagnosticEntries(): Sequence<LogEntry> =
         stateEntries.asReversed().asSequence()
             .filter { it.structured && it.component == "diagnostics" }
-            .filter { stateSessionId == null || it.fields["sessionId"] == stateSessionId }
+            .filter { stateSessionId == null || it.fields[DiagProtocol.SESSION_ID] == stateSessionId }
 
     private fun isSystemUiSource(entry: LogEntry): Boolean =
         entry.hostPkg == "com.android.systemui" ||
