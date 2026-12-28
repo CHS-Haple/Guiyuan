@@ -10,6 +10,8 @@
     <string name="features_title">功能</string>
     <string name="section_display_transition">显示与过渡</string>
     <string name="section_layout_size">布局与尺寸</string>
+    <string name="section_signal_arrangement">信号排列</string>
+    <string name="section_geometry">尺寸与位置</string>
     <string name="section_network">网络</string>
     <string name="dual_signal_title">双卡信号点</string>
     <string name="dual_signal_summary">同时识别到两张 SIM 卡时显示双卡信号点</string>

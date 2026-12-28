@@ -14,6 +14,15 @@ import com.chaners.guiyuan.settings.VisualRepo
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
+internal fun LazyListScope.featureContentLayoutSection(
+    settings: FeaturesSectionSettings,
+    wifiStandardNativeWeight: Int?,
+) {
+    Section(key = "features-layout:layout-selection") {
+        featureLayoutSelection(settings, wifiStandardNativeWeight)
+    }
+}
+
 internal fun LazyListScope.featureLayoutSection(
     settings: FeaturesSectionSettings,
     wifiStandardNativeWeight: Int?,
@@ -36,10 +45,7 @@ internal fun LazyListScope.featureLayoutSection(
         return
     }
 
-    GroupedPreferenceSection(R.string.section_layout_size, "features-layout", listOf(
-        PreferenceCardItem("layout-selection") {
-            featureLayoutSelection(settings, wifiStandardNativeWeight)
-        },
+    GroupedPreferenceSection(R.string.section_signal_arrangement, "features-signals", listOf(
         PreferenceCardItem("dual-signal") {
             featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
         },
@@ -50,6 +56,8 @@ internal fun LazyListScope.featureLayoutSection(
         PreferenceCardItem("both-sides") {
             featureLayoutBothSides(search, visual, visualRepo, enabled)
         },
+    ))
+    GroupedPreferenceSection(R.string.section_geometry, "features-layout", listOf(
         PreferenceCardItem("geometry") {
             featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
         },
