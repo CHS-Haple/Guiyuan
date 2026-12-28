@@ -12,12 +12,18 @@ required=(
   "META-INF/xposed/scope.list"
 )
 
+expected_prop="$(
+  printf '%s\n' "minApiVersion=102" "targetApiVersion=102" "staticScope=true" \
+    "exceptionMode=protective" "autoHotReload=true" | LC_ALL=C sort
+)"
+
 for apk in "$@"; do
   entries="$(unzip -Z1 "$apk")"
 
   for entry in "${required[@]}"; do
-    if ! grep -Fxq "$entry" <<< "$entries"; then
-      echo "Missing modern Xposed metadata in $apk: $entry" >&2
+    count="$(awk -v entry="$entry" '$0 == entry { count++ } END { print count + 0 }' <<< "$entries")"
+    if [[ "$count" != 1 ]]; then
+      echo "Expected exactly one modern Xposed metadata entry in $apk: $entry (found $count)" >&2
       exit 1
     fi
   done
@@ -34,13 +40,11 @@ for apk in "$@"; do
     exit 1
   fi
 
-  module_prop="$(unzip -p "$apk" META-INF/xposed/module.prop)"
-  for entry in "minApiVersion=102" "targetApiVersion=102" "staticScope=true" "exceptionMode=protective" "autoHotReload=true"; do
-    if ! grep -Fxq "$entry" <<< "$module_prop"; then
-      echo "Missing Xposed module property in $apk: $entry" >&2
-      exit 1
-    fi
-  done
+  module_prop="$(unzip -p "$apk" META-INF/xposed/module.prop | sed 's/\r$//' | LC_ALL=C sort)"
+  if [[ "$module_prop" != "$expected_prop" ]]; then
+    echo "Unexpected Xposed module properties in $apk." >&2
+    exit 1
+  fi
 
   java_entry_count="$(
     unzip -p "$apk" META-INF/xposed/java_init.list |
