@@ -1,5 +1,11 @@
 package com.chaners.guiyuan.system
 
+import com.chaners.guiyuan.performance.ActivitySummary
+import com.chaners.guiyuan.performance.ActivityTimingBands
+import com.chaners.guiyuan.performance.ModelField
+import com.chaners.guiyuan.performance.ModelLocationEvidence
+import com.chaners.guiyuan.performance.ModelSurface
+
 internal fun StringBuilder.appendRound(index: Int, round: PerformanceRound) {
     appendLine("[Round $index]")
     appendLine("roundIssue=${round.issue?.name ?: "none-detected"}")
@@ -45,10 +51,10 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("activityObservedUntilElapsedMs=${summary.observedUntilElapsedMs}")
             appendLine("modelEvaluations=${summary.modelEvaluations}")
             appendLine("modelChanges=${summary.modelChanges}")
-            appendLine("modelLocationSurfacesV1=HOME,CONTROL_CENTER,KEYGUARD,AOD")
-            appendLine("modelLocationFieldsV1=INITIAL,BATTERY,CENTER,NETWORK_ACTIVITY,MOBILE_SIGNAL,SUBSCRIPTION,VPN,PREVIEW,OTHER")
+            appendLine("modelLocationSurfacesV1=${ModelSurface.entries.joinToString(",") { it.name }}")
+            appendLine("modelLocationFieldsV1=${ModelField.entries.joinToString(",") { it.name }}")
             val locations = summary.modelLocations?.takeIf { it.valid(summary.modelChanges) }
-            appendLine("${com.chaners.guiyuan.performance.ModelLocationEvidence.FIELD}=${locations?.encode(summary.modelChanges) ?: "unavailable"}")
+            appendLine("${ModelLocationEvidence.FIELD}=${locations?.encode(summary.modelChanges) ?: "unavailable"}")
             appendLine("modelLocationLocatedChanges=${locations?.surfaceCounts?.sum() ?: "unavailable"}")
             appendLine("modelLocationScope=changed-Home-CC-Keyguard-AOD-render-models-not-callback-causes")
             appendLine("redrawRequests=${summary.redrawRequests}")
@@ -58,7 +64,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
             appendLine("drawsPerRedrawRequest=${relationships.drawsPerRequest?.toReportDecimal() ?: "unavailable"}")
             appendLine("activityRelationshipsNotWasteMeasurements=true")
             appendLine("pathTimingMeasurement=elapsed-not-cpu-or-frame-latency")
-            appendLine("pathTimingBandsV1LowerBoundsNs=0,1000000,4000000,8000000")
+            appendLine("pathTimingBandsV1LowerBoundsNs=${ActivityTimingBands.lowerBoundsNsCsv}")
             appendPathTiming("model", summary.modelTiming)
             appendPathTiming("draw", summary.drawTiming)
             appendLine("ccVisibilityReceipts=${summary.ccVisibility?.receipts ?: "unavailable"}")
@@ -85,7 +91,7 @@ private fun StringBuilder.appendActivity(activity: ModuleActivityOutcome) {
 }
 
 /** Optional evidence is grouped separately so older report readers keep the original layout. */
-private fun StringBuilder.appendAdditionalActivityEvidence(summary: com.chaners.guiyuan.performance.ActivitySummary) {
+private fun StringBuilder.appendAdditionalActivityEvidence(summary: ActivitySummary) {
     val redraw = summary.redrawEvidence
     appendLine("redrawSourceModel=${redraw?.model ?: "unavailable"}")
     appendLine("redrawSourceTint=${redraw?.tint ?: "unavailable"}")
