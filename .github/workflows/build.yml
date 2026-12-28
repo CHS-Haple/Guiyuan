@@ -384,7 +384,9 @@ jobs:
 
       - name: Verify pinned HyperOS target profile
         if: steps.scope.outputs.run_android == 'true'
-        run: python3 tools/verify_target_profile.py
+        run: |
+          python3 tools/verify_target_profile.py
+          python3 -m unittest discover -s tools -p test_verify_target_profile.py
 
       # Only trusted same-repo PRs may use the job's packages:read token.
       # Fail fast on unpublished API before source-composite APK compilation.

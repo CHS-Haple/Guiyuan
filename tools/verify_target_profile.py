@@ -7,20 +7,24 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PROFILE_PATH = ROOT / "compat" / "targets" / "hyperos-17.03.260226.r.json"
-PROBE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "SysUiCompatibilityProbe.kt"
-STATUS_HOST_CAPTURE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "StatusBarHostCapture.kt"
-NATIVE_STATUS_INVENTORY_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "NativeStatusInventory.kt"
-NETWORK_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "network" / "SysUiNetworkSource.kt"
-SCENE_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "SysUiSceneSource.kt"
-BATTERY_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "SysUiBatterySource.kt"
+XPOSED = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed"
+PROBE_PATH = XPOSED / "SysUiCompatibilityProbe.kt"
+STATUS_HOST_CAPTURE_PATH = XPOSED / "StatusBarHostCapture.kt"
+NATIVE_STATUS_INVENTORY_PATH = XPOSED / "NativeStatusInventory.kt"
+NETWORK_SOURCE_PATH = XPOSED / "network" / "SysUiNetworkSource.kt"
+SCENE_SOURCE_PATH = XPOSED / "SysUiSceneSource.kt"
+BATTERY_SOURCE_PATH = XPOSED / "SysUiBatterySource.kt"
 BATTERY_EVIDENCE_PATH = BATTERY_SOURCE_PATH.with_name("SysUiBatteryEvidence.kt")
-KEYGUARD_AOD_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "SysUiKeyguardAodSource.kt"
-FULL_AOD_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "FullAodTransitionSource.kt"
-KEYGUARD_ICON_SOURCE_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "KeyguardIconTransitionSource.kt"
-CC_CONTRACT_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "CcNativeContract.kt"
-OBSERVER_PATH = ROOT / "app" / "src" / "main" / "kotlin" / "com" / "chaners" / "guiyuan" / "xposed" / "network" / "NativeStatusObserver.kt"
+KEYGUARD_AOD_SOURCE_PATH = XPOSED / "SysUiKeyguardAodSource.kt"
+FULL_AOD_SOURCE_PATH = XPOSED / "FullAodTransitionSource.kt"
+KEYGUARD_ICON_SOURCE_PATH = XPOSED / "KeyguardIconTransitionSource.kt"
+CC_CONTRACT_PATH = XPOSED / "CcNativeContract.kt"
+OBSERVER_PATH = XPOSED / "network" / "NativeStatusObserver.kt"
+HOME_MOVE_PATH = XPOSED / "HomeNativeMoveContract.kt"
+WIFI_STANDARD_PATH = XPOSED / "network" / "WifiStandardNativeContract.kt"
 
 HEX_LENGTHS = {"md5": 32, "sha1": 40, "sha256": 64}
+KOTLIN_IDENTITY = r'((?:\\\$|[^"\\$\r\n])+)'
 
 
 def fail(message: str) -> None:
@@ -39,16 +43,34 @@ def validate_artifact(name: str, artifact: dict) -> None:
             fail(f"{name}.{key} must be a positive integer")
 
 
-def source_string_constant(source_text: str, constant_name: str, label: str) -> str:
-    match = re.search(
+def source_string_constant(
+    source_text: str, name: str, label: str, prefix: str | None = None,
+) -> str:
+    # Accept only a complete literal, or the explicitly named constant + literal.
+    # In Kotlin class identities only escaped dollars need decoding.
+    base = rf"{re.escape(prefix)}[ \t]*\+[ \t]*" if prefix else ""
+    matches = re.findall(
         rf'(?m)^[ \t]*(?:(?:private|internal|public|protected)[ \t]+)?'
-        rf'const[ \t]+val[ \t]+{re.escape(constant_name)}[ \t]*=[ \t]*'
-        r'(?:\r?\n[ \t]*)?"([^"\r\n]+)"',
+        rf'const[ \t]+val[ \t]+{re.escape(name)}[ \t]*=[ \t]*'
+        rf'(?:\r?\n[ \t]*)?{base}"{KOTLIN_IDENTITY}"'
+        r'[ \t]*(?://[^\r\n]*)?\r?$',
         source_text,
     )
-    if not match:
-        fail(f"{label} source constant is missing: {constant_name}")
-    return match.group(1).replace("\\$", "$")
+    if len(matches) != 1:
+        fail(f"{label} source constant must be a unique supported expression: {name}")
+    value = matches[0].replace("\\$", "$")
+    return source_string_constant(source_text, prefix, label) + value if prefix else value
+
+
+def declared_method(source_text: str, receiver: str, parameters: str, label: str) -> str:
+    matches = re.findall(
+        rf'{re.escape(receiver)}\.getDeclaredMethod\(\s*"{KOTLIN_IDENTITY}"'
+        rf'{parameters}\s*\)',
+        source_text,
+    )
+    if len(matches) != 1:
+        fail(f"{label} source method lookup is missing or ambiguous")
+    return matches[0].replace("\\$", "$")
 
 
 profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
@@ -93,11 +115,21 @@ for hook_name, hook_point in hook_points.items():
     if hook_signature not in set(verified_methods.get(hook_class, [])):
         fail(f"{hook_name} method is not listed in the pinned SystemUI profile")
 
-status_hook = hook_points.get("statusHostInflated")
-if not isinstance(status_hook, dict):
-    fail("missing statusHostInflated hook point")
+checked_hooks = set()
 
-status_hook_class = status_hook.get("className")
+
+def check_hook(name: str, source_class: str, source_method: str, descriptor: str | None = None) -> None:
+    hook = hook_points.get(name)
+    if not isinstance(hook, dict):
+        fail(f"missing hook point: {name}")
+    if source_class != hook.get("className"):
+        fail(f"source class drifted from profile: {name}")
+    if source_method != hook.get("methodName"):
+        fail(f"source method drifted from profile: {name}")
+    if descriptor is not None and descriptor != hook.get("descriptor"):
+        fail(f"hook descriptor drifted from profile: {name}")
+    checked_hooks.add(name)
+
 
 capture_text = STATUS_HOST_CAPTURE_PATH.read_text(encoding="utf-8")
 capture_class = source_string_constant(
@@ -110,10 +142,7 @@ capture_method = source_string_constant(
     "HOST_READY_METHOD_NAME",
     "status host capture",
 )
-if capture_class != status_hook_class:
-    fail("status host capture class drifted from the pinned APK profile")
-if capture_method != status_hook.get("methodName"):
-    fail("status host capture method drifted from the pinned APK profile")
+check_hook("statusHostInflated", capture_class, capture_method)
 
 network_source_text = NETWORK_SOURCE_PATH.read_text(encoding="utf-8")
 network_source_hook_constants = {
@@ -126,9 +155,6 @@ network_source_hook_constants = {
     ),
 }
 for hook_name, (class_constant, method_constant) in network_source_hook_constants.items():
-    hook_point = hook_points.get(hook_name)
-    if not isinstance(hook_point, dict):
-        fail(f"missing network hook point: {hook_name}")
     probe_class_name = source_string_constant(
         network_source_text,
         class_constant,
@@ -139,10 +165,7 @@ for hook_name, (class_constant, method_constant) in network_source_hook_constant
         method_constant,
         f"network state source {hook_name}",
     )
-    if probe_class_name != hook_point.get("className"):
-        fail(f"network state source class drifted from profile: {hook_name}")
-    if probe_method_name != hook_point.get("methodName"):
-        fail(f"network state source method drifted from profile: {hook_name}")
+    check_hook(hook_name, probe_class_name, probe_method_name)
 
 observer_text = OBSERVER_PATH.read_text(encoding="utf-8")
 observer_hook_contracts = {
@@ -163,15 +186,11 @@ for hook_name, (class_constant, method_access) in observer_hook_contracts.items(
     source_class = source_string_constant(
         observer_text, class_constant, f"native observer {hook_name}"
     )
-    if source_class != hook.get("className"):
-        fail(f"native observer class drifted from profile: {hook_name}")
-    if method_access + hook.get("methodName", "") + '"' not in observer_text:
+    source_method = hook.get("methodName", "")
+    if method_access + source_method + '"' not in observer_text:
         fail(f"native observer method lookup drifted from profile: {hook_name}")
+    check_hook(hook_name, source_class, source_method)
 
-
-scene_hook = hook_points.get("batteryStatusBarState")
-if not isinstance(scene_hook, dict):
-    fail("missing batteryStatusBarState hook point")
 
 scene_source_text = SCENE_SOURCE_PATH.read_text(encoding="utf-8")
 scene_class = source_string_constant(
@@ -189,10 +208,7 @@ scene_field = source_string_constant(
     "STATUS_BAR_STATE_FIELD_NAME",
     "scene state source",
 )
-if scene_class != scene_hook.get("className"):
-    fail("scene state source class drifted from profile")
-if scene_method != scene_hook.get("methodName"):
-    fail("scene state source method drifted from profile")
+check_hook("batteryStatusBarState", scene_class, scene_method)
 
 verified_fields = profile.get("verifiedSystemUiFields", {})
 if scene_field not in set(verified_fields.get(scene_class, [])):
@@ -226,23 +242,17 @@ battery_hook_constants = {
     ),
 }
 for hook_name, (class_constant, method_constant) in battery_hook_constants.items():
-    hook_point = hook_points.get(hook_name)
-    if not isinstance(hook_point, dict):
-        fail(f"missing battery semantic hook point: {hook_name}")
     hook_class = source_string_constant(
         battery_source_text,
         class_constant,
         f"battery semantic source {hook_name}",
     )
-    if hook_class != hook_point.get("className"):
-        fail(f"battery semantic source class drifted from profile: {hook_name}")
     method_name = source_string_constant(
         battery_source_text,
         method_constant,
         f"battery semantic source {hook_name}",
     )
-    if method_name != hook_point.get("methodName"):
-        fail(f"battery semantic method drifted from profile: {hook_name}")
+    check_hook(hook_name, hook_class, method_name)
 
 battery_semantic_contract = profile.get("batterySemanticContract")
 if not isinstance(battery_semantic_contract, dict):
@@ -347,9 +357,6 @@ for (
     method_constant,
     expected_descriptor,
 ) in lifecycle_hook_specs:
-    hook_point = hook_points.get(hook_name)
-    if not isinstance(hook_point, dict):
-        fail(f"missing lifecycle hook point: {hook_name}")
     if source_path not in source_cache:
         source_cache[source_path] = source_path.read_text(encoding="utf-8")
     source_text = source_cache[source_path]
@@ -363,12 +370,7 @@ for (
         method_constant,
         hook_name,
     )
-    if source_class != hook_point.get("className"):
-        fail(f"lifecycle source class drifted from profile: {hook_name}")
-    if source_method != hook_point.get("methodName"):
-        fail(f"lifecycle source method drifted from profile: {hook_name}")
-    if hook_point.get("descriptor") != expected_descriptor:
-        fail(f"lifecycle hook descriptor drifted from profile: {hook_name}")
+    check_hook(hook_name, source_class, source_method, expected_descriptor)
 
 keyguard_aod_text = source_cache.get(KEYGUARD_AOD_SOURCE_PATH)
 if keyguard_aod_text is None:
@@ -400,23 +402,12 @@ if not set(native_status_views.values()).issubset(verified_systemui):
 
 inventory_text = NATIVE_STATUS_INVENTORY_PATH.read_text(encoding="utf-8")
 inventory_constants = {
-    "mobileNetwork": re.search(
-        r'MOBILE_NETWORK_VIEW_CLASS\s*=\s*\n?\s*"([^"]+)"',
-        inventory_text,
-    ),
-    "wifi": re.search(
-        r'WIFI_VIEW_CLASS\s*=\s*\n?\s*"([^"]+)"',
-        inventory_text,
-    ),
-    "battery": re.search(
-        r'BATTERY_VIEW_CLASS\s*=\s*\n?\s*"([^"]+)"',
-        inventory_text,
-    ),
+    "mobileNetwork": "MOBILE_NETWORK_VIEW_CLASS",
+    "wifi": "WIFI_VIEW_CLASS",
+    "battery": "BATTERY_VIEW_CLASS",
 }
-for role, match in inventory_constants.items():
-    if not match:
-        fail(f"native status inventory constant is missing: {role}")
-    if match.group(1) != native_status_views[role]:
+for role, name in inventory_constants.items():
+    if source_string_constant(inventory_text, name, role) != native_status_views[role]:
         fail(f"native status inventory class drifted from profile: {role}")
 
 native_status_containers = profile.get("nativeStatusContainers", {})
@@ -427,24 +418,52 @@ if not set(native_status_containers.values()).issubset(verified_systemui):
     fail("native status container classes are not all verified in the SystemUI APK")
 
 container_constants = {
-    "miuiStatusIcons": re.search(
-        r'(?m)^\s*const val MIUI_ICON_CONTAINER_CLASS\s*=\s*\n?\s*"([^"]+)"',
-        inventory_text,
-    ),
-    "statusIcons": re.search(
-        r'(?m)^\s*const val STATUS_ICON_CONTAINER_CLASS\s*=\s*\n?\s*"([^"]+)"',
-        inventory_text,
-    ),
-    "batteryContainer": re.search(
-        r'(?m)^\s*const val BATTERY_CONTAINER_CLASS\s*=\s*\n?\s*"([^"]+)"',
-        inventory_text,
-    ),
+    "miuiStatusIcons": "MIUI_ICON_CONTAINER_CLASS",
+    "statusIcons": "STATUS_ICON_CONTAINER_CLASS",
+    "batteryContainer": "BATTERY_CONTAINER_CLASS",
 }
-for role, match in container_constants.items():
-    if not match:
-        fail(f"native status container constant is missing: {role}")
-    if match.group(1) != native_status_containers[role]:
+for role, name in container_constants.items():
+    if source_string_constant(inventory_text, name, role) != native_status_containers[role]:
         fail(f"native status container class drifted from profile: {role}")
+
+# The presentation owner passes the declared native onLayout class to MOVE.
+move_text = HOME_MOVE_PATH.read_text(encoding="utf-8")
+check_hook(
+    "homeNativeMoveGate",
+    source_string_constant(inventory_text, "MIUI_ICON_CONTAINER_CLASS", "Home MOVE"),
+    declared_method(move_text, "statusClass", "", "Home MOVE"),
+    "()Z",
+)
+
+# Wi-Fi standard producer and collector use different, optional native hooks.
+wifi_standard_text = WIFI_STANDARD_PATH.read_text(encoding="utf-8")
+coroutine_descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+check_hook(
+    "wifiStandardProduced",
+    source_string_constant(wifi_standard_text, "PRODUCER", "Wi-Fi standard producer", prefix="INJECT"),
+    declared_method(wifi_standard_text, "producer", r",\s*Any::class\.java", "Wi-Fi standard producer"),
+    coroutine_descriptor,
+)
+if not re.search(
+    r'\bClass\.forName\(\s*WIFI_STANDARD_COLLECTOR_CLASS\s*,\s*false\s*,\s*loader\s*\)',
+    network_source_text,
+) or not re.search(
+    r'\btype\.getDeclaredMethod\(\s*COROUTINE_RESUME_METHOD\s*,\s*Any::class\.java\s*\)',
+    network_source_text,
+):
+    fail("source lookup drifted from profile: wifiStandardCollected")
+check_hook(
+    "wifiStandardCollected",
+    source_string_constant(
+        network_source_text, "WIFI_STANDARD_COLLECTOR_CLASS", "Wi-Fi standard collector",
+        prefix="WIFI_BINDER_CLASS_NAME",
+    ),
+    source_string_constant(network_source_text, "COROUTINE_RESUME_METHOD", "Wi-Fi standard collector"),
+    coroutine_descriptor,
+)
+
+if unchecked := set(hook_points) - checked_hooks:
+    fail("recorded hooks without source checks: " + ", ".join(sorted(unchecked)))
 
 
 print(f"Target profile: {profile['profileId']}")
@@ -457,7 +476,7 @@ print(
     f"classes={artifacts['systemUi']['classCount']}"
 )
 print(f"Recorded runtime markers consistent: {len(runtime_markers)}")
-print(f"Recorded hook point contracts consistent: {len(hook_points)}")
+print(f"Recorded hook point source identities consistent: {len(checked_hooks)}")
 print(
     "Battery semantic contract: "
     f"{len(battery_semantic_fields)} recorded fields consistent, "
