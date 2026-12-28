@@ -7,16 +7,21 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The accepted `dev` graph pins `0.9.5-b149b24b-SNAPSHOT` at
-  `b149b24ba58133be59b8084192daa4dd22762d86`; independent Maven, source-matched
-  Full CI and B2109 device acceptance are recorded in [#2277](https://github.com/CHS-Haple/Guiyuan/pull/2277).
-  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930447)
-  and [example app](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930364)
-  succeeded; [all tests](https://github.com/compose-miuix-ui/miuix/actions/runs/51972930408)
-  were not wholly green (Android assembly succeeded, non-Android jobs were
-  cancelled). The nine Android AAR/POM/module listings share the same snapshot
-  timestamp. Independent published-Maven compilation, source-matched Full CI
-  and applicable device evidence are separate acceptance gates.
+- The accepted `dev` graph pins `0.9.5-73b8e854-SNAPSHOT` at
+  `73b8e854c59cb1d8e45de24fffa39ddd47e10835`; independent Maven, source-matched
+  Full CI and B2112 device acceptance are recorded in [#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280).
+  Upstream [publication](https://github.com/compose-miuix-ui/miuix/actions/runs/52073160487),
+  [tests](https://github.com/compose-miuix-ui/miuix/actions/runs/52073160343) and
+  [examples](https://github.com/compose-miuix-ui/miuix/actions/runs/52073160349) passed.
+  All nine Android modules list matching AAR/POM/module snapshot assets.
+  [#556](https://github.com/compose-miuix-ui/miuix/pull/556) isolates exiting popup
+  input while preserving visual content and scroll state; the source-matched
+  `GlassPopupInteraction.kt` adaptation retains Apache-2.0 attribution and
+  local anchor/retirement contracts without using the upstream internal API.
+  [#557](https://github.com/compose-miuix-ui/miuix/pull/557) corrects native
+  navigation interruption and Back lifecycle. Keep explicit OOBE input policy.
+  The newer `b461048b` progressive-blur revision is deferred after device
+  Sheet banding; the specific rendering cause is unconfirmed.
   [#524](https://github.com/compose-miuix-ui/miuix/pull/524) unifies smooth
   outlines, shader edges and clip/fill geometry; use the public squircle
   resolver/capsule and path APIs. [#549](https://github.com/compose-miuix-ui/miuix/pull/549)
