@@ -16,7 +16,6 @@ import com.chaners.guiyuan.settings.NativeFontAxis
 import com.chaners.guiyuan.settings.WifiStandardMode
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MIN
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_MAX
-import com.chaners.guiyuan.settings.LayoutProfiles
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 
@@ -24,10 +23,8 @@ internal data class FeatureSettingsData(
     val featureRepo: FeatureRepo,
     val feature: FeatureCfg,
     val visualRepo: VisualRepo,
-    val layouts: LayoutProfiles,
-) {
-    val visual: VisualCfg get() = layouts.active
-}
+    val visual: VisualCfg,
+)
 
 internal data class FeatureBatteryData(
     val repository: BatterySchemeRepo,
@@ -48,9 +45,8 @@ internal fun rememberFeatureResources(): FeatureResources {
     val featureRepo = remember(context) { FeatureRepo(context) }
     val feature by featureRepo.settings.collectAsState(initial = featureRepo.current())
     val visualRepo = remember(context) { VisualRepo(context) }
-    val initialLayouts = remember(visualRepo) { visualRepo.currentLayouts() }
-    val layouts by visualRepo.layouts.collectAsState(initial = initialLayouts)
-    val visual = layouts.active
+    val initialVisual = remember(visualRepo) { visualRepo.current() }
+    val visual by visualRepo.settings.collectAsState(initial = initialVisual)
     val selection = visual.typography
     val reports = key(selection) {
         remember(context, selection) { NativeFontAxis.observe(context, selection) }
@@ -73,7 +69,7 @@ internal fun rememberFeatureResources(): FeatureResources {
     val schemeRepo = remember(context) { BatterySchemeRepo(context) }
     val schemes by schemeRepo.library.collectAsState(initial = schemeRepo.current())
     return FeatureResources(
-        settings = FeatureSettingsData(featureRepo, feature, visualRepo, layouts),
+        settings = FeatureSettingsData(featureRepo, feature, visualRepo, visual),
         battery = FeatureBatteryData(schemeRepo, schemes, mobileWeight, batteryWeight, wifiStandardWeight),
     )
 }

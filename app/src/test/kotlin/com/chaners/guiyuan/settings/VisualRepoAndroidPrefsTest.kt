@@ -46,7 +46,7 @@ class VisualRepoAndroidPrefsTest {
     }
 
     @Test
-    fun contentLayoutChoicesReadEverySavedProfileWithoutSelectingIt() {
+    fun layoutSelectionWritesOnlyTheChoiceAndRestoresSavedProfiles() {
         val repo = VisualRepo(context)
         val prefs = context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
         val scales = mapOf(
@@ -63,25 +63,18 @@ class VisualRepoAndroidPrefsTest {
         repo.setFontFamily(FontFamilyChoice.SANS)
         val before = prefs.all.toMap()
 
-        val choices = repo.currentLayouts()
+        assertEquals(ContentLayout.MOBILE_CENTER, repo.current().layout)
+        assertEquals(before, prefs.all)
 
-        assertEquals(ContentLayout.MOBILE_CENTER, choices.selected)
-        assertEquals(repo.current(), choices.active)
-        assertEquals(ContentLayout.entries.toSet(), choices.profiles.keys)
-        choices.profiles.forEach { (layout, visual) ->
+        scales.forEach { (layout, scale) ->
+            repo.setLayout(layout)
+            assertEquals(before + (CONTENT_LAYOUT_KEY to layout.persistedValue), prefs.all)
+            val visual = repo.current()
             assertEquals(layout, visual.layout)
-            assertEquals(scales.getValue(layout), visual.combinedScale, 0f)
+            assertEquals(scale, visual.combinedScale, 0f)
             assertTrue(visual.dualSignal)
             assertEquals(FontFamilyChoice.SANS, visual.typography.family)
         }
-        assertEquals(before, prefs.all)
-
-        repo.setLayout(ContentLayout.NETWORK_CENTER)
-        assertEquals(
-            before + (CONTENT_LAYOUT_KEY to ContentLayout.NETWORK_CENTER.persistedValue),
-            prefs.all,
-        )
-        assertEquals(choices.profiles.getValue(ContentLayout.NETWORK_CENTER), repo.current())
     }
 
     @Test
