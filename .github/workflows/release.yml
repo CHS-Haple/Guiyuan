@@ -85,14 +85,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK 37
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Install Android compile SDK
+        uses: ./.github/actions/android-compile-sdk
 
       - name: Set up trusted main source-build Gradle cache
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
