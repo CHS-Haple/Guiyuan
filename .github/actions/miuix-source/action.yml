@@ -51,8 +51,11 @@ runs:
         expected="$(sed -n 's/^miuix.upstream.revision=//p' gradle.properties)"
         test "$(git -C miuix-upstream rev-parse HEAD)" = "$expected"
         git -C miuix-upstream diff --quiet
-        app_agp="$(sed -nE 's/^[[:space:]]*id\("com\.android\.application"\) version "([^"]+)" apply false[[:space:]]*$/\1/p' build.gradle.kts)"
-        source_agp="$(sed -nE 's/^agp = "([^"]+)"$/\1/p' "$catalog")"
+        read_agp() {
+          python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["versions"]["agp"])' "$1"
+        }
+        app_agp="$(read_agp gradle/libs.versions.toml)"
+        source_agp="$(read_agp "$catalog")"
         [[ -n "$app_agp" && -n "$source_agp" ]] || {
           echo "::error::Cannot identify both Android Gradle plugin versions."
           exit 1

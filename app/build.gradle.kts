@@ -1,3 +1,9 @@
+import org.gradle.api.artifacts.ExternalModuleDependency
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ModuleComponentSelector
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -14,12 +20,13 @@ val miuixSourceRevision = providers.gradleProperty("gy.os4.miuixRevision").orNul
 require(miuixSourceRevision == null || (miuixSourceDir != null && Regex("[0-9a-f]{40}").matches(miuixSourceRevision))) {
     "MIUIX source revision must be a full lowercase commit SHA paired with a source directory"
 }
-// Source builds use MIUIX's version-SHA-SNAPSHOT convention, not the published artifact identity.
-val miuixDisplayVersion =
-    if (miuixSourceDir == null) miuixVersion
-    else miuixSourceRevision?.let { revision ->
-        "${miuixVersion.substringBefore('-')}-${revision.take(8)}-SNAPSHOT"
-    } ?: "source (revision unspecified)"
+// Keep the official coordinate for its exact source revision. A different local
+// checkout must not be labeled as an official release or published snapshot.
+val miuixDisplayVersion = when {
+    miuixSourceDir == null || miuixSourceRevision == miuixRevision -> miuixVersion
+    miuixSourceRevision != null -> "source (${miuixSourceRevision.take(8)})"
+    else -> "source (revision unspecified)"
+}
 val miuixDisplayRevision =
     if (miuixSourceDir == null) miuixRevision
     else miuixSourceRevision ?: "unverified local source"
@@ -30,7 +37,10 @@ val navigationEventComposeVersion = "1.2.0"
 val dataStorePreferencesVersion = "1.3.0"
 val kotlinxSerializationCoreVersion = "1.13.0"
 val junitVersion = "4.13.2"
+val robolectricVersion = "4.18.1"
 val gradleVersion = gradle.gradleVersion
+val agpVersion = libs.versions.agp.get()
+val kotlinPluginVersion = libs.versions.kotlin.get()
 val booleanBuildConfigType = "boolean"
 val stringBuildConfigType = "String"
 val buildChannelFieldName = "BUILD_CHANNEL"
@@ -73,8 +83,11 @@ android {
         buildConfigField(stringBuildConfigType, "NAVIGATION_EVENT_COMPOSE_VERSION", "\"$navigationEventComposeVersion\"")
         buildConfigField(stringBuildConfigType, "DATASTORE_PREFERENCES_VERSION", "\"$dataStorePreferencesVersion\"")
         buildConfigField(stringBuildConfigType, "KOTLINX_SERIALIZATION_CORE_VERSION", "\"$kotlinxSerializationCoreVersion\"")
-        buildConfigField(stringBuildConfigType, "JUNIT_VERSION", "\"$junitVersion\"")
         buildConfigField(stringBuildConfigType, "GRADLE_VERSION", "\"$gradleVersion\"")
+        buildConfigField(stringBuildConfigType, "AGP_VERSION", "\"$agpVersion\"")
+        buildConfigField(stringBuildConfigType, "KOTLIN_PLUGIN_VERSION", "\"$kotlinPluginVersion\"")
+        buildConfigField(stringBuildConfigType, "JUNIT_VERSION", "\"$junitVersion\"")
+        buildConfigField(stringBuildConfigType, "ROBOLECTRIC_VERSION", "\"$robolectricVersion\"")
         // Shared by debug, release and canary: avoid per-build-type overrides.
         buildConfigField(booleanBuildConfigType, "RUNTIME_DIAGNOSTICS", "true")
     }
@@ -189,7 +202,7 @@ dependencies {
     implementation("io.github.libxposed:service:$libxposedVersion")
 
     testImplementation("junit:junit:$junitVersion")
-    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("org.robolectric:robolectric:$robolectricVersion")
 
     implementation("androidx.core:core:$coreVersion")
     implementation("androidx.activity:activity-compose:$activityComposeVersion")
@@ -204,4 +217,42 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-material-android:$miuixVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:$kotlinxSerializationCoreVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationCoreVersion")
+}
+
+// The About page reports the declared direct pins, not the entire transitive graph.
+tasks.register("verifyDisplayedDependencyVersions") {
+    doLast {
+        val classpaths = mapOf(
+            "implementation" to "releaseRuntimeClasspath",
+            "compileOnly" to "releaseCompileClasspath",
+            "testImplementation" to "debugUnitTestRuntimeClasspath",
+        )
+        classpaths.forEach { (declared, resolved) ->
+            val selected = configurations.getByName(resolved).incoming.resolutionResult
+                .rootComponent.get().dependencies.filterIsInstance<ResolvedDependencyResult>()
+                .filterNot { it.isConstraint }
+            configurations.getByName(declared).dependencies
+                .filterIsInstance<ExternalModuleDependency>()
+                .filter { !it.version.isNullOrBlank() }
+                .forEach { dependency ->
+                    val requested = selected.singleOrNull {
+                        val module = it.requested as? ModuleComponentSelector
+                        module != null && module.group == dependency.group && module.module == dependency.name
+                    }
+                    checkNotNull(requested) {
+                        "Missing resolved catalog dependency: ${dependency.group}:${dependency.name} on $resolved"
+                    }
+                    val id = requested.selected.id
+                    if (dependency.group == "top.yukonga.miuix.kmp" && miuixSourceDir != null) {
+                        check(id is ProjectComponentIdentifier) { "Expected MIUIX source substitution: ${dependency.name}" }
+                        println("Catalog: ${dependency.name} = source ${miuixDisplayRevision}")
+                    } else {
+                        check(id is ModuleComponentIdentifier && id.version == dependency.version) {
+                            "Catalog pin ${dependency.group}:${dependency.name}:${dependency.version} != ${id.displayName}"
+                        }
+                        println("Catalog: ${id.displayName}")
+                    }
+                }
+        }
+    }
 }

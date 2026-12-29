@@ -3,7 +3,10 @@
 Guiyuan uses third-party libraries, adapted source and icon assets.
 This record identifies their sources and license families; it does not
 replace original license texts, copyright headers or required notices.
-Resolved dependency versions come from Gradle, not this document.
+Resolved dependency versions come from Gradle, not this document. The app's
+dependency page lists direct dependencies, build/test tools and embedded icon
+assets. Adapted source remains attributed here and in the source files, not
+as additional direct dependencies.
 
 ## Libraries and tooling
 
