@@ -430,6 +430,9 @@ jobs:
         shell: bash
         run: |
           TASKS=(":app:createDebugUnitTestCoverageReport")
+          if [[ "${{ steps.scope.outputs.scope }}" == "full" ]]; then
+            TASKS+=(":app:verifyDisplayedDependencyVersions")
+          fi
           if [[ "${{ steps.scope.outputs.run_debug }}" == "true" ]]; then
             TASKS+=(":app:assembleDebug")
           fi
