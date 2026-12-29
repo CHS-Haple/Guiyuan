@@ -15,14 +15,9 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.captionBar
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -177,12 +172,8 @@ private fun RailNavigationWindow(
     animation: RailAnimationState,
     modifier: Modifier,
 ) {
-    val systemBars = WindowInsets.systemBars
-    val captionBar = WindowInsets.captionBar
-    val displayCutout = WindowInsets.displayCutout
-    val windowInsets = remember(systemBars, captionBar, displayCutout) {
-        systemBars.union(captionBar).union(displayCutout)
-    }
+    val safeInsets = glassWindowInsets()
+    val windowInsets = remember(safeInsets) { safeInsets.glassRailInsets() }
     BoxWithConstraints(
         modifier = modifier.fillMaxSize().windowInsetsPadding(windowInsets),
     ) {
@@ -235,7 +226,10 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.rememberR
     actionProgress: State<Float>,
 ): RailPlacement {
     val expanded = request.state.expanded
-    val capsule = railCapsuleGeometry(maxWidth, widths.slots, showToggle = true)
+    val density = LocalDensity.current
+    val viewportWidth = with(density) { constraints.maxWidth.toDp() }
+    val viewportHeight = with(density) { constraints.maxHeight.toDp() }
+    val capsule = railCapsuleGeometry(viewportWidth, widths.slots, showToggle = true)
     val tabWidths = remember(widths.slots, capsule.widthRatio) {
         widths.slots.map { it * capsule.widthRatio }
     }
@@ -243,10 +237,9 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.rememberR
     // The published MIUIX Glass capsule animates changed label/window widths;
     // Liquid continues using the single native state.morph for its own surface.
     val currentCollapsedWidth = rememberCollapsedRailWidth(capsule.width, request.materialOverride != null)
-    val collapsedStart = (maxWidth - capsule.width) / 2
-    val density = LocalDensity.current
+    val collapsedStart = (viewportWidth - capsule.width) / 2
     val expandedTop = GlassNavigationRailDefaults.CollapsedTop
-    val expandedHeight = (maxHeight - expandedTop - GlassNavigationRailDefaults.Margin)
+    val expandedHeight = (viewportHeight - expandedTop)
         .coerceAtLeast(collapsedHeight)
     val panelHeight = rememberRailMotion(
         target = if (expanded) expandedHeight else collapsedHeight,

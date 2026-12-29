@@ -3,9 +3,7 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.MutableFloatState
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
@@ -48,7 +46,7 @@ internal data class AppearanceVisualActions(
 
 internal data class AppearanceScaleUiState(
     val slider: MutableFloatState,
-    val dialogOpen: MutableState<Boolean>,
+    val editor: IntegerEditor,
 )
 
 internal data class AppearanceScreenDisplay(
@@ -69,28 +67,23 @@ internal fun AppearanceScreen(
         slider = remember(appearance.uiScalePercent) {
             mutableFloatStateOf(appearance.uiScalePercent.toFloat())
         },
-        dialogOpen = remember { mutableStateOf(false) },
+        editor = rememberIntegerEditor(),
     )
     SettingsPage(
         title = stringResource(R.string.appearance_title),
         onBack = onBack,
         overlay = {
             IntegerInputDialog(
-                show = scaleState.dialogOpen.value,
+                editor = scaleState.editor,
                 model = IntegerInputModel(
                     title = stringResource(R.string.ui_scale_title),
                     summary = stringResource(R.string.percent_input_range, 80, 110),
-                    value = appearance.uiScalePercent,
                     range = 80..110,
                     suffix = "%",
                 ),
-                callbacks = IntegerInputCallbacks(
-                    onDismiss = { scaleState.dialogOpen.value = false },
-                    onConfirm = { percent ->
-                        scaleState.dialogOpen.value = false
-                        if (percent != appearance.uiScalePercent) visualActions.style.onUiScaleChange(percent)
-                    },
-                ),
+                onConfirm = { percent ->
+                    if (percent != appearance.uiScalePercent) visualActions.style.onUiScaleChange(percent)
+                },
             )
         },
         scrollContent = {

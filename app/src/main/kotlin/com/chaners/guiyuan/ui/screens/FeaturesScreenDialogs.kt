@@ -16,7 +16,6 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import com.chaners.guiyuan.ui.components.UiDialogButton
 import com.chaners.guiyuan.ui.components.UiOverlayDialog
 import com.chaners.guiyuan.ui.components.dialogActionGap
-import kotlin.math.roundToInt
 
 internal data class FeaturesConfirmText(
     @StringRes val titleRes: Int,
@@ -60,42 +59,26 @@ internal fun FeaturesConfirmationDialog(
     }
 }
 
-internal data class FeaturesWeightDialogModel(
-    @StringRes val titleRes: Int,
-    val weight: FeatureWeightUi,
-    val currentValue: Int,
-    val fallbackRange: IntRange,
-)
-
 @Composable
 internal fun FeaturesWeightDialog(
-    show: Boolean,
-    model: FeaturesWeightDialogModel,
-    onDismiss: () -> Unit,
+    editor: IntegerEditor,
+    weight: FeatureWeightUi,
     onConfirmed: (Int) -> Unit,
 ) {
-    val weight = model.weight
     val numericSupport = weight.support?.takeUnless { it is FontWeightSupport.Discrete }
-    LaunchedEffect(show, numericSupport) {
-        if (show && numericSupport == null) onDismiss()
+    LaunchedEffect(editor.editing, weight.enabled, weight.pending, numericSupport) {
+        if (editor.editing && (!weight.enabled || (!weight.pending && numericSupport == null))) {
+            editor.dismiss()
+        }
     }
     IntegerInputDialog(
-        show = show && numericSupport != null,
+        editor = editor,
+        confirmEnabled = weight.enabled && numericSupport != null,
         model = IntegerInputModel(
-            title = stringResource(model.titleRes),
+            title = stringResource(weight.row.titleRes),
             summary = weight.rangeText,
-            value = model.currentValue.coerceIn(
-                weight.valueRange.start.roundToInt(),
-                weight.valueRange.endInclusive.roundToInt(),
-            ),
-            range = weight.adjustableRange ?: model.fallbackRange,
+            range = weight.inputRange,
         ),
-        callbacks = IntegerInputCallbacks(
-            onDismiss = onDismiss,
-            onConfirm = { value ->
-                onDismiss()
-                numericSupport?.let { onConfirmed(it.resolve(value)) }
-            },
-        ),
+        onConfirm = { value -> numericSupport?.let { onConfirmed(it.resolve(value)) } },
     )
 }

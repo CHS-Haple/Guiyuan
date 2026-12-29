@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.text.TextRange
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -29,41 +33,55 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal data class IntegerInputModel(
     val title: String,
     val summary: String,
-    val value: Int,
     val range: IntRange,
     val suffix: String? = null,
 )
 
-internal data class IntegerInputCallbacks(
-    val onDismiss: () -> Unit,
-    val onConfirm: (Int) -> Unit,
-)
+/** The host owns the edit session; the overlay only presents its draft. */
+internal class IntegerEditor(
+    val draft: TextFieldState,
+    visible: MutableState<Boolean>,
+) {
+    var editing by visible
+        private set
+
+    fun open(value: Int) {
+        if (editing) return
+        draft.setTextAndPlaceCursorAtEnd(value.toString())
+        editing = true
+    }
+
+    fun dismiss() {
+        editing = false
+    }
+}
+
+@Composable
+internal fun rememberIntegerEditor(): IntegerEditor {
+    val draft = rememberTextFieldState()
+    val visible = rememberSaveable { mutableStateOf(false) }
+    return remember(draft, visible) { IntegerEditor(draft, visible) }
+}
 
 @Composable
 internal fun IntegerInputDialog(
-    show: Boolean,
+    editor: IntegerEditor,
     model: IntegerInputModel,
-    callbacks: IntegerInputCallbacks,
+    onConfirm: (Int) -> Unit,
+    confirmEnabled: Boolean = true,
 ) {
-    val (title, summary, value, range, suffix) = model
-    val (onDismiss, onConfirm) = callbacks
+    val (title, summary, range, suffix) = model
+    val show = editor.editing
+    val input = editor.draft
     UiOverlayDialog(
         title = title,
         summary = summary,
         show = show,
-        onDismissRequest = onDismiss,
+        onDismissRequest = editor::dismiss,
     ) {
-        val initialText = value.toString()
-        val input = remember {
-            TextFieldState(initialText, initialSelection = TextRange(initialText.length))
-        }
-        // Reopening during the exit animation starts a fresh edit session.
-        LaunchedEffect(show) {
-            if (show) input.setTextAndPlaceCursorAtEnd(value.toString())
-        }
         val validValue = integerInputValue(input.text.toString(), range)
         Column {
-            IntegerValueField(input, range, suffix)
+            IntegerValueField(input, range, suffix, enabled = show)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(dialogActionGap()),
@@ -71,15 +89,19 @@ internal fun IntegerInputDialog(
                 UiDialogButton(
                     text = stringResource(R.string.cancel),
                     modifier = Modifier.weight(1f),
-                    onClick = onDismiss,
+                    enabled = show,
+                    onClick = editor::dismiss,
                 )
                 UiDialogButton(
                     text = stringResource(R.string.confirm),
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Primary,
-                    enabled = show && validValue != null,
+                    enabled = show && confirmEnabled && validValue != null,
                     onClick = {
-                        if (show) integerInputValue(input.text.toString(), range)?.let(onConfirm)
+                        if (editor.editing && confirmEnabled) integerInputValue(input.text.toString(), range)?.let { value ->
+                            editor.dismiss()
+                            onConfirm(value)
+                        }
                     },
                 )
             }
@@ -88,9 +110,10 @@ internal fun IntegerInputDialog(
 }
 
 @Composable
-private fun IntegerValueField(input: TextFieldState, range: IntRange, suffix: String?) {
+private fun IntegerValueField(input: TextFieldState, range: IntRange, suffix: String?, enabled: Boolean) {
     GlassTextField(
         state = input,
+        enabled = enabled,
         lineLimits = TextFieldLineLimits.SingleLine,
         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
         keyboardOptions = KeyboardOptions(
