@@ -62,10 +62,10 @@ class AboutDependencyCatalogTest {
         })
         assertTrue(dependencies.all { it.name.isNotBlank() && it.maintainer.isNotBlank() })
         assertTrue(dependencies.all { it.license.isNotBlank() && !it.version.isNullOrBlank() })
-        assertEquals("EPL-1.0", dependencies.single { it.name == "JUnit 4" }.license)
-        assertEquals("MIT", dependencies.single { it.name == "Robolectric" }.license)
-        assertTrue(dependencies.filterNot { it.name in listOf("JUnit 4", "Robolectric") }
-            .all { it.license == "Apache-2.0" })
+        assertEquals(
+            List(11) { "Apache-2.0" } + listOf("EPL-1.0", "MIT"),
+            dependencies.map { it.license },
+        )
     }
 
     @Test
