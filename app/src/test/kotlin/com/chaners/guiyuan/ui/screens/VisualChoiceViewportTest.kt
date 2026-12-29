@@ -16,12 +16,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
 class VisualChoiceViewportTest {
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun contentLayoutIllustrationsExposeTheThreeMobileDataPositions() {
         val painter = StatusPainter(RuntimeEnvironment.getApplication(), preview = true)
         val expected = listOf(
@@ -33,6 +35,7 @@ class VisualChoiceViewportTest {
             val visual = layoutChoiceVisual(layout)
             val bounds = painter.transitionComponentSpecs(120, 120, SingleChoiceModel, visual)
                 .associate { it.component to it.sourceBounds }
+            assertTrue("$layout: missing optical bounds, got ${bounds.keys}", bounds.keys.containsAll(components))
             val positions = components.map { bounds.getValue(it).centerY }
             assertTrue("$layout: expected top/center/bottom, got $positions",
                 positions[0] < positions[1] && positions[1] < positions[2])
