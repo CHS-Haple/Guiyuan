@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class VisualCfgProfileDefaultsTest {
@@ -69,6 +70,30 @@ class VisualCfgProfileDefaultsTest {
             assertEquals(0f, VisualCfg(layout = layout).wifiOffsetY, 0f)
             assertEquals(0f, VisualCfg(layout = layout, mobileTypeOffsetY = 0f).normalized().mobileTypeOffsetY, 0f)
         }
+    }
+
+    @Test
+    fun mobileTypeOffsetDefaultsPreserveExplicitZeroAndLegacyOffset() {
+        val prefs = VisualTestPreferences()
+        val layout = ContentLayout.BATTERY_CENTER
+        for (profile in ContentLayout.entries) {
+            val expected = if (profile == layout) 3f else 0f
+            assertEquals(expected, prefs.readVisualCfg(layoutOverride = profile).mobileTypeOffsetY, 0f)
+        }
+        val key = visualProfileKey(layout, MOBILE_TYPE_VERTICAL_OFFSET_KEY)
+        val legacyKey = visualProfileKey(layout, BATTERY_TOP_OFFSET_Y_KEY)
+        prefs.edit().putFloat(legacyKey, topOffsetYRaw(0f)).apply()
+        assertEquals(0f, prefs.readVisualCfg(layoutOverride = layout).mobileTypeOffsetY, 0f)
+        prefs.edit().putFloat(legacyKey, topOffsetYRaw(5f)).putFloat(key, 0f).apply()
+        assertEquals(0f, prefs.readVisualCfg(layoutOverride = layout).mobileTypeOffsetY, 0f)
+        assertEquals(5f, prefs.readVisualCfg(layoutOverride = layout).wifiOffsetY, 0f)
+        prefs.edit().remove(key).remove(legacyKey).apply()
+        assertEquals(3f, prefs.readVisualCfg(layoutOverride = layout).mobileTypeOffsetY, 0f)
+        assertFalse(prefs.contains(key))
+        val cfg = prefs.readVisualCfg(layoutOverride = layout)
+        val remote = VisualTestPreferences()
+        remote.edit().putVisualCfg(cfg).apply()
+        assertEquals(3f, remote.readVisualCfg().mobileTypeOffsetY, 0f)
     }
 
     @Test
