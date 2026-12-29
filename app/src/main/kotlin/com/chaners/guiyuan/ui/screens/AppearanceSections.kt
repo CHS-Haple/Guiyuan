@@ -63,8 +63,8 @@ private fun ColumnScope.appearanceScale(
         keyPoints = listOf(80f, 90f, 100f, 110f),
         magnetThreshold = 0.01f,
         hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        holdDownState = state.dialogOpen.value,
-        onClick = { state.dialogOpen.value = true },
+        holdDownState = state.editor.editing,
+        onClick = { state.editor.open(appearance.uiScalePercent) },
     )
 }
 

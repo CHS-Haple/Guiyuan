@@ -39,7 +39,7 @@ internal fun PerformanceCategorySheet(
         title = selected?.let { stringResource(it.category.titleRes) },
         backgroundColor = MiuixTheme.colorScheme.surface,
         scrollOffset = { scroll.value.toFloat() },
-        startAction = { progressive -> PerformanceDetailClose(progressive, onDismiss, back = true) },
+        startAction = { PerformanceDetailClose(onDismiss, back = true) },
         endAction = { progressive ->
             PerformanceDetailMore(progressive, data.report, detailBackdrop, scroll.value > 0, data.deletion)
         },
