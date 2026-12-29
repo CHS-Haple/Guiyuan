@@ -14,30 +14,47 @@ import com.chaners.guiyuan.settings.VisualRepo
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
-internal fun LazyListScope.featureContentLayoutSection(
+internal fun LazyListScope.featureGeometrySection(
     settings: FeaturesSectionSettings,
 ) {
-    Section(key = "features-layout:layout-selection") {
-        featureLayoutSelection(settings)
+    val (search, feature, _, visual, visualRepo) = settings
+    val enabled = feature.enabled
+    if (search.filtering) {
+        Section(R.string.section_geometry, key = "features-layout-choices") {
+            featureLayoutSelection(settings)
+            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
+            featureOuterWeight(search, visual, visualRepo, enabled)
+        }
+        return
     }
+
+    GroupedPreferenceSection(R.string.section_geometry, "features-layout", listOf(
+        PreferenceCardItem("layout-selection") {
+            featureLayoutSelection(settings)
+        },
+        PreferenceCardItem("geometry") {
+            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
+        },
+        PreferenceCardItem("outer-weight") {
+            featureOuterWeight(search, visual, visualRepo, enabled)
+        },
+    ))
 }
 
-internal fun LazyListScope.featureLayoutSection(
+internal fun LazyListScope.featureSignalSection(
     settings: FeaturesSectionSettings,
     bothSidesChargingSearch: Boolean,
 ) {
     val (search, feature, _, visual, visualRepo) = settings
     val enabled = feature.enabled
-    val searching = search.filtering
-    val bothSidesActivitySearch = search.matchesBothSidesActivity()
-    val bothSidesSearch = bothSidesActivitySearch || bothSidesChargingSearch
-    if (searching) {
-        Section(R.string.section_layout_size, key = "features-layout-choices") {
-            featureLayoutChoices(settings, bothSidesSearch)
+    val bothSidesSearch = search.matchesBothSidesActivity() || bothSidesChargingSearch
+    if (search.filtering) {
+        Section(R.string.section_signal_arrangement, key = "features-signal-choices") {
+            SingleSignalArrangementChoice(settings)
+            featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
+            DualSignalArrangementChoice(settings, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
             featureLayoutBothSides(search, visual, visualRepo, enabled)
-            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
-            featureOuterWeight(search, visual, visualRepo, enabled)
         }
         return
     }
@@ -57,27 +74,6 @@ internal fun LazyListScope.featureLayoutSection(
             featureLayoutBothSides(search, visual, visualRepo, enabled)
         },
     ))
-    GroupedPreferenceSection(R.string.section_geometry, "features-layout", listOf(
-        PreferenceCardItem("geometry") {
-            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
-        },
-        PreferenceCardItem("outer-weight") {
-            featureOuterWeight(search, visual, visualRepo, enabled)
-        },
-    ))
-}
-
-@Composable
-private fun ColumnScope.featureLayoutChoices(
-    settings: FeaturesSectionSettings,
-    bothSidesSearch: Boolean,
-) {
-    val (search, feature, _, visual, visualRepo) = settings
-    val enabled = feature.enabled
-    featureLayoutSelection(settings)
-    SingleSignalArrangementChoice(settings)
-    featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
-    DualSignalArrangementChoice(settings, bothSidesSearch)
 }
 
 @Composable
