@@ -46,19 +46,7 @@ internal fun rememberPreviewRenderModel(
                 .collectAsState(initial = NativeFontAxis.Reports()).value.wifiStandard.nativeWeight
         }
     } else null
-    return rememberPreviewRenderModel(state, visual, resources, lowBatteryThreshold, nativeWeight)
-}
-
-@Composable
-internal fun rememberPreviewRenderModel(
-    state: PreviewSandboxUiState,
-    visual: VisualCfg,
-    resources: PreviewSysUiResources,
-    lowBatteryThreshold: Int,
-    nativeWeight: Int?,
-): RenderModel {
     val configuration = LocalConfiguration.current
-    val selection = visual.typography
     return remember(state, visual.dualSignal, selection, resources, lowBatteryThreshold, configuration, nativeWeight) {
         state.toRenderModel(
             resources,

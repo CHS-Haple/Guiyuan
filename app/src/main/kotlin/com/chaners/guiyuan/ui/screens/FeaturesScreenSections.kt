@@ -12,7 +12,6 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
-import com.chaners.guiyuan.settings.LayoutProfiles
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 import top.yukonga.miuix.kmp.basic.Text
@@ -22,11 +21,9 @@ internal data class FeaturesSectionSettings(
     val search: PageSearch,
     val feature: FeatureCfg,
     val featureRepo: FeatureRepo,
-    val layouts: LayoutProfiles,
+    val visual: VisualCfg,
     val visualRepo: VisualRepo,
-) {
-    val visual: VisualCfg get() = layouts.active
-}
+)
 
 internal data class FeaturesSectionResources(
     val mobileWeight: FeatureWeightUi,
@@ -70,24 +67,27 @@ internal fun PageSearch.matchesBothSidesCharging(): Boolean = filtering && any(
 
 private data class FeatureSectionsMatching(
     val display: Boolean,
-    val layout: Boolean,
+    val geometry: Boolean,
+    val signals: Boolean,
     val typography: Boolean,
     val network: Boolean,
     val battery: Boolean,
     val management: Boolean,
     val bothSidesCharging: Boolean,
 ) {
-    val hasResults: Boolean get() = display || layout || typography || network || battery || management
+    val hasResults: Boolean get() = display || geometry || signals || typography || network || battery || management
 }
 
-private fun PageSearch.matchFeatureSections(showChargingIcon: Boolean): FeatureSectionsMatching {
+private fun PageSearch.matchFeatureSections(visual: VisualCfg): FeatureSectionsMatching {
     val charging = matchesBothSidesCharging()
     return FeatureSectionsMatching(
         display = anyFrom(FeatureSearchIds.display),
-        layout = anyFrom(FeatureSearchIds.layout),
+        geometry = anyFrom(FeatureSearchIds.geometry) ||
+            (filtering && visual.centeredMobileSignal && matches(R.string.mobile_signal_dot_vertical_offset)),
+        signals = anyFrom(FeatureSearchIds.signals),
         typography = anyFrom(FeatureSearchIds.typography),
         network = anyFrom(FeatureSearchIds.network),
-        battery = anyFrom(FeatureSearchIds.battery) || (charging && !showChargingIcon),
+        battery = anyFrom(FeatureSearchIds.battery) || (charging && !visual.showChargingIcon),
         management = anyFrom(FeatureSearchIds.management),
         bothSidesCharging = charging,
     )
@@ -99,36 +99,25 @@ internal fun LazyListScope.featureScreenSections(
     ui: FeaturesSectionUi,
     actions: FeaturesSectionActions,
 ) {
-    val matches = settings.search.matchFeatureSections(settings.visual.showChargingIcon)
-    featureScreenDisplayLayoutNetwork(settings, resources, ui, actions, matches)
-    featureScreenBatteryManagement(settings, resources, ui, actions, matches)
+    val matches = settings.search.matchFeatureSections(settings.visual)
+    featureScreenLayoutNetwork(settings, resources, ui, actions, matches)
+    featureScreenBatteryAndSettings(settings, resources, ui, actions, matches)
     if (settings.search.filtering && !matches.hasResults) featureScreenEmptySearch()
 }
 
-private fun LazyListScope.featureScreenDisplayLayoutNetwork(
+private fun LazyListScope.featureScreenLayoutNetwork(
     settings: FeaturesSectionSettings,
     resources: FeaturesSectionResources,
     ui: FeaturesSectionUi,
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
-    val visual = layouts.active
-    if (!search.filtering && matches.layout) {
-        featureContentLayoutSection(settings, resources.wifiStandardWeight.nativeDefault)
+    val (search, featureCfg, _, visual, visualRepo) = settings
+    if (matches.geometry) {
+        featureGeometrySection(settings)
     }
-    if (matches.display) {
-        featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
-    }
-    if (matches.layout) {
-        featureLayoutSection(
-            settings = settings,
-            wifiStandardNativeWeight = resources.wifiStandardWeight.nativeDefault,
-            bothSidesChargingSearch = matches.bothSidesCharging,
-        )
-    }
-    if (matches.typography) {
-        featureTypographySection(search, visual, visualRepo, featureCfg.enabled)
+    if (matches.signals) {
+        featureSignalSection(settings, bothSidesChargingSearch = matches.bothSidesCharging)
     }
     if (matches.network) {
         featureNetworkSection(
@@ -149,15 +138,14 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
     }
 }
 
-private fun LazyListScope.featureScreenBatteryManagement(
+private fun LazyListScope.featureScreenBatteryAndSettings(
     settings: FeaturesSectionSettings,
     resources: FeaturesSectionResources,
     ui: FeaturesSectionUi,
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
-    val visual = layouts.active
+    val (search, featureCfg, featureRepo, visual, visualRepo) = settings
     if (matches.battery) {
         featureBatterySection(
             search = search,
@@ -171,6 +159,12 @@ private fun LazyListScope.featureScreenBatteryManagement(
             ),
             bothSidesChargingSearch = matches.bothSidesCharging,
         )
+    }
+    if (matches.typography) {
+        featureTypographySection(search, visual, visualRepo, featureCfg.enabled)
+    }
+    if (matches.display) {
+        featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
     }
     if (matches.management) {
         featureManagementSection(

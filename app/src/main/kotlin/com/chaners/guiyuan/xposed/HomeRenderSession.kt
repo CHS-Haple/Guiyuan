@@ -45,6 +45,7 @@ internal object HomeRenderSession {
         val isDetailedDiagEnabled: () -> Boolean = { true },
         val onReadinessChanged: ((Boolean, String) -> Unit)? = null,
         val onHomeFrameDrawn: (() -> Unit)? = null,
+        val onHomeFrameVisibilityChanged: (() -> Unit)? = null,
         val onBatteryDrawn: ((RenderModel, Long) -> Unit)? = null,
         val onNativeConfigurationChanged: (() -> Unit)? = null,
     )
@@ -220,6 +221,10 @@ internal object HomeRenderSession {
         return carrierAlpha.coerceIn(0f, 1f) * iconGroupAlpha.coerceIn(0f, 1f)
     }
 
+    // A recorded overlay display list can still have zero native opacity.
+    internal fun hasVisibleFrame(frameDrawn: Boolean, opacity: Float): Boolean =
+        frameDrawn && opacity > 0f
+
     // A child onLayout can run before SystemUI's parent finishes its traversal.
     // Retire an already verified Home owner only on actual detach, or at the
     // complete native pre-draw boundary after pending layout has settled.
@@ -306,7 +311,7 @@ internal object HomeRenderSession {
                     onDrawn = {
                         lastDrawRealtimeMs = SystemClock.elapsedRealtime()
                         if (
-                            !homeFrameDrawnAfterPanel &&
+                            !homeFrameRecorded &&
                             HomeRenderSession.current === this &&
                             resolveOverlayVisible(
                                 featureEnabled, controlCenterAllowsHome, nativeHandoffActive,
@@ -316,7 +321,7 @@ internal object HomeRenderSession {
                             layoutReady &&
                             nativeViews.host.get()?.isShown == true
                         ) {
-                            homeFrameDrawnAfterPanel = true
+                            homeFrameRecorded = true
                             sinks.onHomeFrameDrawn?.invoke()
                         }
                     },
@@ -351,7 +356,7 @@ internal object HomeRenderSession {
         private var tintReady = false
         private var layoutReady = false
         private var lastPresentationReady = false
-        private var homeFrameDrawnAfterPanel = false
+        private var homeFrameRecorded = false
         private val anchorRect = Rect()
         private val observedAnchorRect = Rect()
         private var deferredNativeAnchor = false
@@ -395,7 +400,10 @@ internal object HomeRenderSession {
                     featureEnabled && !moveFailed &&
                     nativeViews.host.get()?.isAttachedToWindow == true
                 ) {
+                    val wasVisible = hasVisibleFrame(homeFrameRecorded, probeView.alpha)
                     nativeViews.syncNativeIconOpacity(probeView)
+                    val visibilityChanged =
+                        wasVisible != hasVisibleFrame(homeFrameRecorded, probeView.alpha)
                     val resolved = nativeViews.resolveNativeAnchor(observedAnchorRect)
                     val frameChanged = nativeViews.host.get()?.let(::anchorFrameChanged) == true
                     // Recheck an interrupted native layout even when the
@@ -408,6 +416,11 @@ internal object HomeRenderSession {
                         // No new target: retire this receipt without touching the View
                         // or restarting an existing native MOVE.
                         moveReceipt.take()
+                    }
+                    // An opacity-only native change can reuse the recorded
+                    // display list without another RenderView.onDraw.
+                    if (visibilityChanged && HomeRenderSession.current === this) {
+                        sinks.onHomeFrameVisibilityChanged?.invoke()
                     }
                 }
                 true
@@ -492,7 +505,7 @@ internal object HomeRenderSession {
                 return
             }
             controlCenterAllowsHome = homeEligible
-            if (!homeEligible) homeFrameDrawnAfterPanel = false
+            if (!homeEligible) homeFrameRecorded = false
             if (SandboxHost.active()) update(StatusStateStore.snapshot())
             if (homeEligible) layoutProbe("control-center-return")
             val visible = applyResolvedVisibility()
@@ -513,7 +526,7 @@ internal object HomeRenderSession {
                 tintReady &&
                 layoutReady &&
                 probeView.visibility == View.VISIBLE &&
-                homeFrameDrawnAfterPanel &&
+                hasVisibleFrame(homeFrameRecorded, probeView.alpha) &&
                 nativeViews.host.get()?.isAttachedToWindow == true &&
                 nativeViews.batteryContainer.get()?.isAttachedToWindow == true &&
                 nativeViews.batteryCarrier.get()?.isAttachedToWindow == true &&

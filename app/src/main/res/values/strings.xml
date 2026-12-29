@@ -10,7 +10,6 @@
     <string name="nav_settings">Settings</string>
     <string name="features_title">Features</string>
     <string name="section_display_transition">Display &amp; transitions</string>
-    <string name="section_layout_size">Layout &amp; size</string>
     <string name="section_signal_arrangement">Signal arrangement</string>
     <string name="section_geometry">Size &amp; position</string>
     <string name="section_network">Network</string>
@@ -50,9 +49,7 @@
     <string name="content_layout_network_center">Network info centered</string>
     <string name="content_layout_battery_center">Battery number centered</string>
     <string name="content_layout_mobile_center">Signal strength centered</string>
-    <string name="content_layout_network_center_summary">Wi-Fi and mobile network type at center, signal dots below</string>
-    <string name="content_layout_battery_center_summary">Battery number at center, network information above</string>
-    <string name="content_layout_mobile_center_summary">Wi-Fi or mobile signal dots at center, mobile network type below</string>
+    <string name="content_layout_summary">Illustrations show the three layouts on mobile data</string>
     <string name="battery_charging_icon">Show charging icon</string>
     <string name="battery_charging_icon_summary">Show the corresponding charging icon while charging</string>
     <string name="battery_text_follow_battery_color">Match battery number color to ring</string>
