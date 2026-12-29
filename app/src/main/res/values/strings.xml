@@ -615,7 +615,7 @@
     <string name="guide_privacy_title">Terms and statements</string>
     <string name="guide_privacy_brief">Guiyuan stores your settings and processes runtime data on your device without actively uploading this information.</string>
     <string name="guide_privacy_note_scope">Guiyuan supports HyperOS 4 only. Enable Guiyuan in your module manager and select SystemUI in its scope.</string>
-    <string name="guide_privacy_note_root">You can use and configure Guiyuan without granting Root access. Some diagnostics, performance tests and process maintenance require this permission.</string>
+    <string name="guide_privacy_note_root">You can use and configure Guiyuan without granting Root access. Only certain diagnostics, performance tests and process maintenance features require this permission.</string>
     <string name="guide_privacy_note_updates">Guiyuan connects to the internet only to retrieve official release information from GitHub or when you choose to download an official APK.</string>
     <string name="guide_privacy_ack">I have read and agree to the Terms of Use and Privacy Policy</string>
     <string name="guide_agree_continue">Agree and continue</string>
