@@ -44,8 +44,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import com.chaners.guiyuan.ui.glass.glassWindowInsets
+import com.chaners.guiyuan.ui.glass.glassBarInsets
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -145,7 +145,7 @@ internal fun Os4SearchMode(
 
     val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val statusInset = WindowInsets.statusBars.getTop(density)
+    val statusInset = glassWindowInsets().glassBarInsets().getTop(density)
     val shadowOutsets = remember(density) { with(density) { popupShadowOutsets(GlassSearchOverlayDefaults.shadow()) } }
     Box(
         modifier = Modifier

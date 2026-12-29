@@ -175,9 +175,9 @@ tested device, not all devices or HyperOS 4.0.100.
 - Progressive top-bar material and menu/popup ownership follow the pinned
   implementation, retaining native title slots and popup Back lifecycle.
   The progressive-blur switch applies to app bars and eligible Sheet headers,
-  including onboarding. All seven app Sheet callers supply actual scroll
-  offsets; layout and action material use that same preference, and dim
-  remains native. Fixed headers use ordinary actions.
+  including onboarding. All app Sheet callers supply actual scroll offsets;
+  layout and action material use that same preference, and dim remains native.
+  Fixed and progressive headers use the native GlassIconButton context.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
