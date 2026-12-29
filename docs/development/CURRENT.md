@@ -107,15 +107,24 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `73b8e854`.
-[#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280) records independent Maven,
-source-matched Full CI and B2112 device acceptance. Upstream [#556](https://github.com/compose-miuix-ui/miuix/pull/556)
+The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `abf5e6d5`.
+[#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296) records independent
+published-Maven and source-matched Full CI, and the maintainer reported no
+issues with signed B2117, including the Sheet seam correction. The module
+sources match RC07, whose upstream 8E Vulkan crash advisory was reported by
+the maintainer. The precise crash trigger is unverified for Guiyuan. Adoption
+is explicitly limited to `dev`; do not promote to `main` pending risk resolution
+and maintainer approval. The earlier `73b8e854` graph was validated in
+[#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280) with independent Maven,
+source-matched Full CI and B2112 device acceptance. Upstream
+[#556](https://github.com/compose-miuix-ui/miuix/pull/556)
 releases popup input during exit while retaining content and scroll state;
 [#557](https://github.com/compose-miuix-ui/miuix/pull/557) corrects interrupted
 navigation and predictive Back lifecycle. Native binary checkboxes use the
-published Boolean overload. The newer `b461048b` progressive-blur revision is
-deferred after Sheet banding on the device; its specific rendering cause is
-unconfirmed. The v1.2.2 B2107 release retains its `07186eb1` dependency graph.
+published Boolean overload. The earlier `b461048b` progressive-blur revision
+was deferred after Sheet banding; the upstream spatial backdrop cache fix in
+`abf5e6d5` addresses the observed seam. The v1.2.2 B2107 release retains its
+`07186eb1` dependency graph.
 Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
 corrects Sheet dismissal during drag rebound using the native shared layout.
 Its convex squircle contours keep curved card sources eligible for Expansion.
