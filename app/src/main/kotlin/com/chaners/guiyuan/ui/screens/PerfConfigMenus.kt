@@ -162,7 +162,7 @@ private fun ConfigRow(selected: String, @DrawableRes icon: Int, menu: Performanc
             )
             AnchoredHelpButton(
                 menu.help,
-                stringResource(R.string.performance_config_help, stringResource(menu.titleRes)),
+                stringResource(R.string.help_item_details, stringResource(menu.titleRes)),
                 menu.showHelp,
             ) {
                 if (!menu.showDropdown) menu.showHelp = true
@@ -228,7 +228,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ConfigPopups(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = stringResource(R.string.performance_config_help, stringResource(menu.titleRes)),
+                text = stringResource(menu.titleRes),
                 style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium),
                 color = MiuixTheme.colorScheme.onSurface,
             )
