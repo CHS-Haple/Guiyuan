@@ -34,7 +34,7 @@ private fun ColumnScope.appearanceStyle(
     SwitchPreference(
         title = stringResource(R.string.top_bar_progressive_blur),
         summary = stringResource(R.string.top_bar_progressive_blur_summary),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_gradient) },
+        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_gradient_flip) },
         checked = appearance.topBarProgressiveBlur,
         onCheckedChange = actions.onTopBarProgressiveBlurChange,
     )

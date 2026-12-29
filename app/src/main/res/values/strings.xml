@@ -303,11 +303,11 @@
     <string name="about_open_source_license_summary">GPL-3.0-only</string>
     <string name="about_third_party_title">Third-party dependencies</string>
     <string name="about_third_party_summary">View open-source components and licenses</string>
-    <string name="section_runtime_dependencies">Runtime dependencies</string>
+    <string name="section_runtime_dependencies">Direct runtime dependencies</string>
     <string name="section_compile_time_dependencies">Compile-time interface</string>
     <string name="section_embedded_assets">Embedded assets</string>
     <string name="about_embedded_asset_summary">Local embedded assets\nGoogle｜Apache-2.0</string>
-    <string name="section_development_dependencies">Test and build</string>
+    <string name="section_development_dependencies">Build and test</string>
     <string name="about_value_unavailable">Unavailable</string>
     <string name="product_name">Guiyuan</string>
 
@@ -613,10 +613,10 @@
     <!-- First-run guide and privacy policy -->
     <string name="guide_continue">Continue</string>
     <string name="guide_privacy_title">Terms and statements</string>
-    <string name="guide_privacy_brief">User settings and runtime data are processed locally and are not uploaded by the app</string>
-    <string name="guide_privacy_note_scope">Guiyuan supports HyperOS 4 only and requires the module to be enabled with SystemUI scope authorization</string>
-    <string name="guide_privacy_note_root">Basic features need no Root access, while some diagnostic and maintenance functions require Root authorization</string>
-    <string name="guide_privacy_note_updates">Internet access is limited to checking and downloading official GitHub releases</string>
+    <string name="guide_privacy_brief">Your settings are stored and runtime data is processed on your device. The app does not actively upload this information.</string>
+    <string name="guide_privacy_note_scope">Guiyuan supports HyperOS 4 only. Enable the module in your module manager and select SystemUI in its scope.</string>
+    <string name="guide_privacy_note_root">You can use and configure the app without granting Root access. Only certain diagnostics, performance tests and process maintenance features require this permission.</string>
+    <string name="guide_privacy_note_updates">Internet access is limited to retrieving official release information from GitHub and downloading official APKs. Updates are not downloaded or installed automatically.</string>
     <string name="guide_privacy_ack">I have read and agree to the Terms of Use and Privacy Policy</string>
     <string name="guide_agree_continue">Agree and continue</string>
     <string name="guide_framework">Framework service</string>
@@ -705,7 +705,7 @@
     <string name="guide_permission_continue">Continue anyway</string>
     <string name="guide_guidance_label">How to proceed</string>
     <string name="guide_refresh_status">Refresh permission status</string>
-    <string name="guide_item_details">About %1$s</string>
+    <string name="help_item_details">About %1$s</string>
     <string name="privacy_choice_body_3">Where provided by applicable law, you may use the contact channel to exercise rights of access, copies, correction, deletion and withdrawal of consent. Withdrawal does not affect prior lawful consent-based processing. Data stored solely on your device is generally managed by you; contact the recipient about information submitted to third parties.</string>
     <string name="privacy_last_updated">Last updated: 2026-12-26</string>
     <string name="terms_last_updated">Last updated: 2026-12-26</string>
@@ -800,7 +800,6 @@
     <string name="performance_done">Done</string>
     <string name="performance_back">Back</string>
     <string name="performance_share">Share report</string>
-    <string name="performance_config_help">About %1$s</string>
     <string name="performance_explain_app_idle">Keep the test page visible without interacting to record idle module activity</string>
     <string name="performance_explain_cc">Open and close Control Center over the test page to record module activity</string>
     <string name="performance_explain_quick">One round for a single measurement</string>

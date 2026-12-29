@@ -302,11 +302,11 @@
     <string name="about_open_source_license_summary">GPL-3.0-only</string>
     <string name="about_third_party_title">第三方依赖</string>
     <string name="about_third_party_summary">查看开源组件与许可</string>
-    <string name="section_runtime_dependencies">运行时依赖</string>
+    <string name="section_runtime_dependencies">直接运行时依赖</string>
     <string name="section_compile_time_dependencies">编译期接口</string>
     <string name="section_embedded_assets">嵌入资源</string>
     <string name="about_embedded_asset_summary">本地嵌入资源\nGoogle｜Apache-2.0</string>
-    <string name="section_development_dependencies">测试与构建</string>
+    <string name="section_development_dependencies">构建与测试</string>
     <string name="about_value_unavailable">不可用</string>
     <string name="product_name">归元</string>
 
@@ -612,10 +612,10 @@
     <!-- First-run guide and privacy policy -->
     <string name="guide_continue">继续</string>
     <string name="guide_privacy_title">协议与声明</string>
-    <string name="guide_privacy_brief">用户设置及运行数据均在本机处理，不主动上传</string>
-    <string name="guide_privacy_note_scope">归元仅支持 HyperOS 4，使用时需启用模块并授权 SystemUI 作用域</string>
-    <string name="guide_privacy_note_root">基础功能无需 Root，部分诊断与维护功能需 Root 授权</string>
-    <string name="guide_privacy_note_updates">联网仅用于检查和下载 GitHub 正式版本</string>
+    <string name="guide_privacy_brief">您的设置保存在本机，运行数据也在本机处理。应用不会主动上传这些信息。</string>
+    <string name="guide_privacy_note_scope">归元仅支持 HyperOS 4。请在模块管理器中启用模块并勾选 SystemUI 作用域。</string>
+    <string name="guide_privacy_note_root">运行和设置无需 Root 授权，仅部分诊断、性能测试和进程维护功能需要此权限。</string>
+    <string name="guide_privacy_note_updates">联网仅用于获取 GitHub 正式版更新信息及下载官方安装包，不会自动下载或安装更新。</string>
     <string name="guide_privacy_ack">我已阅读并同意《使用条款》和《隐私政策》</string>
     <string name="guide_agree_continue">同意并继续</string>
     <string name="guide_framework">框架服务</string>
@@ -704,7 +704,7 @@
     <string name="guide_permission_continue">仍然继续</string>
     <string name="guide_guidance_label">处理建议</string>
     <string name="guide_refresh_status">刷新权限状态</string>
-    <string name="guide_item_details">%1$s说明</string>
+    <string name="help_item_details">%1$s说明</string>
     <string name="privacy_choice_body_3">您可依法通过联系渠道行使查阅、复制、更正、删除个人信息及撤回同意等权利，撤回不影响此前基于同意的处理活动。仅保存在设备上的信息通常由您自行管理；已提交至第三方平台的信息请联系相应接收方。</string>
     <string name="privacy_last_updated">最后更新：2026-12-26</string>
     <string name="terms_last_updated">最后更新：2026-12-26</string>
@@ -799,7 +799,6 @@
     <string name="performance_done">完成</string>
     <string name="performance_back">返回</string>
     <string name="performance_share">分享报告</string>
-    <string name="performance_config_help">%1$s说明</string>
     <string name="performance_explain_app_idle">保持页面亮屏且不操作，记录静置期间的模块活动</string>
     <string name="performance_explain_cc">在测试页面展开并收起控制中心，记录交互期间的模块活动</string>
     <string name="performance_explain_quick">采集一轮，查看单次结果</string>
