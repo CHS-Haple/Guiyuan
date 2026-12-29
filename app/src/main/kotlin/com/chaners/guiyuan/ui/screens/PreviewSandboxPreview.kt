@@ -98,8 +98,8 @@ internal fun SandboxFullPreview(
             model = model,
             visual = visual,
             modifier = Modifier
-                .width(PreviewReferenceWidth)
-                .height(SandboxPreviewHeight),
+                .width(PreviewReferenceSize.width)
+                .height(PreviewReferenceSize.height),
         )
     }
     PreviewSummary(state, modifier = Modifier.padding(top = 4.dp))
@@ -112,14 +112,13 @@ internal fun SandboxDockIcon(
     visual: VisualCfg,
 ) {
     val compactHeight = TopAppBarDefaults.SmallTopAppBarCenterHeight
-    val compactWidth = compactHeight * (PreviewReferenceWidth.value / SandboxPreviewHeight.value)
+    val compactWidth = compactHeight * (PreviewReferenceSize.width.value / PreviewReferenceSize.height.value)
     StatusPreview(
         model = model,
         visual = visual,
         modifier = Modifier.size(compactWidth, compactHeight),
-        referenceSize = DpSize(PreviewReferenceWidth, SandboxPreviewHeight),
+        referenceSize = PreviewReferenceSize,
     )
 }
 
-internal val PreviewReferenceWidth = 120.dp
-private val SandboxPreviewHeight = 184.dp
+internal val PreviewReferenceSize = DpSize(120.dp, 184.dp)

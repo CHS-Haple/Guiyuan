@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.ui.components.StatusPreview
@@ -59,7 +58,7 @@ internal fun VisualChoiceCards(
         val spacing = 4.dp
         val columns = if (maxWidth >= minWidth * count + spacing * (count - 1)) count else 1
         val previewHeight = ((maxWidth - spacing * (columns - 1)) / columns)
-            .coerceAtMost(PreviewReferenceWidth)
+            .coerceAtMost(PreviewReferenceSize.width)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             choices.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
@@ -108,8 +107,8 @@ private fun VisualChoiceCard(
                 model = model,
                 visual = choice.visual,
                 modifier = Modifier.fillMaxSize(),
-                // Crop only the blank vertical margin of the Sandbox reference viewport.
-                referenceSize = DpSize(PreviewReferenceWidth, PreviewReferenceWidth),
+                // Keep the Sandbox headroom for readouts outside the logical square.
+                referenceSize = PreviewReferenceSize,
             )
         }
         Text(
