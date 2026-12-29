@@ -27,8 +27,15 @@ class VisualChoiceViewportTest {
             (PreviewReferenceSize.height.value * density).roundToInt(),
         )
         val resources = PreviewSysUiResources(context)
+        val choices = listOf(
+            false to SignalDotArrangement.CURVED,
+            false to SignalDotArrangement.HORIZONTAL,
+            true to SignalDotArrangement.CURVED,
+            true to SignalDotArrangement.HORIZONTAL,
+            true to SignalDotArrangement.BOTH_SIDES,
+        )
         for (layout in ContentLayout.entries) {
-            for (dual in listOf(false, true)) {
+            for ((dual, arrangement) in choices) {
                 val sample = PreviewSandboxUiState(
                     simCards = if (dual) PreviewSimCards.BOTH else PreviewSimCards.SIM1_ONLY,
                 ).toRenderModel(resources, PreviewRenderOptions(dualSignalEnabled = dual))
@@ -43,19 +50,16 @@ class VisualChoiceViewportTest {
                 val bottom = source.height - logical - top
                 assertEquals(source.width, logical)
                 assertTrue("$layout: missing readout margin", top > 0 && bottom > 0)
-                for (arrangement in SignalDotArrangement.entries) {
-                    if (!dual && arrangement == SignalDotArrangement.BOTH_SIDES) continue
-                    view.setVisualCfg(VisualCfg(
-                        layout = layout,
-                        dualSignal = dual,
-                        dualRowDotArrangement = if (dual) arrangement else SignalDotArrangement.BOTH_SIDES,
-                        singleRowDotArrangement = if (dual) SignalDotArrangement.CURVED else arrangement,
-                    ))
-                    assertTrue("$layout/$arrangement: top readout overflows",
-                        view.requiredTopOverflowPx(source.width, logical) <= top)
-                    assertTrue("$layout/$arrangement: bottom readout overflows",
-                        view.requiredBottomOverflowPx(source.width, logical) <= bottom)
-                }
+                view.setVisualCfg(VisualCfg(
+                    layout = layout,
+                    dualSignal = dual,
+                    dualRowDotArrangement = if (dual) arrangement else SignalDotArrangement.BOTH_SIDES,
+                    singleRowDotArrangement = if (dual) SignalDotArrangement.CURVED else arrangement,
+                ))
+                assertTrue("$layout/$arrangement: top readout overflows",
+                    view.requiredTopOverflowPx(source.width, logical) <= top)
+                assertTrue("$layout/$arrangement: bottom readout overflows",
+                    view.requiredBottomOverflowPx(source.width, logical) <= bottom)
             }
         }
     }
