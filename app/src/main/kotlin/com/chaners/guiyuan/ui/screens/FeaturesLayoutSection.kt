@@ -16,27 +16,24 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal fun LazyListScope.featureContentLayoutSection(
     settings: FeaturesSectionSettings,
-    wifiStandardNativeWeight: Int?,
 ) {
     Section(key = "features-layout:layout-selection") {
-        featureLayoutSelection(settings, wifiStandardNativeWeight)
+        featureLayoutSelection(settings)
     }
 }
 
 internal fun LazyListScope.featureLayoutSection(
     settings: FeaturesSectionSettings,
-    wifiStandardNativeWeight: Int?,
     bothSidesChargingSearch: Boolean,
 ) {
-    val (search, feature, _, layouts, visualRepo) = settings
-    val visual = layouts.active
+    val (search, feature, _, visual, visualRepo) = settings
     val enabled = feature.enabled
     val searching = search.filtering
     val bothSidesActivitySearch = search.matchesBothSidesActivity()
     val bothSidesSearch = bothSidesActivitySearch || bothSidesChargingSearch
     if (searching) {
         Section(R.string.section_layout_size, key = "features-layout-choices") {
-            featureLayoutChoices(settings, wifiStandardNativeWeight, bothSidesSearch)
+            featureLayoutChoices(settings, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
             featureLayoutBothSides(search, visual, visualRepo, enabled)
             featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
@@ -46,11 +43,14 @@ internal fun LazyListScope.featureLayoutSection(
     }
 
     GroupedPreferenceSection(R.string.section_signal_arrangement, "features-signals", listOf(
+        PreferenceCardItem("single-signal") {
+            SingleSignalArrangementChoice(settings)
+        },
         PreferenceCardItem("dual-signal") {
             featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
         },
         PreferenceCardItem("signal-rows") {
-            SignalArrangementChoices(settings, wifiStandardNativeWeight, bothSidesSearch)
+            DualSignalArrangementChoice(settings, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
         },
         PreferenceCardItem("both-sides") {
@@ -70,24 +70,21 @@ internal fun LazyListScope.featureLayoutSection(
 @Composable
 private fun ColumnScope.featureLayoutChoices(
     settings: FeaturesSectionSettings,
-    wifiStandardNativeWeight: Int?,
     bothSidesSearch: Boolean,
 ) {
-    val (search, feature, _, layouts, visualRepo) = settings
-    val visual = layouts.active
+    val (search, feature, _, visual, visualRepo) = settings
     val enabled = feature.enabled
-    featureLayoutSelection(settings, wifiStandardNativeWeight)
+    featureLayoutSelection(settings)
+    SingleSignalArrangementChoice(settings)
     featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
-    SignalArrangementChoices(settings, wifiStandardNativeWeight, bothSidesSearch)
+    DualSignalArrangementChoice(settings, bothSidesSearch)
 }
 
 @Composable
 private fun ColumnScope.featureLayoutSelection(
     settings: FeaturesSectionSettings,
-    wifiStandardNativeWeight: Int?,
 ) {
-    val (search, feature, _, layouts, visualRepo) = settings
-    val visual = layouts.active
+    val (search, feature, _, visual, visualRepo) = settings
     val searching = search.filtering
     if (search.matches(R.string.content_layout_title) ||
         (searching && visual.layout != ContentLayout.BATTERY_CENTER &&
@@ -97,10 +94,8 @@ private fun ColumnScope.featureLayoutSelection(
         (searching && visual.centeredMobileSignal &&
             search.matches(R.string.mobile_signal_dot_vertical_offset))) {
         ContentLayoutPicker(
-            layouts = layouts,
+            selected = visual.layout,
             enabled = feature.enabled,
-            lowBatteryThreshold = feature.lowBatteryThreshold,
-            wifiStandardNativeWeight = wifiStandardNativeWeight,
             onSelect = visualRepo::setLayout,
         )
     }
