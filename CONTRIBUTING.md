@@ -337,8 +337,10 @@ fail-native fallback. Canary and Release share functional control flow.
 For app UI, prefer current MIUIX components and conventions. Persist real user
 preferences only; Preview/Sandbox state must not become runtime module state.
 
+For MIUIX-facing work, consult the official
+[Miuix skill](https://github.com/compose-miuix-ui/miuix-skills) and verify its recommendations against the exact revision pinned by Guiyuan.
 Before UI changes, inspect applicable MIUIX code, examples and PRs/issues at
-the pinned revision. Guiyuan follows one current MIUIX interface, not parallel
+that revision. Guiyuan follows one current MIUIX interface, not parallel
 OS-version styles. Identify the affected native, Glass, navigation and
 capability-fallback surfaces; document upstream availability (released,
 experimental or absent), its layout, material, motion, state, interaction and
