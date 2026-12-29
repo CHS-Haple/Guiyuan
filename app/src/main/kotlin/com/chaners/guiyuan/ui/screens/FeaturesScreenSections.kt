@@ -67,24 +67,27 @@ internal fun PageSearch.matchesBothSidesCharging(): Boolean = filtering && any(
 
 private data class FeatureSectionsMatching(
     val display: Boolean,
-    val layout: Boolean,
+    val geometry: Boolean,
+    val signals: Boolean,
     val typography: Boolean,
     val network: Boolean,
     val battery: Boolean,
     val management: Boolean,
     val bothSidesCharging: Boolean,
 ) {
-    val hasResults: Boolean get() = display || layout || typography || network || battery || management
+    val hasResults: Boolean get() = display || geometry || signals || typography || network || battery || management
 }
 
-private fun PageSearch.matchFeatureSections(showChargingIcon: Boolean): FeatureSectionsMatching {
+private fun PageSearch.matchFeatureSections(visual: VisualCfg): FeatureSectionsMatching {
     val charging = matchesBothSidesCharging()
     return FeatureSectionsMatching(
         display = anyFrom(FeatureSearchIds.display),
-        layout = anyFrom(FeatureSearchIds.layout),
+        geometry = anyFrom(FeatureSearchIds.geometry) ||
+            (filtering && visual.centeredMobileSignal && matches(R.string.mobile_signal_dot_vertical_offset)),
+        signals = anyFrom(FeatureSearchIds.signals),
         typography = anyFrom(FeatureSearchIds.typography),
         network = anyFrom(FeatureSearchIds.network),
-        battery = anyFrom(FeatureSearchIds.battery) || (charging && !showChargingIcon),
+        battery = anyFrom(FeatureSearchIds.battery) || (charging && !visual.showChargingIcon),
         management = anyFrom(FeatureSearchIds.management),
         bothSidesCharging = charging,
     )
@@ -96,34 +99,25 @@ internal fun LazyListScope.featureScreenSections(
     ui: FeaturesSectionUi,
     actions: FeaturesSectionActions,
 ) {
-    val matches = settings.search.matchFeatureSections(settings.visual.showChargingIcon)
-    featureScreenDisplayLayoutNetwork(settings, resources, ui, actions, matches)
-    featureScreenBatteryManagement(settings, resources, ui, actions, matches)
+    val matches = settings.search.matchFeatureSections(settings.visual)
+    featureScreenLayoutNetwork(settings, resources, ui, actions, matches)
+    featureScreenBatteryAndSettings(settings, resources, ui, actions, matches)
     if (settings.search.filtering && !matches.hasResults) featureScreenEmptySearch()
 }
 
-private fun LazyListScope.featureScreenDisplayLayoutNetwork(
+private fun LazyListScope.featureScreenLayoutNetwork(
     settings: FeaturesSectionSettings,
     resources: FeaturesSectionResources,
     ui: FeaturesSectionUi,
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, visual, visualRepo) = settings
-    if (!search.filtering && matches.layout) {
-        featureContentLayoutSection(settings)
+    val (search, featureCfg, _, visual, visualRepo) = settings
+    if (matches.geometry) {
+        featureGeometrySection(settings)
     }
-    if (matches.display) {
-        featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
-    }
-    if (matches.layout) {
-        featureLayoutSection(
-            settings = settings,
-            bothSidesChargingSearch = matches.bothSidesCharging,
-        )
-    }
-    if (matches.typography) {
-        featureTypographySection(search, visual, visualRepo, featureCfg.enabled)
+    if (matches.signals) {
+        featureSignalSection(settings, bothSidesChargingSearch = matches.bothSidesCharging)
     }
     if (matches.network) {
         featureNetworkSection(
@@ -144,7 +138,7 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
     }
 }
 
-private fun LazyListScope.featureScreenBatteryManagement(
+private fun LazyListScope.featureScreenBatteryAndSettings(
     settings: FeaturesSectionSettings,
     resources: FeaturesSectionResources,
     ui: FeaturesSectionUi,
@@ -165,6 +159,12 @@ private fun LazyListScope.featureScreenBatteryManagement(
             ),
             bothSidesChargingSearch = matches.bothSidesCharging,
         )
+    }
+    if (matches.typography) {
+        featureTypographySection(search, visual, visualRepo, featureCfg.enabled)
+    }
+    if (matches.display) {
+        featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
     }
     if (matches.management) {
         featureManagementSection(

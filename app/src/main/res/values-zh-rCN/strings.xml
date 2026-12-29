@@ -9,7 +9,6 @@
     <string name="nav_settings">设置</string>
     <string name="features_title">功能</string>
     <string name="section_display_transition">显示与过渡</string>
-    <string name="section_layout_size">布局与尺寸</string>
     <string name="section_signal_arrangement">信号排列</string>
     <string name="section_geometry">尺寸与位置</string>
     <string name="section_network">网络</string>
