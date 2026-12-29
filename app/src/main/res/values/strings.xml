@@ -705,7 +705,7 @@
     <string name="guide_permission_continue">Continue anyway</string>
     <string name="guide_guidance_label">How to proceed</string>
     <string name="guide_refresh_status">Refresh permission status</string>
-    <string name="guide_item_details">About %1$s</string>
+    <string name="help_item_details">About %1$s</string>
     <string name="privacy_choice_body_3">Where provided by applicable law, you may use the contact channel to exercise rights of access, copies, correction, deletion and withdrawal of consent. Withdrawal does not affect prior lawful consent-based processing. Data stored solely on your device is generally managed by you; contact the recipient about information submitted to third parties.</string>
     <string name="privacy_last_updated">Last updated: 2026-12-26</string>
     <string name="terms_last_updated">Last updated: 2026-12-26</string>
@@ -800,7 +800,6 @@
     <string name="performance_done">Done</string>
     <string name="performance_back">Back</string>
     <string name="performance_share">Share report</string>
-    <string name="performance_config_help">About %1$s</string>
     <string name="performance_explain_app_idle">Keep the test page visible without interacting to record idle module activity</string>
     <string name="performance_explain_cc">Open and close Control Center over the test page to record module activity</string>
     <string name="performance_explain_quick">One round for a single measurement</string>

@@ -704,7 +704,7 @@
     <string name="guide_permission_continue">仍然继续</string>
     <string name="guide_guidance_label">处理建议</string>
     <string name="guide_refresh_status">刷新权限状态</string>
-    <string name="guide_item_details">%1$s说明</string>
+    <string name="help_item_details">%1$s说明</string>
     <string name="privacy_choice_body_3">您可依法通过联系渠道行使查阅、复制、更正、删除个人信息及撤回同意等权利，撤回不影响此前基于同意的处理活动。仅保存在设备上的信息通常由您自行管理；已提交至第三方平台的信息请联系相应接收方。</string>
     <string name="privacy_last_updated">最后更新：2026-12-26</string>
     <string name="terms_last_updated">最后更新：2026-12-26</string>
@@ -799,7 +799,6 @@
     <string name="performance_done">完成</string>
     <string name="performance_back">返回</string>
     <string name="performance_share">分享报告</string>
-    <string name="performance_config_help">%1$s说明</string>
     <string name="performance_explain_app_idle">保持页面亮屏且不操作，记录静置期间的模块活动</string>
     <string name="performance_explain_cc">在测试页面展开并收起控制中心，记录交互期间的模块活动</string>
     <string name="performance_explain_quick">采集一轮，查看单次结果</string>
