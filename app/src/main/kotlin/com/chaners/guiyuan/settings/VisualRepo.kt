@@ -200,7 +200,12 @@ internal class VisualRepo(context: Context) {
     }
 
     fun setMobileTypeOffsetY(offset: Float) {
-        writeProfileFloat(MOBILE_TYPE_VERTICAL_OFFSET_KEY, offset.normalizedNetworkOffset())
+        val layout = preferences.readLayout()
+        writeProfileFloat(
+            MOBILE_TYPE_VERTICAL_OFFSET_KEY,
+            offset.finiteIn(NETWORK_TOP_OFFSET_MIN, NETWORK_TOP_OFFSET_MAX, mobileTypeOffsetDefault(layout)),
+            layout,
+        )
     }
 
     fun setSignalDotOffsetY(offset: Float) {

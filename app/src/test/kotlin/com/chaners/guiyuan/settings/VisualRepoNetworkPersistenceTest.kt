@@ -70,6 +70,25 @@ class VisualRepoNetworkPersistenceTest {
     }
 
     @Test
+    fun batteryCenteredOffsetDefaultsToThreeAndResetPreservesLayoutIsolation() {
+        val repo = VisualRepo(context)
+        repo.setLayout(ContentLayout.BATTERY_CENTER)
+        assertEquals(3f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setMobileTypeOffsetY(0f)
+        assertEquals(0f, VisualRepo(context).current().mobileTypeOffsetY, 0f)
+        repo.setLayout(ContentLayout.NETWORK_CENTER)
+        assertEquals(0f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setLayout(ContentLayout.BATTERY_CENTER)
+        assertEquals(0f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setMobileTypeOffsetY(Float.NaN)
+        assertEquals(3f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setMobileTypeOffsetY(-2f)
+        repo.resetToDefaults()
+        repo.setLayout(ContentLayout.BATTERY_CENTER)
+        assertEquals(3f, repo.current().mobileTypeOffsetY, 0f)
+    }
+
+    @Test
     fun wifiAndMobileOffsetsStayScopedToTheirContentLayouts() {
         val repo = VisualRepo(context)
         repo.setLayout(ContentLayout.NETWORK_CENTER)

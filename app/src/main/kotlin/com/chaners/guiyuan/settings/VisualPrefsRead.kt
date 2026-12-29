@@ -9,8 +9,12 @@ internal fun SharedPreferences.readVisualCfg(
     val layout = layoutOverride ?: readLayout()
     // SystemUI may read an old remote snapshot before the app migrates its profile bank.
     val legacyDualBank = usesLegacyVisualBank(dual, layout)
-    val topOffset = profileFloat(layout, BATTERY_TOP_OFFSET_Y_KEY, topOffsetYDefault(layout), legacyDualBank)
-    return readNetworkProfileVisualCfg(dual, layout, legacyDualBank, topOffset)
+    val storedTopOffset = profileFloat(layout, BATTERY_TOP_OFFSET_Y_KEY, Float.NaN, legacyDualBank)
+        .takeUnless(Float::isNaN)
+    // Old battery-centered profiles shared the top offset before the dedicated sliders existed.
+    val legacyOffset = storedTopOffset?.takeIf { layout == ContentLayout.BATTERY_CENTER }?.let(::topOffsetYUi)
+    val topOffset = storedTopOffset ?: topOffsetYDefault(layout)
+    return readNetworkProfileVisualCfg(dual, layout, legacyDualBank, legacyOffset)
         .let { readBatteryProfileVisualCfg(it, layout, legacyDualBank, topOffset) }
         .let { readSharedVisualCfg(it) }
         .normalized()
@@ -21,12 +25,11 @@ private fun SharedPreferences.readNetworkProfileVisualCfg(
     dual: Boolean,
     layout: ContentLayout,
     legacyDualBank: Boolean,
-    topOffset: Float,
+    legacyOffset: Float?,
 ): VisualCfg {
     fun flag(key: String, default: Boolean) = profileBoolean(layout, key, default, legacyDualBank)
     fun size(key: String, default: Float) = profileFloat(layout, key, default, legacyDualBank)
     fun weight(key: String, default: Int) = profileInt(layout, key, default, legacyDualBank)
-    val oldNetworkOffset = legacyNetworkOffset(layout, topOffset)
     val dualStyle = readDualDotStyle(dual, layout, legacyDualBank)
     val singleStyle = readSingleDotStyle(layout, legacyDualBank, dualStyle)
     val dotOffset = readSignalDotOffset(dual, layout, legacyDualBank, dualStyle, singleStyle)
@@ -43,8 +46,8 @@ private fun SharedPreferences.readNetworkProfileVisualCfg(
         bothSidesChargingOffsetY = size(BOTH_SIDES_CHARGING_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
         fixedLowerOpening = flag(LOWER_FIXED_OPENING_KEY, false),
         mobileTypeBottomOffsetY = size(MOBILE_TYPE_BOTTOM_OFFSET_Y_KEY, mobileTypeBottomOffsetDefault(layout)),
-        wifiOffsetY = size(WIFI_VERTICAL_OFFSET_KEY, oldNetworkOffset),
-        mobileTypeOffsetY = size(MOBILE_TYPE_VERTICAL_OFFSET_KEY, oldNetworkOffset),
+        wifiOffsetY = size(WIFI_VERTICAL_OFFSET_KEY, legacyOffset ?: NETWORK_TOP_OFFSET_DEFAULT),
+        mobileTypeOffsetY = size(MOBILE_TYPE_VERTICAL_OFFSET_KEY, legacyOffset ?: mobileTypeOffsetDefault(layout)),
         curvedSignalDotOffsetY = dotOffset,
         horizontalSignalDotOffsetY = dotOffset,
         bothSidesSignalDotOffsetY = size(BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY, NETWORK_TOP_OFFSET_DEFAULT),
@@ -131,9 +134,6 @@ private fun SharedPreferences.usesLegacyVisualBank(
         PROFILE_VISUAL_BASE_KEYS.any { key ->
             contains(visualModeKey(true, visualProfileKey(layout, key)))
         }
-
-private fun legacyNetworkOffset(layout: ContentLayout, topOffset: Float): Float =
-    if (layout == ContentLayout.BATTERY_CENTER) topOffsetYUi(topOffset) else 0f
 
 private fun SharedPreferences.readDualDotStyle(
     dual: Boolean,

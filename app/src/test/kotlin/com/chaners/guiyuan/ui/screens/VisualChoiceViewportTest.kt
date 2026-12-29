@@ -33,12 +33,23 @@ class VisualChoiceViewportTest {
         )
         expected.forEach { (layout, components) ->
             val visual = layoutChoiceVisual(layout)
+            assertEquals(if (layout == ContentLayout.BATTERY_CENTER) 3f else 0f, visual.mobileTypeOffsetY, 0f)
             val bounds = painter.transitionComponentSpecs(120, 120, SingleChoiceModel, visual)
                 .associate { it.component to it.sourceBounds }
             assertTrue("$layout: missing optical bounds, got ${bounds.keys}", bounds.keys.containsAll(components))
             val positions = components.map { bounds.getValue(it).centerY }
             assertTrue("$layout: expected top/center/bottom, got $positions",
                 positions[0] < positions[1] && positions[1] < positions[2])
+            if (layout == ContentLayout.BATTERY_CENTER) {
+                val zeroOffset = painter.transitionComponentSpecs(120, 120, SingleChoiceModel, visual.copy(mobileTypeOffsetY = 0f))
+                    .associate { it.component to it.sourceBounds }
+                assertTrue(bounds.getValue(TransitionComponent.CENTER).centerY <
+                    zeroOffset.getValue(TransitionComponent.CENTER).centerY)
+                assertEquals(zeroOffset.getValue(TransitionComponent.BATTERY_NUMBER).centerY,
+                    bounds.getValue(TransitionComponent.BATTERY_NUMBER).centerY, 0.001f)
+                assertEquals(zeroOffset.getValue(TransitionComponent.MOBILE).centerY,
+                    bounds.getValue(TransitionComponent.MOBILE).centerY, 0.001f)
+            }
             assertFits(visual, SingleChoiceModel)
         }
     }

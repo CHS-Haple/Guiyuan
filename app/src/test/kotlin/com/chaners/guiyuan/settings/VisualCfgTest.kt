@@ -263,7 +263,7 @@ class VisualCfgLayoutTest {
             assertEquals(TOP_TEXT_SCALE_DEFAULT, normalized.topTextScale, 0f)
             assertEquals(BATTERY_TOP_OFFSET_Y_DEFAULT, normalized.topOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.wifiOffsetY, 0f)
-            assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.mobileTypeOffsetY, 0f)
+            assertEquals(3f, normalized.mobileTypeOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.curvedSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.horizontalSignalDotOffsetY, 0f)
             assertEquals(NETWORK_TOP_OFFSET_DEFAULT, normalized.bothSidesSignalDotOffsetY, 0f)
