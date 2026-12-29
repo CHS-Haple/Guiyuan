@@ -62,6 +62,16 @@ class VisualCfgProfileDefaultsTest {
     }
 
     @Test
+    fun mobileTypeOffsetDefaultOnlyChangesBatteryCenteredLayout() {
+        for (layout in ContentLayout.entries) {
+            val expected = if (layout == ContentLayout.BATTERY_CENTER) 3f else 0f
+            assertEquals(expected, VisualCfg(layout = layout).mobileTypeOffsetY, 0f)
+            assertEquals(0f, VisualCfg(layout = layout).wifiOffsetY, 0f)
+            assertEquals(0f, VisualCfg(layout = layout, mobileTypeOffsetY = 0f).normalized().mobileTypeOffsetY, 0f)
+        }
+    }
+
+    @Test
     fun batteryCenteredDefaultChangePreservesExplicitTextScale() {
         val layout = ContentLayout.BATTERY_CENTER
         val previous = topTextScaleRaw(1.3f)

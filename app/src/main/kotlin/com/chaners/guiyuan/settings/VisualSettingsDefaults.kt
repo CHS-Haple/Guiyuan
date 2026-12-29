@@ -179,6 +179,9 @@ internal const val NETWORK_TOP_OFFSET_DEFAULT = 0f
 internal const val NETWORK_TOP_OFFSET_MIN = -10f
 internal const val NETWORK_TOP_OFFSET_MAX = 10f
 
+internal fun mobileTypeOffsetDefault(layout: ContentLayout): Float =
+    if (layout == ContentLayout.BATTERY_CENTER) 3f else NETWORK_TOP_OFFSET_DEFAULT
+
 // Stored values use the original physical scale. The new UI baseline is old 105%.
 internal const val TOP_CHARGE_ICON_RENDER_SCALE_REF = 1.65f
 internal const val TOP_CHARGE_ICON_UI_SCALE_REF =

@@ -244,7 +244,7 @@ internal data class VisualCfg(
     val topTextWeight: Int = TOP_TEXT_WEIGHT_DEFAULT,
     val topOffsetY: Float = topOffsetYDefault(layout),
     val wifiOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
-    val mobileTypeOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
+    val mobileTypeOffsetY: Float = mobileTypeOffsetDefault(layout),
     @SerialName("dualDefaultOffsetY") // Backward-compatible V1 backup field.
     val curvedSignalDotOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     @SerialName("dualDuoOffsetY") // Backward-compatible V1 backup field.
@@ -350,7 +350,9 @@ private fun VisualCfg.normalizedReadoutAndNetwork(): VisualCfg =
                 topOffsetYDefault(layout),
             ),
         wifiOffsetY = wifiOffsetY.normalizedNetworkOffset(),
-        mobileTypeOffsetY = mobileTypeOffsetY.normalizedNetworkOffset(),
+        mobileTypeOffsetY = mobileTypeOffsetY.finiteIn(
+            NETWORK_TOP_OFFSET_MIN, NETWORK_TOP_OFFSET_MAX, mobileTypeOffsetDefault(layout),
+        ),
         curvedSignalDotOffsetY = curvedSignalDotOffsetY.normalizedNetworkOffset(),
         mobileTypeBottomOffsetY =
             mobileTypeBottomOffsetY.finiteIn(
