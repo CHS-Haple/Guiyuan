@@ -43,11 +43,14 @@ internal fun LazyListScope.featureLayoutSection(
     }
 
     GroupedPreferenceSection(R.string.section_signal_arrangement, "features-signals", listOf(
+        PreferenceCardItem("single-signal") {
+            SingleSignalArrangementChoice(settings)
+        },
         PreferenceCardItem("dual-signal") {
             featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
         },
         PreferenceCardItem("signal-rows") {
-            SignalArrangementChoices(settings, bothSidesSearch)
+            DualSignalArrangementChoice(settings, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
         },
         PreferenceCardItem("both-sides") {
@@ -72,8 +75,9 @@ private fun ColumnScope.featureLayoutChoices(
     val (search, feature, _, visual, visualRepo) = settings
     val enabled = feature.enabled
     featureLayoutSelection(settings)
+    SingleSignalArrangementChoice(settings)
     featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
-    SignalArrangementChoices(settings, bothSidesSearch)
+    DualSignalArrangementChoice(settings, bothSidesSearch)
 }
 
 @Composable

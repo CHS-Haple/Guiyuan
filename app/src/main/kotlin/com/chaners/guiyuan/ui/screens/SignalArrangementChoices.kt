@@ -13,15 +13,19 @@ internal fun signalChoiceVisual(dualRow: Boolean, arrangement: SignalDotArrangem
     else VisualCfg(singleRowDotArrangement = arrangement)
 
 @Composable
-internal fun SignalArrangementChoices(
+internal fun SingleSignalArrangementChoice(settings: FeaturesSectionSettings) {
+    if (settings.search.matches(R.string.single_row_signal_dot_arrangement_title)) {
+        SignalArrangementPicker(settings, dualRow = false)
+    }
+}
+
+@Composable
+internal fun DualSignalArrangementChoice(
     settings: FeaturesSectionSettings,
     bothSidesSearch: Boolean,
 ) {
     val search = settings.search
     val visual = settings.visual
-    if (search.matches(R.string.single_row_signal_dot_arrangement_title)) {
-        SignalArrangementPicker(settings, dualRow = false)
-    }
     AnimatedPreferenceGroup(visible = visual.dualSignal) {
         if (search.matches(R.string.dual_row_signal_dot_arrangement_title) ||
             (bothSidesSearch && visual.dualRowDotArrangement != SignalDotArrangement.BOTH_SIDES)) {
