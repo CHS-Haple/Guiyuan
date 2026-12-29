@@ -8,6 +8,7 @@ set -euo pipefail
 : "${EXPECTED_VERSION_CODE:?EXPECTED_VERSION_CODE is required}"
 [[ "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
 : "${HAPLE_CERT_SHA256:?HAPLE_CERT_SHA256 is required}"
+[[ "$HAPLE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]
 
 test -s "$SIGNED_APK_PATH"
 SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
@@ -18,8 +19,11 @@ test -x "$signer" && test -x "$aapt"
 
 signature="$("$signer" verify --verbose --print-certs "$SIGNED_APK_PATH")"
 printf '%s\n' "$signature"
-cert="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' <<< "$signature" | tr '[:upper:]' '[:lower:]')"
-test -n "$cert" && test "$cert" = "$HAPLE_CERT_SHA256"
+# The app owns one fixed signing certificate, not any set containing it.
+signer_count="$(awk -F': ' '/^Number of signers: / {print $NF}' <<< "$signature")"
+test "$signer_count" = 1
+cert="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF}' <<< "$signature" | tr '[:upper:]' '[:lower:]')"
+test "$cert" = "$HAPLE_CERT_SHA256"
 
 badging="$("$aapt" dump badging "$SIGNED_APK_PATH")"
 package="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$badging" | head -n 1)"
