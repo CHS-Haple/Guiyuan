@@ -4526,12 +4526,29 @@ class GyModule : XposedModule() {
                                     state = "ready",
                                     "nativePanelVisible" to controlCenterSceneVisible,
                                     "nativeFraction" to ccExpansion,
+                                    "canDrawHome" to HomeRenderSession.canDrawHome(),
                                     "homeVisibility" to HomeRenderSession.visibilityWitness(),
                                     "ccFakeVisual" to CcRenderSession.visualState(),
                                     "ccNativeVisual" to SysUiCcSource.nativeVisualState(),
                                 )
                             }
                             reconcileCcHomeAuthority("home-frame-drawn")
+                        },
+                        onHomeFrameVisibilityChanged = {
+                            if (controlCenterSceneVisible) {
+                                reconcileCcHomeAuthority("home-native-opacity")
+                                if (detailedDiagnosticsEnabled) {
+                                    logDiagnostic(
+                                        level = Log.INFO,
+                                        event = "presentation.homeFrameVisibility",
+                                        component = "homePresentation",
+                                        state = if (HomeRenderSession.canDrawHome()) "ready" else "hidden",
+                                        "nativeFraction" to ccExpansion,
+                                        "homeVisibility" to HomeRenderSession.visibilityWitness(),
+                                        "ccFakeVisual" to CcRenderSession.visualState(),
+                                    )
+                                }
+                            }
                         },
                         onBatteryDrawn = { model, elapsedMs ->
                             if (detailedDiagnosticsEnabled) {
