@@ -388,6 +388,10 @@ jobs:
         if: steps.scope.outputs.run_android == 'true'
         run: python3 -m unittest discover -s tools -p test_generate_update_manifest.py
 
+      - name: Verify signed APK identity checks with synthetic SDK outputs
+        if: steps.scope.outputs.run_android == 'true'
+        run: bash tools/test_verify_signed_apk.sh
+
       # Only trusted same-repo PRs may use the job's packages:read token.
       # Fail fast on unpublished API before source-composite APK compilation.
       # This invocation deliberately omits the source-composite flags, while

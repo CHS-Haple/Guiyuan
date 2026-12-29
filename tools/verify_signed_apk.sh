@@ -5,6 +5,8 @@ set -euo pipefail
 # main branch and run after signing an inert, exact-source unsigned APK.
 : "${SIGNED_APK_PATH:?SIGNED_APK_PATH is required}"
 : "${EXPECTED_VERSION_NAME:?EXPECTED_VERSION_NAME is required}"
+: "${EXPECTED_VERSION_CODE:?EXPECTED_VERSION_CODE is required}"
+[[ "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
 : "${HAPLE_CERT_SHA256:?HAPLE_CERT_SHA256 is required}"
 
 test -s "$SIGNED_APK_PATH"
@@ -24,11 +26,8 @@ package="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$badging" | head -
 version="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging" | head -n 1)"
 test "$package" = com.chaners.guiyuan
 test "$version" = "$EXPECTED_VERSION_NAME"
-if [[ -n "${EXPECTED_VERSION_CODE:-}" ]]; then
-  [[ "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-  code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging" | head -n 1)"
-  test "$code" = "$EXPECTED_VERSION_CODE"
-fi
+code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging" | head -n 1)"
+test "$code" = "$EXPECTED_VERSION_CODE"
 
 apkanalyzer="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n 1)"
 test -n "$apkanalyzer" && test -x "$apkanalyzer"
