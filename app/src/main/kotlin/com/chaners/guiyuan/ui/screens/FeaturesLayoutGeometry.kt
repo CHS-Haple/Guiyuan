@@ -25,9 +25,9 @@ internal fun ColumnScope.featureLayoutOffsetsAndSize(
     visualRepo: VisualRepo,
     enabled: Boolean,
 ) {
+    featureLayoutSize(search, visual, visualRepo, enabled)
     featureBatteryCenteredOffsets(search, visual, visualRepo, enabled)
     featureRelativePositionOffsets(search, visual, visualRepo, enabled)
-    featureLayoutSize(search, visual, visualRepo, enabled)
 }
 
 @Composable
