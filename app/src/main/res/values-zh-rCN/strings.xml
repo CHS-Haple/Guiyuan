@@ -612,10 +612,10 @@
     <!-- First-run guide and privacy policy -->
     <string name="guide_continue">继续</string>
     <string name="guide_privacy_title">协议与声明</string>
-    <string name="guide_privacy_brief">归元在本机保存您的设置并处理运行数据，不会主动上传这些信息。</string>
-    <string name="guide_privacy_note_scope">归元仅支持 HyperOS 4。请在模块管理器中启用归元，并勾选 SystemUI 作用域。</string>
-    <string name="guide_privacy_note_root">归元的运行和设置无需 Root 授权，仅部分诊断、性能测试和进程维护功能需要此权限。</string>
-    <string name="guide_privacy_note_updates">归元仅在获取 GitHub 正式版更新信息或您主动下载官方安装包时联网。</string>
+    <string name="guide_privacy_brief">您的设置保存在本机，运行数据也在本机处理。应用不会主动上传这些信息。</string>
+    <string name="guide_privacy_note_scope">归元仅支持 HyperOS 4。请在模块管理器中启用模块并勾选 SystemUI 作用域。</string>
+    <string name="guide_privacy_note_root">运行和设置无需 Root 授权，仅部分诊断、性能测试和进程维护功能需要此权限。</string>
+    <string name="guide_privacy_note_updates">联网仅用于获取 GitHub 正式版更新信息及下载官方安装包，不会自动下载或安装更新。</string>
     <string name="guide_privacy_ack">我已阅读并同意《使用条款》和《隐私政策》</string>
     <string name="guide_agree_continue">同意并继续</string>
     <string name="guide_framework">框架服务</string>
