@@ -12,7 +12,6 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.FeatureRepo
-import com.chaners.guiyuan.settings.LayoutProfiles
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
 import top.yukonga.miuix.kmp.basic.Text
@@ -22,11 +21,9 @@ internal data class FeaturesSectionSettings(
     val search: PageSearch,
     val feature: FeatureCfg,
     val featureRepo: FeatureRepo,
-    val layouts: LayoutProfiles,
+    val visual: VisualCfg,
     val visualRepo: VisualRepo,
-) {
-    val visual: VisualCfg get() = layouts.active
-}
+)
 
 internal data class FeaturesSectionResources(
     val mobileWeight: FeatureWeightUi,
@@ -112,10 +109,9 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
-    val visual = layouts.active
+    val (search, featureCfg, featureRepo, visual, visualRepo) = settings
     if (!search.filtering && matches.layout) {
-        featureContentLayoutSection(settings, resources.wifiStandardWeight.nativeDefault)
+        featureContentLayoutSection(settings)
     }
     if (matches.display) {
         featureDisplaySection(search, featureCfg, featureRepo, visual, visualRepo)
@@ -123,7 +119,6 @@ private fun LazyListScope.featureScreenDisplayLayoutNetwork(
     if (matches.layout) {
         featureLayoutSection(
             settings = settings,
-            wifiStandardNativeWeight = resources.wifiStandardWeight.nativeDefault,
             bothSidesChargingSearch = matches.bothSidesCharging,
         )
     }
@@ -156,8 +151,7 @@ private fun LazyListScope.featureScreenBatteryManagement(
     actions: FeaturesSectionActions,
     matches: FeatureSectionsMatching,
 ) {
-    val (search, featureCfg, featureRepo, layouts, visualRepo) = settings
-    val visual = layouts.active
+    val (search, featureCfg, featureRepo, visual, visualRepo) = settings
     if (matches.battery) {
         featureBatterySection(
             search = search,

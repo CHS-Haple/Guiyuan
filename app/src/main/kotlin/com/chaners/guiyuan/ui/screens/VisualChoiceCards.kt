@@ -32,13 +32,31 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.ui.components.StatusPreview
+import com.chaners.guiyuan.xposed.DualMobileLevels
 import com.chaners.guiyuan.xposed.RenderModel
+import com.chaners.guiyuan.xposed.network.CenterIndicator
+import com.chaners.guiyuan.xposed.network.InternetState
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+// Fixed mobile-data illustrations, not device state or saved visual preferences.
+internal val SingleChoiceModel = RenderModel(
+    batteryPercent = 87,
+    charging = false,
+    centerIndicator = CenterIndicator.MobileType(
+        label = "5G",
+        enhanced = false,
+        internet = InternetState.VALIDATED,
+    ),
+    mobileLevel = 3,
+    effectiveDataSubscriptionId = -1,
+)
+
+internal val DualChoiceModel = SingleChoiceModel.copy(dualMobileLevels = DualMobileLevels(3, 2))
 
 internal data class VisualChoice(
     @StringRes val title: Int,
