@@ -10,9 +10,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 
-/** Retained exit content is visual only, even before the transition starts its first exit frame. */
-internal fun isTransformPopupInteractive(show: Boolean, stacked: Boolean): Boolean = show && !stacked
-
 /** Visibility follows the anchor and motion independently of material colour-layer opacity. */
 internal fun transformPanelAlpha(
     floating: Boolean,

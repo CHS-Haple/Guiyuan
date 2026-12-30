@@ -20,12 +20,12 @@ internal object NativeStatusIdentity {
     ): String? {
         val className = view.javaClass.name
         return when (className) {
-            NativeStatusInventory.MOBILE_NETWORK_VIEW_CLASS_NAME -> "mobileNetwork"
-            NativeStatusInventory.WIFI_VIEW_CLASS_NAME -> "wifi"
-            NativeStatusInventory.BATTERY_VIEW_CLASS_NAME -> "battery"
-            NativeStatusInventory.MIUI_STATUS_ICON_CONTAINER_CLASS_NAME -> "miuiStatusIcons"
-            NativeStatusInventory.STATUS_ICON_CONTAINER_CLASS_NAME -> "statusIcons"
-            NativeStatusInventory.BATTERY_CONTAINER_CLASS_NAME -> "batteryContainer"
+            NativeStatusInventory.MOBILE_NETWORK_VIEW_CLASS -> "mobileNetwork"
+            NativeStatusInventory.WIFI_VIEW_CLASS -> "wifi"
+            NativeStatusInventory.BATTERY_VIEW_CLASS -> "battery"
+            NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS -> "miuiStatusIcons"
+            NativeStatusInventory.STATUS_ICON_CONTAINER_CLASS -> "statusIcons"
+            NativeStatusInventory.BATTERY_CONTAINER_CLASS -> "batteryContainer"
             else -> candidateRole(className, resourceId)
         }
     }

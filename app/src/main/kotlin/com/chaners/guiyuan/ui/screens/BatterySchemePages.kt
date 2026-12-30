@@ -71,20 +71,20 @@ internal data class SchemeCatalog(
     val onDelete: (Int) -> Unit,
 )
 
-internal data class BatterySchemeOverviewModel(
+internal data class SchemeOverviewModel(
     val library: BatteryColorSchemeLibrary,
     val requestedSchemeKey: String?,
     val canCreateCustom: Boolean,
 )
 
-internal data class BatterySchemeSheetPresentation(
+internal data class SchemeSheetUi(
     val show: Boolean,
     val backdrop: LayerBackdrop?,
     val allowDismiss: Boolean,
     val onDismissRequest: () -> Unit,
 )
 
-internal data class BatterySchemeOverviewActions(
+internal data class SchemeOverviewActions(
     val onRequestedSchemeHandled: () -> Unit,
     val navigation: SchemeNavigation,
     val catalog: SchemeCatalog,
@@ -92,9 +92,9 @@ internal data class BatterySchemeOverviewActions(
 
 @Composable
 internal fun BatterySchemeOverview(
-    presentation: BatterySchemeSheetPresentation,
-    model: BatterySchemeOverviewModel,
-    actions: BatterySchemeOverviewActions,
+    presentation: SchemeSheetUi,
+    model: SchemeOverviewModel,
+    actions: SchemeOverviewActions,
 ) {
     val (show, sheetBackdrop, allowDismiss, onDismissRequest) = presentation
     // The header and pager share state outside the sheet body; retire it on native dismissal.
@@ -123,11 +123,11 @@ internal fun BatterySchemeOverview(
     }
     UiOverlayBottomSheet(
         show = show,
-        modifier = Modifier.fillMaxHeight(BATTERY_COLOR_SHEET_HEIGHT_FRACTION)
+        modifier = Modifier.fillMaxHeight(COLOR_SHEET_HEIGHT_FRACTION)
             .then(if (sheetBackdrop != null) Modifier.layerBackdrop(sheetBackdrop) else Modifier),
         title = stringResource(R.string.battery_colors),
         backgroundColor = MiuixTheme.colorScheme.background,
-        startAction = { _ ->
+        startAction = {
             Spacer(Modifier.size(width = IconButtonDefaults.MinWidth, height = IconButtonDefaults.MinHeight))
         },
         allowDismiss = allowDismiss,
@@ -136,7 +136,7 @@ internal fun BatterySchemeOverview(
         onDismissRequest = onDismissRequest,
         onDismissFinished = { if (!show) retained = false },
         headerBottomContent = {
-            BatterySchemeOverviewIndicator(pages, pagerState, target)
+            SchemeIndicator(pages, pagerState, target)
         },
         scrollOffset = currentScrollOffset,
     ) { innerPadding ->

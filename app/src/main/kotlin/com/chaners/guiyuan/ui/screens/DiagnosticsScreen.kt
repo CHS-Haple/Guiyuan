@@ -57,7 +57,7 @@ internal fun DiagnosticsScreen(
         )
 
     var snapshot by remember { mutableStateOf(cachedSnapshot) }
-    val logMotion = rememberDiagnosticsLogMotion(snapshot, cachedSnapshot)
+    val logMotion = rememberDiagLogMotion(snapshot, cachedSnapshot)
     var loading by remember { mutableStateOf(true) }
     var clearConfirmOpen by rememberSaveable { mutableStateOf(false) }
     var clearingHistory by remember { mutableStateOf(false) }
@@ -303,7 +303,7 @@ internal fun DiagnosticsScreen(
             texts = refreshTexts,
         ),
         overlay = {
-            DiagnosticsClearHistoryDialog(
+            ClearDiagHistoryDialog(
                 show = clearConfirmOpen,
                 busy = clearingHistory,
                 onDismiss = { clearConfirmOpen = false },
@@ -312,7 +312,7 @@ internal fun DiagnosticsScreen(
         },
     ) {
         diagnosticsLogItems(
-            view = DiagnosticsLogPresentation(
+            view = DiagLogPresentation(
                 snapshot = snapshot,
                 filteredLog = filteredLog,
                 captureStatus = captureStatus,

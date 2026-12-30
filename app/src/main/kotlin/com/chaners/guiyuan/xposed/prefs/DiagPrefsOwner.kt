@@ -6,7 +6,7 @@ import com.chaners.guiyuan.settings.DIAG_LEVEL_KEY
 import com.chaners.guiyuan.settings.DiagLevel
 import com.chaners.guiyuan.settings.isDiagKey
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
-import com.chaners.guiyuan.xposed.PerformanceOwnedWorkCounters
+import com.chaners.guiyuan.xposed.PerfOwnedWorkCounters
 
 internal object DiagPrefsOwner {
     private data class Binding(
@@ -61,7 +61,7 @@ internal object DiagPrefsOwner {
             }
 
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        PerformanceOwnedWorkCounters.ownedActivity(OwnedActivityEvent.DIAG_LISTENER_REGISTERED)
+        PerfOwnedWorkCounters.ownedActivity(OwnedActivityEvent.DIAG_LISTENER_REGISTERED)
         binding = Binding(prefs, token)
         this.listener = listener
 

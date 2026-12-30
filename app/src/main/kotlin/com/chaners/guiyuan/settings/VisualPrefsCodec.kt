@@ -23,8 +23,8 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
 ): SharedPreferences.Editor =
     putBoolean(DUAL_SIGNAL_ENABLED_KEY, cfg.dualSignal)
         .putString(CONTENT_LAYOUT_KEY, activeLayout.persistedValue)
-        .putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_ENDPOINT_KEY, cfg.fillFollowsRetract)
-        .putBoolean(CONTROL_CENTER_TINT_TRANSITION_ENABLED_KEY, cfg.ccTintTransition)
+        .putBoolean(BATTERY_FILL_FOLLOWS_RETRACT_KEY, cfg.fillFollowsRetract)
+        .putBoolean(CC_TINT_TRANSITION_KEY, cfg.ccTintTransition)
         .putString(FONT_FAMILY_KEY, cfg.typography.family.name)
         .putString(FONT_WEIGHT_MODE_KEY, cfg.typography.mode.name)
         .putString(WIFI_STANDARD_MODE_KEY, cfg.wifiStandardMode.persistedValue)
@@ -37,9 +37,9 @@ internal fun SharedPreferences.Editor.putSharedVisuals(
 // Publish the schema with the values so stale dual banks cannot win later.
 internal fun SharedPreferences.Editor.putCurrentVisualSchema(): SharedPreferences.Editor =
     putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
-        .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+        .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
         .putInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 1)
-        .putInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
+        .putInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
 
 private fun SharedPreferences.Editor.putSignalVisuals(cfg: VisualCfg): SharedPreferences.Editor {
     val layout = cfg.layout
@@ -88,16 +88,16 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BATTERY_TOP_READOUT_ENABLED_KEY),
         cfg.showTopReadout,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_TEXT_FOLLOWS_BATTERY_COLOR_KEY),
+        visualProfileKey(layout, TOP_TEXT_USE_BATTERY_COLOR_KEY),
         cfg.topTextFollowsBatteryColor,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_ENABLED_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_ENABLED_KEY),
         cfg.showChargingIcon,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_ON_LEFT_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_ON_LEFT_KEY),
         cfg.topChargingIconOnLeft,
     ).putBoolean(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_FOLLOWS_BATTERY_COLOR_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_USE_BATTERY_COLOR_KEY),
         cfg.topChargingIconFollowsBatteryColor,
     ).putFloat(
         visualProfileKey(layout, BATTERY_TOP_TEXT_SCALE_KEY),
@@ -106,7 +106,7 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BATTERY_TOP_TEXT_WEIGHT_KEY),
         cfg.topTextWeight,
     ).putFloat(
-        visualProfileKey(layout, BATTERY_TOP_VERTICAL_OFFSET_KEY),
+        visualProfileKey(layout, BATTERY_TOP_OFFSET_Y_KEY),
         cfg.topOffsetY,
     ).putFloat(
         visualProfileKey(layout, WIFI_VERTICAL_OFFSET_KEY),
@@ -124,7 +124,7 @@ private fun SharedPreferences.Editor.putBatteryReadoutVisuals(cfg: VisualCfg): S
         visualProfileKey(layout, BOTH_SIDES_SIGNAL_DOT_OFFSET_Y_KEY),
         cfg.bothSidesSignalDotOffsetY,
     ).putFloat(
-        visualProfileKey(layout, BATTERY_TOP_CHARGING_ICON_SCALE_KEY),
+        visualProfileKey(layout, TOP_CHARGE_ICON_SCALE_KEY),
         cfg.topChargingIconScale,
     )
 }

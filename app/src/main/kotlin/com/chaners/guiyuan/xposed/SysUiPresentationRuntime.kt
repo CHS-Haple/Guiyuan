@@ -148,9 +148,9 @@ internal object SysUiPresentationRuntime {
         classLoader: ClassLoader,
         sinks: Sinks,
         onEvent: ((String) -> Unit)?,
-        isDetailedDiagnosticsEnabled: () -> Boolean,
+        isDetailedDiagEnabled: () -> Boolean,
     ): AttachResult {
-        val diagnostics = HookDiagnostics(onEvent, isDetailedDiagnosticsEnabled)
+        val diagnostics = HookDiagnostics(onEvent, isDetailedDiagEnabled)
         var tintFailure: String? = null
         val tintHooks =
             attemptHookInstall {

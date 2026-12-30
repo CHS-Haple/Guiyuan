@@ -70,12 +70,19 @@ jobs:
           PHRASES = {
               "long-method": r"\b(?:function|method)\b[^\n]{0,120}\b(?:too long|length|too many lines)\b",
               "long-parameter-list": r"\btoo many (?:parameters|arguments)\b|\bparameter count\b",
-              "too-many-functions": r"\btoo many (?:functions|methods)\b|\bnumber of (?:functions|methods)\b",
+              "too-many-functions": (
+                  r"\btoo many (?:functions|methods)\b|\bnumber of (?:functions|methods)\b|"
+                  r"\bwith '[0-9]+' functions detected\. Defined threshold inside files is set to '[0-9]+'$"
+              ),
               "file-length": r"\bfile (?:length|size)\b|\btoo many lines\b|\blarge class\b",
               "complexity": r"\b(?:cyclomatic|cognitive) complexity\b|\bcomplex condition\b",
               "nesting-depth": r"\b(?:nested block|nesting|nested scope function) depth\b",
               "labeled-expression": r"\blabel(?:ed|led) (?:expression|return)\b|\breturn with (?:a )?label\b",
-              "string-duplication": r"\bduplicate(?:d)? string literal\b|\bstring literal duplication\b",
+              "string-duplication": (
+                  r"\bduplicate(?:d)? string literal\b|\bstring literal duplication\b|"
+                  r"\bMultiple occurrences of the same string literal within a single file detected\. "
+                  r"Prefer extracting the string literal into a property or constant\.$"
+              ),
               "line-length": r"\bline (?:is )?too long\b|\bline length\b|\bcharacters per line\b|\bmaximum line\b",
               "unused": r"\bunused (?:import|parameter|property|function|variable)\b",
               "whitespace": r"\btrailing whitespace\b|\bnewline at end of file\b|\bincorrect indentation\b",
@@ -192,6 +199,31 @@ jobs:
                       "Sanitizer acceptance regression")
               require(all(value == 1 for value in counts.values()),
                       "Sanitizer withholding regression")
+
+              # Codacy can omit rule IDs and use these fixed Detekt message forms.
+              title = path + "#L7"
+              functions = (
+                  f"File '/src/{path}' with '13' functions detected. "
+                  "Defined threshold inside files is set to '11'"
+              )
+              literal = (
+                  "Multiple occurrences of the same string literal within a single file detected. "
+                  "Prefer extracting the string literal into a property or constant."
+              )
+              for message, classification in (
+                  (functions, "too-many-functions"), (literal, "string-duplication"),
+              ):
+                  row, reason = safe_annotation(dict(fixture, title=title, message=message), {path})
+                  require(reason is None and row == {
+                      "path": path, "line": 7, "level": "warning", "rules": [],
+                      "classifications": [classification],
+                  }, "Sanitizer fixed-message regression")
+              require(safe_annotation(dict(fixture, title=title, message="Expected: 80; Actual: 83"),
+                                      {path}) == (None, "unrecognized"),
+                      "Sanitizer ambiguous numeric message regression")
+              require(safe_annotation(dict(fixture, title=title, message="security " + literal),
+                                      {path}) == (None, "sensitive"),
+                      "Sanitizer sensitive fixed-message regression")
 
           def main():
               number, sha = os.environ["AUDIT_PR"], os.environ["AUDIT_SHA"]

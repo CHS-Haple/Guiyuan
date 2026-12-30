@@ -19,7 +19,7 @@ class SearchTermTest {
         val aliases = searchAliases(R.string.mobile_signal_dot_vertical_offset)
         assertTrue(aliases.contains("弧形信号点上下偏移"))
         assertTrue(aliases.contains("横向信号点上下偏移"))
-        assertTrue(R.string.mobile_signal_dot_vertical_offset in FeatureSearchIds.layout)
+        assertTrue(R.string.mobile_signal_dot_vertical_offset in FeatureSearchIds.signals)
     }
 
     @Test
@@ -382,13 +382,19 @@ class SearchBilingualTest {
 
     @Test
     fun groupsAndSearchScopeShareOneRegistry() {
-        val grouped = FeatureSearchIds.display +
-            FeatureSearchIds.layout +
-            FeatureSearchIds.typography +
+        val grouped = FeatureSearchIds.geometry +
+            FeatureSearchIds.signals +
             FeatureSearchIds.network +
             FeatureSearchIds.battery +
+            FeatureSearchIds.typography +
+            FeatureSearchIds.display +
             FeatureSearchIds.management
         assertTrue(grouped.isNotEmpty())
+        assertTrue(FeatureSearchIds.geometry.first() == R.string.content_layout_title)
+        assertTrue(FeatureSearchIds.signals.take(3) == listOf(
+            R.string.single_row_signal_dot_arrangement_title, R.string.dual_signal_title,
+            R.string.dual_row_signal_dot_arrangement_title,
+        ))
         assertTrue(grouped.contentEquals(FeatureSearchIds.all))
         assertTrue(grouped.toSet().size == grouped.size)
         assertTrue(R.string.font_family_title in grouped)

@@ -5,6 +5,10 @@ import com.chaners.guiyuan.xposed.RenderNativeEvidence.geometrySummary
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.xposed.CcNativeContract.CC_FAKE_STATUS_BAR_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.performance.ModelSurface
@@ -17,14 +21,6 @@ import java.lang.ref.WeakReference
 import java.util.ArrayDeque
 
 internal object CcRenderSession {
-    private const val FAKE_ROOT_CLASS_NAME =
-        "com.android.systemui.controlcenter.phone.widget.ControlCenterFakeStatusIcons"
-    private const val BATTERY_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     private const val MAX_PREARM_LAYOUT_ATTEMPTS = 2
     private const val CC_MAIN_THREAD_REQUIRED = "main-thread-required"
     private const val CC_SCENE_INELIGIBLE = "scene-ineligible"
@@ -46,7 +42,7 @@ internal object CcRenderSession {
     // Retain the same callback routes from prearm through the resulting session.
     internal class Sinks(
         val onEvent: (String) -> Unit,
-        val isDetailedDiagnosticsEnabled: () -> Boolean,
+        val isDetailedDiagEnabled: () -> Boolean,
         val onProjectionReadinessChanged: (Boolean) -> Unit,
     )
 
@@ -58,7 +54,7 @@ internal object CcRenderSession {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
             return PrearmResult.Failure(CC_MAIN_THREAD_REQUIRED)
         }
-        if (host.javaClass.name != FAKE_ROOT_CLASS_NAME) {
+        if (host.javaClass.name != CC_FAKE_STATUS_BAR_CLASS) {
             return PrearmResult.Failure("fake-root-type-mismatch")
         }
         if (!host.isAttachedToWindow) {
@@ -105,20 +101,20 @@ internal object CcRenderSession {
         if (Looper.myLooper() !== Looper.getMainLooper()) {
             return AttachFailure(CC_MAIN_THREAD_REQUIRED)
         }
-        if (host.javaClass.name != FAKE_ROOT_CLASS_NAME) {
+        if (host.javaClass.name != CC_FAKE_STATUS_BAR_CLASS) {
             return AttachFailure("fake-root-type-mismatch")
         }
         val statusBarArea =
-            host.uniqueDescendant(BATTERY_CONTAINER_CLASS_NAME)
+            host.uniqueDescendant(BATTERY_CONTAINER_CLASS)
                 ?: return AttachFailure(
                     "fake-status-bar-area-unresolved",
                     retryAfterLayout = true,
                 )
         val statusIcons =
-            statusBarArea.directNativeChild(STATUS_ICON_CONTAINER_CLASS_NAME) as? ViewGroup
+            statusBarArea.directNativeChild(MIUI_ICON_CONTAINER_CLASS) as? ViewGroup
                 ?: return AttachFailure("status-icons-missing", retryAfterLayout = true)
         val battery =
-            statusBarArea.directNativeChild(BATTERY_VIEW_CLASS_NAME) as? ViewGroup
+            statusBarArea.directNativeChild(BATTERY_VIEW_CLASS) as? ViewGroup
                 ?: return AttachFailure("battery-view-missing", retryAfterLayout = true)
         val carrier =
             SysUiCarrierMetrics.resolveView(battery)
@@ -255,9 +251,9 @@ internal object CcRenderSession {
 
         val adoptedCompact =
             transferredCompactReady &&
-                SysUiPresentationOwner.adoptCcLayoutAfterHotReload() is SysUiPresentationOwner.Result.Active
+                SysUiPresentationOwner.adoptCcReloadLayout() is SysUiPresentationOwner.Result.Active
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            if (sinks.isDetailedDiagnosticsEnabled()) {
+            if (sinks.isDetailedDiagEnabled()) {
                 sinks.onEvent(
                     if (adoptedCompact) {
                         "controlCenterProjection hotReloadRestore state=adopted-compact " +
@@ -492,7 +488,7 @@ internal object CcRenderSession {
 
         fun emit(message: String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message)
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message)
             }
         }
 
@@ -541,7 +537,7 @@ internal object CcRenderSession {
         private var panelVisualOwner = initialPanelVisualOwner
         private var visual = VisualPrefsOwner.current()
         private var transitionStateVersion = 0L
-        private var cachedTransitionSourceSnapshot: TransitionSourceSnapshot? = null
+        private var cachedSourceSnapshot: TransitionSourceSnapshot? = null
         private var cachedTransitionVersion = Long.MIN_VALUE
 
         private var requestedVisible = false
@@ -585,7 +581,7 @@ internal object CcRenderSession {
 
         fun transitionSourceSnapshot(): TransitionSourceSnapshot? {
             if (!projectionReady()) return null
-            cachedTransitionSourceSnapshot
+            cachedSourceSnapshot
                 ?.takeIf { cachedTransitionVersion == transitionStateVersion }
                 ?.let { return it }
 
@@ -605,7 +601,7 @@ internal object CcRenderSession {
                 visual = visual,
                 stateVersion = transitionStateVersion,
             ).also { snapshot ->
-                cachedTransitionSourceSnapshot = snapshot
+                cachedSourceSnapshot = snapshot
                 cachedTransitionVersion = transitionStateVersion
             }
         }
@@ -712,7 +708,7 @@ internal object CcRenderSession {
                         ),
                         handlers = SysUiPresentationOwner.CcPresentationHandlers(
                             onEvent = sinks.onEvent,
-                            isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
+                            isDetailedDiagEnabled = sinks.isDetailedDiagEnabled,
                             onFailNative = { reason ->
                                 setNativePresentationReady(
                                     ready = false,
@@ -888,7 +884,7 @@ internal object CcRenderSession {
         }
 
         private fun layoutProjection() =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_LAYOUT) { updateProjectionLayout() }
 
         private fun updateProjectionLayout() {
             if (retired) return
@@ -1044,7 +1040,7 @@ internal object CcRenderSession {
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message())
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message())
             }
         }
     }

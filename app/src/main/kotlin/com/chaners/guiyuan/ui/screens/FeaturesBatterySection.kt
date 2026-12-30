@@ -1,29 +1,13 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_MAX
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_MIN
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.FeatureCfg
-import com.chaners.guiyuan.settings.FeatureRepo
-import com.chaners.guiyuan.settings.LOW_BATTERY_THRESHOLD_DEFAULT
-import com.chaners.guiyuan.settings.LOW_BATTERY_THRESHOLD_MAX
-import com.chaners.guiyuan.settings.LOW_BATTERY_THRESHOLD_MIN
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
-import com.chaners.guiyuan.settings.topChargingIconUiScale
-import com.chaners.guiyuan.settings.BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT
-import com.chaners.guiyuan.settings.topTextUiScale
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_UI_SCALE_DEFAULT
-import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal data class BatteryFeatureSnapshot(
@@ -31,11 +15,6 @@ internal data class BatteryFeatureSnapshot(
     val cfg: FeatureCfg,
     val library: BatteryColorSchemeLibrary,
     val weight: FeatureWeightUi,
-)
-
-internal data class BatteryFeatureRepositories(
-    val visual: VisualRepo,
-    val feature: FeatureRepo,
 )
 
 internal data class BatteryFeatureDialogs(
@@ -48,16 +27,16 @@ internal data class BatteryFeatureDialogs(
 internal fun androidx.compose.foundation.lazy.LazyListScope.featureBatterySection(
     search: PageSearch,
     state: BatteryFeatureSnapshot,
-    repositories: BatteryFeatureRepositories,
+    visualRepo: VisualRepo,
     dialogs: BatteryFeatureDialogs,
     bothSidesChargingSearch: Boolean,
 ) {
     if (search.filtering) {
         Section(R.string.section_battery, key = "features-battery") {
             batteryColorChoice(search, state, dialogs)
-            batteryThreshold(search, state, repositories)
-            batteryTopReadout(search, state, repositories, dialogs)
-            batteryChargingIcon(search, state, repositories, bothSidesChargingSearch)
+            batteryThreshold(search, state)
+            batteryTopReadout(search, state, visualRepo, dialogs)
+            batteryChargingIcon(search, state, visualRepo, bothSidesChargingSearch)
         }
         return
     }
@@ -66,13 +45,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.featureBatterySectio
             batteryColorChoice(search, state, dialogs)
         },
         PreferenceCardItem("threshold") {
-            batteryThreshold(search, state, repositories)
+            batteryThreshold(search, state)
         },
         PreferenceCardItem("readout") {
-            batteryTopReadout(search, state, repositories, dialogs)
+            batteryTopReadout(search, state, visualRepo, dialogs)
         },
         PreferenceCardItem("charging") {
-            batteryChargingIcon(search, state, repositories, bothSidesChargingSearch)
+            batteryChargingIcon(search, state, visualRepo, bothSidesChargingSearch)
         },
     ))
 }
@@ -104,28 +83,13 @@ private fun ColumnScope.batteryColorChoice(
 private fun ColumnScope.batteryThreshold(
     search: PageSearch,
     state: BatteryFeatureSnapshot,
-    repositories: BatteryFeatureRepositories,
 ) {
     val featureCfg = state.cfg
-    val featureRepo = repositories.feature
     if (search.matches(R.string.low_battery_threshold)) {
-        NumericSliderPreference(
-            value = featureCfg.lowBatteryThreshold.toFloat(),
-            onValueChange = { featureRepo.setLowBatteryThreshold(it.roundToInt()) },
-            presentation = NumericSliderPresentation(
-                title = stringResource(R.string.low_battery_threshold),
-                summary = stringResource(R.string.low_battery_threshold_summary),
-                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
-            ),
-            enabled = featureCfg.enabled,
-            range = NumericSliderRange(
-                valueRange = LOW_BATTERY_THRESHOLD_MIN.toFloat()..LOW_BATTERY_THRESHOLD_MAX.toFloat(),
-                unit = NumericSliderUnit.PERCENT,
-                steps = LOW_BATTERY_THRESHOLD_MAX - LOW_BATTERY_THRESHOLD_MIN - 1,
-                keyPoints = listOf(LOW_BATTERY_THRESHOLD_DEFAULT.toFloat()),
-                magnetThreshold = 0f,
-                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-            ),
+        FeatureNumericSlider(
+            target = FeatureNumber.LOW_BATTERY,
+            summary = stringResource(R.string.low_battery_threshold_summary),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_alert, featureCfg.enabled) },
         )
     }
 }
@@ -134,11 +98,10 @@ private fun ColumnScope.batteryThreshold(
 private fun ColumnScope.batteryTopReadout(
     search: PageSearch,
     state: BatteryFeatureSnapshot,
-    repositories: BatteryFeatureRepositories,
+    visualRepo: VisualRepo,
     dialogs: BatteryFeatureDialogs,
 ) {
     val visual = state.visual
-    val visualRepo = repositories.visual
     val enabled = state.cfg.enabled
     val weight = state.weight
     val weightDialogOpen = dialogs.weightOpen
@@ -158,24 +121,17 @@ private fun ColumnScope.batteryTopReadout(
         )
     }
     AnimatedPreferenceGroup(visible = visual.showTopReadout) {
-        val textUiScale =
-            topTextUiScale(
-                visual.topTextScale,
-            )
         if (search.matches(R.string.battery_top_text_size)) {
-            BatteryTopScaleSlider(
-                row = BatteryTopScaleRow.TEXT,
-                value = textUiScale,
-                defaultValue = BATTERY_TOP_TEXT_UI_SCALE_DEFAULT,
-                enabled = enabled && visual.showTopReadout,
-                onValueChange = visualRepo::setTopTextScale,
+            FeatureNumericSlider(
+                target = FeatureNumber.TOP_TEXT_SIZE,
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar, enabled && visual.showTopReadout, R.drawable.ic_material_symbol_open_in_full) },
             )
         }
         if (search.matches(R.string.battery_top_text_weight)) {
             NativeWeightSlider(
                 value = visual.topTextWeight,
                 onValueChange = visualRepo::setTopTextWeight,
-                weight = weight,
+                weight = weight.copy(enabled = weight.enabled && visual.showTopReadout),
                 dialogOpen = weightDialogOpen,
                 onOpenDialog = onOpenWeightDialog,
             )
@@ -197,11 +153,10 @@ private fun ColumnScope.batteryTopReadout(
 private fun ColumnScope.batteryChargingIcon(
     search: PageSearch,
     state: BatteryFeatureSnapshot,
-    repositories: BatteryFeatureRepositories,
+    visualRepo: VisualRepo,
     bothSidesChargingSearch: Boolean,
 ) {
     val visual = state.visual
-    val visualRepo = repositories.visual
     val enabled = state.cfg.enabled
 
     if (search.matches(R.string.battery_charging_icon) ||
@@ -224,17 +179,11 @@ private fun ColumnScope.batteryChargingIcon(
         if (search.matches(R.string.battery_top_charging_icon_position)) {
             ChargingPositionPreference(visual, enabled, visualRepo::setTopChargingIconOnLeft)
         }
-        val chargingIconUiScale =
-            topChargingIconUiScale(
-                visual.topChargingIconScale,
-            )
         if (search.matches(R.string.battery_top_charging_icon_size)) {
-            BatteryTopScaleSlider(
-                row = BatteryTopScaleRow.CHARGING_ICON,
-                value = chargingIconUiScale,
-                defaultValue = BATTERY_TOP_CHARGING_ICON_UI_SCALE_DEFAULT,
-                enabled = enabled && visual.showChargingIcon,
-                onValueChange = visualRepo::setTopChargingIconScale,
+            FeatureNumericSlider(
+                target = FeatureNumber.TOP_CHARGING_SIZE,
+                summary = stringResource(R.string.battery_charging_size_summary),
+                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_bolt, enabled && visual.showChargingIcon, R.drawable.ic_material_symbol_open_in_full) },
             )
         }
         if (search.matches(R.string.charging_icon_follow_battery_color)) {
@@ -276,55 +225,5 @@ private fun ChargingPositionPreference(
         },
         enabled = positionEnabled,
         onSelectedIndexChange = { index -> if (positionEnabled) onChange(index == 0) },
-    )
-}
-
-private enum class BatteryTopScaleRow(
-    @StringRes val titleRes: Int,
-    @DrawableRes val iconRes: Int,
-    @StringRes val summaryRes: Int?,
-    val range: ClosedFloatingPointRange<Float>,
-) {
-    TEXT(
-        R.string.battery_top_text_size,
-        R.drawable.ic_material_symbol_battery_5_bar,
-        null,
-        BATTERY_TOP_TEXT_UI_SCALE_MIN..BATTERY_TOP_TEXT_UI_SCALE_MAX,
-    ),
-    CHARGING_ICON(
-        R.string.battery_top_charging_icon_size,
-        R.drawable.ic_material_symbol_bolt,
-        R.string.battery_charging_size_summary,
-        BATTERY_TOP_CHARGING_ICON_UI_SCALE_MIN..BATTERY_TOP_CHARGING_ICON_UI_SCALE_MAX,
-    ),
-}
-
-@Composable
-private fun BatteryTopScaleSlider(
-    row: BatteryTopScaleRow,
-    value: Float,
-    defaultValue: Float,
-    enabled: Boolean,
-    onValueChange: (Float) -> Unit,
-) {
-    NumericSliderPreference(
-        value = value,
-        onValueChange = onValueChange,
-        presentation = NumericSliderPresentation(
-            title = stringResource(row.titleRes),
-            summary = row.summaryRes?.let { stringResource(it) },
-            startAction = {
-                SemanticLeadingIcon(row.iconRes, enabled, R.drawable.ic_material_symbol_open_in_full)
-            },
-        ),
-        enabled = enabled,
-        range = NumericSliderRange(
-            valueRange = row.range,
-            unit = NumericSliderUnit.RATIO,
-            steps = 23,
-            keyPoints = listOf(defaultValue),
-            magnetThreshold = 0.035f,
-            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        ),
     )
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 package com.chaners.guiyuan.ui.glass
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 
@@ -34,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import com.chaners.guiyuan.ui.components.liquid.liquidRailLocalLensOverhangPx
+import com.chaners.guiyuan.ui.components.liquid.railLocalLensOverhangPx
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.layout.layout
@@ -51,6 +52,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.chaners.guiyuan.ui.components.liquid.rememberCombinedBackdrop
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
 import androidx.compose.ui.util.fastRoundToInt
 
@@ -91,7 +93,7 @@ internal class RailLiquidLensLink {
     fun overhangPx(panelWidthPx: Float, panelScale: Float, lensGrowthPx: Float, endInsetPx: Float): Float {
         val current = source ?: return 0f
         val right = current.rightEdge.value?.invoke() ?: return 0f
-        return liquidRailLocalLensOverhangPx(
+        return railLocalLensOverhangPx(
             panelWidthPx, right, current.scaleX.value, lensGrowthPx, endInsetPx,
         ) * panelScale
     }
@@ -155,7 +157,7 @@ private fun RailPanelColors.withLiquidIndicator(
 
 /** One interaction/scroll owner retained throughout the rail morph. */
 internal class RailPanelPointer(
-    val interaction: NavigationRailInteraction,
+    val interaction: NavRailInteraction,
     val expanded: androidx.compose.runtime.State<Boolean>,
     val headerBottom: androidx.compose.runtime.State<() -> Float>,
     val onSelect: androidx.compose.runtime.State<(Int) -> Unit>,
@@ -167,7 +169,7 @@ internal class RailPanelPointer(
 private fun rememberRailPanelInteraction(
     geometry: RailPanelGeometry,
     selection: RailPanelSelection,
-): NavigationRailInteraction {
+): NavRailInteraction {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val widths = remember(geometry.tabWidths, density) {
@@ -176,7 +178,7 @@ private fun rememberRailPanelInteraction(
     val startPx = with(density) { geometry.contentStart.roundToPx().toFloat() }
     val endPx = with(density) { RailCollapsedEndPadding.toPx() }
     val interaction = remember(widths.size, startPx, endPx, scope) {
-        NavigationRailInteraction(widths, startPx, endPx, selection.selectedIndex, scope)
+        NavRailInteraction(widths, startPx, endPx, selection.selectedIndex, scope)
     }
     val selectedIndex = selection.selectedIndex
     val pressed = interaction.pressedIndex >= 0
@@ -197,11 +199,14 @@ internal fun GlassNavigationRailPanel(
     colors: RailPanelColors,
 ) {
     val state = context.state
-    val shape = remember(state) {
-        val corner = RailMorphCorner { state.progress }
-        GlassShape(corner, corner, corner, corner)
-    }
     val liquidPaint = surface.replacement
+    val liquid = liquidPaint != null
+    // Liquid's refraction SDF resolves circular corner radii, not the extended
+    // Glass outline. Share one silhouette across its lens, clip, rim and shadow.
+    val shape = rememberSquircleShape(remember(state, liquid) {
+        val corner = RailMorphCorner { state.progress }
+        GlassShape(corner, corner, corner, corner, extension = if (liquid) 1f else GlassDefaults.Extension)
+    })
     // The existing rail state and its springs retain one lifecycle owner.
     val interaction = rememberRailPanelInteraction(geometry, context.selection)
     val pressed = interaction.pressedIndex >= 0
@@ -255,7 +260,7 @@ private fun RailPanelContents(
     geometry: RailPanelGeometry,
     motion: RailPanelMotion,
     colors: RailPanelColors,
-    interaction: NavigationRailInteraction,
+    interaction: NavRailInteraction,
 ) {
     val state = context.state
     val rowProgress = motion.rowProgress

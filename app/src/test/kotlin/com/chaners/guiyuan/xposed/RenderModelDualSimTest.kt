@@ -41,7 +41,7 @@ class RenderModelDualSimTest {
     }
 
     @Test
-    fun aggregatedNativeResourceEventShowsOnlyItsVisibleRootWithoutAnotherFlowEmission() {
+    fun aggregatedResourceShowsVisibleRootWithoutAnotherEmission() {
         StatusStateStore.restoreHotReloadState(null)
         try {
             val base = dualPresentation(mapOf(0 to 1, 1 to 4))
@@ -56,8 +56,8 @@ class RenderModelDualSimTest {
             )
             // The OEM aggregate displays activity on SIM1's root even when SIM2
             // owns mobile data; the resource collector may arrive first.
-            StatusStateStore.updateMobileActivityResource(1, 2131237576, true)
-            StatusStateStore.updateMobileActivityResource(4, 2131237576, false)
+            StatusStateStore.updateMobileActivityRes(1, 2131237576, true)
+            StatusStateStore.updateMobileActivityRes(4, 2131237576, false)
             val observed = StatusStateStore.snapshot().copy(
                 battery = StatusStateStore.BatteryState(percent = 100, charging = false),
                 wifi = StatusStateStore.WifiState.Hidden,

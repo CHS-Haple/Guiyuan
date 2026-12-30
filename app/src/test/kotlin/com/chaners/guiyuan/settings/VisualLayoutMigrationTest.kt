@@ -15,7 +15,7 @@ class VisualLayoutMigrationTest {
             .putFloat(visualModeKey(true, shared), 7f)
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, false)
             .apply()
-        migrateSharedLayoutVisualsIfNeeded(prefs)
+        migrateSharedLayoutVisuals(prefs)
         assertEquals(-4f, prefs.readVisualCfg(false, layout).wifiOffsetY, 0f)
         assertEquals(-4f, prefs.readVisualCfg(true, layout).wifiOffsetY, 0f)
     }
@@ -29,7 +29,7 @@ class VisualLayoutMigrationTest {
         prefs.edit()
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, true)
             .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .putFloat(canonical, 0.7f)
             .putFloat(WIFI_SIZE_SCALE_KEY, 0.6f)
             .apply()
@@ -47,7 +47,7 @@ class VisualLayoutMigrationTest {
         val prefs = VisualTestPreferences()
         prefs.edit()
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, false)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .putFloat(WIFI_SIZE_SCALE_KEY, 0.82f)
             .apply()
 
@@ -71,7 +71,7 @@ class VisualLayoutMigrationTest {
         // B1734 finished the dot arrangement schema, but still kept
         // separate single/dual preference banks for the same layout.
         prefs.edit()
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, true)
             .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
             .putString(singleDotKey, SignalDotArrangement.CURVED.persistedValue)
@@ -83,7 +83,7 @@ class VisualLayoutMigrationTest {
         migrateVisualPrefsIfNeeded(prefs)
 
         assertEquals(1, prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0))
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         for (dual in listOf(false, true)) {
             val result = prefs.readVisualCfg(dual, layout)
             assertEquals(SignalDotArrangement.HORIZONTAL, result.singleRowDotArrangement)
@@ -106,7 +106,7 @@ class VisualLayoutMigrationTest {
         prefs.edit()
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, false)
             .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 3)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 3)
             .putString(
                 visualModeKey(false, LEGACY_DUAL_DOT_STYLE_KEY),
                 SignalDotArrangement.HORIZONTAL.persistedValue,
@@ -124,7 +124,7 @@ class VisualLayoutMigrationTest {
         }
         assertFalse(prefs.contains(DUAL_ROW_DOT_ARRANGEMENT_KEY))
         assertFalse(prefs.contains(SINGLE_ROW_DOT_STYLE_KEY))
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         assertEquals(1, prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0))
         val migrated = prefs.all.toMap()
         migrateVisualPrefsIfNeeded(prefs)
@@ -138,7 +138,7 @@ class VisualLayoutMigrationTest {
         prefs.edit()
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, true)
             .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 3)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 3)
             .putString(
                 visualModeKey(true, LEGACY_DUAL_DOT_STYLE_KEY),
                 SignalDotArrangement.HORIZONTAL.persistedValue,
@@ -160,9 +160,9 @@ class VisualLayoutMigrationTest {
 
         // The old dot-style conversion and profile flattening are one durable write.
         assertEquals(priorWrites + 1, prefs.writeCount)
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         assertEquals(1, prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0))
-        assertEquals(1, prefs.getInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
+        assertEquals(1, prefs.getInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0))
         for (dual in listOf(false, true)) {
             val cfg = prefs.readVisualCfg(dual, layout)
             assertEquals(SignalDotArrangement.HORIZONTAL, cfg.dualRowDotArrangement)
@@ -184,7 +184,7 @@ class VisualLayoutMigrationTest {
         prefs.edit()
             .putBoolean(DUAL_SIGNAL_ENABLED_KEY, true)
             .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 3)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 3)
             .putString(
                 visualModeKey(true, LEGACY_DUAL_DOT_STYLE_KEY),
                 SignalDotArrangement.HORIZONTAL.persistedValue,
@@ -204,7 +204,7 @@ class VisualLayoutMigrationTest {
             prefs.readVisualCfg(dual = false, layoutOverride = layout),
         )
         assertFalse(prefs.contains(visualModeKey(true, LEGACY_DUAL_DOT_STYLE_KEY)))
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         assertEquals(1, prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0))
     }
 
@@ -223,7 +223,7 @@ class VisualLayoutMigrationTest {
     @Test
     fun isolatedSharedLayoutMigrationReportsFailedDiskCommit() {
         val prefs = VisualTestPreferences()
-        prefs.edit().putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4).apply()
+        prefs.edit().putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4).apply()
         prefs.failNextCommit = true
 
         val failure = runCatching { migrateVisualPrefsIfNeeded(prefs) }.exceptionOrNull()

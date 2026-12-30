@@ -184,15 +184,15 @@ internal object SysUiHotReload {
 
     // Failure-only native fallback. Ordinary same-host transfer must not
     // add a second native relayout after the new presentation is ready.
-    fun requestNativeHomeRelayoutAfterFailedTransfer(host: Any?) {
+    fun requestHomeRelayoutOnFailure(host: Any?) {
         val view = host as? ViewGroup ?: return
         val reflow = {
             if (view.isAttachedToWindow) {
                 val battery =
-                    view.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
+                    view.directNativeChild(NativeStatusInventory.BATTERY_CONTAINER_CLASS) as? ViewGroup
                 val icons =
                     battery?.let { parent ->
-                        parent.directNativeChild(NativeStatusInventory.MIUI_STATUS_ICON_CONTAINER_CLASS_NAME)
+                        parent.directNativeChild(NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS)
                     }
                 (icons ?: view).requestLayout()
             }

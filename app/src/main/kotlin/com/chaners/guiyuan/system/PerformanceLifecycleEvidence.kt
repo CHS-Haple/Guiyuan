@@ -43,7 +43,7 @@ internal fun lifecycleStages(lines: List<String>, sample: ModuleActivitySample):
 private fun DiagEvent.belongsToLifecycle(sample: ModuleActivitySample): Boolean =
     event == "performance.lifecycleStage" && component == "performanceLifecycle" &&
         state == "returned" && schemaVersion >= DiagProtocol.SchemaVersion &&
-        fields["sessionId"] == sample.runtimeSessionId && fields["build"] == sample.runtimeBuild
+        fields[DiagProtocol.SESSION_ID] == sample.runtimeSessionId && fields["build"] == sample.runtimeBuild
 
 private fun parseLifecycleStage(fields: Map<String, String>, limit: Long): PerformanceLifecycleStage? {
     val stage = fields["stage"]?.takeIf { it in knownStages } ?: return null

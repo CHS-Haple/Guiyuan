@@ -71,7 +71,7 @@ internal data class PerformanceRepeatability(val median: Double, val min: Double
 internal fun cpuRepeatability(plan: PerformancePlan, rounds: List<PerformanceRound>): PerformanceRepeatability? {
     if (plan.mode.rounds != 3 || rounds.size != 3) return null
     // V8 records natural endpoint drift without aborting; do not aggregate unlike conditions.
-    if (plan.protocol?.version == 8 && comparisonDisplayAndTemperature(rounds) != ComparisonStatus.RECORDED_CONDITIONS_MATCH) return null
+    if (plan.protocol?.version == 8 && compareDisplayAndTemp(rounds) != ComparisonStatus.RECORDED_CONDITIONS_MATCH) return null
     if (plan.requestsTrace && rounds.any { round ->
             round.trace?.let { receipt ->
                 receipt.valid() && receipt.status == TraceCaptureStatus.SAVED &&

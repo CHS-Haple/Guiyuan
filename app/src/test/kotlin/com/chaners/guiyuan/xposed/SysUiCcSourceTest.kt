@@ -146,7 +146,7 @@ class SysUiCcTransitionTest {
     }
 
     @Test
-    fun transitionComponentGeometryFollowsLocalBoundsWithoutAnimationCoordinateConstants() {
+    fun transitionGeometryUsesLocalBoundsNotFixedCoordinates() {
         val parent = floatArrayOf(100f, 200f, 120f, 0f, 0f, 120f)
         val bounds =
             StatusPainter.TransitionBounds(

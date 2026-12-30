@@ -60,7 +60,7 @@ class ReleaseDownloadTest {
     }
 
     @Test
-    fun aFailedDownloadRequiresAnAuthorizedMatchingReleaseWhileOwnedActionsRemainAvailable() {
+    fun failedDownloadNeedsAuthorizedReleaseButOwnedActionsRemain() {
         for (failure in listOf(DownloadPhase.Failed, DownloadPhase.VerificationFailed, DownloadPhase.Unreadable)) {
             assertEquals(DownloadPhase.Idle, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = false))
             assertEquals(failure, downloadActionPhase(failure, hasActive = true, matchesDownloadCandidate = true))
@@ -76,7 +76,7 @@ class ReleaseDownloadTest {
     }
 
     @Test
-    fun missingApkUsesNormalDownloadActionAndInstallValidationHasDistinctMessages() {
+    fun missingApkOffersDownloadAndInstallErrorsAreDistinct() {
         assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Missing, true, true))
         assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Missing, false, true))
         assertEquals(R.string.update_download_missing, DownloadPhase.Missing.installValidationMessage())

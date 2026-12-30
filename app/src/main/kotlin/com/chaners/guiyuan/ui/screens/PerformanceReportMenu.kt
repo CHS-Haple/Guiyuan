@@ -53,8 +53,8 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.DialogLayout
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
 internal enum class ReportMenuPlacement {
-    PAGE, RECORD, SHEET_GLASS, SHEET_PLAIN;
-    val isSheet: Boolean get() = this == SHEET_GLASS || this == SHEET_PLAIN
+    PAGE, RECORD, SHEET;
+    val isSheet: Boolean get() = this == SHEET
 }
 
 internal data class ReportMenuDeletion(val enabled: Boolean, val onDelete: () -> Unit)
@@ -67,7 +67,7 @@ private data class ReportMenuItem(
 )
 
 @Composable
-private fun reportMenuGroups(report: PerformanceReportActions, deletion: ReportMenuDeletion?): List<List<ReportMenuItem>> {
+private fun reportMenuGroups(report: PerfReportActions, deletion: ReportMenuDeletion?): List<List<ReportMenuItem>> {
     val export = ReportMenuItem(
         stringResource(R.string.performance_export), remember { MiuixIcons.Symbol.Download.toImageVector() },
         report.enabled, report.onExport,
@@ -88,17 +88,17 @@ private fun reportMenuGroups(report: PerformanceReportActions, deletion: ReportM
 /** One report action model and transform lifecycle for page, history row and sheet. */
 @Composable
 internal fun PerformanceReportMenu(
-    report: PerformanceReportActions,
+    report: PerfReportActions,
     placement: ReportMenuPlacement,
     deletion: ReportMenuDeletion? = null,
     backdrop: Backdrop? = LocalGlassBackdrop.current,
-    scrolled: Boolean = false,
+    sheetFloating: Boolean = false,
 ) {
     val state = remember { ReportMenuInteraction() }
     DisposableEffect(state) { onDispose { state.retire() } }
     val groups = reportMenuGroups(report, deletion)
     if (isRuntimeShaderSupported() && backdrop != null) {
-        GlassReportMenu(state, groups, placement, backdrop, scrolled)
+        GlassReportMenu(state, groups, placement, backdrop, sheetFloating)
     } else {
         NativeReportMenu(state, groups, placement)
     }
@@ -110,16 +110,16 @@ private fun GlassReportMenu(
     groups: List<List<ReportMenuItem>>,
     placement: ReportMenuPlacement,
     backdrop: Backdrop,
-    scrolled: Boolean,
+    sheetFloating: Boolean,
 ) {
     val anchor = rememberGlassPopupAnchor()
     val haptic = LocalHapticFeedback.current
     val radius = when (placement) {
         ReportMenuPlacement.PAGE -> GlassTopAppBarDefaults.ButtonSize / 2
-        ReportMenuPlacement.SHEET_GLASS -> GlassBottomSheetDefaults.ButtonSize / 2
+        ReportMenuPlacement.SHEET -> GlassBottomSheetDefaults.ButtonSize / 2
         else -> IconButtonDefaults.MinHeight / 2
     }
-    val floating = placement == ReportMenuPlacement.PAGE || (placement == ReportMenuPlacement.SHEET_GLASS && scrolled)
+    val floating = placement == ReportMenuPlacement.PAGE || (placement == ReportMenuPlacement.SHEET && sheetFloating)
     LaunchedEffect(state.mounted.value, state.expanded) {
         if (state.mounted.value && state.opened && !state.expanded) {
             snapshotFlow { anchor.contentHidden }.first { !it }
@@ -173,6 +173,7 @@ private fun ReportMenuRoot(state: ReportMenuInteraction, sheet: Boolean, content
             visible = state.mounted,
             enableWindowDim = false,
             enableBackHandler = false,
+            enableTouchBlocking = state.expanded,
             enterTransition = EnterTransition.None,
             exitTransition = ExitTransition.None,
             renderInRootScaffold = true,
@@ -217,7 +218,7 @@ private fun ReportMenuTrigger(
         }
         when {
             glass && placement == ReportMenuPlacement.PAGE -> ToolbarGlassIconButton(onClick = onClick, modifier = modifier, content = icon)
-            glass && placement == ReportMenuPlacement.SHEET_GLASS -> SheetGlassIconButton(onClick = onClick, modifier = modifier, content = icon)
+            placement == ReportMenuPlacement.SHEET -> SheetGlassIconButton(onClick = onClick, modifier = modifier, content = icon)
             else -> IconButton(onClick = onClick, modifier = modifier, content = icon)
         }
     }
@@ -228,7 +229,7 @@ private fun ReportMoreIcon(placement: ReportMenuPlacement, label: String?, modif
     Icon(
         painter = rememberSymbolPainter(MiuixIcons.Symbol.MoreCircle),
         contentDescription = label,
-        modifier = modifier.then(if (placement == ReportMenuPlacement.PAGE) Modifier.size(28.dp) else Modifier),
+        modifier = modifier.then(if (placement != ReportMenuPlacement.RECORD) Modifier.size(28.dp) else Modifier),
     )
 }
 

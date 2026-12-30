@@ -6,85 +6,79 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.ContentLayout
-import com.chaners.guiyuan.settings.NETWORK_TOP_OFFSET_MAX
-import com.chaners.guiyuan.settings.NETWORK_TOP_OFFSET_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
-import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
-internal fun LazyListScope.featureLayoutSection(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    bothSidesChargingSearch: Boolean,
+internal fun LazyListScope.featureGeometrySection(
+    settings: FeaturesSectionSettings,
 ) {
-    val searching = search.filtering
-    val bothSidesActivitySearch = search.matchesBothSidesActivity()
-    val bothSidesSearch = bothSidesActivitySearch || bothSidesChargingSearch
-    if (searching) {
-        Section(R.string.section_layout_size, key = "features-layout-choices") {
-            featureLayoutChoices(search, visual, visualRepo, enabled, bothSidesSearch)
-            featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
-            featureLayoutBothSides(search, visual, visualRepo, enabled)
-            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
-            featureOuterWeight(search, visual, visualRepo, enabled)
+    val (search, feature, _, visual) = settings
+    val enabled = feature.enabled
+    if (search.filtering) {
+        Section(R.string.section_geometry, key = "features-layout-choices") {
+            featureLayoutSelection(settings)
+            featureLayoutOffsetsAndSize(search, visual, enabled)
+            featureOuterWeight(search, enabled)
         }
         return
     }
 
-    GroupedPreferenceSection(R.string.section_layout_size, "features-layout", listOf(
+    GroupedPreferenceSection(R.string.section_geometry, "features-layout", listOf(
         PreferenceCardItem("layout-selection") {
-            featureLayoutSelection(search, visual, visualRepo, enabled)
+            featureLayoutSelection(settings)
+        },
+        PreferenceCardItem("geometry") {
+            featureLayoutOffsetsAndSize(search, visual, enabled)
+        },
+        PreferenceCardItem("outer-weight") {
+            featureOuterWeight(search, enabled)
+        },
+    ))
+}
+
+internal fun LazyListScope.featureSignalSection(
+    settings: FeaturesSectionSettings,
+    bothSidesChargingSearch: Boolean,
+) {
+    val (search, feature, _, visual, visualRepo) = settings
+    val enabled = feature.enabled
+    val bothSidesSearch = search.matchesBothSidesActivity() || bothSidesChargingSearch
+    if (search.filtering) {
+        Section(R.string.section_signal_arrangement, key = "features-signal-choices") {
+            SingleSignalArrangementChoice(settings)
+            featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
+            DualSignalArrangementChoice(settings, bothSidesSearch)
+            featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
+            featureLayoutBothSides(search, visual, visualRepo, enabled)
+        }
+        return
+    }
+
+    GroupedPreferenceSection(R.string.section_signal_arrangement, "features-signals", listOf(
+        PreferenceCardItem("single-signal") {
+            SingleSignalArrangementChoice(settings)
         },
         PreferenceCardItem("dual-signal") {
             featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
         },
         PreferenceCardItem("signal-rows") {
-            featureSignalRowChoices(search, visual, visualRepo, enabled, bothSidesSearch)
+            DualSignalArrangementChoice(settings, bothSidesSearch)
             featureLayoutSignalAdjustments(search, visual, visualRepo, enabled)
         },
         PreferenceCardItem("both-sides") {
             featureLayoutBothSides(search, visual, visualRepo, enabled)
         },
-        PreferenceCardItem("geometry") {
-            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
-        },
-        PreferenceCardItem("outer-weight") {
-            featureOuterWeight(search, visual, visualRepo, enabled)
-        },
     ))
 }
 
 @Composable
-private fun ColumnScope.featureLayoutChoices(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    bothSidesSearch: Boolean,
-) {
-    featureLayoutSelection(search, visual, visualRepo, enabled)
-    featureDualSignalToggle(search, visual, visualRepo, enabled, bothSidesSearch)
-    featureSignalRowChoices(search, visual, visualRepo, enabled, bothSidesSearch)
-}
-
-@Composable
 private fun ColumnScope.featureLayoutSelection(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
+    settings: FeaturesSectionSettings,
 ) {
+    val (search, feature, _, visual, visualRepo) = settings
     val searching = search.filtering
-    // Display order is deliberately independent of the persisted ContentLayout enum.
-    val layoutChoices = listOf(
-        ContentLayout.NETWORK_CENTER to stringResource(R.string.content_layout_network_center),
-        ContentLayout.MOBILE_CENTER to stringResource(R.string.content_layout_mobile_center),
-        ContentLayout.BATTERY_CENTER to stringResource(R.string.content_layout_battery_center),
-    )
     if (search.matches(R.string.content_layout_title) ||
         (searching && visual.layout != ContentLayout.BATTERY_CENTER &&
             search.any(R.string.wifi_vertical_offset, R.string.mobile_type_vertical_offset)) ||
@@ -92,47 +86,12 @@ private fun ColumnScope.featureLayoutSelection(
             search.matches(R.string.top_info_vertical_offset)) ||
         (searching && visual.centeredMobileSignal &&
             search.matches(R.string.mobile_signal_dot_vertical_offset))) {
-        UiDropdownPreference(
-            items = layoutChoices.map { it.second },
-            selectedIndex = layoutChoices.indexOfFirst { it.first == visual.layout },
-            title = stringResource(R.string.content_layout_title),
-            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_dashboard, enabled) },
-            summary = stringResource(
-                when (visual.layout) {
-                    ContentLayout.NETWORK_CENTER -> R.string.content_layout_network_center_summary
-                    ContentLayout.BATTERY_CENTER -> R.string.content_layout_battery_center_summary
-                    ContentLayout.MOBILE_CENTER -> R.string.content_layout_mobile_center_summary
-                },
-            ),
-            enabled = enabled,
-            onSelectedIndexChange = { index ->
-                layoutChoices.getOrNull(index)?.first?.let(visualRepo::setLayout)
-            },
+        ContentLayoutPicker(
+            selected = visual.layout,
+            enabled = feature.enabled,
+            onSelect = visualRepo::setLayout,
         )
     }
-}
-
-private data class DualRowOptions(val labels: List<String>, val bothSidesSearch: Boolean)
-
-@Composable
-private fun ColumnScope.featureSignalRowChoices(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    bothSidesSearch: Boolean,
-) {
-    val signalDotArrangements = listOf(
-        stringResource(R.string.signal_dot_arrangement_curved),
-        stringResource(R.string.signal_dot_arrangement_horizontal),
-    )
-    val dualSignalDotArrangements = signalDotArrangements +
-        stringResource(R.string.signal_dot_arrangement_both_sides)
-    featureSingleRowSignalDots(search, visual, visualRepo, enabled, signalDotArrangements)
-    featureDualRowSignalDots(
-        search, visual, visualRepo, enabled,
-        DualRowOptions(labels = dualSignalDotArrangements, bothSidesSearch = bothSidesSearch),
-    )
 }
 
 @Composable
@@ -165,67 +124,6 @@ private fun ColumnScope.featureDualSignalToggle(
 }
 
 @Composable
-private fun ColumnScope.featureSingleRowSignalDots(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    signalDotArrangements: List<String>,
-) {
-    if (search.matches(R.string.single_row_signal_dot_arrangement_title)) {
-        UiDropdownPreference(
-            title = stringResource(R.string.single_row_signal_dot_arrangement_title),
-            summary = stringResource(R.string.outer_signal_dots_only_summary),
-            items = signalDotArrangements,
-            selectedIndex = visual.singleRowDotArrangement.ordinal,
-            enabled = enabled,
-            startAction = {
-                SemanticLeadingIcon(
-                    R.drawable.ic_material_symbol_sim_card,
-                    enabled,
-                    R.drawable.ic_material_symbol_layers,
-                )
-            },
-            onSelectedIndexChange = { index ->
-                SignalDotArrangement.entries.getOrNull(index)?.let(visualRepo::setSingleRowDotArrangement)
-            },
-        )
-    }
-}
-
-@Composable
-private fun ColumnScope.featureDualRowSignalDots(
-    search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
-    enabled: Boolean,
-    options: DualRowOptions,
-) {
-    AnimatedPreferenceGroup(visible = visual.dualSignal) {
-        if (search.matches(R.string.dual_row_signal_dot_arrangement_title) ||
-            (options.bothSidesSearch && visual.dualRowDotArrangement != SignalDotArrangement.BOTH_SIDES)) {
-            UiDropdownPreference(
-                title = stringResource(R.string.dual_row_signal_dot_arrangement_title),
-                summary = stringResource(R.string.outer_signal_dots_only_summary),
-                items = options.labels,
-                selectedIndex = visual.dualRowDotArrangement.ordinal,
-                enabled = enabled,
-                startAction = {
-                    SemanticLeadingIcon(
-                        R.drawable.ic_material_symbol_sim_cards,
-                        enabled,
-                        R.drawable.ic_material_symbol_layers,
-                    )
-                },
-                onSelectedIndexChange = { index ->
-                    SignalDotArrangement.entries.getOrNull(index)?.let(visualRepo::setDualRowDotArrangement)
-                },
-            )
-        }
-    }
-}
-
-@Composable
 private fun ColumnScope.featureLayoutSignalAdjustments(
     search: PageSearch,
     visual: VisualCfg,
@@ -234,43 +132,28 @@ private fun ColumnScope.featureLayoutSignalAdjustments(
 ) {
     val activeDotArrangement =
         if (visual.dualSignal) visual.dualRowDotArrangement else visual.singleRowDotArrangement
-    featureDotOffsets(search, visual, visualRepo, enabled, activeDotArrangement)
+    featureDotOffsets(search, enabled, activeDotArrangement)
     featureLowerOpening(search, visual, visualRepo, enabled, activeDotArrangement)
 }
 
 @Composable
 private fun ColumnScope.featureDotOffsets(
     search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
     enabled: Boolean,
     activeDotArrangement: SignalDotArrangement,
 ) {
     AnimatedPreferenceGroup(visible = activeDotArrangement != SignalDotArrangement.BOTH_SIDES) {
         if (search.matches(R.string.mobile_signal_dot_vertical_offset)) {
-            NumericSliderPreference(
-                value = visual.activeSignalDotOffsetY,
-                onValueChange = visualRepo::setSignalDotOffsetY,
-                presentation = NumericSliderPresentation(
-                    title = stringResource(R.string.mobile_signal_dot_vertical_offset),
-                    summary = stringResource(R.string.outer_signal_dots_only_summary),
-                    startAction = {
-                        SemanticLeadingIcon(
-                            R.drawable.ic_material_symbol_signal_cellular_alt,
-                            enabled,
-                            R.drawable.ic_material_symbol_height_w500,
-                        )
-                    },
-                ),
-                enabled = enabled && activeDotArrangement != SignalDotArrangement.BOTH_SIDES,
-                range = NumericSliderRange(
-                    valueRange = NETWORK_TOP_OFFSET_MIN..NETWORK_TOP_OFFSET_MAX,
-                    unit = NumericSliderUnit.INTEGER,
-                    steps = 19,
-                    keyPoints = listOf(0f),
-                    magnetThreshold = 0.035f,
-                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                ),
+            FeatureNumericSlider(
+                target = FeatureNumber.SIGNAL_DOT_OFFSET,
+                summary = stringResource(R.string.outer_signal_dots_only_summary),
+                startAction = {
+                    SemanticLeadingIcon(
+                        R.drawable.ic_material_symbol_signal_cellular_alt,
+                        enabled,
+                        R.drawable.ic_material_symbol_height_w500,
+                    )
+                },
             )
         }
     }

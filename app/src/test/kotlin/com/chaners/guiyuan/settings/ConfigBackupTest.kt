@@ -161,7 +161,7 @@ class ConfigBackupTest {
             .normalized().bothSidesActivityScale, 0.0001f)
         assertEquals(1.2f, selected.copy(bothSidesActivityScale = 4f)
             .normalized().bothSidesActivityScale, 0.0001f)
-        assertEquals(BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT, selected.copy(bothSidesActivityScale = Float.NaN)
+        assertEquals(BOTH_SIDES_INFO_SCALE_DEFAULT, selected.copy(bothSidesActivityScale = Float.NaN)
             .normalized().bothSidesActivityScale, 0.0001f)
         assertEquals(-10f, selected.copy(bothSidesActivityOffsetY = -100f)
             .normalized().bothSidesActivityOffsetY, 0f)

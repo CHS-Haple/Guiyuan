@@ -20,7 +20,9 @@ execution ownership is in [architecture](../architecture/README.md).
 - **Stable release:** [v1.2.2][stable-release] was published on 2026-12-26.
   Read the published asset and tag for its actual signed Build; the release
   tag, installed APK and current `main` or `dev` head are separate identities.
-  Compare exact commits rather than assuming source equivalence.
+  Compare exact commits rather than assuming source equivalence. The maintainer
+  has authorized promotion of the B2121-accepted runtime as 1.2.3; the published
+  release remains v1.2.2 until explicit publication.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
   `combinedStatus.versionCode` and `combinedStatus.buildId` directly from
   `gradle.properties`. The active source and published MIUIX dependency
@@ -107,13 +109,35 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The MIUIX graph in `gradle.properties` pins snapshot `07186eb1`.
+The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `abf5e6d5`.
+[#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296) records independent
+published-Maven and source-matched Full CI, and the maintainer reported no
+issues with signed B2117, including the Sheet seam correction. The module
+sources match RC07. Upstream [#563][miuix-vulkan] reports a specific Adreno 830
+Vulkan failure when a non-progressive native Glass top bar merges two underlay
+and three button color layers. All app top bars retain the local separate-pass
+pipeline; native Sheet headers have no button underlay, and the search capsules
+use one public material. The reported path was not found in the accepted
+runtime. The maintainer accepted B2121 and approved the 1.2.3 promotion.
+The upstream issue remains open; this is not proof of safety on all GPUs.
+Retain the local action-bar adapter until an equivalent upstream fix is
+verified. The earlier `73b8e854` graph was validated in
+[#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280) with independent Maven,
+source-matched Full CI and B2112 device acceptance. Upstream
+[#556](https://github.com/compose-miuix-ui/miuix/pull/556)
+releases popup input during exit while retaining content and scroll state;
+[#557](https://github.com/compose-miuix-ui/miuix/pull/557) corrects interrupted
+navigation and predictive Back lifecycle. Native binary checkboxes use the
+published Boolean overload. The earlier `b461048b` progressive-blur revision
+was deferred after Sheet banding; the upstream spatial backdrop cache fix in
+`abf5e6d5` addresses the observed seam. The v1.2.2 B2107 release retains its
+`07186eb1` dependency graph.
 Upstream [#550](https://github.com/compose-miuix-ui/miuix/pull/550)
 corrects Sheet dismissal during drag rebound using the native shared layout.
 Its convex squircle contours keep curved card sources eligible for Expansion.
 Local Liquid, Glass touch and preview geometry follow the upstream floating-bar
 corner-derived minimum inset (12–28 dp, 21 dp for unknown corners).
-The pinned graph passed the independent published-Maven check and
+The previous `07186eb1` graph passed the independent published-Maven check and
 source-matched Full CI in
 [#2248](https://github.com/CHS-Haple/Guiyuan/pull/2248). The maintainer
 accepted the signed B2093 device candidate on 2026-12-25. Font-family labels
@@ -129,7 +153,8 @@ tested device, not all devices or HyperOS 4.0.100.
   sandbox's route-bound Expansion and its existing lease/theme lifecycle,
   About title threshold/tween, and full-screen corners except multi-window.
   Native overlay touch release and closing rebound follow the pinned graph;
-  local popup retirement and controlled query ownership stay unchanged.
+  local anchored popup exit releases input without dropping content or a committed
+  action; retirement and controlled query ownership stay local.
   Battery and agreement Sheet header padding follows their actual scroll
   states; the battery deck retains its dot rail and active page offset.
 - Dynamic color follows the pinned ThemeController and style-first example:
@@ -157,9 +182,9 @@ tested device, not all devices or HyperOS 4.0.100.
 - Progressive top-bar material and menu/popup ownership follow the pinned
   implementation, retaining native title slots and popup Back lifecycle.
   The progressive-blur switch applies to app bars and eligible Sheet headers,
-  including onboarding. All seven app Sheet callers supply actual scroll
-  offsets; layout and action material use that same preference, and dim
-  remains native. Fixed headers use ordinary actions.
+  including onboarding. All app Sheet callers supply actual scroll offsets;
+  layout and action material use that same preference, and dim remains native.
+  Fixed and progressive headers use the native GlassIconButton context.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
@@ -186,9 +211,14 @@ tested device, not all devices or HyperOS 4.0.100.
   explanation. The native transform owns bounds, material, Back and exit;
   no inline expansion or separate tooltip animation. Required-document cards
   follow native ArrowPreference arrow geometry while keeping their click label.
-  Controlled search follows the upstream public dimensions and muted-colour
-  contract. Liquid bar content determines its measured height (54 dp minimum);
-  the lens and capture layers only occupy those actual bounds. The independent
+  Controlled search follows public dimensions, material and muted-colour
+  selection. The Hub captures its solid page background with one native
+  recording layer; the maintainer confirmed the search tint artifact no
+  longer reproduced in signed B2121 ([#2315][search-capture]). This is
+  focused device evidence, not a blanket GPU qualification. The maintainer
+  also accepted the numeric editors, wide navigation and Sheets in B2121.
+  Liquid bar content determines its measured height (54 dp minimum); the lens
+  and capture layers only occupy those actual bounds. The independent
   action remains 54 dp. Liquid uses the position spring's instantaneous
   velocity for optical deformation and a bounded continuous outer-edge
   handoff for action clearance. Wide Rail keeps its own morph/press motion;
@@ -224,3 +254,5 @@ not separate current baselines.
 
 [stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.2
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
+[search-capture]: https://github.com/CHS-Haple/Guiyuan/pull/2315
+[miuix-vulkan]: https://github.com/compose-miuix-ui/miuix/issues/563

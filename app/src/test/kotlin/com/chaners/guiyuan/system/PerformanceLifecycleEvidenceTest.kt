@@ -81,9 +81,9 @@ class PerformanceLifecycleEvidenceTest {
         val lines = listOf(stage(), summary)
         val result = RootShell.Result(exitCode = 0, output = lines.joinToString("\n"), timedOut = false, error = null)
         val snapshot = DiagLogReader.Snapshot(DiagLogReader.Source.LspModules, result, lines, lines)
-        val observed = requireNotNull(parseVerifiedModuleActivitySummary(snapshot, request, 4321))
+        val observed = requireNotNull(parseVerifiedModuleActivity(snapshot, request, 4321))
         assertEquals(1, observed.lifecycleStages?.size)
-        assertNull(parseVerifiedModuleActivitySummary(snapshot.copy(result = result.copy(truncated = true)), request, 4321))
+        assertNull(parseVerifiedModuleActivity(snapshot.copy(result = result.copy(truncated = true)), request, 4321))
         assertEquals(observed, Json.decodeFromString<ModuleActivitySample>(Json.encodeToString(observed)))
         assertNull(Json.decodeFromString<ModuleActivitySample>(Json.encodeToString(sample)).lifecycleStages)
         val report = PerformanceReport.build(

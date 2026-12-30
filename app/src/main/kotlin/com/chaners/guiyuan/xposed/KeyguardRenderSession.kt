@@ -33,8 +33,8 @@ internal object KeyguardRenderSession {
     // Match Home and CC: one callback route per attaching renderer generation.
     internal class Sinks(
         val onEvent: (String) -> Unit,
-        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        val onPresentationReadinessChanged: ((Boolean) -> Unit)? = null,
+        val isDetailedDiagEnabled: () -> Boolean = { true },
+        val onReadinessChanged: ((Boolean) -> Unit)? = null,
     )
 
     @Synchronized
@@ -88,7 +88,7 @@ internal object KeyguardRenderSession {
             existing.retarget(
                 scene = scene,
                 featureEnabled = featureEnabled,
-                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
+                onReadinessChanged = sinks.onReadinessChanged,
             )
             existing.update(StatusStateStore.snapshot())
             return null
@@ -102,10 +102,10 @@ internal object KeyguardRenderSession {
             Session(
                 resolved = resolved,
                 onEvent = sinks.onEvent,
-                isDetailedDiagnosticsEnabled = sinks.isDetailedDiagnosticsEnabled,
+                isDetailedDiagEnabled = sinks.isDetailedDiagEnabled,
                 scene = scene,
                 initialFeatureEnabled = featureEnabled,
-                onPresentationReadinessChanged = sinks.onPresentationReadinessChanged,
+                onReadinessChanged = sinks.onReadinessChanged,
             )
         current = session
         session.start()
@@ -166,7 +166,7 @@ internal object KeyguardRenderSession {
     }
 
     @Synchronized
-    fun currentTransitionSourceWitness(): TransitionSourceWitness? =
+    fun currentSourceWitness(): TransitionSourceWitness? =
         current?.transitionSourceWitness()
 
     @Synchronized
@@ -221,10 +221,10 @@ internal object KeyguardRenderSession {
     private class Session(
         resolved: SysUiKeyguardHostResolver.ResolvedHost,
         private val onEvent: (String) -> Unit,
-        private val isDetailedDiagnosticsEnabled: () -> Boolean,
+        private val isDetailedDiagEnabled: () -> Boolean,
         private var scene: Scene,
         initialFeatureEnabled: Boolean,
-        private var onPresentationReadinessChanged: ((Boolean) -> Unit)?,
+        private var onReadinessChanged: ((Boolean) -> Unit)?,
     ) : View.OnAttachStateChangeListener {
         private val host = WeakReference(resolved.host)
         private val systemIcons = WeakReference(resolved.systemIcons)
@@ -298,12 +298,12 @@ internal object KeyguardRenderSession {
         fun retarget(
             scene: Scene,
             featureEnabled: Boolean,
-            onPresentationReadinessChanged: ((Boolean) -> Unit)?,
+            onReadinessChanged: ((Boolean) -> Unit)?,
         ) {
             val changedScene = this.scene != scene
             this.scene = scene
             this.featureEnabled = featureEnabled
-            this.onPresentationReadinessChanged = onPresentationReadinessChanged
+            this.onReadinessChanged = onReadinessChanged
             if (changedScene) {
                 renderView.setDiagnosticSurface(if (scene == Scene.AOD) ModelSurface.AOD else ModelSurface.KEYGUARD)
                 stopFollowingIconAlpha()
@@ -444,7 +444,7 @@ internal object KeyguardRenderSession {
                 return
             }
 
-            if (isDetailedDiagnosticsEnabled()) {
+            if (isDetailedDiagEnabled()) {
                 aodDraw = AodDraw.WAITING
                 aodShown = false
                 observeAodVisibility(renderView)
@@ -620,7 +620,7 @@ internal object KeyguardRenderSession {
         }
 
         private fun layoutProbe() =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.KEYGUARD_LAYOUT) { updateAnchorLayout() }
 
         private fun updateAnchorLayout() {
             if (!resolveNativeAnchor(anchorRect)) {
@@ -719,12 +719,12 @@ internal object KeyguardRenderSession {
                     " sceneEligible=true" +
                     " aodOwned=" + scene.aodOwned
             }
-            onPresentationReadinessChanged?.invoke(ready)
+            onReadinessChanged?.invoke(ready)
         }
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (isDetailedDiagnosticsEnabled()) onEvent(message())
+                if (isDetailedDiagEnabled()) onEvent(message())
             }
         }
     }

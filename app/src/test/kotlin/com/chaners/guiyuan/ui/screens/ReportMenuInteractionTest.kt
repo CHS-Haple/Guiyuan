@@ -28,6 +28,21 @@ class ReportMenuInteractionTest {
     }
 
     @Test
+    fun dismissedMenuCanReopenBeforeExitFinishes() {
+        val menu = ReportMenuInteraction()
+        assertTrue(menu.requestOpen())
+        menu.show()
+        menu.dismiss()
+        assertTrue(menu.requestOpen())
+        assertTrue(menu.expanded)
+        menu.finishDismiss()
+        assertTrue(menu.mounted.value)
+        menu.dismiss()
+        menu.finishDismiss()
+        assertFalse(menu.mounted.value)
+    }
+
+    @Test
     fun cancelOrDisposeDoesNotDeliverStaleAction() {
         val menu = ReportMenuInteraction()
         var calls = 0

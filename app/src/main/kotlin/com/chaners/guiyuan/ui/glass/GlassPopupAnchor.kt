@@ -284,12 +284,12 @@ internal class GlassPopupAnchorNode(
     }
 }
 
-private data class GlassPopupAnchorContentElement(
+private data class PopupAnchorContentElement(
     val anchor: GlassPopupAnchor,
-) : ModifierNodeElement<GlassPopupAnchorContentNode>() {
-    override fun create(): GlassPopupAnchorContentNode = GlassPopupAnchorContentNode(anchor)
+) : ModifierNodeElement<PopupAnchorContentNode>() {
+    override fun create(): PopupAnchorContentNode = PopupAnchorContentNode(anchor)
 
-    override fun update(node: GlassPopupAnchorContentNode) {
+    override fun update(node: PopupAnchorContentNode) {
         node.update(anchor)
     }
 
@@ -298,7 +298,7 @@ private data class GlassPopupAnchorContentElement(
     }
 }
 
-private class GlassPopupAnchorContentNode(
+private class PopupAnchorContentNode(
     private var anchor: GlassPopupAnchor,
 ) : Modifier.Node(),
     GlobalPositionAwareModifierNode {
@@ -358,4 +358,4 @@ fun Modifier.glassPopupAnchor(
  * @param anchor Popup anchor.
  */
 @Stable
-fun Modifier.glassPopupAnchorContent(anchor: GlassPopupAnchor): Modifier = this.then(GlassPopupAnchorContentElement(anchor))
+fun Modifier.glassPopupAnchorContent(anchor: GlassPopupAnchor): Modifier = this.then(PopupAnchorContentElement(anchor))

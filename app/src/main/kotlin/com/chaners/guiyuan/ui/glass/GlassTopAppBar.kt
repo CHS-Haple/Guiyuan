@@ -4,6 +4,7 @@
 
 package com.chaners.guiyuan.ui.glass
 
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 
@@ -21,6 +22,9 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -63,7 +67,6 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -149,12 +152,14 @@ internal fun GlassTopAppBar(
     unclippedNavigationIcon: Boolean = false,
     unclippedActions: Boolean = false,
 ) {
+    val safeInsets = glassWindowInsets()
+    val topInsets = remember(safeInsets) { safeInsets.glassBarInsets().only(WindowInsetsSides.Top) }
     val bandPalette = MiuixTheme.colorScheme.surface.let { surface ->
         remember(surface) { TopAppBarBandPalette(surface) }
     }
     val material = GlassTopAppBarDefaults.buttonMaterial()
     val buttonSize = GlassTopAppBarDefaults.ButtonSize
-    val buttonShape = remember(buttonSize) { GlassShape(buttonSize / 2) }
+    val buttonShape = rememberSquircleShape(remember(buttonSize) { GlassShape(buttonSize / 2) })
     val fill = GlassTopAppBarDefaults.buttonFill()
     val stroke = GlassTopAppBarDefaults.buttonStroke()
     val contentScrolled by remember(isContentScrolled, scrollBehavior) {
@@ -224,7 +229,7 @@ internal fun GlassTopAppBar(
         if (progressiveBackdrop != null && rawBackdrop != null) {
             val topInsets = WindowInsets.systemBars
             val surfaceColor = MiuixTheme.colorScheme.surface
-            val gradient = remember { ProgressiveBlur.Top.copy(curve = 0.6f) }
+            val progressiveOverhang = maxOf(bandOverhang, GlassTopAppBarDefaults.ProgressiveBlurOverhang)
             val scrimBrush = remember(surfaceColor) {
                 Brush.verticalGradient(
                     0f to surfaceColor.copy(alpha = 0.56f),
@@ -265,7 +270,7 @@ internal fun GlassTopAppBar(
                             offsetLimit = state?.heightOffsetLimit,
                             offset = { state?.heightOffset ?: 0f },
                         )
-                        val height = (coveredHeight + bandOverhang.toPx().fastCoerceAtLeast(0f)).fastRoundToInt()
+                        val height = (coveredHeight + progressiveOverhang.toPx()).fastRoundToInt()
                         val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                         layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
                     }
@@ -276,7 +281,6 @@ internal fun GlassTopAppBar(
                     .progressiveTextureBlur(
                         backdrop = rawBackdrop,
                         shape = RectangleShape,
-                        gradient = gradient,
                         blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
                         enabled = bandActive,
                     )
@@ -339,10 +343,10 @@ internal fun GlassTopAppBar(
         CompositionLocalProvider(
             LocalGlassTopAppBarContext provides topBarContext,
         ) {
-            // The published/native API keeps its legacy clip; PR423 provides native title blur.
+            // Native collapsible titles clip only text; the compact SmallTopAppBar still clips its controls.
             UiNativeTitleBar(
                 title = title,
-                modifier = contentModifier,
+                modifier = contentModifier.windowInsetsPadding(topInsets),
                 largeTitle = largeTitle,
                 titleAlpha = titleAlpha,
                 compact = compact,
@@ -363,8 +367,8 @@ internal fun GlassTopAppBar(
                     }
                 },
             )
-            // Published TopAppBar clips its whole layout. Retain native slot measurement,
-            // but draw each interactive glass button once above that outdated clip.
+            // SmallTopAppBar clips its whole layout. Retain native slot measurement,
+            // but draw each interactive glass button once above that clip.
             navigationBounds?.takeIf { overlayNavigation }?.let { bounds ->
                 Box(Modifier.onSizeChanged { navigationSize = it }.absoluteOffset {
                     IntOffset(

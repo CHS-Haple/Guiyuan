@@ -31,21 +31,21 @@ class AgreementVersionTest {
 
     @Test
     fun onlyCurrentAcknowledgmentsPass() {
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(0, 0))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(2, 1))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(3, 1))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(2, 2))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(0, 0))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(2, 1))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(3, 1))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(2, 2))
         // B1700 acknowledged the privacy notice, but did not agree to it.
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(3, 2))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 1))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 2))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 3))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(5, 3))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(4, 4))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(5, 4))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(6, 4))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(7, 4))
-        assertFalse(OnboardingPrefs.hasCurrentAgreementAcknowledgment(8, 4))
-        assertTrue(OnboardingPrefs.hasCurrentAgreementAcknowledgment(9, 4))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(3, 2))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(4, 1))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(4, 2))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(4, 3))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(5, 3))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(4, 4))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(5, 4))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(6, 4))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(7, 4))
+        assertFalse(OnboardingPrefs.hasCurrentAgreementAck(8, 4))
+        assertTrue(OnboardingPrefs.hasCurrentAgreementAck(9, 4))
     }
 }

@@ -30,6 +30,7 @@ jobs:
     outputs:
       run_canary: ${{ steps.scope.outputs.run_canary }}
       version_name: ${{ steps.identity.outputs.version_name }}
+      version_code: ${{ steps.identity.outputs.version_code }}
       build_id: ${{ steps.identity.outputs.build_id }}
 
     steps:
@@ -363,14 +364,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android API 37.2
+      - name: Install Android compile SDK
         if: steps.scope.outputs.run_android == 'true'
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+        uses: ./.github/actions/android-compile-sdk
 
       - name: Set up source-matched Gradle with trusted cache
         if: steps.scope.outputs.run_android == 'true'
@@ -384,7 +380,17 @@ jobs:
 
       - name: Verify pinned HyperOS target profile
         if: steps.scope.outputs.run_android == 'true'
-        run: python3 tools/verify_target_profile.py
+        run: |
+          python3 tools/verify_target_profile.py
+          python3 -m unittest discover -s tools -p test_verify_target_profile.py
+
+      - name: Verify official update manifest producer
+        if: steps.scope.outputs.run_android == 'true'
+        run: python3 -m unittest discover -s tools -p test_generate_update_manifest.py
+
+      - name: Verify signed APK identity checks with synthetic SDK outputs
+        if: steps.scope.outputs.run_android == 'true'
+        run: bash tools/test_verify_signed_apk.sh
 
       # Only trusted same-repo PRs may use the job's packages:read token.
       # Fail fast on unpublished API before source-composite APK compilation.
@@ -424,6 +430,9 @@ jobs:
         shell: bash
         run: |
           TASKS=(":app:createDebugUnitTestCoverageReport")
+          if [[ "${{ steps.scope.outputs.scope }}" == "full" ]]; then
+            TASKS+=(":app:verifyDisplayedDependencyVersions")
+          fi
           if [[ "${{ steps.scope.outputs.run_debug }}" == "true" ]]; then
             TASKS+=(":app:assembleDebug")
           fi
@@ -529,6 +538,7 @@ jobs:
                   ( "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ) ) ]]; then
             APKS+=("app/build/outputs/apk/release/app-release-unsigned.apk")
           fi
+          bash tools/test_verify_xposed_metadata.sh
           bash tools/verify_xposed_metadata.sh "${APKS[@]}"
 
 
@@ -554,6 +564,7 @@ jobs:
         shell: bash
         run: |
           echo "version_name=$(sed -n 's/^combinedStatus.versionName=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+          echo "version_code=$(sed -n 's/^combinedStatus.versionCode=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
           echo "build_id=$(sed -n 's/^combinedStatus.buildId=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
 
       - name: Pass unsigned Canary to isolated signing job
@@ -710,6 +721,7 @@ jobs:
       - name: Sign and validate Canary without executing candidate source
         shell: bash
         env:
+          EXPECTED_VERSION_CODE: ${{ needs.build.outputs.version_code }}
           HAPLE_KEYSTORE_PASSWORD: ${{ secrets.HAPLE_KEYSTORE_PASSWORD }}
           HAPLE_KEY_ALIAS: ${{ secrets.HAPLE_KEY_ALIAS }}
           HAPLE_CERT_SHA256: 7a64fc85325afe79439afb63369d832d7ddc20fd5b3935b4c28d7bcb85e92fc7
@@ -722,6 +734,7 @@ jobs:
           version="${{ needs.build.outputs.version_name }}"
           build="${{ needs.build.outputs.build_id }}"
           test -n "$version" && test -n "$build"
+          [[ "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
           mkdir -p dist
           apk="dist/Guiyuan-${version}-HyperOS-${build}-canary.apk"
           "$signer" sign --ks "$HAPLE_KEYSTORE_PATH" --ks-key-alias "$HAPLE_KEY_ALIAS" \

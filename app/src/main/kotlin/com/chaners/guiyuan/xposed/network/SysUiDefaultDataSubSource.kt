@@ -10,7 +10,7 @@ import com.chaners.guiyuan.xposed.SysUiPresentationRuntime
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 
 internal object SysUiDefaultDataSubSource {
-    private const val DEFAULT_DATA_SUBSCRIPTION_CHANGED_ACTION =
+    private const val DEFAULT_DATA_SUB_CHANGED_ACTION =
         "android.intent.action.ACTION_DEFAULT_DATA_SUBSCRIPTION_CHANGED"
 
     private var registeredContext: Context? = null
@@ -56,7 +56,7 @@ internal object SysUiDefaultDataSubSource {
                     ) {
                         if (
                             intent?.action ==
-                            DEFAULT_DATA_SUBSCRIPTION_CHANGED_ACTION
+                            DEFAULT_DATA_SUB_CHANGED_ACTION
                         ) {
                             publish(
                                 source = "broadcast",
@@ -71,7 +71,7 @@ internal object SysUiDefaultDataSubSource {
                     appContext.registerReceiver(
                         nextReceiver,
                         IntentFilter(
-                            DEFAULT_DATA_SUBSCRIPTION_CHANGED_ACTION,
+                            DEFAULT_DATA_SUB_CHANGED_ACTION,
                         ),
                         Context.RECEIVER_EXPORTED,
                     )

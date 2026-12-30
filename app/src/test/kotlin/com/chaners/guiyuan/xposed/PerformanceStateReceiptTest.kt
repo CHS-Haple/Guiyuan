@@ -11,11 +11,11 @@ import org.junit.Test
 
 class PerformanceStateReceiptTest {
     private val token = "123e4567-e89b-42d3-a456-426614174000"
-    private fun begin() = PerformanceActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
+    private fun begin() = PerfActivityCounters.begin(ActivityRequest(token, 1000L, 31000L), 1200L)
 
     @After
     fun reset() {
-        PerformanceActivityCounters.retire()
+        PerfActivityCounters.retire()
         StatusStateStore.restoreHotReloadState(null)
     }
 
@@ -24,19 +24,19 @@ class PerformanceStateReceiptTest {
         StatusStateStore.restoreHotReloadState(null)
         val battery = StatusStateStore.BatteryState(80, false)
         val wifi = StatusStateStore.WifiState.Hidden
-        PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) }
+        PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) }
         begin()
-        assertNull(PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) })
-        val wifiPublished = PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) {
+        assertNull(PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) })
+        val wifiPublished = PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) {
             StatusStateStore.updateWifi(wifi)
         }
         assertSame(wifiPublished, StatusStateStore.snapshot())
-        assertNull(PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) { StatusStateStore.updateWifi(wifi) })
-        val mobile = PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) {
+        assertNull(PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) { StatusStateStore.updateWifi(wifi) })
+        val mobile = PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) {
             StatusStateStore.updateMobileSignal(1, SignalStrength.Level(3))
         }
         assertSame(mobile, StatusStateStore.snapshot())
-        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        val summary = requireNotNull(PerfActivityCounters.finish(token, 31000L))
         val evidence = requireNotNull(summary.stateReceipts)
         val timing = requireNotNull(summary.statePathTiming)
         assertEquals(listOf(0L, 1L, 1L, 1L, 1L, 0L), timing.paths.map { it.timing.samples })
@@ -49,17 +49,17 @@ class PerformanceStateReceiptTest {
     fun retirementAndExceptionCannotInventCompletedCalls() {
         begin()
         runCatching {
-            PerformanceOwnedWorkCounters.observeStateReceipt<Any>(StateReceiptSource.WIFI) { error("fixture") }
+            PerfOwnedWorkCounters.observeStateReceipt<Any>(StateReceiptSource.WIFI) { error("fixture") }
         }
-        val failedCallEvidence = requireNotNull(PerformanceActivityCounters.finish(token, 31000L)?.stateReceipts)
+        val failedCallEvidence = requireNotNull(PerfActivityCounters.finish(token, 31000L)?.stateReceipts)
         assertEquals(StateReceiptCount(0L, 0L), failedCallEvidence.wifi)
         begin()
-        PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
-            PerformanceActivityCounters.retire()
+        PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) {
+            PerfActivityCounters.retire()
             begin()
             Any()
         }
-        val evidence = requireNotNull(PerformanceActivityCounters.finish(token, 31000L)?.stateReceipts)
+        val evidence = requireNotNull(PerfActivityCounters.finish(token, 31000L)?.stateReceipts)
         assertEquals("0,0,0,0,0,0", evidence.encode())
     }
 
@@ -75,12 +75,12 @@ class PerformanceStateReceiptTest {
         val initial = StatusStateStore.snapshot()
         begin()
         repeat(10_000) {
-            assertNull(PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) })
-            assertNull(PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) { StatusStateStore.updateWifi(wifi) })
-            assertNull(PerformanceOwnedWorkCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) { StatusStateStore.updateMobileSignal(1, signal) })
+            assertNull(PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.BATTERY) { StatusStateStore.updateBattery(battery) })
+            assertNull(PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.WIFI) { StatusStateStore.updateWifi(wifi) })
+            assertNull(PerfOwnedWorkCounters.observeStateReceipt(StateReceiptSource.MOBILE_SIGNAL) { StatusStateStore.updateMobileSignal(1, signal) })
         }
         assertSame(initial, StatusStateStore.snapshot())
-        val summary = requireNotNull(PerformanceActivityCounters.finish(token, 31000L))
+        val summary = requireNotNull(PerfActivityCounters.finish(token, 31000L))
         assertEquals("10000,0,10000,0,10000,0", summary.stateReceipts?.encode())
         assertEquals(listOf(0L, 10000L, 0L, 10000L, 0L, 10000L),
             summary.statePathTiming?.paths?.map { it.timing.samples })

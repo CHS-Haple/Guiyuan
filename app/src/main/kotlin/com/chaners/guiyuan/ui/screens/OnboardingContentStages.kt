@@ -13,13 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.AgreementReadingRequirements
+import com.chaners.guiyuan.settings.AgreementReadRequirements
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 
 @Composable
 internal fun ColumnScope.GuidePrivacyStage(
-    requirements: AgreementReadingRequirements,
+    requirements: AgreementReadRequirements,
     importantScroll: ScrollState,
     termsViewed: Boolean,
     privacyViewed: Boolean,

@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 // Collision-based ring openings are derived from immutable rendered dot geometry.
 // The coordinate getters remain on OuterGeometry.Resolved; this pure calculation owns no state.
 // Same circle-intersection span for curved and split signal-dot openings.
-private fun ringIntersectionSpreadDegrees(
+private fun ringIntersectionSpreadDeg(
     distance: Double,
     ringRadius: Double,
     reach: Double,
@@ -52,7 +52,7 @@ internal fun OuterGeometry.Resolved.followingLowerHalfGap(
                 else singleDotY(index, style, offsetY)).toDouble()
             val distance = sqrt(x * x + y * y)
             if (reach <= kotlin.math.abs(distance - ringRadius)) continue
-            val spread = ringIntersectionSpreadDegrees(distance, ringRadius, reach)
+            val spread = ringIntersectionSpreadDeg(distance, ringRadius, reach)
             halfGap = max(halfGap, kotlin.math.abs(Math.toDegrees(atan2(y, x)) - 90.0) + spread)
         }
     }
@@ -72,7 +72,7 @@ private fun OuterGeometry.Resolved.requiredBothSidesHalfGap(
         val y = dualDotY(index, row, style, atOffset).toDouble()
         val d = sqrt(x * x + y * y)
         if (d <= 0.00001 || kotlin.math.abs(d - radius) >= clearance) continue
-        val spread = ringIntersectionSpreadDegrees(d, radius, clearance)
+        val spread = ringIntersectionSpreadDeg(d, radius, clearance)
         val angle = Math.toDegrees(atan2(y, x))
         half = max(half, kotlin.math.abs(angle - 90.0) + spread)
     }

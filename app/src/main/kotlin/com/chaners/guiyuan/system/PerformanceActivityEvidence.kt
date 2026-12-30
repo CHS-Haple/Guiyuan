@@ -55,7 +55,7 @@ internal fun interpretModuleActivityLog(
     if (snapshot.result.truncated) {
         return ModuleActivityOutcome.Unavailable(ModuleActivityFailure.LOG_OUTPUT_TRUNCATED)
     }
-    val summary = parseVerifiedModuleActivitySummary(snapshot, request, currentPid)
+    val summary = parseVerifiedModuleActivity(snapshot, request, currentPid)
     return if (summary == null) {
         ModuleActivityOutcome.Unavailable(ModuleActivityFailure.RESULT_NOT_OBSERVED)
     } else {
@@ -63,7 +63,7 @@ internal fun interpretModuleActivityLog(
     }
 }
 
-internal fun parseVerifiedModuleActivitySummary(
+internal fun parseVerifiedModuleActivity(
     snapshot: DiagLogReader.Snapshot,
     request: ActivityRequest,
     currentPid: Int,
@@ -93,7 +93,7 @@ private fun parseMatchingActivity(
     if (event.schemaVersion < DiagProtocol.SchemaVersion) return null
     if (event.state != "complete" || event.fields["requestToken"] != request.token) return null
     val build = event.fields["build"]?.takeIf { it.isNotBlank() } ?: return null
-    val session = event.fields["sessionId"] ?: return null
+    val session = event.fields[DiagProtocol.SESSION_ID] ?: return null
     if (!session.startsWith("$build-$currentPid-")) return null
     val start = event.fields["observedFromElapsedMs"]?.toLongOrNull() ?: return null
     val end = event.fields["observedUntilElapsedMs"]?.toLongOrNull() ?: return null

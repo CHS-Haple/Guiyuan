@@ -61,7 +61,7 @@ internal object ConnectivityPolicy {
             when (val signal = visible.signal) {
                 SignalStrength.Unknown -> null
                 SignalStrength.Unavailable -> null
-                is SignalStrength.Level -> wifiSegments(signal.value)
+                is SignalStrength.Level -> signal.value.coerceIn(0, 3)
             }
         if (visible.iconResId == null && segments == null) return null
         val internet = resolvedWifiInternet(visible, connectivity) ?: return null
@@ -126,9 +126,6 @@ internal object ConnectivityPolicy {
         } else {
             InternetState.NO_INTERNET
         }
-
-    private fun wifiSegments(level: Int): Int =
-        level.coerceIn(0, 3)
 }
 
 internal enum class InternetState {

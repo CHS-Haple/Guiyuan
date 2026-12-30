@@ -105,9 +105,13 @@ For the CC→Home return, the native positive expansion fraction retains CC
 scene authority regardless of whether the optional QS_FAKE projection was
 able to draw. A local FAKE failure must not reveal Home while the native CC
 scene is expanded. The native expansion callback is intercepted before
-SystemUI executes the update; its fraction-zero Home visibility cutover
-must commit **after** the same native callback body completes, to avoid
-competing with the OEM's final alpha/translation/visibility writes.
+SystemUI executes the update; its fraction-zero Home eligibility must commit
+**after** the same native callback body completes, to avoid competing with
+the OEM's final alpha/translation/visibility writes. While CC is still visible,
+retire its FAKE projection only when the otherwise ready, eligible Home has a
+recorded frame and positive mirrored native opacity. A recorded transparent
+frame is not a visible replacement. The existing native pre-draw opacity mirror
+reconciles a recorded-frame visibility boundary even without another draw.
 The native hidden callback remains an independent completed handoff.
 No additional timer, animator, or native visibility writer is introduced.
 

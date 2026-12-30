@@ -2,6 +2,9 @@ package com.chaners.guiyuan.xposed
 
 import android.view.View
 import android.view.ViewGroup
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.xposed.network.SysUiCarrierMetrics
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
@@ -9,12 +12,6 @@ import java.lang.reflect.Field
 internal object SysUiKeyguardHostResolver {
     internal const val KEYGUARD_HOST_CLASS =
         "com.android.systemui.statusbar.phone.MiuiKeyguardStatusBarView"
-    private const val STATUS_ICON_CONTAINER_CLASS =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    private const val BATTERY_CONTAINER_CLASS =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val BATTERY_VIEW_CLASS =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
 
     // SystemUI may replace the Keyguard host; don't keep the old source alive.
     private var lastSourceView: WeakReference<View>? = null
@@ -90,7 +87,7 @@ internal object SysUiKeyguardHostResolver {
         val statusIcons =
             readView(host, "mStatusIconContainer") as? ViewGroup
                 ?: return ResolveResult.Failure("keyguard-status-icons-missing")
-        if (statusIcons.javaClass.name != STATUS_ICON_CONTAINER_CLASS) {
+        if (statusIcons.javaClass.name != MIUI_ICON_CONTAINER_CLASS) {
             return ResolveResult.Failure("keyguard-status-icons-type-mismatch")
         }
 

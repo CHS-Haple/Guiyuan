@@ -13,7 +13,7 @@ import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SliderPreference
 
 @Composable
-internal fun SandboxMobileNetworkDropdown(
+internal fun SandboxMobileDropdown(
     @StringRes titleRes: Int,
     choices: List<Pair<PreviewMobileNetwork, String>>,
     options: List<String>,
@@ -33,7 +33,7 @@ internal fun SandboxMobileNetworkDropdown(
         onSelectedIndexChange = { index ->
             choices.getOrNull(index)?.first?.let(onChange)
         },
-        insideMargin = SandboxPreferenceInsideMargin,
+        insideMargin = SandboxPrefInsideMargin,
         maxHeight = 360.dp,
         modifier = Modifier.padding(top = 4.dp),
     )
@@ -57,7 +57,7 @@ internal fun SandboxMobileSignalSlider(
         enabled = enabled,
         startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_signal_cellular_alt) },
         valueText = signalValueText(level),
-        insideMargin = SandboxPreferenceInsideMargin,
+        insideMargin = SandboxPrefInsideMargin,
         valueRange = 0f..4f,
         steps = 3,
         showKeyPoints = true,

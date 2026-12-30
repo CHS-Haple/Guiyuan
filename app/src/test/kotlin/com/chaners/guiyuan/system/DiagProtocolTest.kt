@@ -68,6 +68,24 @@ class DiagProtocolTest {
     }
 
     @Test
+    fun metadataFieldsKeepExistingWireNames() {
+        val line = DiagProtocol.format(
+            event = MODULE_LOADED_EVENT,
+            component = MODULE_COMPONENT,
+            fields = mapOf(
+                DiagProtocol.SESSION_ID to "session",
+                DiagProtocol.UPTIME_MS to "100",
+                DiagProtocol.SEQUENCE to "1",
+                DiagProtocol.HEALTH_SNAPSHOT to "false",
+            ),
+        )
+        assertEquals(
+            "diag schema=2 event=module.loaded component=module healthSnapshot=false sequence=1 sessionId=session uptimeMs=100",
+            line,
+        )
+    }
+
+    @Test
     fun formattedObservationCanOmitState() {
         val parsed =
             requireNotNull(

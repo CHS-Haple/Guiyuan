@@ -39,17 +39,12 @@ internal data class RuntimeEventSnapshot(
         }
 
     companion object {
-        private const val SessionIdField = "sessionId"
-
-        // Keep the old wire key because existing runtime logs already use it.
-        private const val SnapshotExcludeField = "healthSnapshot"
-
         private val eventMetadataFields =
             setOf(
-                SessionIdField,
-                SnapshotExcludeField,
-                "uptimeMs",
-                "sequence",
+                DiagProtocol.SESSION_ID,
+                DiagProtocol.HEALTH_SNAPSHOT,
+                DiagProtocol.UPTIME_MS,
+                DiagProtocol.SEQUENCE,
             )
 
         private val componentOrder =
@@ -81,20 +76,20 @@ internal data class RuntimeEventSnapshot(
             val latestSessionId =
                 parsedEvents
                     .asReversed()
-                    .firstNotNullOfOrNull { event -> event.fields[SessionIdField] }
+                    .firstNotNullOfOrNull { event -> event.fields[DiagProtocol.SESSION_ID] }
             val scopedEvents =
                 if (latestSessionId == null) {
                     parsedEvents
                 } else {
                     parsedEvents.filter { event ->
-                        event.fields[SessionIdField] == latestSessionId
+                        event.fields[DiagProtocol.SESSION_ID] == latestSessionId
                     }
                 }
 
             val latest = linkedMapOf<String, DiagEvent>()
             scopedEvents
                 .filterNot { event ->
-                    event.fields[SnapshotExcludeField].equals("false", ignoreCase = true)
+                    event.fields[DiagProtocol.HEALTH_SNAPSHOT].equals("false", ignoreCase = true)
                 }
                 .forEach { event ->
                     latest[event.component] = event
@@ -124,6 +119,11 @@ internal data class RuntimeEventSnapshot(
 
 internal object DiagProtocol {
     const val SchemaVersion = 2
+    const val SESSION_ID = "sessionId"
+    const val UPTIME_MS = "uptimeMs"
+    const val SEQUENCE = "sequence"
+    // Keep the old wire key because existing runtime logs already use it.
+    const val HEALTH_SNAPSHOT = "healthSnapshot"
 
     private const val Marker = "diag "
 

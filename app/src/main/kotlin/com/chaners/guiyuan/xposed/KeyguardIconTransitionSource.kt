@@ -23,7 +23,7 @@ internal object KeyguardIconTransitionSource {
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
         val onEvent = diagnostics.onEvent
-        val isDetailedDiagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        val isDetailedDiagEnabled = diagnostics.isDetailedDiagEnabled
         val viewClass = Class.forName(KEYGUARD_VIEW_CLASS, false, classLoader)
         val method =
             SysUiPresentationRuntime.requireUniqueHookMethod(
@@ -54,7 +54,7 @@ internal object KeyguardIconTransitionSource {
                             }
                         }
                         SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[Keyguard]") {
-                            if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                            if (onEvent != null && isDetailedDiagEnabled()) {
                                 val rawArg0 = chain.getArg(0) as? Boolean
                                 onEvent(
                                     "keyguardStatusIconTransition source=animateIconContainer" +

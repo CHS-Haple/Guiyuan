@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -93,7 +92,7 @@ internal fun PerformanceHistoryScreen(onBack: () -> Unit, selecting: Boolean, on
     val listState = rememberLazyListState()
     val view = HistoryPageView(history, selecting, historyBusy, busy, interaction)
     val snackbar = remember { SnackbarHostState() }
-    val dispatcher = rememberPerformanceReportDispatcher(snackbar)
+    val dispatcher = rememberReportDispatcher(snackbar)
     val confirmDelete = rememberHistoryDeleteAction(historyAccess, view, interaction, snackbar, onSelectingChange)
 
     // Consume selection-mode Back before NavDisplay starts a page-pop animation.
@@ -199,7 +198,7 @@ private fun HistoryToolbar(view: HistoryPageView, interaction: HistoryPageIntera
 private fun HistoryOverlays(
     view: HistoryPageView,
     interaction: HistoryPageInteraction,
-    dispatcher: PerformanceReportDispatcher,
+    dispatcher: PerfReportDispatcher,
     confirmDelete: () -> Unit,
 ) {
     val details = interaction.details
@@ -227,7 +226,7 @@ private fun HistoryOverlays(
 private fun LazyListScope.historyRows(
     view: HistoryPageView,
     interaction: HistoryPageInteraction,
-    dispatcher: PerformanceReportDispatcher,
+    dispatcher: PerfReportDispatcher,
     onSelectingChange: (Boolean) -> Unit,
 ) {
     if (view.visible.isNotEmpty()) {
@@ -306,8 +305,8 @@ private fun HistoryRecordCard(
                 ) {
                     if (checked == null) menu()
                     else Checkbox(
-                        state = if (checked) ToggleableState.On else ToggleableState.Off,
-                        onClick = null,
+                        checked = checked,
+                        onCheckedChange = null,
                         enabled = manageable,
                     )
                 }

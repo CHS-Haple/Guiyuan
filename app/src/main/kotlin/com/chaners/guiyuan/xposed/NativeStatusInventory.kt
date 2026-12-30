@@ -6,18 +6,18 @@ import android.view.ViewGroup
 import com.chaners.guiyuan.performance.OwnedWorkPath
 
 internal object NativeStatusInventory {
-    const val MOBILE_NETWORK_VIEW_CLASS_NAME =
+    const val MOBILE_NETWORK_VIEW_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView"
-    const val WIFI_VIEW_CLASS_NAME =
+    const val WIFI_VIEW_CLASS =
         "com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView"
-    const val BATTERY_VIEW_CLASS_NAME =
+    const val BATTERY_VIEW_CLASS =
         "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
 
-    const val MIUI_STATUS_ICON_CONTAINER_CLASS_NAME =
+    const val MIUI_ICON_CONTAINER_CLASS =
         "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    const val STATUS_ICON_CONTAINER_CLASS_NAME =
+    const val STATUS_ICON_CONTAINER_CLASS =
         "com.android.systemui.statusbar.phone.StatusIconContainer"
-    const val BATTERY_CONTAINER_CLASS_NAME =
+    const val BATTERY_CONTAINER_CLASS =
         "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
 
     private const val MAX_SCANNED_VIEWS = 1024
@@ -100,7 +100,7 @@ internal object NativeStatusInventory {
     }
 
     private fun measuredInspect(host: View): Snapshot =
-        PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.NATIVE_INVENTORY) { inspect(host) }
+        PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.NATIVE_INVENTORY) { inspect(host) }
 
     private fun inspect(host: View): Snapshot {
         val scanRoot = host.rootView
@@ -158,7 +158,7 @@ internal object NativeStatusInventory {
         val viewResourceId = NativeStatusIdentity.resourceId(view)
         val className = view.javaClass.name
         if (
-            className == MIUI_STATUS_ICON_CONTAINER_CLASS_NAME &&
+            className == MIUI_ICON_CONTAINER_CLASS &&
             scanState.miuiStatusIconContainer == null
         ) {
             scanState.miuiStatusIconContainer = view as? ViewGroup

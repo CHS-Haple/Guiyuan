@@ -56,23 +56,23 @@ class LiquidFeedbackSpecTest {
 
     @Test fun railMiddleLensDoesNotReserveTheLastTabsOverhang() {
         val pressed = LiquidFeedbackSpec.PressedLensScale
-        assertEquals(0f, liquidRailLocalLensOverhangPx(320f, 230f, pressed, 22f, 3f) * 1.05f, 0.001f)
-        assertEquals(0f, liquidRailLocalLensOverhangPx(320f, 317f, 1f, 22f, 3f) * 1.05f, 0.001f)
+        assertEquals(0f, railLocalLensOverhangPx(320f, 230f, pressed, 22f, 3f) * 1.05f, 0.001f)
+        assertEquals(0f, railLocalLensOverhangPx(320f, 317f, 1f, 22f, 3f) * 1.05f, 0.001f)
     }
 
     @Test fun railRightmostLensUsesItsCurrentSpringEvenDuringOvershoot() {
         val pressed = LiquidFeedbackSpec.PressedLensScale
-        assertEquals(8.4f, liquidRailLocalLensOverhangPx(320f, 317f, pressed, 22f, 3f) * 1.05f, 0.001f)
+        assertEquals(8.4f, railLocalLensOverhangPx(320f, 317f, pressed, 22f, 3f) * 1.05f, 0.001f)
         val overshoot = 1f + (pressed - 1f) * 1.1f
-        assertEquals(9.555f, liquidRailLocalLensOverhangPx(320f, 317f, overshoot, 22f, 3f) * 1.05f, 0.001f)
+        assertEquals(9.555f, railLocalLensOverhangPx(320f, 317f, overshoot, 22f, 3f) * 1.05f, 0.001f)
     }
 
     @Test fun railEdgeHandoffUsesItsOwnInsetAndDoesNotSnap() {
         val pressed = LiquidFeedbackSpec.PressedLensScale
-        assertEquals(0f, liquidRailLocalLensOverhangPx(320f, 306f, pressed, 22f, 3f) * 1f, 0.001f)
-        assertEquals(0.75f, liquidRailLocalLensOverhangPx(320f, 309f, pressed, 22f, 3f) * 1f, 0.001f)
-        assertEquals(3f, liquidRailLocalLensOverhangPx(320f, 312f, pressed, 22f, 3f) * 1f, 0.001f)
-        assertEquals(0f, liquidRailLocalLensOverhangPx(320f, 320f, 1f, 22f, 3f) * 1f, 0.001f)
+        assertEquals(0f, railLocalLensOverhangPx(320f, 306f, pressed, 22f, 3f) * 1f, 0.001f)
+        assertEquals(0.75f, railLocalLensOverhangPx(320f, 309f, pressed, 22f, 3f) * 1f, 0.001f)
+        assertEquals(3f, railLocalLensOverhangPx(320f, 312f, pressed, 22f, 3f) * 1f, 0.001f)
+        assertEquals(0f, railLocalLensOverhangPx(320f, 320f, 1f, 22f, 3f) * 1f, 0.001f)
     }
 
     @Test fun compactPanelUsesThePortraitPressGrowth() {

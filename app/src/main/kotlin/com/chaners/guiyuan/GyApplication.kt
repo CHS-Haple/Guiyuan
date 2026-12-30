@@ -10,7 +10,7 @@ import android.util.Log
 import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.update.ReleaseDownloadState
 import com.chaners.guiyuan.settings.FEATURE_PREFS
-import com.chaners.guiyuan.settings.COMBINED_STATUS_VISUAL_PREFS_NAME
+import com.chaners.guiyuan.settings.VISUAL_PREFS_NAME
 import com.chaners.guiyuan.settings.DIAG_PREFS
 import com.chaners.guiyuan.settings.isDiagKey
 import com.chaners.guiyuan.settings.RUNTIME_REMOTE_PREFS_NAME
@@ -24,7 +24,7 @@ import com.chaners.guiyuan.settings.isVisualPreferenceKey
 import com.chaners.guiyuan.settings.migrateVisualPrefsIfNeeded
 import com.chaners.guiyuan.sandbox.SandboxClient
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
-import com.chaners.guiyuan.system.PerformanceActivityClient
+import com.chaners.guiyuan.system.PerfActivityClient
 import com.chaners.guiyuan.system.PerformanceSession
 import com.chaners.guiyuan.system.PerformanceInterruption
 import com.chaners.guiyuan.system.RestartTarget
@@ -52,7 +52,7 @@ class GyApplication :
     }
 
     private val visualPrefs: SharedPreferences by lazy {
-        getSharedPreferences(COMBINED_STATUS_VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     private val settingsPrefs: SharedPreferences by lazy {
@@ -70,7 +70,7 @@ class GyApplication :
     private val performanceSessionDelegate = lazy {
         PerformanceSession(
             this,
-            PerformanceActivityClient { xposedService },
+            PerfActivityClient { xposedService },
             config = { readRuntimeSnapshot(settingsPrefs, diagPrefs, featurePrefs, visualPrefs) },
         )
     }

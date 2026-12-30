@@ -10,7 +10,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.chaners.guiyuan.GyApplication
 import com.chaners.guiyuan.update.ReleaseUpdateState
-import com.chaners.guiyuan.update.ReleaseCheck
 
 /** Hosted in MainHub's existing Scaffold/backdrop, not a separate dialog implementation. */
 @Composable
@@ -28,13 +27,13 @@ internal fun ReleaseUpdateNotice(
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { updates.check(manual = false) }
         }
     }
-    val release = updates.autoNotice
+    val notice = updates.autoNotice
     val show = foreground && canPresent && !performanceBusy &&
-        lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && updates.noticeVisible && release != null
-    LaunchedEffect(show, release) {
-        if (show && release != null && updates.markNoticeShown(release)) {
-            showReleaseCheckToast(app, ReleaseCheck.Success(release))
+        lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && updates.noticeVisible && notice != null
+    LaunchedEffect(show, notice) {
+        if (show && notice != null && updates.markNoticeShown(notice.release)) {
+            showReleaseCheckToast(app, notice)
         }
     }
-    ReleaseUpdateSheet(release?.let { ReleaseCheck.Success(it) }, show, updates::dismissNotice)
+    ReleaseUpdateSheet(notice, show, updates::dismissNotice)
 }

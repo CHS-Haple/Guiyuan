@@ -27,7 +27,7 @@ internal object HotReloadSnapshotCodec {
             putBoolean(KEY_BATTERY_PRESENT, true)
             putInt(KEY_BATTERY_PERCENT, battery.percent)
             putBoolean(KEY_BATTERY_CHARGING, battery.charging)
-            putInt(KEY_BATTERY_CHARGING_ICON_RES_ID, battery.chargingIconResId ?: 0)
+            putInt(KEY_CHARGE_ICON_RES_ID, battery.chargingIconResId ?: 0)
             battery.semanticState?.let { putString(KEY_BATTERY_SEMANTIC, it.name) }
             battery.systemSemanticColor?.let { color ->
                 putBoolean(KEY_BATTERY_SYSTEM_COLOR_PRESENT, true)
@@ -98,7 +98,7 @@ internal object HotReloadSnapshotCodec {
                 percent = bundle.getInt(KEY_BATTERY_PERCENT),
                 charging = bundle.getBoolean(KEY_BATTERY_CHARGING),
                 chargingIconResId =
-                    bundle.getInt(KEY_BATTERY_CHARGING_ICON_RES_ID)
+                    bundle.getInt(KEY_CHARGE_ICON_RES_ID)
                         .takeIf { it > 0 },
                 semanticState =
                     bundle.getString(KEY_BATTERY_SEMANTIC)?.let { name ->
@@ -209,7 +209,7 @@ internal object HotReloadSnapshotCodec {
     private const val KEY_BATTERY_PRESENT = "batteryPresent"
     private const val KEY_BATTERY_PERCENT = "batteryPercent"
     private const val KEY_BATTERY_CHARGING = "batteryCharging"
-    private const val KEY_BATTERY_CHARGING_ICON_RES_ID = "batteryChargingIconResId"
+    private const val KEY_CHARGE_ICON_RES_ID = "batteryChargingIconResId"
     private const val KEY_BATTERY_SEMANTIC = "batterySemantic"
     private const val KEY_BATTERY_SYSTEM_COLOR_PRESENT = "batterySystemColorPresent"
     private const val KEY_BATTERY_SYSTEM_COLOR = "batterySystemColor"

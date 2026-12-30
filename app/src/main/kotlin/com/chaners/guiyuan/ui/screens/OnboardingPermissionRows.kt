@@ -69,7 +69,7 @@ internal fun <T> performanceCheckAnchors(access: T, module: T, conditions: T): M
 )
 
 @Composable
-internal fun rememberPerformanceCheckHelp(): GuidePermissionHelp {
+internal fun rememberPerfCheckHelp(): GuidePermissionHelp {
     val access = rememberGlassPopupAnchor()
     val module = rememberGlassPopupAnchor()
     val conditions = rememberGlassPopupAnchor()
@@ -178,7 +178,7 @@ private fun GuidePermissionStatus(checked: Boolean, status: String) {
 @Composable
 private fun GuidePermissionTitle(display: GuidePermissionDisplay, help: GuidePermissionHelp) {
     val anchor = help.anchors.getValue(display.iconRes)
-    val detailsLabel = stringResource(R.string.guide_item_details, display.title)
+    val detailsLabel = stringResource(R.string.help_item_details, display.title)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = display.title,

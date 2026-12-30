@@ -28,7 +28,7 @@ import com.chaners.guiyuan.update.ReleaseUpdateState
 import com.chaners.guiyuan.ui.screens.ReleaseUpdateNotice
 import com.chaners.guiyuan.ui.components.floatingNavBlur
 import com.chaners.guiyuan.ui.screens.rememberPageSearch
-import com.chaners.guiyuan.ui.glass.rememberGlassNavigationRailState
+import com.chaners.guiyuan.ui.glass.rememberGlassRailState
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
@@ -69,7 +69,7 @@ internal fun MainHub(
     val onRestart = { restartDialog.openIfAllowed(app) }
     val (glassNavigation, miuixBackdrop, navBackdrop, liquidBackdrop, railBackdrop, useGlassRail, useNativeRail, railContentWidth) =
         rememberHubNavigationLayout(appearance)
-    val railState = rememberGlassNavigationRailState()
+    val railState = rememberGlassRailState()
     val snapPageTransitions = rememberUpdatedState(useGlassRail && railState.expanded)
     val pageSelection = remember(pagerState, scope) {
         HubPagerSelection(pagerState, scope) { snapPageTransitions.value }
@@ -175,27 +175,27 @@ internal fun MainHub(
             TopLevelPager(
                 railWidth = if (useGlassRail) railContentWidth else 0.dp,
                 railProgress = railProgress,
-                bindings = TopLevelPagerBindings(
-                    scope = TopLevelPagerScope(
+                bindings = HubPagerBindings(
+                    scope = HubPagerScope(
                         pagerState = pagerState,
                         bottomPadding = innerPadding,
                         snackbar = featureSnackbarState,
                         selectedPage = pageSelection.selectedPage,
-                        search = TopLevelPageSearch(featureSearch, navigationActionSlot),
+                        search = HubPageSearch(featureSearch, navigationActionSlot),
                     ),
-                    user = TopLevelPagerUser(
+                    user = HubPagerUser(
                         lang = lang,
                         iconHidden = iconHidden,
                         swipeBackEnabled = appearance.swipeBack,
                         preview = previewState,
                     ),
-                    runtime = TopLevelPagerRuntime(
+                    runtime = HubPagerRuntime(
                         hotReloadInProgress = hotReloadInProgress,
                         restartInProgress = restartInProgress,
                         scopeRequestInProgress = scopeBusy,
                         hotReloadInNavigation = navigationActionSlot,
                     ),
-                    runtimeActions = TopLevelPagerRuntimeActions(
+                    runtimeActions = HubRuntimeActions(
                         restart = onRestart,
                         requestScope = {
                             if (app.canRestartScopes()) {
@@ -207,7 +207,7 @@ internal fun MainHub(
                         },
                         hotReload = requestHotReload,
                     ),
-                    settingsActions = TopLevelPagerSettingsActions(
+                    settingsActions = HubSettingsActions(
                         changeLang = onLangChange,
                         changeIconHidden = onIconHiddenChange,
                         changeSwipeBack = onSwipeBackChange,

@@ -2,6 +2,7 @@ package com.chaners.guiyuan.xposed
 
 import android.view.View
 import android.widget.TextView
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
 import com.chaners.guiyuan.xposed.SysUiFatal.rethrow as rethrowFatal
 import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import io.github.libxposed.api.XposedInterface.HookHandle
@@ -16,10 +17,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal object SysUiTintSource {
 
-    const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     const val UPDATE_TINT_METHOD_NAME = "updateLightDarkTint"
-    const val ON_DARK_CHANGED_INTERNAL_METHOD_NAME = "onDarkChangedInternal"
+    const val ON_DARK_CHANGED_INTERNAL_METHOD = "onDarkChangedInternal"
     const val HOOK_COUNT = 2
 
     private const val UPDATE_HOOK_ID = "combinedstatus.tint.battery.update"
@@ -47,7 +46,7 @@ internal object SysUiTintSource {
         private val onTintState: (TintUpdate) -> Unit,
         private val onRuntimeFailure: (Throwable) -> Unit,
         private val onEvent: ((String) -> Unit)?,
-        private val isDetailedDiagnosticsEnabled: () -> Boolean,
+        private val isDetailedDiagEnabled: () -> Boolean,
     ) {
         private val warned = AtomicBoolean(false)
         fun hooker(source: String, reportNativeArguments: Boolean): Hooker =
@@ -68,7 +67,7 @@ internal object SysUiTintSource {
                             onRuntimeFailure = onRuntimeFailure,
                         )
                     SysUiPresentationRuntime.emitPassiveDiagnostic(warned, "Guiyuan[Tint]") {
-                        if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                        if (onEvent != null && isDetailedDiagEnabled()) {
                             SysUiTintDiagnosticProbe.probeBatteryIconAuthority(
                                 sourceView = sourceView,
                                 iconField = iconField,
@@ -100,7 +99,7 @@ internal object SysUiTintSource {
         companion object {
             fun resolve(classLoader: ClassLoader): TintNativeMembers {
                 val batteryClass =
-                    Class.forName(BATTERY_VIEW_CLASS_NAME, false, classLoader)
+                    Class.forName(BATTERY_VIEW_CLASS, false, classLoader)
                 val percentField =
                     batteryClass.getDeclaredField("mBatteryPercentView")
                         .apply { isAccessible = true }
@@ -119,7 +118,7 @@ internal object SysUiTintSource {
                     ).apply { isAccessible = true }
                 val internalMethod =
                     batteryClass
-                        .getDeclaredMethod(ON_DARK_CHANGED_INTERNAL_METHOD_NAME)
+                        .getDeclaredMethod(ON_DARK_CHANGED_INTERNAL_METHOD)
                         .apply { isAccessible = true }
 
                 return TintNativeMembers(percentField, iconField, updateMethod, internalMethod)
@@ -136,7 +135,7 @@ internal object SysUiTintSource {
         diagnostics: HookDiagnostics,
     ): List<HookHandle> {
         val onEvent = diagnostics.onEvent
-        val isDetailedDiagnosticsEnabled = diagnostics.isDetailedDiagnosticsEnabled
+        val isDetailedDiagEnabled = diagnostics.isDetailedDiagEnabled
         check(!hooksReady && failedInstallHandles.isEmpty()) { "tint-hooks-already-installed" }
 
         val native = TintNativeMembers.resolve(classLoader)
@@ -147,7 +146,7 @@ internal object SysUiTintSource {
             onTintState = onTintState,
             onRuntimeFailure = onRuntimeFailure,
             onEvent = onEvent,
-            isDetailedDiagnosticsEnabled = isDetailedDiagnosticsEnabled,
+            isDetailedDiagEnabled = isDetailedDiagEnabled,
         )
 
         val updateHandle =
@@ -169,7 +168,7 @@ internal object SysUiTintSource {
                     .setId(INTERNAL_HOOK_ID)
                     .intercept(
                         callbacks.hooker(
-                            ON_DARK_CHANGED_INTERNAL_METHOD_NAME,
+                            ON_DARK_CHANGED_INTERNAL_METHOD,
                             reportNativeArguments = false,
                         ),
                     )

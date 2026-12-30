@@ -64,7 +64,7 @@ internal data class RenderModel(
                 charging = battery.charging,
                 centerIndicator = centerIndicator,
                 chargingIconResId = battery.chargingIconResId,
-                networkActivityResId = RenderMobileSelection.resolveNetworkActivityResource(
+                networkActivityResId = RenderMobileSelection.resolveNetworkActivityRes(
                     snapshot = snapshot,
                     presentation = presentation,
                     selectedSubscriptionId = mobile.subscriptionId,

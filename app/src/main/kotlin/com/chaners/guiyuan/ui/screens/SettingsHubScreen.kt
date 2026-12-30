@@ -32,7 +32,7 @@ internal fun SettingsHubScreen(
     snapshot: SettingsHubSnapshot,
     actions: SettingsHubActions,
 ) {
-    val entryState = rememberAppSettingsEntryState(snapshot.runtimeBusy)
+    val entryState = rememberAppSettingsState(snapshot.runtimeBusy)
     HubPage(
         title = stringResource(R.string.settings_title),
         bottomContentPadding = bottomContentPadding,
@@ -83,7 +83,7 @@ internal fun SettingsHubScreen(
                     AppSettingsEntryRows(entryState)
                 },
                 PreferenceCardItem("automatic-updates") {
-                    AutomaticReleaseUpdatePreference()
+                    AutoUpdateCheckPref()
                 },
             ),
         )

@@ -38,7 +38,7 @@ private data class FeaturesBackupMessages(
 )
 
 @Composable
-internal fun rememberFeaturesBackupController(
+internal fun rememberBackupController(
     snackbar: SnackbarHostState,
 ): FeaturesBackupController {
     val context = LocalContext.current.applicationContext

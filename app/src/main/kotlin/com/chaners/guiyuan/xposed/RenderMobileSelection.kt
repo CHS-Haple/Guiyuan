@@ -23,7 +23,7 @@ internal object RenderMobileSelection {
         val preferred = selectDataSubscriptionId(
             presentation, defaultDataSubscriptionId, dualSignalEnabled,
         )
-        val sole = detectSoleActiveSubscription(presentation, dualSignalEnabled)
+        val sole = detectSoleActiveSub(presentation, dualSignalEnabled)
         val selected = selectMobileSignal(
             snapshot, nativeNoSimVisible, sole, preferred, dualSignalEnabled,
         )
@@ -99,7 +99,7 @@ internal object RenderMobileSelection {
             ?: defaultDataSubscriptionId
     }
 
-    private fun detectSoleActiveSubscription(
+    private fun detectSoleActiveSub(
         presentation: PresentationStore.Snapshot,
         dualSignalEnabled: Boolean,
     ): Int? =
@@ -158,14 +158,14 @@ internal object RenderMobileSelection {
         }
     }
 
-    fun resolveNetworkActivityResource(
+    fun resolveNetworkActivityRes(
         snapshot: StatusStateStore.Snapshot,
         presentation: PresentationStore.Snapshot,
         selectedSubscriptionId: Int,
         centerIndicator: CenterIndicator,
         keepMobileActivityInEmpty: Boolean,
     ): Int? {
-        val activitySubscriptionId = resolveActivitySubscriptionId(
+        val activitySubscriptionId = resolveActivitySubId(
             presentation, selectedSubscriptionId,
         )
         // Native visibility, not a drawable event, authorizes activity display.
@@ -234,7 +234,7 @@ internal object RenderMobileSelection {
         return dualLevels
     }
 
-    private fun resolveActivitySubscriptionId(
+    private fun resolveActivitySubId(
         presentation: PresentationStore.Snapshot,
         selectedSubscriptionId: Int,
     ): Int {

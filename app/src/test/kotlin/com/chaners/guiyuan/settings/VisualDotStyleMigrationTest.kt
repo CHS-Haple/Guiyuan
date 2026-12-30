@@ -13,16 +13,16 @@ class VisualDotStyleMigrationTest {
             .putString(visualModeKey(false, LEGACY_DUAL_DOT_STYLE_KEY), SignalDotArrangement.CURVED.persistedValue)
             .putString(visualModeKey(true, LEGACY_DUAL_DOT_STYLE_KEY), SignalDotArrangement.HORIZONTAL.persistedValue)
             .apply()
-        migrateSignalDotArrangementsIfNeeded(prefs)
+        migrateSignalDotArrangements(prefs)
         for (layout in ContentLayout.entries) {
             assertEquals(SignalDotArrangement.CURVED, prefs.readVisualCfg(false, layout).dualRowDotArrangement)
             assertEquals(SignalDotArrangement.CURVED, prefs.readVisualCfg(true, layout).dualRowDotArrangement)
         }
-        assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+        assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
         assertFalse(prefs.contains(visualModeKey(false, LEGACY_DUAL_DOT_STYLE_KEY)))
         assertFalse(prefs.contains(visualModeKey(true, LEGACY_DUAL_DOT_STYLE_KEY)))
         val snapshot = prefs.all.toMap()
-        migrateSignalDotArrangementsIfNeeded(prefs)
+        migrateSignalDotArrangements(prefs)
         assertEquals(snapshot, prefs.all)
     }
 
@@ -48,7 +48,7 @@ class VisualDotStyleMigrationTest {
         for (activeDual in listOf(false, true)) {
             val prefs = VisualTestPreferences()
             val layout = ContentLayout.NETWORK_CENTER
-            prefs.edit().putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 3)
+            prefs.edit().putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 3)
                 .putBoolean(DUAL_SIGNAL_ENABLED_KEY, activeDual)
                 .putBoolean(DUAL_PROFILES_INITIALIZED_KEY, true)
                 .putString(
@@ -59,7 +59,7 @@ class VisualDotStyleMigrationTest {
                     visualModeKey(true, visualProfileKey(layout, LEGACY_HORIZONTAL_LOWER_SINGLE_ROW_KEY)),
                     true,
                 ).apply()
-            migrateSignalDotArrangementsIfNeeded(prefs)
+            migrateSignalDotArrangements(prefs)
             val chosen = if (activeDual) SignalDotArrangement.HORIZONTAL else SignalDotArrangement.CURVED
             for (dual in listOf(false, true)) {
                 assertEquals(chosen, prefs.readVisualCfg(dual, layout).singleRowDotArrangement)
@@ -71,9 +71,9 @@ class VisualDotStyleMigrationTest {
                 if (activeDual) SignalDotArrangement.HORIZONTAL else SignalDotArrangement.BOTH_SIDES,
                 prefs.readVisualCfg(true, layout).dualRowDotArrangement,
             )
-            assertEquals(4, prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0))
+            assertEquals(4, prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0))
             val snapshot = prefs.all.toMap()
-            migrateSignalDotArrangementsIfNeeded(prefs)
+            migrateSignalDotArrangements(prefs)
             assertEquals(snapshot, prefs.all)
         }
     }
@@ -81,7 +81,7 @@ class VisualDotStyleMigrationTest {
     @Test
     fun threeLayoutsRememberSizesOffsetsAndStylesIndependently() {
         val prefs = VisualTestPreferences()
-        migrateSignalDotArrangementsIfNeeded(prefs)
+        migrateSignalDotArrangements(prefs)
         assertEquals(0.85f, prefs.readVisualCfg(false, ContentLayout.MOBILE_CENTER).mobileTypeScale, 0f)
         assertEquals(-3f, prefs.readVisualCfg(false, ContentLayout.MOBILE_CENTER).mobileTypeBottomOffsetY, 0f)
         val centered = VisualCfg(
@@ -116,7 +116,7 @@ class VisualDotStyleMigrationTest {
     @Test
     fun bottomLabelOffsetAndStyleAreIsolatedAcrossSingleAndDualBanks() {
         val prefs = VisualTestPreferences()
-        migrateSignalDotArrangementsIfNeeded(prefs)
+        migrateSignalDotArrangements(prefs)
         prefs.edit().putVisualCfg(
             VisualCfg(layout = ContentLayout.MOBILE_CENTER, mobileTypeBottomOffsetY = 2f),
         ).apply()
@@ -147,19 +147,19 @@ class VisualDotStyleMigrationTest {
             .putFloat(shared, 0.72f)
             .putFloat(legacyDual, 1.18f)
             .putString(CONTENT_LAYOUT_KEY, layout.persistedValue)
-            .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+            .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
             .apply()
-        migrateSharedLayoutVisualsIfNeeded(prefs)
+        migrateSharedLayoutVisuals(prefs)
         assertEquals(1.18f, prefs.readVisualCfg(dual = true).wifiScale, 0f)
         assertEquals(1.18f, prefs.readVisualCfg(dual = false).wifiScale, 0f)
         assertFalse(prefs.contains(legacyDual))
         val snapshot = prefs.all.toMap()
-        migrateSharedLayoutVisualsIfNeeded(prefs)
+        migrateSharedLayoutVisuals(prefs)
         assertEquals(snapshot, prefs.all)
     }
 
     @Test
-    fun legacyVisualMigrationRejectsUnsupportedValueTypesWithoutPublishingSchema() {
+    fun legacyMigrationRejectsInvalidTypesWithoutSchemaPublish() {
         val layout = ContentLayout.NETWORK_CENTER
         for (activeDual in listOf(false, true)) {
             val prefs = VisualTestPreferences()
@@ -177,7 +177,7 @@ class VisualDotStyleMigrationTest {
             val before = prefs.all.toMap()
 
             val failure =
-                runCatching { migrateSharedLayoutVisualsIfNeeded(prefs) }.exceptionOrNull()
+                runCatching { migrateSharedLayoutVisuals(prefs) }.exceptionOrNull()
 
             assertEquals("Unexpected saved visual preference type: $WIFI_SIZE_SCALE_KEY", failure?.message)
             assertEquals(before, prefs.all)

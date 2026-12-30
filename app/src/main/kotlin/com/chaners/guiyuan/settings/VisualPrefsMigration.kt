@@ -4,11 +4,11 @@ import android.content.SharedPreferences
 
 // Convert the retired lower-row switch using its old effective behavior.
 // A single-row choice is shared across SIM modes within each content layout.
-internal fun migrateSignalDotArrangementsIfNeeded(
+internal fun migrateSignalDotArrangements(
     prefs: SharedPreferences,
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
-    if (prefs.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) >= 4) return
+    if (prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0) >= 4) return
     val activeDual = prefs.dualSignalEnabled() &&
         prefs.getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false)
     val editor = sharedEditor ?: prefs.edit()
@@ -40,7 +40,7 @@ internal fun migrateSignalDotArrangementsIfNeeded(
     }
     editor.remove(DUAL_ROW_DOT_ARRANGEMENT_KEY)
         .remove(LEGACY_HORIZONTAL_LOWER_SINGLE_ROW_KEY)
-        .putInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 4)
+        .putInt(DOT_ARRANGEMENT_SCHEMA_KEY, 4)
     if (sharedEditor == null) {
         check(editor.commit()) { "Could not commit dot arrangement migration" }
     }
@@ -48,11 +48,11 @@ internal fun migrateSignalDotArrangementsIfNeeded(
 
 // The retired opt-in-show switch cannot be inverted into a new opt-in-hide
 // setting: false previously meant default-off, not an explicit hide request.
-internal fun retireLegacyIdleActivityPreference(prefs: SharedPreferences) {
+internal fun retireLegacyIdleActivityPref(prefs: SharedPreferences) {
     val retired = buildSet {
-        add(LEGACY_BOTH_SIDES_SHOW_IDLE_ACTIVITY_KEY)
+        add(LEGACY_SHOW_IDLE_ACTIVITY_KEY)
         for (layout in ContentLayout.entries) {
-            val key = visualProfileKey(layout, LEGACY_BOTH_SIDES_SHOW_IDLE_ACTIVITY_KEY)
+            val key = visualProfileKey(layout, LEGACY_SHOW_IDLE_ACTIVITY_KEY)
             add(key)
             add(visualModeKey(false, key))
             add(visualModeKey(true, key))
@@ -82,7 +82,7 @@ private fun copyLegacyVisualValue(
 
 internal const val SHARED_LAYOUT_VISUAL_SCHEMA_KEY = "shared_layout_visual_schema"
 
-internal fun migrateSharedLayoutVisualsIfNeeded(
+internal fun migrateSharedLayoutVisuals(
     prefs: SharedPreferences,
     preserveMigratedSignalStyles: Boolean = false,
     sharedEditor: SharedPreferences.Editor? = null,
@@ -135,31 +135,31 @@ internal fun migrateVisualPrefsIfNeeded(preferences: SharedPreferences) {
             "Could not retire temporary font weight preference"
         }
     }
-    val migratingDotStyles = preferences.getInt(SIGNAL_DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4
+    val migratingDotStyles = preferences.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0) < 4
     val migratingSharedLayout = preferences.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0) < 1
     if (migratingDotStyles && migratingSharedLayout) {
         // Both steps must become durable together: a restart between writes could
         // discard a newly migrated dot style while retiring the old SIM bank.
         val editor = preferences.edit()
-        migrateSignalDotArrangementsIfNeeded(preferences, editor)
-        migrateSharedLayoutVisualsIfNeeded(preferences, preserveMigratedSignalStyles = true, sharedEditor = editor)
+        migrateSignalDotArrangements(preferences, editor)
+        migrateSharedLayoutVisuals(preferences, preserveMigratedSignalStyles = true, sharedEditor = editor)
         // Include the new offset in this same durable migration transaction.
-        migrateMobileSignalDotOffsetIfNeeded(preferences, sharedEditor = editor)
+        migrateSignalDotOffset(preferences, sharedEditor = editor)
         check(editor.commit()) { "Could not commit visual preference migration" }
     } else {
-        migrateSignalDotArrangementsIfNeeded(preferences)
-        migrateSharedLayoutVisualsIfNeeded(preferences)
-        migrateMobileSignalDotOffsetIfNeeded(preferences)
+        migrateSignalDotArrangements(preferences)
+        migrateSharedLayoutVisuals(preferences)
+        migrateSignalDotOffset(preferences)
     }
 }
 
 // Retire the two style-specific settings after both earlier visual migrations.
 // A both-sides arrangement has no movable dots, so keep the single-row choice.
-internal fun migrateMobileSignalDotOffsetIfNeeded(
+internal fun migrateSignalDotOffset(
     prefs: SharedPreferences,
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
-    if (prefs.getInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0) >= 1) return
+    if (prefs.getInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0) >= 1) return
     val currentDual = prefs.dualSignalEnabled()
     val editor = sharedEditor ?: prefs.edit()
     ContentLayout.entries.forEach { layout ->
@@ -170,7 +170,7 @@ internal fun migrateMobileSignalDotOffsetIfNeeded(
         ).remove(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY))
             .remove(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY))
     }
-    editor.putInt(MOBILE_SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
+    editor.putInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 1)
     if (sharedEditor == null) {
         check(editor.commit()) { "Could not commit mobile signal dot offset migration" }
     }
@@ -188,7 +188,7 @@ internal fun resetVisualPreferences(
     editor.putCurrentVisualSchema()
     writeBatterySchemeLibrary(
         editor,
-        schemes.copy(activeSchemeKey = BATTERY_COLOR_SCHEME_HYPEROS_KEY),
+        schemes.copy(activeSchemeKey = SCHEME_HYPEROS_KEY),
     )
     editor.apply()
 }

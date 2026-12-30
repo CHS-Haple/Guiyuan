@@ -21,7 +21,7 @@ class VisualRepoBatteryPersistenceTest {
 
     @Before
     fun clearPreferences() {
-        context.getSharedPreferences(COMBINED_STATUS_VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
 
@@ -62,11 +62,11 @@ class VisualRepoBatteryPersistenceTest {
     fun invalidChargingSizeNeverPersistsAsNonfiniteGeometry() {
         val repo = VisualRepo(context)
         repo.setTopChargingIconScale(Float.NaN)
-        assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT, repo.current().topChargingIconScale, 0.001f)
+        assertEquals(TOP_CHARGE_ICON_SCALE_DEFAULT, repo.current().topChargingIconScale, 0.001f)
         repo.setTopChargingIconScale(1.25f)
         assertEquals(topChargingIconScaleRaw(1.25f), repo.current().topChargingIconScale, 0.001f)
         repo.setTopChargingIconScale(Float.NEGATIVE_INFINITY)
-        assertEquals(BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT, repo.current().topChargingIconScale, 0.001f)
+        assertEquals(TOP_CHARGE_ICON_SCALE_DEFAULT, repo.current().topChargingIconScale, 0.001f)
     }
 
     @Test

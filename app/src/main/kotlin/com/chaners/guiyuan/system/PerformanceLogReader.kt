@@ -17,7 +17,7 @@ internal object PerformanceLogReader {
         require(tokenPattern.matches(token) && pid > 0)
         val markers = "module[.]loaded|module[.]reloaded|hotReload[.]complete|diagnostics[.]bind"
         val events = "($markers|performance[.]lifecycleStage) |performance[.]activitySummary .*requestToken=$token "
-        return "diag schema=[0-9]+ event=($events).*sessionId=[^[:space:]]+-$pid-[^[:space:]]+([[:space:]]|$)"
+        return "diag schema=[0-9]+ event=($events).*${DiagProtocol.SESSION_ID}=[^[:space:]]+-$pid-[^[:space:]]+([[:space:]]|$)"
     }
 
     internal fun moduleCommand(token: String, pid: Int): String {

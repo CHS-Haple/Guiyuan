@@ -6,7 +6,7 @@ import org.junit.Test
 class VisualCfgScaleOffsetTest {
     @Test
     fun nativeWeightDefaultsStayAligned() {
-        assertEquals(BATTERY_TOP_TEXT_WEIGHT_DEFAULT, MOBILE_TYPE_WEIGHT_DEFAULT)
+        assertEquals(TOP_TEXT_WEIGHT_DEFAULT, MOBILE_TYPE_WEIGHT_DEFAULT)
         assertEquals(1, MOBILE_TYPE_WEIGHT_MIN)
         assertEquals(1000, MOBILE_TYPE_WEIGHT_MAX)
     }
@@ -47,7 +47,7 @@ class VisualCfgScaleOffsetTest {
     }
 
     @Test
-    fun networkCenteredTopOffsetDefaultsToPlusThreeWithoutChangingBatteryCenteredReference() {
+    fun networkCenteredTopOffsetDefaultsToPlusThreeWithBatteryUnchanged() {
         val network = VisualCfg()
         assertEquals(ContentLayout.NETWORK_CENTER, network.layout)
         assertEquals(false, network.showTopReadout)
@@ -58,8 +58,8 @@ class VisualCfgScaleOffsetTest {
         assertEquals(0f, topOffsetYUi(battery.topOffsetY), 0f)
         assertEquals(3f, battery.topOffsetY, 0f)
         assertEquals(6f, Float.NaN.finiteIn(
-            BATTERY_TOP_VERTICAL_OFFSET_MIN,
-            BATTERY_TOP_VERTICAL_OFFSET_MAX,
+            BATTERY_TOP_OFFSET_Y_MIN,
+            BATTERY_TOP_OFFSET_Y_MAX,
             topOffsetYDefault(ContentLayout.NETWORK_CENTER),
         ), 0f)
         assertEquals(6f, network.copy(topOffsetY = Float.NaN).normalized().topOffsetY, 0f)
@@ -68,8 +68,8 @@ class VisualCfgScaleOffsetTest {
 
     @Test
     fun userFacingOffsetRangeIsPlusMinusTenAroundPhysicalReference() {
-        assertEquals(-10f, BATTERY_TOP_VERTICAL_OFFSET_UI_MIN, 0.0001f)
-        assertEquals(10f, BATTERY_TOP_VERTICAL_OFFSET_UI_MAX, 0.0001f)
+        assertEquals(-10f, BATTERY_TOP_OFFSET_UI_MIN, 0.0001f)
+        assertEquals(10f, BATTERY_TOP_OFFSET_UI_MAX, 0.0001f)
         assertEquals(
             -7f,
             topOffsetYRaw(-10f),

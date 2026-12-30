@@ -19,7 +19,7 @@ import androidx.compose.runtime.remember
  * the existing MIUIX motion clock reaches zero, so no additional owner/timer is needed.
  */
 @Composable
-internal fun rememberNavigationTrailingAction(
+internal fun rememberNavTrailingAction(
     action: (@Composable () -> Unit)?,
     progress: State<Float>,
 ): (@Composable () -> Unit)? {

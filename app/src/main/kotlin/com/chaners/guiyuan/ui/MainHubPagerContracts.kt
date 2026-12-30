@@ -8,50 +8,50 @@ import com.chaners.guiyuan.ui.screens.PageSearch
 import com.chaners.guiyuan.ui.screens.PreviewSandboxUiState
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 
-internal data class TopLevelPageSearch(
+internal data class HubPageSearch(
     val state: PageSearch,
     val inNavigationBar: Boolean,
 )
 
-internal data class TopLevelPagerScope(
+internal data class HubPagerScope(
     val pagerState: PagerState,
     val bottomPadding: PaddingValues,
     val snackbar: SnackbarHostState,
     val selectedPage: Int,
-    val search: TopLevelPageSearch,
+    val search: HubPageSearch,
 )
 
-internal data class TopLevelPagerUser(
+internal data class HubPagerUser(
     val lang: AppLang,
     val iconHidden: Boolean,
     val swipeBackEnabled: Boolean,
     val preview: PreviewSandboxUiState,
 )
 
-internal data class TopLevelPagerRuntime(
+internal data class HubPagerRuntime(
     val hotReloadInProgress: Boolean,
     val restartInProgress: Boolean,
     val scopeRequestInProgress: Boolean,
     val hotReloadInNavigation: Boolean,
 )
 
-internal data class TopLevelPagerRuntimeActions(
+internal data class HubRuntimeActions(
     val restart: () -> Unit,
     val requestScope: () -> Unit,
     val hotReload: () -> Unit,
 )
 
-internal data class TopLevelPagerSettingsActions(
+internal data class HubSettingsActions(
     val changeLang: (AppLang) -> Unit,
     val changeIconHidden: (Boolean) -> Unit,
     val changeSwipeBack: (Boolean) -> Unit,
     val navigate: (AppRoute) -> Unit,
 )
 
-internal data class TopLevelPagerBindings(
-    val scope: TopLevelPagerScope,
-    val user: TopLevelPagerUser,
-    val runtime: TopLevelPagerRuntime,
-    val runtimeActions: TopLevelPagerRuntimeActions,
-    val settingsActions: TopLevelPagerSettingsActions,
+internal data class HubPagerBindings(
+    val scope: HubPagerScope,
+    val user: HubPagerUser,
+    val runtime: HubPagerRuntime,
+    val runtimeActions: HubRuntimeActions,
+    val settingsActions: HubSettingsActions,
 )

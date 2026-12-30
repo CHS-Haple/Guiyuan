@@ -14,6 +14,8 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.performance.OwnedWorkPath
 import com.chaners.guiyuan.xposed.battery.BatteryColorPolicy
 import com.chaners.guiyuan.xposed.battery.BatteryRingTransitionPolicy
@@ -37,10 +39,6 @@ internal object CcTransitionOwner {
             null
         }
 
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
     private const val BATTERY_SLOT = "battery"
     private const val BATTERY_NUMBER_SLOT = "battery_number"
     private const val BATTERY_CHARGING_SLOT = "battery_charging"
@@ -52,10 +50,10 @@ internal object CcTransitionOwner {
     private val replacedNetworkSlots = setOf(
         WIFI_SLOT, MOBILE_SLOT, STACKED_MOBILE_SLOT, AIRPLANE_SLOT, NO_SIM_SLOT,
     )
-    private const val BATTERY_NUMBER_PROBE_MAX_VIEWS = 16
-    private const val BATTERY_NUMBER_PROBE_MAX_DEPTH = 4
-    private const val BATTERY_NUMBER_PROBE_MAX_PAINTS = 8
-    private const val BATTERY_NUMBER_MIN_TEXT_SIZE_PX = 8f
+    private const val BATTERY_NUM_PROBE_MAX_VIEWS = 16
+    private const val BATTERY_NUM_PROBE_MAX_DEPTH = 4
+    private const val BATTERY_NUM_PROBE_MAX_PAINTS = 8
+    private const val BATTERY_NUM_MIN_TEXT_PX = 8f
 
     private var visible = false
     private var sceneEligible = false
@@ -123,11 +121,11 @@ internal object CcTransitionOwner {
             ":drawable=" + (current?.visualState() ?: "none")
 
     @Synchronized
-    fun latestBatteryNumberProbeDiagnostic(): String? =
+    fun latestBatteryNumberDiag(): String? =
         current?.batteryNumberProbe()
 
     @Synchronized
-    fun latestMobileTargetProbeDiagnostic(): String? =
+    fun latestMobileTargetDiag(): String? =
         current?.mobileTargetProbe()
 
     @Synchronized
@@ -189,9 +187,9 @@ internal object CcTransitionOwner {
         val steadySourceWitness =
             when (sourceScene) {
                 SourceScene.HOME ->
-                    HomeRenderSession.currentTransitionSourceWitness()
+                    HomeRenderSession.currentSourceWitness()
                 SourceScene.KEYGUARD ->
-                    KeyguardRenderSession.currentTransitionSourceWitness()
+                    KeyguardRenderSession.currentSourceWitness()
                 SourceScene.UNKNOWN ->
                     null
             }
@@ -272,7 +270,7 @@ internal object CcTransitionOwner {
         )
         private val mobileSubIdFields = HashMap<Class<*>, Field?>()
         private val targetCache = HashMap<TargetCacheKey, TargetWitness>()
-        private var frozenAdditionalMobileTargets: List<TargetWitness>? = null
+        private var frozenExtraMobileTargets: List<TargetWitness>? = null
         private val mobileTargetsDirty = AtomicBoolean(false)
         private val nativeChildren = ArrayList<View>()
         // Native children can change while the icon container keeps the same bounds.
@@ -375,7 +373,7 @@ internal object CcTransitionOwner {
         private val preDrawListener =
             ViewTreeObserver.OnPreDrawListener {
                 if (!started) return@OnPreDrawListener true
-                PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
+                PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_PRE_DRAW) {
                     val rootView = rootRef.get()
                     val fake = fakeRootRef.get()
                     val final = finalRootRef.get()
@@ -403,7 +401,7 @@ internal object CcTransitionOwner {
                                 ?.preferredSlots
                                 ?.any { it == MOBILE_SLOT || it == STACKED_MOBILE_SLOT } == true
                         }
-                        frozenAdditionalMobileTargets = null
+                        frozenExtraMobileTargets = null
                         // Reuse the existing width-retarget path if native membership changed.
                         reservationLayout = null
                     }
@@ -932,7 +930,7 @@ internal object CcTransitionOwner {
                 frozenReservationSpans = null
                 reservationLayout = null
                 reservationRetarget = null
-                frozenAdditionalMobileTargets = null
+                frozenExtraMobileTargets = null
             }
             // Source content can change without a native FINAL layout change.
             // Retarget its held reservation instead of snapping to a new width.
@@ -1726,7 +1724,7 @@ internal object CcTransitionOwner {
                         spec.component ==
                                 StatusPainter.TransitionComponent.CENTER &&
                             model.centerIndicator is CenterIndicator.MobileType ->
-                            painter.transitionMobileTypeCurrentBounds(
+                            painter.transitionMobileTypeBounds(
                                 width = sourceWidth,
                                 height = sourceHeight,
                                 indicator = model.centerIndicator,
@@ -1744,7 +1742,7 @@ internal object CcTransitionOwner {
 
                         spec.component ==
                             StatusPainter.TransitionComponent.BATTERY_NUMBER ->
-                            painter.transitionBatteryNumberCurrentBounds(
+                            painter.transitionBatteryNumberBounds(
                                 width = sourceWidth,
                                 height = sourceHeight,
                                 model = model,
@@ -1917,7 +1915,7 @@ internal object CcTransitionOwner {
                     carrierFrames = carrierFrames,
                 )
             }
-            drawSupplementalAirplaneReveal(
+            drawExtraAirplaneReveal(
                 canvas = canvas,
                 rootView = rootView,
                 sourceParentGeometry = sourceParentGeometry,
@@ -1929,7 +1927,7 @@ internal object CcTransitionOwner {
                 opacity = opacity,
                 carrierFrames = carrierFrames,
             )
-            drawSupplementalNoSimReveal(
+            drawExtraNoSimReveal(
                 canvas = canvas,
                 rootView = rootView,
                 sourceParentGeometry = sourceParentGeometry,
@@ -1993,7 +1991,7 @@ internal object CcTransitionOwner {
                     preferredMobileSubId = preferredMobileSubId,
                 )
             val state = StatusStateStore.snapshot()
-            resolveFrozenAdditionalMobileTargets(primary).forEach { witness ->
+            frozenMobileExtras(primary).forEach { witness ->
                 val subId = witness.subscriptionId ?: return@forEach
                 val level =
                     when (val signal = state.mobile[subId]?.signal) {
@@ -2091,7 +2089,7 @@ internal object CcTransitionOwner {
             }
         }
 
-        private fun drawSupplementalAirplaneReveal(
+        private fun drawExtraAirplaneReveal(
             canvas: Canvas,
             rootView: View,
             sourceParentGeometry: FloatArray,
@@ -2170,7 +2168,7 @@ internal object CcTransitionOwner {
             canvas.restoreToCount(save)
         }
 
-        private fun drawSupplementalNoSimReveal(
+        private fun drawExtraNoSimReveal(
             canvas: Canvas,
             rootView: View,
             sourceParentGeometry: FloatArray,
@@ -2716,7 +2714,7 @@ internal object CcTransitionOwner {
                         target = mobileSpec.target,
                         preferredMobileSubId = preferredMobileSubId,
                     )
-                resolveFrozenAdditionalMobileTargets(primary).forEach { witness ->
+                frozenMobileExtras(primary).forEach { witness ->
                     val slot = witness.slotView
                     slot.getLocationInWindow(targetLocation)
                     val sourceA = logicalSourceX(mobileSpec.sourceBounds.left)
@@ -2781,7 +2779,7 @@ internal object CcTransitionOwner {
                 target = target,
                 preferredMobileSubId = model.effectiveDataSubscriptionId.takeIf { it >= 0 },
             ) ?: return null
-            val witnesses = listOf(primary) + resolveFrozenAdditionalMobileTargets(primary)
+            val witnesses = listOf(primary) + frozenMobileExtras(primary)
             if (witnesses.size != visibleRoots.size ||
                 witnesses.map { it.slotView }.toSet() != visibleRoots.toSet() ||
                 witnesses.any { it.opticalView?.let(::isReliableSemanticTarget) != true }
@@ -2946,10 +2944,10 @@ internal object CcTransitionOwner {
                         ).takeIf { witness -> isUsableSlotView(witness.slotView) }
 
                     StatusPainter.TransitionTarget.BatteryNumber ->
-                        resolveBatteryNumberTargetWitness()
+                        resolveBatteryNumberTarget()
 
                     StatusPainter.TransitionTarget.BatteryChargingIcon ->
-                        resolveBatteryChargingIconTargetWitness()
+                        resolveChargingIconTarget()
 
                     StatusPainter.TransitionTarget.NetworkActivity -> null
 
@@ -3009,7 +3007,7 @@ internal object CcTransitionOwner {
                     }
             val compatibilityOptical =
                 if (nativeOptical == null) {
-                    resolveCompatibilityOpticalTarget(
+                    resolveCompatOpticalTarget(
                         slotRoot = slotRoot,
                         preferredChildEntries = target.preferredChildEntries,
                     )
@@ -3060,10 +3058,10 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun resolveFrozenAdditionalMobileTargets(
+        private fun frozenMobileExtras(
             primary: TargetWitness?,
         ): List<TargetWitness> {
-            frozenAdditionalMobileTargets?.let { targets ->
+            frozenExtraMobileTargets?.let { targets ->
                 if (targets.all { target ->
                         target.slotView.visibility == View.VISIBLE &&
                             isUsableSlotView(target.slotView) &&
@@ -3080,12 +3078,12 @@ internal object CcTransitionOwner {
                     return targets
                 }
             }
-            val resolved = resolveAdditionalMobileTargets(primary)
-            frozenAdditionalMobileTargets = resolved
+            val resolved = resolveExtraMobileTargets(primary)
+            frozenExtraMobileTargets = resolved
             return resolved
         }
 
-        private fun resolveAdditionalMobileTargets(
+        private fun resolveExtraMobileTargets(
             primary: TargetWitness?,
         ): List<TargetWitness> {
             val target =
@@ -3408,7 +3406,7 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun resolveBatteryChargingIconTargetWitness(): TargetWitness? {
+        private fun resolveChargingIconTarget(): TargetWitness? {
             val chargingView =
                 readViewField(finalBattery, "mBatteryChargingView") as? ImageView
                     ?: return null
@@ -3432,7 +3430,7 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun resolveBatteryNumberTargetWitness(): TargetWitness? {
+        private fun resolveBatteryNumberTarget(): TargetWitness? {
             val digitalView =
                 readViewField(finalBattery, "mBatteryDigitalView")
                     ?: NativeStatusSlots.findResourceView(finalBattery, "battery_icon_container")
@@ -3483,7 +3481,7 @@ internal object CcTransitionOwner {
                 val nativeBodyPaint = resolveBatteryNumberPaint(visibleBatteryBody)
                 if (nativeBodyPaint != null) {
                     val bounds =
-                        centeredBatteryNumberPaintBounds(
+                        centeredNumberBounds(
                             view = visibleBatteryBody,
                             paint = nativeBodyPaint,
                             text = expected,
@@ -3503,7 +3501,7 @@ internal object CcTransitionOwner {
                 // typography but anchor it inside the visible hollow battery.
                 if (textView != null) {
                     val bounds =
-                        centeredBatteryNumberPaintBounds(
+                        centeredNumberBounds(
                             view = visibleBatteryBody,
                             paint = textView.paint,
                             text = expected,
@@ -3534,7 +3532,7 @@ internal object CcTransitionOwner {
                 subscriptionId = null,
                 requiresOpticalGeometry = true,
                 fallbackBounds = bounds,
-                textWeight = batteryNumberTypefaceWeight(paint),
+                textWeight = batteryNumTypefaceWeight(paint),
                 textStyle = captureTextStyle(paint),
                 preferFallbackGeometry = true,
             )
@@ -3550,7 +3548,7 @@ internal object CcTransitionOwner {
             )
             val candidates = ArrayList<Candidate>()
             fun collect(view: View, depth: Int) {
-                if (depth > BATTERY_NUMBER_PROBE_MAX_DEPTH) return
+                if (depth > BATTERY_NUM_PROBE_MAX_DEPTH) return
                 if (view is TextView && view.visibility == View.VISIBLE) {
                     val value = view.text?.toString().orEmpty()
                     val digits = value.filter(Char::isDigit)
@@ -3620,7 +3618,7 @@ internal object CcTransitionOwner {
             )
         }
 
-        private fun batteryNumberTypefaceWeight(paint: Paint): Int? =
+        private fun batteryNumTypefaceWeight(paint: Paint): Int? =
             readOrNull { paint.typeface?.weight }?.takeIf { it > 0 }
 
         private fun captureTextStyle(
@@ -3628,7 +3626,7 @@ internal object CcTransitionOwner {
         ): StatusPainter.TransitionTextStyle =
             StatusPainter.TransitionTextStyle(
                 typeface = paint.typeface,
-                weight = batteryNumberTypefaceWeight(paint),
+                weight = batteryNumTypefaceWeight(paint),
                 fakeBoldText = paint.isFakeBoldText,
                 textScaleX = paint.textScaleX,
                 textSkewX = paint.textSkewX,
@@ -3695,14 +3693,14 @@ internal object CcTransitionOwner {
                         field.get(view) as? Paint
                     }
                 }
-                .filter { paint -> paint.textSize > BATTERY_NUMBER_MIN_TEXT_SIZE_PX }
+                .filter { paint -> paint.textSize > BATTERY_NUM_MIN_TEXT_PX }
                 .maxByOrNull { paint ->
                     paint.textSize +
                         (if (paint.textAlign == Paint.Align.CENTER) 8f else 0f) +
                         (if (paint.typeface != null) 4f else 0f)
                 }
 
-        private fun centeredBatteryNumberPaintBounds(
+        private fun centeredNumberBounds(
             view: View,
             paint: Paint,
             text: String,
@@ -3783,7 +3781,7 @@ internal object CcTransitionOwner {
 
             val descendants = ArrayList<String>()
             fun collect(view: View, depth: Int) {
-                if (descendants.size >= BATTERY_NUMBER_PROBE_MAX_VIEWS) return
+                if (descendants.size >= BATTERY_NUM_PROBE_MAX_VIEWS) return
                 val entry =
                     NativeStatusSlots.resourceEntryName(view)
                         ?.lowercase()
@@ -3799,11 +3797,11 @@ internal object CcTransitionOwner {
                 ) {
                     descendants += viewToken(view)
                 }
-                if (depth >= BATTERY_NUMBER_PROBE_MAX_DEPTH) return
+                if (depth >= BATTERY_NUM_PROBE_MAX_DEPTH) return
                 val group = view as? ViewGroup ?: return
                 for (index in 0 until group.childCount) {
                     collect(group.getChildAt(index), depth + 1)
-                    if (descendants.size >= BATTERY_NUMBER_PROBE_MAX_VIEWS) return
+                    if (descendants.size >= BATTERY_NUM_PROBE_MAX_VIEWS) return
                 }
             }
             collect(battery, 0)
@@ -3820,7 +3818,7 @@ internal object CcTransitionOwner {
                                 readOrNull {
                                     field.isAccessible = true
                                     val paint = field.get(owner) as? Paint ?: return@readOrNull null
-                                    val weight = batteryNumberTypefaceWeight(paint) ?: -1
+                                    val weight = batteryNumTypefaceWeight(paint) ?: -1
                                     field.name +
                                         ":textSize=" + paint.textSize +
                                         ":weight=" + weight +
@@ -3829,7 +3827,7 @@ internal object CcTransitionOwner {
                                 }
                             }
                             .filterNotNull()
-                            .take(BATTERY_NUMBER_PROBE_MAX_PAINTS)
+                            .take(BATTERY_NUM_PROBE_MAX_PAINTS)
                             .toList()
                     }
                     .orEmpty()
@@ -3910,7 +3908,7 @@ internal object CcTransitionOwner {
             return candidates.singleOrNull()
         }
 
-        private fun resolveCompatibilityOpticalTarget(
+        private fun resolveCompatOpticalTarget(
             slotRoot: View,
             preferredChildEntries: List<String>,
         ): View? {
@@ -4172,13 +4170,13 @@ internal object CcTransitionOwner {
                 steadySourceWitness: TransitionSourceWitness?,
             ): Session? {
                 val fakeStatusIcons =
-                    uniqueDescendant(fakeRoot, STATUS_ICON_CONTAINER_CLASS_NAME)
+                    uniqueDescendant(fakeRoot, MIUI_ICON_CONTAINER_CLASS)
                         ?: return null
                 val finalStatusIcons =
-                    uniqueDescendant(finalRoot, STATUS_ICON_CONTAINER_CLASS_NAME)
+                    uniqueDescendant(finalRoot, MIUI_ICON_CONTAINER_CLASS)
                         ?: return null
                 val finalBattery =
-                    uniqueDescendantView(finalRoot, BATTERY_VIEW_CLASS_NAME)
+                    uniqueDescendantView(finalRoot, BATTERY_VIEW_CLASS)
                         ?: return null
                 val frozenSource =
                     steadySourceWitness
@@ -4365,7 +4363,7 @@ internal object CcTransitionOwner {
             val save = canvas.save()
             try {
                 session.get()?.let { owner ->
-                    PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { owner.draw(canvas) }
+                    PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.CC_TRANSITION_DRAW) { owner.draw(canvas) }
                 }
             } finally {
                 canvas.restoreToCount(save)

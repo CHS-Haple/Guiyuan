@@ -2,7 +2,7 @@ package com.chaners.guiyuan.settings
 
 import android.content.Context
 
-internal data class AgreementReadingRequirements(
+internal data class AgreementReadRequirements(
     val terms: Boolean,
     val privacy: Boolean,
 ) {
@@ -20,16 +20,16 @@ internal object OnboardingPrefs {
     private const val PRIVACY_ACK_VERSION = 9
     private const val TERMS_ACK_VERSION = 4
 
-    internal fun hasCurrentAgreementAcknowledgment(privacy: Int, terms: Int): Boolean =
+    internal fun hasCurrentAgreementAck(privacy: Int, terms: Int): Boolean =
         privacy >= PRIVACY_ACK_VERSION && terms >= TERMS_ACK_VERSION
 
     internal fun readingRequirements(privacyVersion: Int, termsVersion: Int) =
-        AgreementReadingRequirements(
+        AgreementReadRequirements(
             terms = termsVersion < TERMS_ACK_VERSION,
             privacy = privacyVersion < PRIVACY_ACK_VERSION,
         )
 
-    fun readingRequirements(ctx: Context): AgreementReadingRequirements {
+    fun readingRequirements(ctx: Context): AgreementReadRequirements {
         val prefs = ctx.getSharedPreferences(GUIDE_PREFS, Context.MODE_PRIVATE)
         return readingRequirements(
             prefs.getInt(PRIVACY_ACK_KEY, 0),
@@ -40,7 +40,7 @@ internal object OnboardingPrefs {
     fun needsAgreementReview(ctx: Context): Boolean {
         val prefs = ctx.getSharedPreferences(GUIDE_PREFS, Context.MODE_PRIVATE)
         return prefs.getBoolean(GUIDE_COMPLETED, false) &&
-            !hasCurrentAgreementAcknowledgment(
+            !hasCurrentAgreementAck(
                 prefs.getInt(PRIVACY_ACK_KEY, 0),
                 prefs.getInt(TERMS_ACK_KEY, 0),
             )

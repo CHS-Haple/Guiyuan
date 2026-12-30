@@ -69,7 +69,7 @@ class PerformanceExploratoryTest {
     }
 
     @Test
-    fun reportAndHistoryRetainRawEvidenceWithoutPretendingFreeWorkloadIsComparable() {
+    fun reportAndHistoryKeepRawFreeWorkloadWithoutComparison() {
         val state = PerformanceState.Finished(free, listOf(capturedRound()))
         val report = PerformanceReport.build(state, generatedAt = captureTime)
         assertTrue(report.contains("automationMode=user-reproduction"))
@@ -118,7 +118,7 @@ class PerformanceExploratoryTest {
     }
 
     @Test
-    fun traceWorkloadNeverClaimsExploratoryComparisonAndIncludesRawTraceReceipt() {
+    fun traceWorkloadKeepsReceiptWithoutExploratoryComparison() {
         val tracePlan = planPerformance(PerformanceScenario.JANK_TRACE, 120_000L)
         val summary = ActivitySummary("token", 1_000L, 31_000L, 2L, 1L, 1L, 2L)
         val receipt = PerfettoTraceReceipt(
@@ -186,7 +186,7 @@ class PerformanceExploratoryTest {
             this.timeout = { timeout }
         }
         val session = PerformanceSession(
-            measure = object : PerformanceCpuMeasurement {
+            measure = object : PerfCpuMeasurement {
                 override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
                     error("fixed sampler must not run")
 
@@ -225,7 +225,7 @@ class PerformanceExploratoryTest {
     fun explicitFinishProducesFinishedRecordInsteadOfCancellation() = runBlocking {
         var completedEndpoint = false
         val session = PerformanceSession(
-            measure = object : PerformanceCpuMeasurement {
+            measure = object : PerfCpuMeasurement {
                 override suspend fun fixed(duration: PerformanceDuration, onWindowStarted: () -> Unit): CpuOutcome =
                     error("fixed sampler must not run")
 

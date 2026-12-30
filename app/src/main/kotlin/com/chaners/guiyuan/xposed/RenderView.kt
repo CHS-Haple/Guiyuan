@@ -92,7 +92,7 @@ internal class RenderView(
     private var pendingStateUptimeMs: Long = 0
 
     @Volatile
-    private var pendingStateCommittedOnMainThread: Boolean = false
+    private var pendingCommitOnMainThread: Boolean = false
 
     @Volatile
     private var pendingTrace: RuntimeRenderTrace? = null
@@ -119,7 +119,7 @@ internal class RenderView(
         this.model = model
         if (callbacks?.onStateRendered != null) {
             pendingStateUptimeMs = SystemClock.uptimeMillis()
-            pendingStateCommittedOnMainThread =
+            pendingCommitOnMainThread =
                 Looper.myLooper() === Looper.getMainLooper()
             pendingTrace = trace
             pendingModelCommittedNanos =
@@ -280,7 +280,7 @@ internal class RenderView(
                 startCenterTransition(checkNotNull(previous))
 
             CenterTransitionPolicy.Decision.KEEP -> {
-                if (!preview) PerformanceRenderCounters.directTransitionInvalidation()
+                if (!preview) PerfRenderCounters.directTransitionInvalidation()
                 invalidate()
             }
 
@@ -303,7 +303,7 @@ internal class RenderView(
                         centerTransitionFraction =
                             (animator.animatedValue as Float)
                                 .coerceIn(0f, 1f)
-                        if (!preview) PerformanceRenderCounters.directTransitionInvalidation()
+                        if (!preview) PerfRenderCounters.directTransitionInvalidation()
                         invalidate()
                     }
                     addListener(
@@ -313,7 +313,7 @@ internal class RenderView(
                                     centerTransitionAnimator = null
                                     previousCenterIndicator = null
                                     centerTransitionFraction = 1f
-                                    if (!preview) PerformanceRenderCounters.directTransitionInvalidation()
+                                    if (!preview) PerfRenderCounters.directTransitionInvalidation()
                                     invalidate()
                                 }
                             }
@@ -355,11 +355,11 @@ internal class RenderView(
     }
 
     internal fun recordVisibilityRedraw(revealed: Boolean) {
-        if (!preview) PerformanceRenderCounters.visibilityRedraw(revealed)
+        if (!preview) PerfRenderCounters.visibilityRedraw(revealed)
     }
 
     private fun requestRedraw(origin: RedrawOrigin) {
-        if (!preview) PerformanceRenderCounters.redrawRequested(origin)
+        if (!preview) PerfRenderCounters.redrawRequested(origin)
         if (Looper.myLooper() === Looper.getMainLooper()) {
             invalidate()
         } else {
@@ -380,7 +380,7 @@ internal class RenderView(
         if (preview) {
             drawCurrentModel(canvas, current, tint, currentVisual)
         } else {
-            PerformanceRenderCounters.measureDraw(diagnosticSurface) { drawCurrentModel(canvas, current, tint, currentVisual) }
+            PerfRenderCounters.measureDraw(diagnosticSurface) { drawCurrentModel(canvas, current, tint, currentVisual) }
         }
         callbacks?.onModelDrawn?.invoke(current)
         callbacks?.onDrawn?.invoke(this)
@@ -475,14 +475,14 @@ internal class RenderView(
                         trace = trace,
                         modelCommittedNanos = modelCommittedNanos,
                         drawNanos = SystemClock.elapsedRealtimeNanos(),
-                        committedOnMainThread = pendingStateCommittedOnMainThread,
+                        committedOnMainThread = pendingCommitOnMainThread,
                     )
                 } else {
                     null
                 }
             report(
                 (SystemClock.uptimeMillis() - committedAt).coerceAtLeast(0L),
-                pendingStateCommittedOnMainThread,
+                pendingCommitOnMainThread,
                 sample,
             )
         }

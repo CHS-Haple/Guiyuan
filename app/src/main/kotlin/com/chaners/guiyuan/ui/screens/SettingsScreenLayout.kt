@@ -37,7 +37,7 @@ import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
 import com.chaners.guiyuan.ui.components.topBarBackdropSource
 import com.chaners.guiyuan.ui.layout.pageContentPadding
 import com.chaners.guiyuan.ui.layout.pageScrollEffects
-import com.chaners.guiyuan.ui.layout.rememberPageOverscrollCallback
+import com.chaners.guiyuan.ui.layout.rememberOverscrollCallback
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -80,7 +80,7 @@ internal fun SettingsPage(
     val scrollState = if (scrollContent != null) columnState ?: rememberScrollState() else null
     val topBarBackdrop = rememberTopBarBackdrop()
     val railProgress = LocalGlassRailProgress.current
-    val onOverscrollChanged = rememberPageOverscrollCallback(scrollBehavior)
+    val onOverscrollChanged = rememberOverscrollCallback(scrollBehavior)
     val navigationIcon: @Composable () -> Unit = {
         UiTopBarNavigationIcon(onBack = onBack, navigationActions = navigationActions)
     }

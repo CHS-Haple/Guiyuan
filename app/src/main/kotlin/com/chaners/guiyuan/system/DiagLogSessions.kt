@@ -4,7 +4,6 @@ import com.chaners.guiyuan.BuildConfig
 
 // The displayed log session is independent of its LSPosed/logcat transport.
 internal object DiagLogSessions {
-    private const val SESSION_ID_FIELD = "sessionId"
     private const val MODULE_LOADED_MESSAGE = "Module loaded in com.android.systemui"
 
     private data class TaggedSessions(
@@ -19,21 +18,21 @@ internal object DiagLogSessions {
         return if (sessionId != null) {
             retainLatestTaggedSession(lines, tagged, sessionId)
         } else {
-            latestSessionFromLegacyMarkers(lines)
+            legacySessionFromMarkers(lines)
         }
     }
 
     private fun collectTaggedSessions(lines: List<String>): TaggedSessions {
         val events = lines.mapIndexedNotNull { index, line ->
-            if ("sessionId=" in line) {
+            if ("${DiagProtocol.SESSION_ID}=" in line) {
                 DiagProtocol.parse(line)
-                    ?.takeIf { event -> event.fields[SESSION_ID_FIELD] != null }
+                    ?.takeIf { event -> event.fields[DiagProtocol.SESSION_ID] != null }
                     ?.let { event -> index to event }
             } else null
         }
         val firstIndex = mutableMapOf<String, Int>()
         events.forEach { (index, event) ->
-            event.fields[SESSION_ID_FIELD]?.let { id ->
+            event.fields[DiagProtocol.SESSION_ID]?.let { id ->
                 firstIndex.getOrPut(id) { index }
             }
         }
@@ -52,12 +51,12 @@ internal object DiagLogSessions {
             ) {
                 false
             } else {
-                val first = event.fields[SESSION_ID_FIELD]?.let { id -> tagged.firstIndex[id] }
+                val first = event.fields[DiagProtocol.SESSION_ID]?.let { id -> tagged.firstIndex[id] }
                 first != null && (latestStart == null || first > latestStart.first)
             }
         }
         return (failedNewGeneration ?: latestStart ?: tagged.events.lastOrNull())
-            ?.second?.fields?.get(SESSION_ID_FIELD)
+            ?.second?.fields?.get(DiagProtocol.SESSION_ID)
     }
 
     private fun retainLatestTaggedSession(
@@ -68,7 +67,7 @@ internal object DiagLogSessions {
         val start = tagged.firstIndex[sessionId] ?: return lines
         val stale = tagged.events.asSequence()
             .filter { (index, event) ->
-                index >= start && event.fields[SESSION_ID_FIELD] != sessionId
+                index >= start && event.fields[DiagProtocol.SESSION_ID] != sessionId
             }
             .map { it.first }
             .toSet()
@@ -79,7 +78,7 @@ internal object DiagLogSessions {
             }
     }
 
-    private fun latestSessionFromLegacyMarkers(lines: List<String>): List<String> {
+    private fun legacySessionFromMarkers(lines: List<String>): List<String> {
         val buildToken = "build=" + BuildConfig.BUILD_ID
         val buildAnchor =
             lines.indexOfLast { line ->

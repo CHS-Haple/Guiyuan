@@ -1,11 +1,11 @@
 package com.chaners.guiyuan.ui.screens
 
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -20,11 +20,9 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassMotion
-import com.chaners.guiyuan.ui.glass.glassOnActionBar
+import top.yukonga.miuix.kmp.glass.glass
 import com.chaners.guiyuan.ui.glass.glassShadow
-import top.yukonga.miuix.kmp.material.withUnderlayBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.chaners.guiyuan.ui.glass.actionBarUnderlayMaterial
 
 /** The search geometry stays fixed while only the surface transitions with page overlap. */
 @Composable
@@ -45,9 +43,8 @@ internal fun Os4SearchSurface(
         label = "os4SearchPressOverlay",
     ) { if (it) 1f else 0f }
     val pressedOverlay = GlassTopAppBarDefaults.buttonPressedOverlay()
-    val shape = GlassShape(GlassSearchOverlayDefaults.BarHeight / 2)
-    val underlayMaterial = actionBarUnderlayMaterial()
-    val material = GlassSearchOverlayDefaults.material().withUnderlayBlur(underlayMaterial)
+    val shape = rememberSquircleShape(remember { GlassShape(GlassSearchOverlayDefaults.BarHeight / 2) })
+    val material = GlassSearchOverlayDefaults.material()
     val glassAvailable = backdrop != null && isRuntimeShaderSupported()
     val showGlass = remember(materialProgress) { derivedStateOf { materialProgress.value > 0.001f } }
     Box(
@@ -55,7 +52,7 @@ internal fun Os4SearchSurface(
             .glassShadow(shape, GlassSearchOverlayDefaults.shadow()) {
                 if (glassAvailable) materialProgress.value else 0f
             }
-            .clip(CircleShape),
+            .clip(shape),
     ) {
         Box(Modifier.matchParentSize().background(MiuixTheme.colorScheme.surfaceContainerHigh))
         if (glassAvailable && backdrop != null && showGlass.value) {
@@ -63,19 +60,18 @@ internal fun Os4SearchSurface(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer { alpha = materialProgress.value.coerceIn(0f, 1f) }
-                    .glassOnActionBar(
+                    .glass(
                         backdrop = backdrop,
                         shape = shape,
-                        alpha = 1f,
                         material = material,
-                        underlayMaterial = underlayMaterial,
                         stroke = GlassSearchOverlayDefaults.stroke(),
+                        shading = false,
                     ),
             )
         }
         if (overlayAlpha != null) {
             Box(
-                Modifier.matchParentSize().clip(CircleShape).drawBehind {
+                Modifier.matchParentSize().clip(shape).drawBehind {
                     drawRect(pressedOverlay.copy(alpha = pressedOverlay.alpha * overlayAlpha.value.coerceIn(0f, 1f)))
                 },
             )

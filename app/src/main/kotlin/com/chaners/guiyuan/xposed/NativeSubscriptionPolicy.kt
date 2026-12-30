@@ -4,7 +4,7 @@ import com.chaners.guiyuan.xposed.NativePresentationResolver.ActiveBindingResolu
 import com.chaners.guiyuan.xposed.NativePresentationResolver.Mode
 
 internal object NativeSubscriptionPolicy {
-    internal fun selectNetworkTypeSubscriptionId(
+    internal fun selectNetworkTypeSubId(
         effectiveDataSubscriptionId: Int?,
         presentationRootSubscriptionId: Int?,
         boundSubscriptionIds: Collection<Int>,

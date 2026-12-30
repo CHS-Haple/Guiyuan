@@ -260,7 +260,7 @@ class CcTransitionGlyphTintTest {
     }
 
     @Test
-    fun followSystemParticipantsUseLiveNativeTintWhileCustomTintUsesOptionalTransition() {
+    fun systemTintIsLiveAndCustomTintCanTransition() {
         val policy = CcTintPolicy
         val source = 0xff202020.toInt()
         val target = 0xffeeeeee.toInt()

@@ -29,7 +29,7 @@ internal object NativeStatusObserver {
 
     private inline fun reportEvent(message: () -> String) {
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onEvent?.invoke(message())
+            diagnostics?.takeIf { it.isDetailedDiagEnabled() }?.onEvent?.invoke(message())
         }
     }
 
@@ -38,15 +38,15 @@ internal object NativeStatusObserver {
 
     private const val HOME_MANAGER_CLASS =
         "com.android.systemui.statusbar.phone.ui.DarkIconManager"
-    private const val STATUS_BAR_ICON_CONTROLLER_IMPL_CLASS =
+    private const val ICON_CONTROLLER_IMPL_CLASS =
         "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl"
     private const val STATUS_BAR_ICON_VIEW_CLASS =
         "com.android.systemui.statusbar.StatusBarIconView"
-    private const val HOME_MANAGER_REGISTERED_SOURCE = "homeManagerRegistered"
+    private const val HOME_MANAGER_REG_SOURCE = "homeManagerRegistered"
 
     private const val HOME_ICON_ADDED_HOOK_ID =
         "combinedstatus.nativeNetworkSuppression.homeIconAdded"
-    private const val HOME_MANAGER_REGISTERED_HOOK_ID =
+    private const val HOME_MANAGER_REG_HOOK_ID =
         "combinedstatus.nativeNetworkSuppression.homeManagerRegistered"
     // Retain the existing Hook ID even though this is now observation-only.
     private const val STATUS_ICON_VISIBILITY_HOOK_ID =
@@ -67,7 +67,7 @@ internal object NativeStatusObserver {
     private var airplaneSlotAccessor: Method? = null
     private var statusIconVisibleAccessor: Method? = null
     private var statusIconSourceAccessor: Method? = null
-    private var statusIconStaticColorAccessor: Method? = null
+    private var iconStaticColorAccessor: Method? = null
     private var vpnContract: VpnIconNativeContract? = null
     private var vpnController: WeakReference<Any>? = null
     // Receipt identity prevents older failures from erasing newer equal-valued delivery.
@@ -112,7 +112,7 @@ internal object NativeStatusObserver {
                         method.returnType == Icon::class.java
                 }
                 ?.apply { isAccessible = true }
-        statusIconStaticColorAccessor =
+        iconStaticColorAccessor =
             statusBarIconView.methods
                 .firstOrNull { method ->
                     method.name == "getStaticDrawableColor" &&
@@ -145,7 +145,7 @@ internal object NativeStatusObserver {
             )
         val statusBarIconController =
             Class.forName(
-                STATUS_BAR_ICON_CONTROLLER_IMPL_CLASS,
+                ICON_CONTROLLER_IMPL_CLASS,
                 false,
                 classLoader,
             )
@@ -203,8 +203,8 @@ internal object NativeStatusObserver {
             created +=
                 module
                     .hook(addIconGroup)
-                    .setId(HOME_MANAGER_REGISTERED_HOOK_ID)
-                    .intercept(homeManagerRegisteredHooker())
+                    .setId(HOME_MANAGER_REG_HOOK_ID)
+                    .intercept(homeManagerRegHooker())
             created +=
                 module
                     .hook(airplaneVisibility)
@@ -244,7 +244,7 @@ internal object NativeStatusObserver {
         airplaneSlotAccessor = null
         statusIconVisibleAccessor = null
         statusIconSourceAccessor = null
-        statusIconStaticColorAccessor = null
+        iconStaticColorAccessor = null
         vpnContract = null
         vpnController = null
         activeManager = null
@@ -324,7 +324,7 @@ internal object NativeStatusObserver {
         airplaneSlotAccessor = null
         statusIconVisibleAccessor = null
         statusIconSourceAccessor = null
-        statusIconStaticColorAccessor = null
+        iconStaticColorAccessor = null
         vpnContract = null
         NativeIslandEvidence.resetCaches()
         NativeStatusTintResolver.resetCaches()
@@ -401,7 +401,7 @@ internal object NativeStatusObserver {
             }
         }
 
-    private fun homeManagerRegisteredHooker(): Hooker =
+    private fun homeManagerRegHooker(): Hooker =
         Hooker { chain ->
             val result = chain.proceed()
             observeAfterNative(result, { reportObservationFailure("managerRegistered", it) }) {
@@ -409,7 +409,7 @@ internal object NativeStatusObserver {
                 if (manager?.javaClass?.name == HOME_MANAGER_CLASS) {
                     synchronized(this) {
                         val pendingHost = pendingObservationHost?.get()
-                        val pendingSource = pendingObservationSource ?: HOME_MANAGER_REGISTERED_SOURCE
+                        val pendingSource = pendingObservationSource ?: HOME_MANAGER_REG_SOURCE
                         if (
                             pendingHost != null &&
                             NativeParticipantAccess.managerFor(pendingHost) === manager
@@ -479,7 +479,7 @@ internal object NativeStatusObserver {
 
     // Both initial tint rebasing and observer delivery use the same native witnesses.
     private fun readTintEvidence(group: ViewGroup?): TintEvidence {
-        val peer = group?.let { NativeStatusIconEvidence.resolveAppliedStatusIconTint(it, statusIconStaticColorAccessor) }
+        val peer = group?.let { NativeStatusIconEvidence.resolveAppliedStatusIconTint(it, iconStaticColorAccessor) }
         val anchor = group?.let(NativeStatusTintResolver::resolveTintAnchorView)
         val locationAware = NativeStatusTintResolver.resolveLocationAwareManagerTint(activeManager, anchor)
         val managerFallback = NativeStatusTintResolver.resolveManagerFallbackTint(activeManager)
@@ -487,7 +487,7 @@ internal object NativeStatusObserver {
     }
 
     @Synchronized
-    fun currentAppliedStatusIconTint(): Int? =
+    fun appliedStatusIconTint(): Int? =
         readTintEvidence(activeGroup?.get()).applied(lastDelivery.presentation.appliedTint)
 
     private fun refreshStatusPresentationLocked(
@@ -532,7 +532,7 @@ internal object NativeStatusObserver {
         tint: TintEvidence,
     ) {
         SysUiPresentationRuntime.emitPassiveDiagnostic {
-            val emit = diagnostics?.takeIf { it.isDetailedDiagnosticsEnabled() }?.onStatusPresentation
+            val emit = diagnostics?.takeIf { it.isDetailedDiagEnabled() }?.onStatusPresentation
             if (emit != null) {
                 val authority = when {
                     tint.locationAware != null -> "dispatcher-location-aware"
@@ -580,7 +580,7 @@ internal object NativeStatusObserver {
 
     @Synchronized
     internal fun currentStatusIconTint(group: ViewGroup): Int? =
-        NativeStatusIconEvidence.resolveAppliedStatusIconTint(group, statusIconStaticColorAccessor)
+        NativeStatusIconEvidence.resolveAppliedStatusIconTint(group, iconStaticColorAccessor)
 
     private fun clearSessionLocked() {
         failedObservations.clear()

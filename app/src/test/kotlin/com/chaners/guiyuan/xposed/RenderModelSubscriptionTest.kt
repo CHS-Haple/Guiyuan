@@ -158,7 +158,7 @@ class RenderModelSubscriptionTest {
     }
 
     @Test
-    fun dualSignalOptInRequiresAuthoritativeUnambiguousSlotsAndTwoNativeSubscriptions() {
+    fun dualSignalOptInRequiresVerifiedSlotsAndTwoSubscriptions() {
         val source = snapshot(
             wifi = StatusStateStore.WifiState.Hidden,
             mobile = mapOf(

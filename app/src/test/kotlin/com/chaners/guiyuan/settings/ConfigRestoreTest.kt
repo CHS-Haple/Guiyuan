@@ -121,7 +121,7 @@ class ConfigRestoreTest {
     }
 
     @Test
-    fun failureInFeatureRollbackDoesNotPreventVisualRollbackOrHideOriginalCause() {
+    fun featureRollbackFailureKeepsVisualRollbackAndCause() {
         val cause = IOException(TEST_FEATURE_WRITE)
         var visualRolledBack = false
         val thrown =

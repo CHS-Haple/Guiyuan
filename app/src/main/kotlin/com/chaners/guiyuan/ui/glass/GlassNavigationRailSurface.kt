@@ -54,7 +54,7 @@ internal fun Modifier.railPanelSurfaceModifier(
             shadow = GlassShadows.Float,
             shading = false,
             fallback = if (surface.backdrop == null || !isRuntimeShaderSupported()) {
-                Modifier.clip(shape).background(MiuixTheme.colorScheme.surfaceContainer)
+                Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
             } else {
                 null
             },

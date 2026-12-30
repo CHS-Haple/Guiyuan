@@ -219,7 +219,7 @@ internal data class VisualCfg(
     @SerialName("leftRightBottomCharging")
     val bothSidesBottomCharging: Boolean = false,
     @SerialName("leftRightBottomInfoScale") // B1750 backup field stays readable.
-    val bothSidesActivityScale: Float = BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT,
+    val bothSidesActivityScale: Float = BOTH_SIDES_INFO_SCALE_DEFAULT,
     @SerialName("leftRightActivityOffsetY")
     val bothSidesActivityOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     @SerialName("leftRightChargingOffsetY")
@@ -240,11 +240,11 @@ internal data class VisualCfg(
     val topChargingIconFollowsBatteryColor: Boolean = true,
     val fillFollowsRetract: Boolean = true,
     val ccTintTransition: Boolean = true,
-    val topTextScale: Float = BATTERY_TOP_TEXT_SCALE_DEFAULT,
-    val topTextWeight: Int = BATTERY_TOP_TEXT_WEIGHT_DEFAULT,
+    val topTextScale: Float = TOP_TEXT_SCALE_DEFAULT,
+    val topTextWeight: Int = TOP_TEXT_WEIGHT_DEFAULT,
     val topOffsetY: Float = topOffsetYDefault(layout),
     val wifiOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
-    val mobileTypeOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
+    val mobileTypeOffsetY: Float = mobileTypeOffsetDefault(layout),
     @SerialName("dualDefaultOffsetY") // Backward-compatible V1 backup field.
     val curvedSignalDotOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     @SerialName("dualDuoOffsetY") // Backward-compatible V1 backup field.
@@ -253,7 +253,7 @@ internal data class VisualCfg(
     @SerialName("leftRightSignalDotOffsetY")
     val bothSidesSignalDotOffsetY: Float = NETWORK_TOP_OFFSET_DEFAULT,
     val topChargingIconScale: Float =
-        BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT,
+        TOP_CHARGE_ICON_SCALE_DEFAULT,
     val combinedScale: Float = COMBINED_SCALE_DEFAULT,
     val outerWeightScale: Float = OUTER_WEIGHT_SCALE_DEFAULT,
     val wifiScale: Float = WIFI_SIZE_SCALE_DEFAULT,
@@ -265,7 +265,7 @@ internal data class VisualCfg(
     val mobileTypeWeight: Int = MOBILE_TYPE_WEIGHT_DEFAULT,
     val typography: FontSelection = FontSelection(),
     val wifiStandardMode: WifiStandardMode = WifiStandardMode.OFF,
-    val wifiStandardScale: Float = WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+    val wifiStandardScale: Float = WIFI_STANDARD_SCALE_DEFAULT,
     val wifiStandardWeight: Int = WIFI_STANDARD_WEIGHT_DEFAULT,
     val vpnNetworkColor: Int? = null,
     val vpnNetworkLastColor: Int? = null,
@@ -336,7 +336,7 @@ private fun VisualCfg.normalizedReadoutAndNetwork(): VisualCfg =
             topTextScale.finiteIn(
                 BATTERY_TOP_TEXT_SCALE_MIN,
                 BATTERY_TOP_TEXT_SCALE_MAX,
-                BATTERY_TOP_TEXT_SCALE_DEFAULT,
+                TOP_TEXT_SCALE_DEFAULT,
             ),
         topTextWeight =
             topTextWeight.coerceIn(
@@ -345,12 +345,14 @@ private fun VisualCfg.normalizedReadoutAndNetwork(): VisualCfg =
             ),
         topOffsetY =
             topOffsetY.finiteIn(
-                BATTERY_TOP_VERTICAL_OFFSET_MIN,
-                BATTERY_TOP_VERTICAL_OFFSET_MAX,
+                BATTERY_TOP_OFFSET_Y_MIN,
+                BATTERY_TOP_OFFSET_Y_MAX,
                 topOffsetYDefault(layout),
             ),
         wifiOffsetY = wifiOffsetY.normalizedNetworkOffset(),
-        mobileTypeOffsetY = mobileTypeOffsetY.normalizedNetworkOffset(),
+        mobileTypeOffsetY = mobileTypeOffsetY.finiteIn(
+            NETWORK_TOP_OFFSET_MIN, NETWORK_TOP_OFFSET_MAX, mobileTypeOffsetDefault(layout),
+        ),
         curvedSignalDotOffsetY = curvedSignalDotOffsetY.normalizedNetworkOffset(),
         mobileTypeBottomOffsetY =
             mobileTypeBottomOffsetY.finiteIn(
@@ -366,17 +368,17 @@ private fun VisualCfg.normalizedSignalsAndBattery(): VisualCfg =
         bothSidesSignalDotOffsetY = bothSidesSignalDotOffsetY.normalizedNetworkOffset(),
         bothSidesActivityScale =
             bothSidesActivityScale.finiteIn(
-                BOTH_SIDES_BOTTOM_INFO_SCALE_MIN,
-                BOTH_SIDES_BOTTOM_INFO_SCALE_MAX,
-                BOTH_SIDES_BOTTOM_INFO_SCALE_DEFAULT,
+                BOTH_SIDES_INFO_SCALE_MIN,
+                BOTH_SIDES_INFO_SCALE_MAX,
+                BOTH_SIDES_INFO_SCALE_DEFAULT,
             ),
         bothSidesActivityOffsetY = bothSidesActivityOffsetY.normalizedNetworkOffset(),
         bothSidesChargingOffsetY = bothSidesChargingOffsetY.normalizedNetworkOffset(),
         topChargingIconScale =
             topChargingIconScale.finiteIn(
-                BATTERY_TOP_CHARGING_ICON_SCALE_MIN,
-                BATTERY_TOP_CHARGING_ICON_SCALE_MAX,
-                BATTERY_TOP_CHARGING_ICON_SCALE_DEFAULT,
+                TOP_CHARGE_ICON_SCALE_MIN,
+                TOP_CHARGE_ICON_SCALE_MAX,
+                TOP_CHARGE_ICON_SCALE_DEFAULT,
             ),
         combinedScale =
             combinedScale.finiteIn(
@@ -402,7 +404,7 @@ private fun VisualCfg.normalizedSymbolDimensions(): VisualCfg =
         wifiWeight = wifiWeight.coerceIn(WIFI_WEIGHT_MIN, WIFI_WEIGHT_MAX),
         wifiStandardWeight = wifiStandardWeight.coerceIn(0, 1000),
         wifiStandardScale = wifiStandardScale.finiteIn(
-            WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SIZE_SCALE_DEFAULT,
+            WIFI_STANDARD_SIZE_SCALE_MIN, WIFI_STANDARD_SIZE_SCALE_MAX, WIFI_STANDARD_SCALE_DEFAULT,
         ),
         airplaneScale =
             airplaneScale.finiteIn(

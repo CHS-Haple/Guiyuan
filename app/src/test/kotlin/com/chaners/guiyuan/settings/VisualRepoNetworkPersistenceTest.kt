@@ -19,7 +19,7 @@ class VisualRepoNetworkPersistenceTest {
 
     @Before
     fun clearPreferences() {
-        context.getSharedPreferences(COMBINED_STATUS_VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(VISUAL_PREFS_NAME, Context.MODE_PRIVATE)
             .edit().clear().commit()
     }
 
@@ -67,6 +67,25 @@ class VisualRepoNetworkPersistenceTest {
         repo.setVpnNetworkColor(0x11223344)
         assertEquals(0xFF223344.toInt(), repo.current().vpnNetworkColor)
         assertNull(repo.current().vpnNetworkLastColor)
+    }
+
+    @Test
+    fun batteryCenteredOffsetDefaultsToThreeAndResetPreservesLayoutIsolation() {
+        val repo = VisualRepo(context)
+        repo.setLayout(ContentLayout.BATTERY_CENTER)
+        assertEquals(3f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setMobileTypeOffsetY(0f)
+        assertEquals(0f, VisualRepo(context).current().mobileTypeOffsetY, 0f)
+        repo.setLayout(ContentLayout.NETWORK_CENTER)
+        assertEquals(0f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setLayout(ContentLayout.BATTERY_CENTER)
+        assertEquals(0f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setMobileTypeOffsetY(Float.NaN)
+        assertEquals(3f, repo.current().mobileTypeOffsetY, 0f)
+        repo.setMobileTypeOffsetY(-2f)
+        repo.resetToDefaults()
+        repo.setLayout(ContentLayout.BATTERY_CENTER)
+        assertEquals(3f, repo.current().mobileTypeOffsetY, 0f)
     }
 
     @Test

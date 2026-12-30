@@ -8,42 +8,42 @@ class SceneControlCenterTest {
     @Test
     fun controlCenterRequiresEligibleSourceAndSettings() {
         assertTrue(
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = true,
                 sourceScene = SourceScene.HOME,
                 keyguardEnabled = false,
             ),
         )
         assertFalse(
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = true,
                 sourceScene = SourceScene.KEYGUARD,
                 keyguardEnabled = false,
             ),
         )
         assertTrue(
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = true,
                 sourceScene = SourceScene.KEYGUARD,
                 keyguardEnabled = true,
             ),
         )
         assertFalse(
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = true,
                 sourceScene = SourceScene.UNKNOWN,
                 keyguardEnabled = true,
             ),
         )
         assertFalse(
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = false,
                 sourceScene = SourceScene.HOME,
                 keyguardEnabled = true,
             ),
         )
         assertFalse(
-            SceneCcPolicy.controlCenterProjectionEligible(
+            SceneCcPolicy.ccProjectionEligible(
                 featureEnabled = false,
                 sourceScene = SourceScene.KEYGUARD,
                 keyguardEnabled = true,

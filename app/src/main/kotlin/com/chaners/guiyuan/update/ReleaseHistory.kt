@@ -1,17 +1,7 @@
 package com.chaners.guiyuan.update
 
-import org.json.JSONArray
-import org.json.JSONException
-
 internal data class HistoricalReleaseNote(val tag: String, val notes: String) {
     val version: String get() = tag.removePrefix("v")
-}
-
-internal data class ReleaseHistoryPage(val entries: List<HistoricalReleaseNote>, val count: Int)
-
-internal sealed interface ReleaseHistoryFetch {
-    data class Success(val entries: List<HistoricalReleaseNote>) : ReleaseHistoryFetch
-    data class Failed(val failure: ReleaseCheck.Failed) : ReleaseHistoryFetch
 }
 
 internal fun compareReleaseVersions(first: String, second: String): Int? {
@@ -30,24 +20,7 @@ internal fun needsReleaseHistory(installed: String, latest: String): Boolean {
     return a[0] != b[0] || a[1] != b[1] || b[2] - a[2] != 1
 }
 
-/** Historical records never supply download metadata or authority. */
-internal fun parseReleaseHistoryPage(json: String): ReleaseHistoryPage? = try {
-    val array = JSONArray(json)
-    val entries = buildList {
-        for (i in 0 until array.length()) {
-            val item = array.getJSONObject(i)
-            if (item.getBoolean("draft") || item.getBoolean("prerelease")) continue
-            val tag = item.getString("tag_name")
-            if (!validReleaseVersion(tag.removePrefix("v"))) continue
-            add(HistoricalReleaseNote(tag, item.optString("body", "").takeUnless { item.isNull("body") }.orEmpty()))
-        }
-    }
-    ReleaseHistoryPage(entries, array.length())
-} catch (_: JSONException) {
-    null
-}
-
-/** A complete scan must contain both ends of the requested release range. */
+/** A complete history must contain both ends of the requested release range. */
 internal fun selectIntermediateReleaseNotes(
     installed: String,
     latest: StableRelease,

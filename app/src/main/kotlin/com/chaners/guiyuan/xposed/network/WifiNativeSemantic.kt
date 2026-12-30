@@ -37,7 +37,7 @@ internal object WifiNativeSemantic {
         val valueType: String,
     )
 
-    fun resolveIconResourceIdAccessor(
+    fun resolveIconResIdAccessor(
         iconResourceClass: Class<*>,
     ): IconResourceIdAccessor {
         listOf("getResId", "getRes").forEach { name ->

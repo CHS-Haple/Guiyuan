@@ -102,7 +102,7 @@ internal fun TopLevelBackHandler(
 
 @Composable
 internal fun TopLevelPager(
-    bindings: TopLevelPagerBindings,
+    bindings: HubPagerBindings,
     railWidth: Dp,
     railProgress: () -> Float,
 ) {
@@ -172,7 +172,7 @@ private fun HubRailPage(
 private fun TopLevelPagerContent(
     page: Int,
     bottom: Dp,
-    bindings: TopLevelPagerBindings,
+    bindings: HubPagerBindings,
 ) {
     val scope = bindings.scope
     val user = bindings.user

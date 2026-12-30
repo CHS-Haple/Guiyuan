@@ -54,7 +54,7 @@ internal fun ObserveReleaseDownload(download: ReleaseDownloadState, show: Boolea
 }
 
 /** The selected footer task is independent of the displayed release article. */
-internal data class ReleaseDownloadActionSelection(
+internal data class DownloadSelection(
     val phase: DownloadPhase,
     val candidate: StableRelease?,
     val separateActive: StableRelease?,
@@ -63,7 +63,7 @@ internal data class ReleaseDownloadActionSelection(
 @Composable
 internal fun ReleaseDownloadActions(
     download: ReleaseDownloadState,
-    selection: ReleaseDownloadActionSelection,
+    selection: DownloadSelection,
     onCheck: (() -> Unit)?,
     onDownload: (StableRelease) -> Unit,
     onDismiss: () -> Unit,
@@ -77,7 +77,7 @@ internal fun ReleaseDownloadActions(
     val performanceBusy = app.performanceSession.busy.collectAsState().value
     var confirmCancel by remember(download.activeId) { mutableStateOf(false) }
     val cancelable = phase.canCancel
-    CancelReleaseDownloadDialog(
+    CancelDownloadDialog(
         show = confirmCancel && cancelable,
         onDismiss = { confirmCancel = false },
         onCancel = {
@@ -111,7 +111,11 @@ internal fun ReleaseDownloadActions(
             DownloadPhase.Idle, DownloadPhase.Failed, DownloadPhase.Missing, DownloadPhase.Unreadable,
             DownloadPhase.VerificationFailed -> {
                 if (phase.canRetry) ReleaseDownloadStatus(state)
-                if (candidate != null) ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, onCheck, onDownload, onDismiss)
+                if (candidate != null) {
+                    val secondary = if (onCheck != null) TaskStageAction(stringResource(R.string.update_check), onCheck)
+                        else TaskStageAction(stringResource(R.string.update_later), onDismiss)
+                    ReleaseDownloadButton(candidate, !performanceBusy, phase.canRetry, secondary, onDownload)
+                }
             }
         }
     }
@@ -154,7 +158,7 @@ private val installValidationMessages = setOf(
 )
 
 @Composable
-private fun CancelReleaseDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
+private fun CancelDownloadDialog(show: Boolean, onDismiss: () -> Unit, onCancel: () -> Unit) {
     UiOverlayDialog(
         show = show,
         title = stringResource(R.string.update_cancel_title),
@@ -182,9 +186,8 @@ private fun ReleaseDownloadButton(
     release: StableRelease,
     enabled: Boolean,
     retry: Boolean,
-    onCheck: (() -> Unit)?,
+    secondary: TaskStageAction,
     onDownload: (StableRelease) -> Unit,
-    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val asset = release.asset
@@ -195,8 +198,7 @@ private fun ReleaseDownloadButton(
     val label = if (retry) R.string.update_redownload else R.string.update_download
     val text = stringResource(label, Formatter.formatShortFileSize(context, asset.size))
     TaskStageActionPair(
-        secondary = if (onCheck != null) TaskStageAction(stringResource(R.string.update_check), onCheck)
-            else TaskStageAction(stringResource(R.string.update_later), onDismiss),
+        secondary = secondary,
         primary = TaskStageAction(text, { onDownload(release) }, enabled),
     )
 }

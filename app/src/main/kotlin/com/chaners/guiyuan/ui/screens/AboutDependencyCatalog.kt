@@ -2,10 +2,11 @@ package com.chaners.guiyuan.ui.screens
 
 import com.chaners.guiyuan.BuildConfig
 
-// Keep the distributed license/attribution roster independent of Compose UI rendering.
+// Catalog of direct dependencies and development tools, not a transitive-license inventory.
+// Local source adaptations are attributed separately in third_party/NOTICE.md.
 private const val APACHE_LICENSE_ID = "Apache-2.0"
-private const val ANDROIDX_MAINTAINER = "AndroidX"
-private const val ANDROIDX_UPSTREAM_URL = "https://github.com/androidx/androidx"
+private const val AOSP = "AOSP"
+private const val ANDROIDX_RELEASES = "https://developer.android.com/jetpack/androidx/releases/"
 
 internal data class AboutDependency(
     val name: String,
@@ -35,40 +36,40 @@ internal fun aboutRuntimeDependencies(miuixVersion: String): List<AboutDependenc
             name = "AndroidX Core",
             version = BuildConfig.ANDROIDX_CORE_VERSION,
             license = APACHE_LICENSE_ID,
-            maintainer = ANDROIDX_MAINTAINER,
-            upstreamUrl = ANDROIDX_UPSTREAM_URL,
+            maintainer = AOSP,
+            upstreamUrl = ANDROIDX_RELEASES + "core",
         ),
         AboutDependency(
             name = "AndroidX Activity Compose",
             version = BuildConfig.ACTIVITY_COMPOSE_VERSION,
             license = APACHE_LICENSE_ID,
-            maintainer = ANDROIDX_MAINTAINER,
-            upstreamUrl = ANDROIDX_UPSTREAM_URL,
+            maintainer = AOSP,
+            upstreamUrl = ANDROIDX_RELEASES + "activity",
         ),
         AboutDependency(
             name = "AndroidX Navigation Event Compose",
             version = BuildConfig.NAVIGATION_EVENT_COMPOSE_VERSION,
             license = APACHE_LICENSE_ID,
-            maintainer = ANDROIDX_MAINTAINER,
-            upstreamUrl = ANDROIDX_UPSTREAM_URL,
+            maintainer = AOSP,
+            upstreamUrl = ANDROIDX_RELEASES + "navigationevent",
         ),
         AboutDependency(
             name = "AndroidX DataStore Preferences",
             version = BuildConfig.DATASTORE_PREFERENCES_VERSION,
             license = APACHE_LICENSE_ID,
-            maintainer = ANDROIDX_MAINTAINER,
-            upstreamUrl = ANDROIDX_UPSTREAM_URL,
+            maintainer = AOSP,
+            upstreamUrl = ANDROIDX_RELEASES + "datastore",
         ),
         AboutDependency(
             name = "kotlinx.serialization",
             version = BuildConfig.KOTLINX_SERIALIZATION_CORE_VERSION,
             license = APACHE_LICENSE_ID,
-            maintainer = "Kotlin",
+            maintainer = "JetBrains",
             upstreamUrl = "https://github.com/Kotlin/kotlinx.serialization",
         ),
     )
 
-internal fun aboutCompileTimeDependencies(): List<AboutDependency> =
+internal fun aboutCompileDeps(): List<AboutDependency> =
     listOf(
         AboutDependency(
             name = "libxposed API",
@@ -79,14 +80,28 @@ internal fun aboutCompileTimeDependencies(): List<AboutDependency> =
         ),
     )
 
-internal fun aboutDevelopmentDependencies(): List<AboutDependency> =
+internal fun aboutDevDeps(): List<AboutDependency> =
     listOf(
         AboutDependency(
-            name = "Gradle Wrapper",
+            name = "Gradle",
             version = BuildConfig.GRADLE_VERSION,
             license = APACHE_LICENSE_ID,
             maintainer = "Gradle",
             upstreamUrl = "https://github.com/gradle/gradle",
+        ),
+        AboutDependency(
+            name = "Android Gradle Plugin",
+            version = BuildConfig.AGP_VERSION,
+            license = APACHE_LICENSE_ID,
+            maintainer = AOSP,
+            upstreamUrl = "https://developer.android.com/studio/build",
+        ),
+        AboutDependency(
+            name = "Kotlin Gradle Plugins",
+            version = BuildConfig.KOTLIN_PLUGIN_VERSION,
+            license = APACHE_LICENSE_ID,
+            maintainer = "JetBrains",
+            upstreamUrl = "https://github.com/JetBrains/kotlin",
         ),
         AboutDependency(
             name = "JUnit 4",
@@ -94,5 +109,12 @@ internal fun aboutDevelopmentDependencies(): List<AboutDependency> =
             license = "EPL-1.0",
             maintainer = "junit-team",
             upstreamUrl = "https://github.com/junit-team/junit4",
+        ),
+        AboutDependency(
+            name = "Robolectric",
+            version = BuildConfig.ROBOLECTRIC_VERSION,
+            license = "MIT",
+            maintainer = "Robolectric",
+            upstreamUrl = "https://github.com/robolectric/robolectric",
         ),
     )

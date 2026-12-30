@@ -34,7 +34,7 @@ internal fun pageContentPadding(
 
 /** Keep the offset callback stable for the lifetime of the page's existing scroll owner. */
 @Composable
-internal fun rememberPageOverscrollCallback(behavior: ScrollBehavior): (Float) -> Unit =
+internal fun rememberOverscrollCallback(behavior: ScrollBehavior): (Float) -> Unit =
     remember(behavior) { { offset -> behavior.state.overscrollOffset = offset } }
 
 /** Shared MIUIX modifier order; callers retain their own refresh and haptic eligibility. */

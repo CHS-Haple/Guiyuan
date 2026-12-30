@@ -28,7 +28,7 @@ import top.yukonga.miuix.kmp.glass.GlassTextField
 import com.chaners.guiyuan.ui.components.UiOverlayDialog
 
 // Keep the persisted Unicode code-point limit without owning the IME selection.
-internal val BatterySchemeNameInputTransformation = InputTransformation {
+internal val SchemeNameFilter = InputTransformation {
     val limited = limitCustomSchemeName(asCharSequence().toString())
     if (limited.length < length) replace(limited.length, length, "")
 }
@@ -82,7 +82,7 @@ internal fun BatterySchemeNameForm(
     Column {
         GlassTextField(
             state = name,
-            inputTransformation = BatterySchemeNameInputTransformation,
+            inputTransformation = SchemeNameFilter,
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(R.string.battery_custom_scheme_name),
             useLabelAsPlaceholder = true,

@@ -7,6 +7,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.ViewParent
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
 import com.chaners.guiyuan.xposed.battery.BatterySemanticState
 import com.chaners.guiyuan.settings.FeatureCfg
 import com.chaners.guiyuan.settings.VisualCfg
@@ -19,13 +22,6 @@ import com.chaners.guiyuan.xposed.network.SysUiCarrierMetrics
 import java.lang.ref.WeakReference
 
 internal object HomeRenderSession {
-    private const val BATTERY_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer"
-    private const val BATTERY_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiBatteryMeterView"
-    private const val STATUS_ICON_CONTAINER_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
-
     private const val SOURCE_NATIVE_PRE_DRAW = "native-pre-draw"
 
     private var current: Session? = null
@@ -46,9 +42,10 @@ internal object HomeRenderSession {
     internal class Sinks(
         val onEvent: (String) -> Unit,
         val onLatencySample: ((RuntimeRenderLatencySample) -> Unit)? = null,
-        val isDetailedDiagnosticsEnabled: () -> Boolean = { true },
-        val onPresentationReadinessChanged: ((Boolean, String) -> Unit)? = null,
+        val isDetailedDiagEnabled: () -> Boolean = { true },
+        val onReadinessChanged: ((Boolean, String) -> Unit)? = null,
         val onHomeFrameDrawn: (() -> Unit)? = null,
+        val onHomeFrameVisibilityChanged: (() -> Unit)? = null,
         val onBatteryDrawn: ((RenderModel, Long) -> Unit)? = null,
         val onNativeConfigurationChanged: (() -> Unit)? = null,
     )
@@ -65,18 +62,18 @@ internal object HomeRenderSession {
     fun attach(
         host: Any,
         sinks: Sinks,
-        initialControlCenterAllowsHome: Boolean = true,
+        initialCcAllowsHome: Boolean = true,
         initialTintState: TintState? = null,
         allowLiveTintSeed: Boolean = true,
     ): String? {
         if (retirement.pending != null) return "home-render-release-incomplete"
         val hostView = host as? ViewGroup
             ?: return "host-not-view-group"
-        val batteryContainer = hostView.directNativeChild(BATTERY_CONTAINER_CLASS_NAME) as? ViewGroup
+        val batteryContainer = hostView.directNativeChild(BATTERY_CONTAINER_CLASS) as? ViewGroup
             ?: return "battery-container-missing"
-        val statusIcons = batteryContainer.directNativeChild(STATUS_ICON_CONTAINER_CLASS_NAME) as? ViewGroup
+        val statusIcons = batteryContainer.directNativeChild(MIUI_ICON_CONTAINER_CLASS) as? ViewGroup
             ?: return "status-icons-missing"
-        val batteryView = batteryContainer.directNativeChild(BATTERY_VIEW_CLASS_NAME) as? ViewGroup
+        val batteryView = batteryContainer.directNativeChild(BATTERY_VIEW_CLASS) as? ViewGroup
             ?: return "battery-view-missing"
         val batteryCarrier =
             SysUiCarrierMetrics.resolveView(batteryView)
@@ -93,7 +90,7 @@ internal object HomeRenderSession {
 
         existing?.let { stop(it) }
         val seed = HomeSessionSeed(
-            controlCenterAllowsHome = initialControlCenterAllowsHome,
+            controlCenterAllowsHome = initialCcAllowsHome,
             tintState = initialTintState,
             allowLiveTintSeed = allowLiveTintSeed,
             featureEnabled = FeaturePrefsOwner.current().enabled,
@@ -157,8 +154,8 @@ internal object HomeRenderSession {
     }
 
     @Synchronized
-    fun onControlCenterAuthorityChanged(homeEligible: Boolean) {
-        current?.updateControlCenterHomeEligibility(
+    fun onCcAuthorityChanged(homeEligible: Boolean) {
+        current?.updateCcHomeEligibility(
             homeEligible = homeEligible,
             source = "source-availability",
         )
@@ -184,7 +181,7 @@ internal object HomeRenderSession {
     fun currentTintState(): TintState? = current?.currentTintState()
 
     @Synchronized
-    fun currentTransitionSourceWitness(): TransitionSourceWitness? =
+    fun currentSourceWitness(): TransitionSourceWitness? =
         current?.transitionSourceWitness()
 
     @Synchronized
@@ -223,6 +220,10 @@ internal object HomeRenderSession {
         ) return 0f
         return carrierAlpha.coerceIn(0f, 1f) * iconGroupAlpha.coerceIn(0f, 1f)
     }
+
+    // A recorded overlay display list can still have zero native opacity.
+    internal fun hasVisibleFrame(frameDrawn: Boolean, opacity: Float): Boolean =
+        frameDrawn && opacity > 0f
 
     // A child onLayout can run before SystemUI's parent finishes its traversal.
     // Retire an already verified Home owner only on actual detach, or at the
@@ -279,7 +280,7 @@ internal object HomeRenderSession {
         private val initialTintState = seed.tintState
         private val allowLiveTintSeed = seed.allowLiveTintSeed
         private val nativeViews = HomeNativeAttachment(native)
-        private var lastCompletedDrawElapsedRealtimeMs = 0L
+        private var lastDrawRealtimeMs = 0L
         private var lastDrawnCharging: Boolean? = null
         private var lastDrawnBatterySemantic: BatterySemanticState? = null
         private val probeView =
@@ -308,9 +309,9 @@ internal object HomeRenderSession {
                         }
                     },
                     onDrawn = {
-                        lastCompletedDrawElapsedRealtimeMs = SystemClock.elapsedRealtime()
+                        lastDrawRealtimeMs = SystemClock.elapsedRealtime()
                         if (
-                            !homeFrameDrawnAfterPanel &&
+                            !homeFrameRecorded &&
                             HomeRenderSession.current === this &&
                             resolveOverlayVisible(
                                 featureEnabled, controlCenterAllowsHome, nativeHandoffActive,
@@ -320,7 +321,7 @@ internal object HomeRenderSession {
                             layoutReady &&
                             nativeViews.host.get()?.isShown == true
                         ) {
-                            homeFrameDrawnAfterPanel = true
+                            homeFrameRecorded = true
                             sinks.onHomeFrameDrawn?.invoke()
                         }
                     },
@@ -355,7 +356,7 @@ internal object HomeRenderSession {
         private var tintReady = false
         private var layoutReady = false
         private var lastPresentationReady = false
-        private var homeFrameDrawnAfterPanel = false
+        private var homeFrameRecorded = false
         private val anchorRect = Rect()
         private val observedAnchorRect = Rect()
         private var deferredNativeAnchor = false
@@ -399,7 +400,10 @@ internal object HomeRenderSession {
                     featureEnabled && !moveFailed &&
                     nativeViews.host.get()?.isAttachedToWindow == true
                 ) {
+                    val wasVisible = hasVisibleFrame(homeFrameRecorded, probeView.alpha)
                     nativeViews.syncNativeIconOpacity(probeView)
+                    val visibilityChanged =
+                        wasVisible != hasVisibleFrame(homeFrameRecorded, probeView.alpha)
                     val resolved = nativeViews.resolveNativeAnchor(observedAnchorRect)
                     val frameChanged = nativeViews.host.get()?.let(::anchorFrameChanged) == true
                     // Recheck an interrupted native layout even when the
@@ -412,6 +416,11 @@ internal object HomeRenderSession {
                         // No new target: retire this receipt without touching the View
                         // or restarting an existing native MOVE.
                         moveReceipt.take()
+                    }
+                    // An opacity-only native change can reuse the recorded
+                    // display list without another RenderView.onDraw.
+                    if (visibilityChanged && HomeRenderSession.current === this) {
+                        sinks.onHomeFrameVisibilityChanged?.invoke()
                     }
                 }
                 true
@@ -478,13 +487,13 @@ internal object HomeRenderSession {
             )
         }
 
-        fun updateControlCenterHomeEligibility(
+        fun updateCcHomeEligibility(
             homeEligible: Boolean,
             source: String,
         ) {
             if (Looper.myLooper() !== Looper.getMainLooper()) {
                 nativeViews.host.get()?.post {
-                    updateControlCenterHomeEligibility(
+                    updateCcHomeEligibility(
                         homeEligible = homeEligible,
                         source = source,
                     )
@@ -496,7 +505,7 @@ internal object HomeRenderSession {
                 return
             }
             controlCenterAllowsHome = homeEligible
-            if (!homeEligible) homeFrameDrawnAfterPanel = false
+            if (!homeEligible) homeFrameRecorded = false
             if (SandboxHost.active()) update(StatusStateStore.snapshot())
             if (homeEligible) layoutProbe("control-center-return")
             val visible = applyResolvedVisibility()
@@ -517,7 +526,7 @@ internal object HomeRenderSession {
                 tintReady &&
                 layoutReady &&
                 probeView.visibility == View.VISIBLE &&
-                homeFrameDrawnAfterPanel &&
+                hasVisibleFrame(homeFrameRecorded, probeView.alpha) &&
                 nativeViews.host.get()?.isAttachedToWindow == true &&
                 nativeViews.batteryContainer.get()?.isAttachedToWindow == true &&
                 nativeViews.batteryCarrier.get()?.isAttachedToWindow == true &&
@@ -529,10 +538,10 @@ internal object HomeRenderSession {
             return "renderVisibility=${probeView.visibility}" +
                 " renderShown=${probeView.isShown}" +
                 " renderShownSemantics=overlay-parent-unparented" +
-                " lastCompletedDrawElapsedRealtimeMs=$lastCompletedDrawElapsedRealtimeMs" +
+                " lastCompletedDrawElapsedRealtimeMs=$lastDrawRealtimeMs" +
                 " lastDrawAgeMs=" +
-                (if (lastCompletedDrawElapsedRealtimeMs > 0L) {
-                    SystemClock.elapsedRealtime() - lastCompletedDrawElapsedRealtimeMs
+                (if (lastDrawRealtimeMs > 0L) {
+                    SystemClock.elapsedRealtime() - lastDrawRealtimeMs
                 } else "never") +
                 " renderAlpha=${probeView.alpha}" +
                 " renderBounds=${probeView.left}..${probeView.right}" +
@@ -706,7 +715,7 @@ internal object HomeRenderSession {
         }
 
         private fun layoutProbe(source: String = "native-layout") =
-            PerformanceOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
+            PerfOwnedWorkCounters.measureOwnedWork(OwnedWorkPath.HOME_LAYOUT) { updateAnchorLayout(source) }
 
         private fun updateAnchorLayout(source: String) {
             if (moveFailed) return
@@ -882,12 +891,12 @@ internal object HomeRenderSession {
                     " controlCenterHomeEligible=" + controlCenterAllowsHome +
                     " featureEnabled=" + featureEnabled
             }
-            sinks.onPresentationReadinessChanged?.invoke(ownerReady, source)
+            sinks.onReadinessChanged?.invoke(ownerReady, source)
         }
 
         private inline fun emitEvent(message: () -> String) {
             SysUiPresentationRuntime.emitPassiveDiagnostic {
-                if (sinks.isDetailedDiagnosticsEnabled()) sinks.onEvent(message())
+                if (sinks.isDetailedDiagEnabled()) sinks.onEvent(message())
             }
         }
     }

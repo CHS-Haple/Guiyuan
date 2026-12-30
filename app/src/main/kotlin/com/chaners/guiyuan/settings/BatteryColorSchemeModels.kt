@@ -11,7 +11,7 @@ internal enum class BatteryBuiltInColorScheme(
     val preset: BatteryColorPreset,
 ) {
     HYPEROS(
-        BATTERY_COLOR_SCHEME_HYPEROS_KEY,
+        SCHEME_HYPEROS_KEY,
         BatteryColorPreset.HYPEROS,
     ),
     IOS(
@@ -19,7 +19,7 @@ internal enum class BatteryBuiltInColorScheme(
         BatteryColorPreset.IOS_STYLE,
     ),
     LOW_SATURATION(
-        BATTERY_COLOR_SCHEME_LOW_SATURATION_KEY,
+        SCHEME_LOW_SATURATION_KEY,
         BatteryColorPreset.RECOMMENDED,
     );
 
@@ -127,7 +127,7 @@ internal data class BatteryCustomColorScheme(
 
 @Serializable
 internal data class BatteryColorSchemeLibrary(
-    val activeSchemeKey: String = BATTERY_COLOR_SCHEME_HYPEROS_KEY,
+    val activeSchemeKey: String = SCHEME_HYPEROS_KEY,
     val customSchemes: List<BatteryCustomColorScheme> = emptyList(),
 ) {
     fun customById(id: Int): BatteryCustomColorScheme? =

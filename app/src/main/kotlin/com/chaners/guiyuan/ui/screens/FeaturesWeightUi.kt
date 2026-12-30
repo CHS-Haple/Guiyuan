@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_DEFAULT
+import com.chaners.guiyuan.settings.TOP_TEXT_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.MOBILE_TYPE_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.WIFI_STANDARD_WEIGHT_DEFAULT
 import com.chaners.guiyuan.settings.NativeFontAxis
@@ -25,8 +25,10 @@ internal data class FeatureWeightUi(
     val points: List<Float>?,
     val rangeText: String,
     val nativeDefault: Int? = null,
+    val pending: Boolean = false,
 ) {
     val adjustableRange: IntRange? get() = support?.range
+    val inputRange: IntRange get() = valueRange.start.roundToInt()..valueRange.endInclusive.roundToInt()
 }
 
 @Composable
@@ -58,6 +60,7 @@ internal fun featureWeightUi(
         row = row,
         enabled = enabled,
         nativeDefault = report.nativeWeight,
+        pending = report.state == NativeFontAxis.State.Pending,
         support = support,
         valueRange = range.first.toFloat()..range.last.toFloat(),
         points = points,
@@ -65,6 +68,8 @@ internal fun featureWeightUi(
             stringResource(R.string.font_weight_family_fallback_summary, capabilityText, familyText),
     )
 }
+
+internal fun FeatureWeightUi.inputValue(value: Int): Int = value.coerceIn(inputRange)
 
 internal fun NativeFontAxis.State.adjustableSupport(): FontWeightSupport? = when (this) {
     NativeFontAxis.State.Requested -> FontWeightSupport.Requested
@@ -88,7 +93,7 @@ internal enum class NativeWeightRow(
     @DrawableRes val iconRes: Int,
     val defaultValue: Int,
 ) {
-    BATTERY(R.string.battery_top_text_weight, R.drawable.ic_material_symbol_battery_5_bar, BATTERY_TOP_TEXT_WEIGHT_DEFAULT),
+    BATTERY(R.string.battery_top_text_weight, R.drawable.ic_material_symbol_battery_5_bar, TOP_TEXT_WEIGHT_DEFAULT),
     MOBILE_TYPE(R.string.mobile_type_weight, R.drawable.ic_material_symbol_5g, MOBILE_TYPE_WEIGHT_DEFAULT),
     WIFI_STANDARD(R.string.wifi_standard_weight, R.drawable.ic_guiyuan_wifi_standard, WIFI_STANDARD_WEIGHT_DEFAULT),
 }

@@ -48,7 +48,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal data class PerformanceDetailsData(
     val state: PerformanceState,
     val reportContext: PerformanceReportContext?,
-    val report: PerformanceReportActions,
+    val report: PerfReportActions,
     val deletion: ReportMenuDeletion?,
 )
 
@@ -174,7 +174,7 @@ private fun DetailsPagerOverlay(
         allowDismiss = display.allowDismiss,
         onDismissRequest = actions.onDismiss,
         onDismissFinished = actions.onDismissFinished,
-        startAction = { progressive -> PerformanceDetailClose(progressive, actions.onDismiss) },
+        startAction = { PerformanceDetailClose(actions.onDismiss) },
         endAction = { progressive ->
             PerformanceDetailMore(
                 progressive, report, display.backdrop,

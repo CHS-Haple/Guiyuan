@@ -5,7 +5,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.COLLECTOR_CLASS_ID_FIELD_NAME
+import com.chaners.guiyuan.xposed.NativeStatusInventory.BATTERY_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MIUI_ICON_CONTAINER_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.MOBILE_NETWORK_VIEW_CLASS
+import com.chaners.guiyuan.xposed.NativeStatusInventory.WIFI_VIEW_CLASS
+import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.COLLECTOR_CLASS_ID_FIELD
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.EmitterHooks
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.InstallStageException
 import com.chaners.guiyuan.xposed.network.NetworkNativeHookContract.WifiSeedContract
@@ -49,7 +53,7 @@ internal object SysUiNetworkSource {
     internal data class Diagnostics(
         val onRuntimeFailure: (String, Throwable) -> Unit,
         val onEvent: ((String) -> Unit)?,
-        val isDetailedDiagnosticsEnabled: () -> Boolean,
+        val isDetailedDiagEnabled: () -> Boolean,
     )
 
     const val WIFI_BINDER_CLASS_NAME =
@@ -58,42 +62,36 @@ internal object SysUiNetworkSource {
     const val WIFI_ICON_EMITTER_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder\$bind\$1\$1\$2\$1"
     const val WIFI_ICON_EMIT_METHOD_NAME = "emit"
-    private const val WIFI_ACTIVITY_COLLECTOR_CLASS_NAME =
+    private const val WIFI_ACTIVITY_COLLECTOR_CLASS =
         "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder\$bind\$1\$1\$4\$1"
-    const val WIFI_LOCATION_VIEW_MODEL_CLASS_NAME =
+    const val WIFI_LOCATION_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWifiViewModel"
-    const val HOME_WIFI_VIEW_MODEL_CLASS_NAME =
+    const val HOME_WIFI_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.HomeWifiViewModel"
-    private const val HOME_WIFI_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView"
     private const val WIFI_VIEW_BINDING_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.wifi.ui.binder.MiuiWifiViewBinder\$bind\$2"
-    private const val MODERN_STATUS_BAR_VIEW_CLASS_NAME =
+    private const val MODERN_STATUS_BAR_VIEW_CLASS =
         "com.android.systemui.statusbar.pipeline.shared.ui.view.ModernStatusBarView"
-    private const val MODERN_STATUS_BAR_VIEW_BINDING_CLASS_NAME =
+    private const val MODERN_STATUS_BAR_VIEW_BINDING_CLASS =
         "com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewBinding"
 
     const val MOBILE_BINDER_CLASS_NAME =
         "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder"
-    private const val NATIVE_MOBILE_VIEW_CLASS_NAME =
-        "com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView"
-    private const val NATIVE_HOME_ICON_GROUP_CLASS_NAME =
-        "com.android.systemui.statusbar.views.MiuiStatusIconContainer"
     const val MOBILE_BIND_METHOD_NAME = "bind"
-    const val MOBILE_LOCATION_VIEW_MODEL_CLASS_NAME =
+    const val MOBILE_LOCATION_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.LocationBasedMobileViewModel"
-    const val HOME_MOBILE_VIEW_MODEL_CLASS_NAME =
+    const val HOME_MOBILE_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.HomeMobileIconViewModel"
-    const val MOBILE_ICON_VIEW_MODEL_CLASS_NAME =
+    const val MOBILE_ICON_VM_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MiuiMobileIconViewModel"
-    const val MOBILE_VIEW_LOGGER_CLASS_NAME =
+    const val MOBILE_VIEW_LOGGER_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger"
-    const val MOBILE_SIGNAL_EMITTER_CLASS_NAME =
+    const val MOBILE_SIGNAL_EMITTER_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder\$bind\$1\$1\$4\$2"
-    const val MOBILE_SIGNAL_EMIT_METHOD_NAME = "emit"
-    private const val MOBILE_ACTIVITY_COLLECTOR_CLASS_NAME =
+    const val MOBILE_SIGNAL_EMIT_METHOD = "emit"
+    private const val MOBILE_ACTIVITY_COLLECTOR_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder\$bind\$1\$1\$8\$1"
-    private const val MOBILE_ACTIVITY_VISIBILITY_COLLECTOR_CLASS_NAME =
+    private const val MOBILE_ACTIVITY_VISIBILITY_COLLECTOR_CLASS =
         "com.android.systemui.statusbar.pipeline.mobile.ui.binder.MiuiMobileIconBinder\$bind\$1\$1\$13\$1"
     private const val MOBILE_ACTIVITY_VISIBILITY_CLASS_ID = 4
 
@@ -103,9 +101,9 @@ internal object SysUiNetworkSource {
     private const val WIFI_ICON_HOOK_ID = "combinedstatus.network.wifi.icon"
     private const val WIFI_ACTIVITY_HOOK_ID = "combinedstatus.network.wifi.activity"
     private const val WIFI_STANDARD_PRODUCER_HOOK_ID = "combinedstatus.network.wifi.standardProducer"
-    private const val WIFI_STANDARD_COLLECTOR_HOOK_ID = "combinedstatus.network.wifi.standardCollector"
+    private const val WIFI_STANDARD_COLLECT_HOOK_ID = "combinedstatus.network.wifi.standardCollector"
     private const val COROUTINE_RESUME_METHOD = "invokeSuspend"
-    private const val WIFI_STANDARD_COLLECTOR_CLASS_NAME =
+    private const val WIFI_STANDARD_COLLECTOR_CLASS =
         WIFI_BINDER_CLASS_NAME + "\$bind\$1\$1\$5\$1"
     private const val WIFI_ICON_COLLECTOR_CLASS_ID = 1
     private const val WIFI_SEED_LOG_PREFIX = "networkPipeline wifi seed source="
@@ -114,18 +112,18 @@ internal object SysUiNetworkSource {
     private const val MOBILE_BIND_HOOK_ID = "combinedstatus.network.mobile.bind"
     private const val MOBILE_SIGNAL_HOOK_ID = "combinedstatus.network.mobile.signal"
     private const val MOBILE_ACTIVITY_HOOK_ID = "combinedstatus.network.mobile.activity"
-    private const val MOBILE_ACTIVITY_VISIBILITY_HOOK_ID = "combinedstatus.network.mobile.activityVisibility"
+    private const val MOBILE_ACTIVITY_VIS_HOOK_ID = "combinedstatus.network.mobile.activityVisibility"
 
     private val hookIds = setOf(
         WIFI_BIND_HOOK_ID,
         WIFI_ICON_HOOK_ID,
         WIFI_ACTIVITY_HOOK_ID,
         WIFI_STANDARD_PRODUCER_HOOK_ID,
-        WIFI_STANDARD_COLLECTOR_HOOK_ID,
+        WIFI_STANDARD_COLLECT_HOOK_ID,
         MOBILE_BIND_HOOK_ID,
         MOBILE_SIGNAL_HOOK_ID,
         MOBILE_ACTIVITY_HOOK_ID,
-        MOBILE_ACTIVITY_VISIBILITY_HOOK_ID,
+        MOBILE_ACTIVITY_VIS_HOOK_ID,
     )
 
     private fun callbackFailed(
@@ -198,7 +196,7 @@ internal object SysUiNetworkSource {
         sinks: Sinks,
         diagnostics: Diagnostics,
     ): InstallResult {
-        val (_, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (_, onEvent, isDetailedDiagEnabled) = diagnostics
         val warned = AtomicBoolean(false)
         fun warn(error: Throwable) {
             rethrowFatal(error)
@@ -220,7 +218,7 @@ internal object SysUiNetworkSource {
             }
         val diagnosticEnabled: () -> Boolean = {
             try {
-                isDetailedDiagnosticsEnabled()
+                isDetailedDiagEnabled()
             } catch (error: Throwable) {
                 warn(error)
                 false
@@ -229,7 +227,7 @@ internal object SysUiNetworkSource {
         val guardedDiagnostics =
             diagnostics.copy(
                 onEvent = diagnosticEvent,
-                isDetailedDiagnosticsEnabled = diagnosticEnabled,
+                isDetailedDiagEnabled = diagnosticEnabled,
             )
         val optionalFailures = mutableListOf<InstallFailure>()
         val wifi = installWifi(module, classLoader, sinks, guardedDiagnostics, optionalFailures)
@@ -320,7 +318,7 @@ internal object SysUiNetworkSource {
     ): HookHandle? {
         // The exact HyperOS collector writes its original activity drawable ID to the View tag.
         return runCatching {
-            val collector = Class.forName(WIFI_ACTIVITY_COLLECTOR_CLASS_NAME, false, classLoader)
+            val collector = Class.forName(WIFI_ACTIVITY_COLLECTOR_CLASS, false, classLoader)
             val activityField = collector.getDeclaredField("\$wifiActivity").apply { isAccessible = true }
             val method = collector.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
@@ -362,14 +360,14 @@ internal object SysUiNetworkSource {
                 .intercept(wifiStandardProducerHooker(active, contract, observation, sinks))
         }
         val collector = optionalStandardStage("wifi.standard.hook.collector", failures) {
-            val type = Class.forName(WIFI_STANDARD_COLLECTOR_CLASS_NAME, false, loader)
+            val type = Class.forName(WIFI_STANDARD_COLLECTOR_CLASS, false, loader)
             val field = type.getDeclaredField("\$wifiStandard").apply {
                 check(TextView::class.java.isAssignableFrom(this.type))
                 isAccessible = true
             }
             val method = type.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
-                .setId(WIFI_STANDARD_COLLECTOR_HOOK_ID)
+                .setId(WIFI_STANDARD_COLLECT_HOOK_ID)
                 .intercept(wifiStandardCollectorHooker(active, contract, field, diagnostics) { root, flow ->
                     publish(observation.seedNativeStyle(contract, root, flow))
                 })
@@ -530,11 +528,11 @@ internal object SysUiNetworkSource {
         // binding. The child visibility is written by getInOutVisible()
         // independently of getInOutResId(); neither uses View.isShown.
         val nativeBindingField = atStage("mobile.resolve.visibilityBinding") {
-            Class.forName(MODERN_STATUS_BAR_VIEW_CLASS_NAME, false, classLoader)
+            Class.forName(MODERN_STATUS_BAR_VIEW_CLASS, false, classLoader)
                 .getField("binding").apply { isAccessible = true }
         }
         val nativeShouldVisibleMethod = atStage("mobile.resolve.shouldIconBeVisible") {
-            Class.forName(MODERN_STATUS_BAR_VIEW_BINDING_CLASS_NAME, false, classLoader)
+            Class.forName(MODERN_STATUS_BAR_VIEW_BINDING_CLASS, false, classLoader)
                 .getMethod("getShouldIconBeVisible").apply {
                     check(returnType == Boolean::class.javaPrimitiveType) {
                         "mobile-native-visibility-return-type-mismatch"
@@ -547,13 +545,13 @@ internal object SysUiNetworkSource {
         // replacement. If either cannot be hooked, roll back the mobile
         // branch rather than announcing an incomplete native state owner.
         created += atStage("mobile.hook.activityResource") {
-            val collector = Class.forName(MOBILE_ACTIVITY_COLLECTOR_CLASS_NAME, false, classLoader)
+            val collector = Class.forName(MOBILE_ACTIVITY_COLLECTOR_CLASS, false, classLoader)
             val activityField = collector.getDeclaredField("\$leftInOut").apply { isAccessible = true }
             val method = collector.getDeclaredMethod(COROUTINE_RESUME_METHOD, Any::class.java)
             module.hook(method)
                 .setId(MOBILE_ACTIVITY_HOOK_ID)
                 .intercept(
-                    mobileActivityResourceHooker(
+                    mobileActivityResHooker(
                         active = active,
                         activityField = activityField,
                         visibility = visibility,
@@ -567,15 +565,15 @@ internal object SysUiNetworkSource {
         // Observe its already-applied View state; do not collect a second Flow.
         created += atStage("mobile.hook.activityVisibility") {
             val collector = Class.forName(
-                MOBILE_ACTIVITY_VISIBILITY_COLLECTOR_CLASS_NAME, false, classLoader,
+                MOBILE_ACTIVITY_VISIBILITY_COLLECTOR_CLASS, false, classLoader,
             )
             val imageField = collector.getDeclaredField("\$satellite").apply { isAccessible = true }
-            val classIdField = collector.getDeclaredField(COLLECTOR_CLASS_ID_FIELD_NAME).apply { isAccessible = true }
+            val classIdField = collector.getDeclaredField(COLLECTOR_CLASS_ID_FIELD).apply { isAccessible = true }
             val emitter = EmitterHooks(
-                resolveEmitterMethod(collector, MOBILE_SIGNAL_EMIT_METHOD_NAME), imageField, classIdField,
+                resolveEmitterMethod(collector, MOBILE_SIGNAL_EMIT_METHOD), imageField, classIdField,
             )
             module.hook(emitter.emitMethod)
-                .setId(MOBILE_ACTIVITY_VISIBILITY_HOOK_ID)
+                .setId(MOBILE_ACTIVITY_VIS_HOOK_ID)
                 .intercept(
                     mobileActivityVisibilityHooker(
                         active = active,
@@ -596,7 +594,7 @@ internal object SysUiNetworkSource {
         diagnostics: Diagnostics,
     ): Hooker {
         val onWifiActivity = sinks.onWifiActivity
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         return Hooker { chain ->
             val result = chain.proceed()
             if (active.get()) {
@@ -610,7 +608,7 @@ internal object SysUiNetworkSource {
                         // Capture the native witness before Guiyuan's
                         // update may change presentation or masking.
                         val nativeWitness =
-                            if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                            if (onEvent != null && isDetailedDiagEnabled()) {
                                 optionalNativeRead { NetworkNativeEvidence.nativeActivityObservation(image, result) }
                             } else null
                         onWifiActivity(taggedResId)
@@ -634,7 +632,7 @@ internal object SysUiNetworkSource {
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun mobileActivityResourceHooker(
+    private fun mobileActivityResHooker(
         active: AtomicBoolean,
         activityField: Field,
         visibility: MobileVisibilityContract,
@@ -642,7 +640,7 @@ internal object SysUiNetworkSource {
         diagnostics: Diagnostics,
     ): Hooker {
         val onMobileActivityResource = sinks.onMobileActivityResource
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         return Hooker { chain ->
             val result = chain.proceed()
             if (active.get()) {
@@ -650,9 +648,9 @@ internal object SysUiNetworkSource {
                 val binding = image?.let(::findNativeHomeMobileBinding)
                 if (image != null && binding != null) {
                     try {
-                        val taggedResId = nativeMobileActivityResourceId(image)
+                        val taggedResId = nativeMobileActivityResId(image)
                         val nativeWitness =
-                            if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                            if (onEvent != null && isDetailedDiagEnabled()) {
                                 optionalNativeRead { NetworkNativeEvidence.nativeActivityObservation(image, result) }
                             } else null
                         val rootVisible = visibility.read(binding.root)
@@ -706,7 +704,7 @@ internal object SysUiNetworkSource {
         diagnostics: Diagnostics,
     ): Hooker {
         val onMobileActivityVisibility = sinks.onMobileActivityVisibility
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         return Hooker { chain ->
             val result = chain.proceed()
             if (
@@ -740,8 +738,8 @@ internal object SysUiNetworkSource {
                         callbackFailed("mobile-activity-visibility", error, onRuntimeFailure)
                     }
                 }
-                if (onEvent != null && isDetailedDiagnosticsEnabled()) {
-                    val taggedResId = image?.let(::nativeMobileActivityResourceId)
+                if (onEvent != null && isDetailedDiagEnabled()) {
+                    val taggedResId = image?.let(::nativeMobileActivityResId)
                     optionalNativeRead {
                         onEvent.invoke(
                             "networkPipeline mobile activityVisibility " +
@@ -772,7 +770,7 @@ internal object SysUiNetworkSource {
             }
     }
 
-    private fun nativeMobileActivityResourceId(image: ImageView): Int? =
+    private fun nativeMobileActivityResId(image: ImageView): Int? =
         (image.tag as? Number)?.toInt()?.takeIf { id ->
             id > 0 && image.drawable != null
         }
@@ -831,7 +829,7 @@ internal object SysUiNetworkSource {
                 pair
                     ?.getOrNull(1)
                     ?.takeIf { candidate ->
-                        candidate.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
+                        candidate.javaClass.name == HOME_WIFI_VM_CLASS
                     }
             wifiRoots[root] = WifiBinding(viewModel)
         }
@@ -859,18 +857,18 @@ internal object SysUiNetworkSource {
     fun hotReloadBindingCounts(): Pair<Int, Int> =
         wifiRoots.count { (root, binding) ->
             root.isAttachedToWindow &&
-                binding.viewModel?.javaClass?.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
+                binding.viewModel?.javaClass?.name == HOME_WIFI_VM_CLASS
         } to
             mobileRoots.count { (root, binding) ->
                 root.isAttachedToWindow && binding.subscriptionId != null }
 
     @Synchronized
     fun mobilePresentationBindings(): List<MobilePresentationBinding> {
-        val homeGroup = currentNativeHomeMobileGroup() ?: return emptyList()
+        val homeGroup = nativeHomeMobileGroup() ?: return emptyList()
         return buildList {
             for (index in 0 until homeGroup.childCount) {
                 val root = homeGroup.getChildAt(index) as? ViewGroup ?: continue
-                val id = resolvedHomeMobileSubscription(root, homeGroup) ?: continue
+                val id = resolvedHomeMobileSub(root, homeGroup) ?: continue
                 add(MobilePresentationBinding(root, id))
             }
         }
@@ -950,14 +948,14 @@ internal object SysUiNetworkSource {
     }
 
     /** Seed from the existing native binding before its collector can emit. */
-    private fun deliverWifiSeedBeforeNativeBind(
+    private fun seedWifiBeforeBind(
         root: ViewGroup,
         viewModel: Any?,
         seedContract: WifiSeedContract,
         sinks: Sinks,
         diagnostics: Diagnostics,
     ) {
-        val diagnosticEvent = diagnostics.onEvent?.takeIf { diagnostics.isDetailedDiagnosticsEnabled() }
+        val diagnosticEvent = diagnostics.onEvent?.takeIf { diagnostics.isDetailedDiagEnabled() }
         optionalNativeRead {
             diagnosticEvent?.invoke(
                 "networkPipeline wifi bound " +
@@ -998,7 +996,7 @@ internal object SysUiNetworkSource {
         }
 
         val boundRoot =
-            root?.takeIf { viewModel?.javaClass?.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME }
+            root?.takeIf { viewModel?.javaClass?.name == HOME_WIFI_VM_CLASS }
         // Native bind may emit the icon before returning.
         val pending = boundRoot?.let { WifiBinding(viewModel) }
         val previous =
@@ -1008,7 +1006,7 @@ internal object SysUiNetworkSource {
         var seedFailure: Throwable? = null
         if (boundRoot != null && previous?.viewModel !== viewModel) {
             try {
-                deliverWifiSeedBeforeNativeBind(boundRoot, viewModel, seedContract, sinks, diagnostics)
+                seedWifiBeforeBind(boundRoot, viewModel, seedContract, sinks, diagnostics)
             } catch (error: Throwable) {
                 rethrowFatal(error)
                 seedFailure = error
@@ -1042,7 +1040,7 @@ internal object SysUiNetworkSource {
     private fun nativeWifiViewModel(root: ViewGroup): Any? =
         optionalNativeRead {
             val parentClass = root.javaClass.superclass
-            if (parentClass.name == MODERN_STATUS_BAR_VIEW_CLASS_NAME) {
+            if (parentClass.name == MODERN_STATUS_BAR_VIEW_CLASS) {
                 parentClass.getDeclaredField("binding")
                     .apply { isAccessible = true }
                     .get(root)
@@ -1051,7 +1049,7 @@ internal object SysUiNetworkSource {
                         binding.javaClass.getDeclaredField("\$viewModel")
                             .apply { isAccessible = true }
                             .get(binding)
-                            ?.takeIf { it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME }
+                            ?.takeIf { it.javaClass.name == HOME_WIFI_VM_CLASS }
                     }
             } else {
                 null
@@ -1068,7 +1066,7 @@ internal object SysUiNetworkSource {
         val candidates = wifiRoots.entries.mapNotNull { (root, receipt) ->
             receipt.viewModel?.takeIf {
                 root.isAttachedToWindow && root.windowToken === token &&
-                    it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME
+                    it.javaClass.name == HOME_WIFI_VM_CLASS
             }?.let { root to it }
         }
         return candidates.filter { NativeStatusIdentity.isInSubtree(it.first, host) }.singleOrNull()
@@ -1081,8 +1079,8 @@ internal object SysUiNetworkSource {
         val icons = NativeParticipantAccess.groupFor(host) ?: return null
         val battery = icons.parent as? ViewGroup ?: return null
         if (
-            icons.javaClass.name != NATIVE_HOME_ICON_GROUP_CLASS_NAME ||
-            battery.javaClass.name != "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer" ||
+            icons.javaClass.name != MIUI_ICON_CONTAINER_CLASS ||
+            battery.javaClass.name != BATTERY_CONTAINER_CLASS ||
             battery.parent !== host ||
             icons.childCount > 64
         ) return null
@@ -1091,7 +1089,7 @@ internal object SysUiNetworkSource {
         for (index in 0 until icons.childCount) {
             val root = icons.getChildAt(index) as? ViewGroup ?: continue
             if (
-                root.javaClass.name != HOME_WIFI_VIEW_CLASS_NAME ||
+                root.javaClass.name != WIFI_VIEW_CLASS ||
                 NativeStatusSlots.resourceEntryName(root) != "wifi_combo" ||
                 !root.isAttachedToWindow
             ) continue
@@ -1099,7 +1097,7 @@ internal object SysUiNetworkSource {
             wifi = root
         }
         val root = wifi ?: return null
-        val viewModel = wifiRoots[root]?.viewModel?.takeIf { it.javaClass.name == HOME_WIFI_VIEW_MODEL_CLASS_NAME }
+        val viewModel = wifiRoots[root]?.viewModel?.takeIf { it.javaClass.name == HOME_WIFI_VM_CLASS }
             ?: nativeWifiViewModel(root) ?: return null
         return root to viewModel
     }
@@ -1314,7 +1312,7 @@ internal object SysUiNetworkSource {
     ) {
         // Missing native evidence has no applied delivery/cache transaction.
         if (image == null || semantic == null) return
-        val (onRuntimeFailure, onEvent, isDetailedDiagnosticsEnabled) = diagnostics
+        val (onRuntimeFailure, onEvent, isDetailedDiagEnabled) = diagnostics
         var deliveredKey: String? = null
         try {
             val taggedResId =
@@ -1347,7 +1345,7 @@ internal object SysUiNetworkSource {
             if (changed) {
                 deliveredKey = eventKey
                 deliverWifiSemantic(effective.state, sinks)
-                if (onEvent != null && isDetailedDiagnosticsEnabled()) {
+                if (onEvent != null && isDetailedDiagEnabled()) {
                     optionalNativeRead {
                         onEvent(
                             appliedWifiEventMessage(
@@ -1423,7 +1421,7 @@ internal object SysUiNetworkSource {
         receipt.pending = candidate
         receipt.previous = synchronized(this) { mobileRoots.put(nativeRoot, candidate) }
         receipt.bindingChanged = receipt.previous?.subscriptionId != nextId
-        if (receipt.bindingChanged && diagnostics.onEvent != null && diagnostics.isDetailedDiagnosticsEnabled()) {
+        if (receipt.bindingChanged && diagnostics.onEvent != null && diagnostics.isDetailedDiagEnabled()) {
             receipt.bindingLog = optionalNativeRead {
                 "networkPipeline mobile bound " +
                     "stage=beforeProceed " +
@@ -1481,7 +1479,7 @@ internal object SysUiNetworkSource {
         }
         val boundRoot =
             root?.takeIf {
-                locationViewModel?.javaClass?.name == HOME_MOBILE_VIEW_MODEL_CLASS_NAME
+                locationViewModel?.javaClass?.name == HOME_MOBILE_VM_CLASS
             }
         val receipt = MobileBindReceipt(boundRoot, locationViewModel, iconViewModel)
         var callbackError: Throwable? = null
@@ -1567,7 +1565,7 @@ internal object SysUiNetworkSource {
             1, 2 -> sinks.onPresentationChanged?.invoke()
         }
 
-        if (diagnostics.onEvent != null && diagnostics.isDetailedDiagnosticsEnabled()) {
+        if (diagnostics.onEvent != null && diagnostics.isDetailedDiagEnabled()) {
             receipt.eventLog = optionalNativeRead {
                 "networkPipeline mobile iconEvent " +
                     "phase=beforeProceed " +
@@ -1651,7 +1649,7 @@ internal object SysUiNetworkSource {
             if (group != null && wifiRoots.containsKey(group)) {
                 // A transferred root can carry no VM; the native binding remains its owner.
                 val needsNativeRefresh =
-                    wifiRoots[group]?.viewModel?.javaClass?.name != HOME_WIFI_VIEW_MODEL_CLASS_NAME
+                    wifiRoots[group]?.viewModel?.javaClass?.name != HOME_WIFI_VM_CLASS
                 val nativeViewModel = if (needsNativeRefresh) nativeWifiViewModel(group) else null
                 if (nativeViewModel != null) wifiRoots[group] = WifiBinding(nativeViewModel)
                 return true
@@ -1673,8 +1671,8 @@ internal object SysUiNetworkSource {
         val nativeHome =
             view.isAttachedToWindow &&
                 wifi.isAttachedToWindow &&
-                icons.javaClass.name == NATIVE_HOME_ICON_GROUP_CLASS_NAME &&
-                battery.javaClass.name == "com.android.systemui.statusbar.views.MiuiStatusBatteryContainer" &&
+                icons.javaClass.name == MIUI_ICON_CONTAINER_CLASS &&
+                battery.javaClass.name == BATTERY_CONTAINER_CLASS &&
                 battery.parent === SysUiHostRegistry.current()
         if (nativeHome) {
             nativeWifiViewModel(wifi)?.let { wifiRoots[wifi] = WifiBinding(it) }
@@ -1698,9 +1696,9 @@ internal object SysUiNetworkSource {
         var current: View? = view
         while (current != null) {
             val root = current as? ViewGroup
-            if (root?.javaClass?.name == NATIVE_MOBILE_VIEW_CLASS_NAME) {
-                val homeGroup = currentNativeHomeMobileGroup() ?: return null
-                val id = resolvedHomeMobileSubscription(root, homeGroup) ?: return null
+            if (root?.javaClass?.name == MOBILE_NETWORK_VIEW_CLASS) {
+                val homeGroup = nativeHomeMobileGroup() ?: return null
+                val id = resolvedHomeMobileSub(root, homeGroup) ?: return null
                 return MobilePresentationBinding(root, id)
             }
             // Do not resurrect a stale or non-Home Binder receipt.
@@ -1712,17 +1710,17 @@ internal object SysUiNetworkSource {
 
     // An explicit Binder receipt is a consistency witness. Neither a stale
     // receipt nor a failed native read may invent the owner of a Home signal.
-    private fun resolvedHomeMobileSubscription(root: ViewGroup, group: ViewGroup): Int? {
-        val nativeId = nativeHomeMobileSubscription(root, group)
+    private fun resolvedHomeMobileSub(root: ViewGroup, group: ViewGroup): Int? {
+        val nativeId = nativeHomeMobileSub(root, group)
         val binder = mobileRoots[root]
-        return consistentHomeMobileSubscription(
+        return consistentHomeMobileSub(
             nativeId = nativeId,
             binderObserved = binder != null,
             binderId = binder?.subscriptionId,
         )
     }
 
-    internal fun consistentHomeMobileSubscription(
+    internal fun consistentHomeMobileSub(
         nativeId: Int?,
         binderObserved: Boolean,
         binderId: Int?,
@@ -1731,11 +1729,11 @@ internal object SysUiNetworkSource {
             id >= 0 && (!binderObserved || binderId == id)
         }
 
-    private fun currentNativeHomeMobileGroup(): ViewGroup? {
+    private fun nativeHomeMobileGroup(): ViewGroup? {
         val host = SysUiHostRegistry.current() ?: return null
         val group = NativeParticipantAccess.groupFor(host) ?: return null
         return group.takeIf {
-            it.javaClass.name == NATIVE_HOME_ICON_GROUP_CLASS_NAME &&
+            it.javaClass.name == MIUI_ICON_CONTAINER_CLASS &&
                 it.childCount <= 64
         }
     }
@@ -1749,13 +1747,13 @@ internal object SysUiNetworkSource {
         attached: Boolean,
         directHomeChild: Boolean,
     ): Boolean =
-        className == NATIVE_MOBILE_VIEW_CLASS_NAME &&
+        className == MOBILE_NETWORK_VIEW_CLASS &&
             slot == "mobile" &&
             resourceEntry == "mobile_combo" &&
             attached &&
             directHomeChild
 
-    private fun nativeHomeMobileSubscription(root: ViewGroup, homeGroup: ViewGroup): Int? {
+    private fun nativeHomeMobileSub(root: ViewGroup, homeGroup: ViewGroup): Int? {
         if (!isNativeHomeMobileRootIdentity(
                 className = root.javaClass.name,
                 slot = NativeStatusSlots.slotOf(root),

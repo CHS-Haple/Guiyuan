@@ -6,16 +6,16 @@ internal const val BATTERY_COLOR_SCHEME_PREFIX = "battery_color_scheme_library."
 
 internal fun isBatterySchemeStorageKey(key: String): Boolean =
     key.startsWith(BATTERY_COLOR_SCHEME_PREFIX)
-private const val BATTERY_COLOR_SCHEME_SCHEMA_KEY = BATTERY_COLOR_SCHEME_PREFIX + "schema"
-private const val BATTERY_COLOR_SCHEME_SCHEMA_CURRENT = 1
-internal const val BATTERY_COLOR_SCHEME_ACTIVE_KEY = BATTERY_COLOR_SCHEME_PREFIX + "active"
-private const val BATTERY_COLOR_SCHEME_ORDER_KEY = BATTERY_COLOR_SCHEME_PREFIX + "custom_order"
+private const val SCHEME_SCHEMA_KEY = BATTERY_COLOR_SCHEME_PREFIX + "schema"
+private const val SCHEME_SCHEMA_CURRENT = 1
+internal const val SCHEME_ACTIVE_KEY = BATTERY_COLOR_SCHEME_PREFIX + "active"
+private const val SCHEME_ORDER_KEY = BATTERY_COLOR_SCHEME_PREFIX + "custom_order"
 
 internal object BatterySchemePersistence {
     fun migrateIfNeeded(preferences: SharedPreferences) {
         if (
-            preferences.getInt(BATTERY_COLOR_SCHEME_SCHEMA_KEY, 0) >=
-                BATTERY_COLOR_SCHEME_SCHEMA_CURRENT
+            preferences.getInt(SCHEME_SCHEMA_KEY, 0) >=
+                SCHEME_SCHEMA_CURRENT
         ) return
 
         val base = BatteryBuiltInColorScheme.fromPreset(preferences.readBatteryColorPreset())
@@ -55,19 +55,19 @@ internal object BatterySchemePersistence {
 
     fun readLibrary(preferences: SharedPreferences): BatteryColorSchemeLibrary {
         val order =
-            preferences.getString(BATTERY_COLOR_SCHEME_ORDER_KEY, null)
+            preferences.getString(SCHEME_ORDER_KEY, null)
                 ?.split(',')
                 ?.mapNotNull(String::toIntOrNull)
                 ?.distinct()
-                ?.filter { it in 1..BATTERY_COLOR_SCHEME_CUSTOM_MAX }
+                ?.filter { it in 1..SCHEME_CUSTOM_MAX }
                 .orEmpty()
 
         val customs = order.mapNotNull { readCustom(preferences, it) }
         val rawActive =
             preferences.getString(
-                BATTERY_COLOR_SCHEME_ACTIVE_KEY,
-                BATTERY_COLOR_SCHEME_HYPEROS_KEY,
-            ) ?: BATTERY_COLOR_SCHEME_HYPEROS_KEY
+                SCHEME_ACTIVE_KEY,
+                SCHEME_HYPEROS_KEY,
+            ) ?: SCHEME_HYPEROS_KEY
         val provisional =
             BatteryColorSchemeLibrary(
                 activeSchemeKey = rawActive,
@@ -76,7 +76,7 @@ internal object BatterySchemePersistence {
         return if (provisional.containsKey(rawActive)) {
             provisional
         } else {
-            provisional.copy(activeSchemeKey = BATTERY_COLOR_SCHEME_HYPEROS_KEY)
+            provisional.copy(activeSchemeKey = SCHEME_HYPEROS_KEY)
         }
     }
 
@@ -131,7 +131,7 @@ internal object BatterySchemePersistence {
         }
 
         val custom = library.customByKey(key) ?: run {
-            applyProjection(editor, library, BATTERY_COLOR_SCHEME_HYPEROS_KEY)
+            applyProjection(editor, library, SCHEME_HYPEROS_KEY)
             return
         }
         editor.putString(
@@ -186,10 +186,10 @@ internal fun writeBatterySchemeLibrary(
     library: BatteryColorSchemeLibrary,
 ) {
     editor
-        .putInt(BATTERY_COLOR_SCHEME_SCHEMA_KEY, BATTERY_COLOR_SCHEME_SCHEMA_CURRENT)
-        .putString(BATTERY_COLOR_SCHEME_ACTIVE_KEY, library.activeSchemeKey)
+        .putInt(SCHEME_SCHEMA_KEY, SCHEME_SCHEMA_CURRENT)
+        .putString(SCHEME_ACTIVE_KEY, library.activeSchemeKey)
         .putString(
-            BATTERY_COLOR_SCHEME_ORDER_KEY,
+            SCHEME_ORDER_KEY,
             library.customSchemes.joinToString(",") { it.id.toString() },
         )
     library.customSchemes.forEach { scheme ->

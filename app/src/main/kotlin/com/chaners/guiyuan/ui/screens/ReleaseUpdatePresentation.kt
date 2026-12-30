@@ -82,6 +82,7 @@ private fun checkResultLabel(result: ReleaseCheck, comparison: ReleaseComparison
 private data class ReleaseSheetDisplay(val result: ReleaseCheck?, val cachedRelease: CachedRelease?) {
     val release = (result as? ReleaseCheck.Success)?.release ?: cachedRelease?.release
     val cached = result !is ReleaseCheck.Success && release != null
+    val history = if (result is ReleaseCheck.Success) result.history else cachedRelease?.history
 
     fun downloadCandidate(now: Long): StableRelease? {
         val candidate = (result as? ReleaseCheck.Success)?.release
@@ -120,7 +121,6 @@ internal fun ReleaseUpdateSheet(
             ReleaseSheetLayout(
                 display = display,
                 scroll = scroll,
-                show = show,
                 modifier = Modifier.fillMaxSize().padding(padding)
                     .navigationBarsPadding().padding(bottom = 16.dp),
                 footer = { ReleaseSheetActionSlot(download, display, onDismiss, onRetry) },
@@ -134,7 +134,6 @@ internal fun ReleaseUpdateSheet(
 private fun ReleaseSheetLayout(
     display: ReleaseSheetDisplay,
     scroll: ScrollState,
-    show: Boolean,
     modifier: Modifier,
     footer: @Composable () -> Unit,
 ) {
@@ -142,14 +141,14 @@ private fun ReleaseSheetLayout(
         modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ReleaseSheetBody(display, scroll, show, Modifier.weight(1f))
+        ReleaseSheetBody(display, scroll, Modifier.weight(1f))
         footer()
     }
 }
 
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
-private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, show: Boolean, modifier: Modifier) {
+private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, modifier: Modifier) {
     val canScroll = scroll.canScrollBackward || scroll.canScrollForward
     Box(modifier.fillMaxWidth()) {
         Column(
@@ -169,7 +168,7 @@ private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, 
                 else -> stringResource(R.string.update_changelog)
             }
             ReleaseSheetNotes(display.release, checking = display.result == null, title = notesTitle,
-                show = show, allowHistoryFetch = display.result is ReleaseCheck.Success)
+                history = display.history)
         }
         VerticalScrollBar(
             adapter = rememberScrollBarAdapter(scroll),
@@ -256,7 +255,7 @@ private fun ReleaseSheetActionSlot(
         hasActive = active != null,
         matchesDownloadCandidate = candidate != null && candidate.downloadUrl() != null && (active == null || active.asset == candidate.asset),
     )
-    val selection = ReleaseDownloadActionSelection(
+    val selection = DownloadSelection(
         phase, candidate, active?.takeIf { phase.ownsAction && it.identity != display.release?.identity },
     )
     // The footer owns changes in download/install state, never the scrolling article.

@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -16,7 +15,6 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -27,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.LiquidMode
 import com.chaners.guiyuan.ui.components.liquid.LiquidNavSpec
@@ -45,6 +42,7 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /** Match the independent action icon size in MIUIX's GlassPage example. */
@@ -71,24 +69,37 @@ internal class NavigationActionControls(
     }
 }
 
+/** One presentation for both optical surfaces, derived from the same live controls. */
+private data class NavActionPresentation(
+    val label: String,
+    val icon: VariableSymbol,
+    val enabled: Boolean,
+    val holdDown: Boolean,
+    val onClick: () -> Unit,
+) {
+    @Composable
+    fun IconContent(enabledTint: Color) {
+        Icon(
+            painter = rememberSymbolPainter(icon, defaultSize = NavigationActionIconSize),
+            contentDescription = label,
+            tint = if (enabled) enabledTint else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+        )
+    }
+}
+
 /**
  * OS4 Liquid keeps its own optical surface and interaction; MIUIX owns action layout/transition.
  * This is a separate button, never another destination or a second pager writer.
  */
 @Composable
 private fun LiquidNavigationAction(
-    action: NavigationAction,
     surface: NavigationActionSurface,
     mode: LiquidMode,
-    controls: NavigationActionControls,
-    pressLink: LiquidNavPressLink? = null,
+    presentation: NavActionPresentation,
+    pressLink: LiquidNavPressLink?,
+    interactive: Boolean,
 ) {
-    val isReload = action == NavigationAction.HotReload
-    val label = stringResource(if (isReload) R.string.hot_reload else R.string.feature_search)
-    val icon = if (isReload) MiuixIcons.Symbol.Refresh else MiuixIcons.Symbol.Search
-    val enabled = !isReload || controls.hotReloadEnabled
-    val holdDown = isReload && controls.hotReloadInProgress
-    val onClick = controls.callbackFor(action)
+    val holdDown = presentation.holdDown
     val direction = LocalLayoutDirection.current
     val interactionSource = remember { MutableInteractionSource() }
     val pointerPressed by interactionSource.collectIsPressedAsState()
@@ -123,27 +134,22 @@ private fun LiquidNavigationAction(
             .dropShadow(
                 shape = CircleShape,
                 shadow = Shadow(
-                    radius = 10.dp,
+                    radius = LiquidNavSpec.shadowRadius,
                     color = Color.Black,
                     alpha = if (surface.dark) 0.20f else 0.10f,
                 ),
             )
             .liquidRailSurface(surface.backdrop, CircleShape, mode)
             .clickable(
-                enabled = enabled && !holdDown,
+                enabled = interactive && presentation.enabled && !holdDown,
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick,
+                onClick = presentation.onClick,
             )
             .semantics { role = Role.Button },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(icon, defaultSize = NavigationActionIconSize),
-            contentDescription = label,
-            tint = if (enabled) MiuixTheme.colorScheme.onBackground
-                else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-        )
+        presentation.IconContent(MiuixTheme.colorScheme.onBackground)
     }
 }
 
@@ -155,44 +161,42 @@ internal fun NavigationTrailingAction(
     controls: NavigationActionControls,
     pressLink: LiquidNavPressLink? = null,
     modifier: Modifier = Modifier,
+    interactive: Boolean = true,
 ) {
     val reload = action == NavigationAction.HotReload
-    val label = stringResource(if (reload) R.string.hot_reload else R.string.feature_search)
-    val icon = if (reload) MiuixIcons.Symbol.Refresh else MiuixIcons.Symbol.Search
-    val enabled = !reload || controls.hotReloadEnabled
-    val holdDown = reload && controls.hotReloadInProgress
-    val onClick = controls.callbackFor(action)
-    TooltipBox(text = label, modifier = modifier) {
+    val presentation = NavActionPresentation(
+        label = stringResource(if (reload) R.string.hot_reload else R.string.feature_search),
+        icon = if (reload) MiuixIcons.Symbol.Refresh else MiuixIcons.Symbol.Search,
+        enabled = !reload || controls.hotReloadEnabled,
+        holdDown = reload && controls.hotReloadInProgress,
+        onClick = controls.callbackFor(action),
+    )
+    TooltipBox(text = presentation.label, modifier = modifier) {
         val mode = surface.liquidMode
         if (mode != null) {
             LiquidNavigationAction(
-                action = action,
                 surface = surface,
                 mode = mode,
-                controls = controls,
+                presentation = presentation,
                 pressLink = pressLink,
+                interactive = interactive,
             )
         } else {
             val content: @Composable () -> Unit = {
-                Icon(
-                    painter = rememberSymbolPainter(icon, defaultSize = NavigationActionIconSize),
-                    contentDescription = label,
-                    tint = if (enabled) MiuixTheme.colorScheme.onSurface
-                        else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-                )
+                presentation.IconContent(MiuixTheme.colorScheme.onSurface)
             }
             if (reload) {
                 GlassIconButton(
-                    onClick = { if (enabled && !holdDown) onClick() },
+                    onClick = { if (presentation.enabled && !presentation.holdDown) presentation.onClick() },
                     backdrop = surface.backdrop,
                     size = surface.size,
-                    enabled = enabled,
-                    holdDownState = holdDown,
+                    enabled = presentation.enabled,
+                    holdDownState = presentation.holdDown,
                     content = content,
                 )
             } else {
                 UpstreamGlassIconButton(
-                    onClick = onClick,
+                    onClick = presentation.onClick,
                     backdrop = surface.backdrop,
                     size = surface.size,
                     content = content,

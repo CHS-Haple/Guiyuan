@@ -126,7 +126,7 @@ class StatusStateStoreActivityTest {
     @Test
     fun nativeResourceAbsenceClearsCacheWithoutForgingVisibility() {
         StatusStateStore.restoreHotReloadState(null)
-        val shown = StatusStateStore.updateMobileActivityResource(1, 220, true)
+        val shown = StatusStateStore.updateMobileActivityRes(1, 220, true)
             ?: error("resource collector must publish its native receipt")
         assertEquals(220, shown.mobileActivityResIds[1])
         assertTrue(1 in shown.mobileActivityShownIds)
@@ -136,7 +136,7 @@ class StatusStateStoreActivityTest {
         assertEquals(220, StatusStateStore.snapshot().mobileActivityResIds[1])
 
         // Only the original resource collector's explicit absence clears it.
-        val cleared = StatusStateStore.updateMobileActivityResource(1, null, true)
+        val cleared = StatusStateStore.updateMobileActivityRes(1, null, true)
             ?: error("resource absence must be committed")
         assertNull(cleared.mobileActivityResIds[1])
         assertTrue(1 in cleared.mobileActivityShownIds)
@@ -204,7 +204,7 @@ class StatusStateStoreActivityTest {
     fun pairedMobileReceiptPublishesBothObservationsAndPreservesNoOpIdentity() {
         StatusStateStore.restoreHotReloadState(null)
         val empty = StatusStateStore.snapshot()
-        val first = StatusStateStore.updateMobileActivityResource(3, null, false)
+        val first = StatusStateStore.updateMobileActivityRes(3, null, false)
             ?: error("first paired absence must be committed")
         assertTrue(3 in first.mobileActivityObservedIds)
         assertTrue(3 in first.mobileActivityVisibilityObservedIds)
@@ -212,17 +212,17 @@ class StatusStateStoreActivityTest {
         assertNull(first.mobileActivityResIds[3])
         assertTrue(first === StatusStateStore.snapshot())
         assertTrue(empty.mobileActivityObservedIds.isEmpty())
-        assertNull(StatusStateStore.updateMobileActivityResource(3, 0, false))
-        assertNull(StatusStateStore.updateMobileActivityResource(-1, 220, true))
+        assertNull(StatusStateStore.updateMobileActivityRes(3, 0, false))
+        assertNull(StatusStateStore.updateMobileActivityRes(-1, 220, true))
         assertTrue(first === StatusStateStore.snapshot())
 
-        val shown = StatusStateStore.updateMobileActivityResource(3, 220, true)
+        val shown = StatusStateStore.updateMobileActivityRes(3, 220, true)
             ?: error("paired resource and visibility change must be committed")
         assertEquals(220, shown.mobileActivityResIds[3])
         assertTrue(3 in shown.mobileActivityShownIds)
         assertTrue(shown === StatusStateStore.snapshot())
 
-        val cleared = StatusStateStore.updateMobileActivityResource(3, null, false)
+        val cleared = StatusStateStore.updateMobileActivityRes(3, null, false)
             ?: error("paired resource and visibility clear must be committed")
         assertNull(cleared.mobileActivityResIds[3])
         assertTrue(3 !in cleared.mobileActivityShownIds)

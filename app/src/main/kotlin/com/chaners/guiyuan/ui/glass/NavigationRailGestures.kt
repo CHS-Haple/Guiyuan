@@ -23,7 +23,7 @@ private class RailGestureControl(
     val verticalScrollAvailable: State<Boolean>,
 )
 
-/** One touch's mutable coordinates; the global indicator still belongs to NavigationRailInteraction. */
+/** One touch's mutable coordinates; the global indicator still belongs to NavRailInteraction. */
 private class RailGestureRun(
     val initial: Int,
     var position: Float,

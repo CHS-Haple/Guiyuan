@@ -5,7 +5,10 @@ set -euo pipefail
 # main branch and run after signing an inert, exact-source unsigned APK.
 : "${SIGNED_APK_PATH:?SIGNED_APK_PATH is required}"
 : "${EXPECTED_VERSION_NAME:?EXPECTED_VERSION_NAME is required}"
+: "${EXPECTED_VERSION_CODE:?EXPECTED_VERSION_CODE is required}"
+[[ "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
 : "${HAPLE_CERT_SHA256:?HAPLE_CERT_SHA256 is required}"
+[[ "$HAPLE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]
 
 test -s "$SIGNED_APK_PATH"
 SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
@@ -16,19 +19,19 @@ test -x "$signer" && test -x "$aapt"
 
 signature="$("$signer" verify --verbose --print-certs "$SIGNED_APK_PATH")"
 printf '%s\n' "$signature"
-cert="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' <<< "$signature" | tr '[:upper:]' '[:lower:]')"
-test -n "$cert" && test "$cert" = "$HAPLE_CERT_SHA256"
+# The app owns one fixed signing certificate, not any set containing it.
+signer_count="$(awk -F': ' '/^Number of signers: / {print $NF}' <<< "$signature")"
+test "$signer_count" = 1
+cert="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF}' <<< "$signature" | tr '[:upper:]' '[:lower:]')"
+test "$cert" = "$HAPLE_CERT_SHA256"
 
 badging="$("$aapt" dump badging "$SIGNED_APK_PATH")"
 package="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<< "$badging" | head -n 1)"
 version="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging" | head -n 1)"
 test "$package" = com.chaners.guiyuan
 test "$version" = "$EXPECTED_VERSION_NAME"
-if [[ -n "${EXPECTED_VERSION_CODE:-}" ]]; then
-  [[ "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
-  code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging" | head -n 1)"
-  test "$code" = "$EXPECTED_VERSION_CODE"
-fi
+code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging" | head -n 1)"
+test "$code" = "$EXPECTED_VERSION_CODE"
 
 apkanalyzer="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n 1)"
 test -n "$apkanalyzer" && test -x "$apkanalyzer"

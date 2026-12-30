@@ -10,25 +10,27 @@ internal object FeatureSearchIds {
         R.string.control_center_tint_transition,
         R.string.battery_fill_follow_retract,
     )
-    val layout = intArrayOf(
+    val geometry = intArrayOf(
         R.string.content_layout_title,
-        R.string.dual_signal_title,
-        R.string.single_row_signal_dot_arrangement_title,
-        R.string.dual_row_signal_dot_arrangement_title,
-        R.string.both_sides_activity_title,
-        R.string.both_sides_idle_activity_title,
-        R.string.both_sides_charging_title,
-        R.string.both_sides_activity_size,
-        R.string.both_sides_activity_vertical_offset,
-        R.string.both_sides_charging_vertical_offset,
-        R.string.mobile_type_bottom_offset,
-        R.string.mobile_signal_dot_vertical_offset,
-        R.string.battery_lower_opening_title,
         R.string.combined_size,
-        R.string.outer_weight,
         R.string.wifi_vertical_offset,
         R.string.mobile_type_vertical_offset,
         R.string.top_info_vertical_offset,
+        R.string.mobile_type_bottom_offset,
+        R.string.outer_weight,
+    )
+    val signals = intArrayOf(
+        R.string.single_row_signal_dot_arrangement_title,
+        R.string.dual_signal_title,
+        R.string.dual_row_signal_dot_arrangement_title,
+        R.string.mobile_signal_dot_vertical_offset,
+        R.string.battery_lower_opening_title,
+        R.string.both_sides_activity_title,
+        R.string.both_sides_idle_activity_title,
+        R.string.both_sides_activity_size,
+        R.string.both_sides_activity_vertical_offset,
+        R.string.both_sides_charging_title,
+        R.string.both_sides_charging_vertical_offset,
     )
     val typography = intArrayOf(R.string.font_family_title, R.string.font_weight_mode_title)
     val network = intArrayOf(
@@ -63,7 +65,7 @@ internal object FeatureSearchIds {
         R.string.config_restore_title,
         R.string.restore_feature_defaults,
     )
-    val all = display + layout + typography + network + battery + management
+    val all = geometry + signals + network + battery + typography + display + management
 }
 
 private val cellularTerms = listOf(

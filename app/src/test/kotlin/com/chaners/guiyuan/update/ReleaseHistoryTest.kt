@@ -41,16 +41,15 @@ class ReleaseHistoryTest {
     }
 
     @Test
-    fun historyIgnoresDraftsPrereleasesAndInvalidTags() {
-        val page = parseReleaseHistoryPage("""[
-            {"tag_name":"v1.2.0","draft":false,"prerelease":false,"body":"notes"},
-            {"tag_name":"v2.0.0","draft":true,"prerelease":false,"body":"draft"},
-            {"tag_name":"v2.1.0","draft":false,"prerelease":true,"body":"preview"},
-            {"tag_name":"test","draft":false,"prerelease":false,"body":"other"}
-        ]""")!!
-        assertEquals(4, page.count)
-        assertEquals(listOf(HistoricalReleaseNote("v1.2.0", "notes")), page.entries)
-        assertNull(parseReleaseHistoryPage("{}"))
+    fun manifestHistoryMustBeEarlierUniqueAndInDescendingOrder() {
+        fun history(json: String) = parseManifestHistory(org.json.JSONArray(json), "1.2.1")
+        assertEquals(listOf(HistoricalReleaseNote("v1.2.0", "notes"), HistoricalReleaseNote("v1.1.0", "older")),
+            history("""[{"tag":"v1.2.0","notes":"notes"},{"tag":"v1.1.0","notes":"older"}]"""))
+        assertNull(history("""[{"tag":"v1.2.1","notes":"latest"}]"""))
+        assertNull(history("""[{"tag":"v1.2.0-rc1","notes":"preview"}]"""))
+        assertNull(history("""[{"tag":"v1.1.0","notes":"old"},{"tag":"v1.2.0","notes":"new"}]"""))
+        assertNull(history("""[{"tag":"v1.2.0","notes":"a"},{"tag":"1.2.0","notes":"b"}]"""))
+        assertNull(history("""[{"tag":"v1.2.0","notes":null}]"""))
     }
 
     @Test

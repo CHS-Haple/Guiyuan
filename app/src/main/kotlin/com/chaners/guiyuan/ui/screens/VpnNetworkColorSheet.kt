@@ -22,7 +22,7 @@ internal fun VpnNetworkColorSheet(
     val scrollOffset = remember(scrollState) { { scrollState.value.toFloat() } }
     UiOverlayBottomSheet(
         show = show,
-        modifier = Modifier.fillMaxHeight(BATTERY_COLOR_SHEET_HEIGHT_FRACTION),
+        modifier = Modifier.fillMaxHeight(COLOR_SHEET_HEIGHT_FRACTION),
         title = stringResource(R.string.vpn_network_color),
         backgroundColor = MiuixTheme.colorScheme.surface,
         scrollOffset = scrollOffset,

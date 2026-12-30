@@ -18,6 +18,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.getRoundedCorner
 
@@ -50,7 +51,7 @@ internal fun navigationBottomPadding(): Dp {
 internal fun Modifier.floatingNavBlur(
     backdrop: Backdrop,
 ): Modifier {
-    val shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius)
+    val shape = rememberSquircleShape(RoundedCornerShape(FloatingToolbarDefaults.CornerRadius))
     return textureBlur(
         backdrop = backdrop,
         shape = shape,

@@ -75,7 +75,7 @@ internal fun AboutScreen(
         scrollContent = { padding ->
             AboutPageItems(scroll, padding) {
                 AboutPageContent(env, xposedStatus, actions) {
-                    AboutReleaseCheckPreference(releaseCheck)
+                    AboutReleaseCheckPref(releaseCheck)
                 }
             }
         },

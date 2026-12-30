@@ -2,26 +2,34 @@ package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_MAX
-import com.chaners.guiyuan.settings.BATTERY_TOP_TEXT_WEIGHT_MIN
+import com.chaners.guiyuan.settings.VisualCfg
+import com.chaners.guiyuan.settings.WifiStandardMode
 
 internal data class FeaturesOverlayToggles(
-    val mobileWeight: MutableState<Boolean>,
-    val batteryWeight: MutableState<Boolean>,
-    val wifiStandardWeight: MutableState<Boolean>,
+    val mobileWeight: IntegerEditor,
+    val batteryWeight: IntegerEditor,
+    val wifiStandardWeight: IntegerEditor,
     val reset: MutableState<Boolean>,
     val colors: MutableState<Boolean>,
     val vpnColor: MutableState<Boolean>,
 )
 
 @Composable
-internal fun rememberFeaturesOverlayToggles(): FeaturesOverlayToggles = FeaturesOverlayToggles(
-    mobileWeight = rememberSaveable { mutableStateOf(false) },
-    batteryWeight = rememberSaveable { mutableStateOf(false) },
-    wifiStandardWeight = rememberSaveable { mutableStateOf(false) },
+internal fun rememberFeatureOverlays(visual: VisualCfg): FeaturesOverlayToggles = FeaturesOverlayToggles(
+    mobileWeight = key(visual.layout.persistedValue, visual.typography.family.name, visual.typography.mode.name) {
+        rememberIntegerEditor()
+    },
+    batteryWeight = key(visual.layout.persistedValue, visual.typography.family.name, visual.typography.mode.name) {
+        rememberIntegerEditor()
+    },
+    // Wi-Fi standard weight is global, unlike the battery and mobile profile values.
+    wifiStandardWeight = key(visual.typography.family.name, visual.typography.mode.name) {
+        rememberIntegerEditor()
+    },
     reset = rememberSaveable { mutableStateOf(false) },
     colors = rememberSaveable { mutableStateOf(false) },
     vpnColor = rememberSaveable { mutableStateOf(false) },
@@ -29,7 +37,7 @@ internal fun rememberFeaturesOverlayToggles(): FeaturesOverlayToggles = Features
 
 @Composable
 internal fun FeaturesScreenOverlays(
-    resources: FeaturesScreenResources,
+    resources: FeatureResources,
     backup: FeaturesBackupController,
     toggles: FeaturesOverlayToggles,
 ) {
@@ -72,40 +80,42 @@ internal fun FeaturesScreenOverlays(
 
 @Composable
 private fun FeaturesScreenWeightOverlays(
-    resources: FeaturesScreenResources,
+    resources: FeatureResources,
     toggles: FeaturesOverlayToggles,
 ) {
+    val visual = resources.settings.visual
+    val repo = resources.settings.visualRepo
+    fun currentWeightConfig(profile: Boolean): VisualCfg? {
+        if (!resources.settings.featureRepo.current().enabled) return null
+        return repo.current().takeIf {
+            it.typography == visual.typography && (!profile || it.layout == visual.layout)
+        }
+    }
     FeaturesWeightDialog(
-        show = toggles.mobileWeight.value,
-        model = FeaturesWeightDialogModel(
-            R.string.mobile_type_weight, resources.battery.mobileWeight,
-            resources.settings.visual.mobileTypeWeight, 200..1000,
-        ),
-        onDismiss = { toggles.mobileWeight.value = false },
-        onConfirmed = resources.settings.visualRepo::setMobileTypeWeight,
+        editor = toggles.mobileWeight,
+        weight = resources.battery.mobileWeight,
+        onConfirmed = { value ->
+            if (currentWeightConfig(profile = true) != null) repo.setMobileTypeWeight(value)
+        },
     )
     val wifi = resources.battery.wifiStandardWeight
     FeaturesWeightDialog(
-        show = toggles.wifiStandardWeight.value && wifi.enabled,
-        model = FeaturesWeightDialogModel(
-            R.string.wifi_standard_weight, wifi,
-            resources.settings.visual.wifiStandardWeight.takeIf { it != 0 } ?: wifi.nativeDefault ?: 400,
-            1..1000,
-        ),
-        onDismiss = { toggles.wifiStandardWeight.value = false },
-        onConfirmed = { value -> resources.settings.visualRepo.setWifiStandardWeight(
-            if (value == wifi.nativeDefault) 0 else value,
-        ) },
+        editor = toggles.wifiStandardWeight,
+        weight = wifi,
+        onConfirmed = { value ->
+            val current = currentWeightConfig(profile = false)
+            if (current != null && current.wifiStandardMode != WifiStandardMode.OFF) {
+                repo.setWifiStandardWeight(if (value == wifi.nativeDefault) 0 else value)
+            }
+        },
     )
     FeaturesWeightDialog(
-        show = toggles.batteryWeight.value,
-        model = FeaturesWeightDialogModel(
-            R.string.battery_top_text_weight,
-            resources.battery.batteryWeight,
-            resources.settings.visual.topTextWeight,
-            BATTERY_TOP_TEXT_WEIGHT_MIN..BATTERY_TOP_TEXT_WEIGHT_MAX,
-        ),
-        onDismiss = { toggles.batteryWeight.value = false },
-        onConfirmed = resources.settings.visualRepo::setTopTextWeight,
+        editor = toggles.batteryWeight,
+        weight = resources.battery.batteryWeight.let {
+            it.copy(enabled = it.enabled && visual.showTopReadout)
+        },
+        onConfirmed = { value ->
+            if (currentWeightConfig(profile = true)?.showTopReadout == true) repo.setTopTextWeight(value)
+        },
     )
 }

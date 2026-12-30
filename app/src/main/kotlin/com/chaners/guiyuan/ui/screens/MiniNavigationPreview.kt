@@ -48,7 +48,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val MiniNavigationViewportHeight = 76.dp
+private val MiniNavViewportHeight = 76.dp
 
 @Composable
 internal fun MiniNavigationPreview(
@@ -56,7 +56,7 @@ internal fun MiniNavigationPreview(
     dark: Boolean,
 ) {
     val shaderSupported = isRuntimeShaderSupported()
-    val presentation = rememberMiniNavigationPresentation(appearance, shaderSupported)
+    val presentation = rememberMiniNavPresentation(appearance, shaderSupported)
     val displayed = if (
         appearance.navStyle == presentation.style && appearance.navEnabled == presentation.enabled
     ) appearance else appearance.copy(navStyle = presentation.style, navEnabled = presentation.enabled)
@@ -100,9 +100,9 @@ internal fun MiniNavigationPreview(
         bottomPadding = liquidBottomSpace,
     ) {
         when {
-            standardNav -> MiniStandardNavigationPreview(displayed.navContent, glassNavigation)
-            liquidBackdrop != null -> MiniLiquidNavigationPreview(displayed.navContent, displayed.liquidMode, dark, liquidBackdrop, entrance)
-            else -> MiniFloatingNavigationPreview(displayed.navContent, miuixBackdrop)
+            standardNav -> MiniStandardNavPreview(displayed.navContent, glassNavigation)
+            liquidBackdrop != null -> MiniLiquidNavPreview(displayed.navContent, displayed.liquidMode, dark, liquidBackdrop, entrance)
+            else -> MiniFloatingNavPreview(displayed.navContent, miuixBackdrop)
         }
     }
 }
@@ -178,7 +178,7 @@ private fun MiniPreviewFrame(
 }
 
 @Composable
-private fun MiniLiquidNavigationPreview(
+private fun MiniLiquidNavPreview(
     content: NavContent,
     liquidMode: LiquidMode,
     dark: Boolean,
@@ -209,7 +209,7 @@ private fun MiniLiquidNavigationPreview(
 }
 
 @Composable
-private fun MiniFloatingNavigationPreview(
+private fun MiniFloatingNavPreview(
     content: NavContent,
     miuixBackdrop: LayerBackdrop?,
 ) {
@@ -242,7 +242,7 @@ private fun MiniFloatingNavigationPreview(
 }
 
 @Composable
-private fun MiniStandardNavigationPreview(content: NavContent, glassNavigation: Boolean) {
+private fun MiniStandardNavPreview(content: NavContent, glassNavigation: Boolean) {
     val showLabel = !glassNavigation || content == NavContent.IconAndText
     NavigationBar(
         color = MiuixTheme.colorScheme.surface,
@@ -274,7 +274,7 @@ private fun MiniNavViewport(
                 ),
             )
         val bottomPx = bottomPadding.roundToPx()
-        val minHeightPx = (MiniNavigationViewportHeight + bottomPadding).roundToPx()
+        val minHeightPx = (MiniNavViewportHeight + bottomPadding).roundToPx()
         val viewportHeight = maxOf(minHeightPx, placeable.height + bottomPx)
         layout(constraints.maxWidth, viewportHeight) {
             placeable.placeRelative(

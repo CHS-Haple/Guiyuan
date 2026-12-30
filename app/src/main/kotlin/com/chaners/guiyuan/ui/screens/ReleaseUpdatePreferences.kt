@@ -67,7 +67,7 @@ internal fun rememberReleaseUpdateIcon() =
     rememberSymbolPainter(MiuixIcons.Symbol.Update, weight = SymbolWeights.Demibold)
 
 @Composable
-internal fun AboutReleaseCheckPreference(check: AboutReleaseCheck) {
+internal fun AboutReleaseCheckPref(check: AboutReleaseCheck) {
     BasicComponent(
         title = stringResource(R.string.update_title),
         summary = stringResource(R.string.update_about_summary),
@@ -77,7 +77,7 @@ internal fun AboutReleaseCheckPreference(check: AboutReleaseCheck) {
 }
 
 @Composable
-internal fun AutomaticReleaseUpdatePreference() {
+internal fun AutoUpdateCheckPref() {
     val updates = (LocalContext.current.applicationContext as GyApplication).releaseUpdates
     SwitchPreference(
         title = stringResource(R.string.update_auto),

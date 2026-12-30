@@ -264,7 +264,7 @@ class RenderModelUnavailableTest {
     }
 
     @Test
-    fun nativeActivityIsWithdrawnDuringRecoveryOrNoSimEvenWhenPreviouslyVisible() {
+    fun visibleNativeActivityWithdrawnOnRecoveryOrNoSim() {
         val observed =
             snapshot(
                 wifi = StatusStateStore.WifiState.Hidden,
