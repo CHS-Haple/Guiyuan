@@ -34,34 +34,42 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - **布局可视化**
 
-  内容布局与单卡、双卡信号点排列新增静态效果图，直观展示不同布局和信号排列的区别。
+  内容布局新增静态移动网络效果图，直观展示三种内容布局的区别。
+
+  单卡、双卡信号点排列采用图示选项，便于比较不同排列方式。
 
 #### 优化
 
 - **功能设置**
 
-  按尺寸与位置、信号排列、网络、电池、字体、显示与过渡、配置管理重新组织功能页及搜索结果，优先展示内容布局和常用调节项。
+  按尺寸与位置、信号排列、网络、电池、字体、显示与过渡、配置管理重新组织功能页及搜索结果。
+
+  将内容布局和常用尺寸调节项置于首位，按照单卡排列、双卡开关、双卡排列的顺序组织信号设置。
 - **电量数字居中**
 
   移动网络制式的上下偏移默认设为 +3，同步更新对应效果图，保留已保存的自定义值。
 - **软件更新**
 
-  通过正式发布的静态更新信息获取版本和历史日志，减少 GitHub 匿名 API 限额对更新检查的影响，保留安装包完整性和签名校验。
-- **导航与交互**
+  通过正式发布的静态更新信息获取版本和历史日志，减少 GitHub 匿名 API 限额对更新检查的影响。
 
-  优化悬浮导航栏的玻璃轮廓、按钮进出动画和触控状态，改善横屏及宽屏下侧边导航栏的安全区适配。
-- **界面与滚动**
+  保留原有更新检查设置和安装包完整性、签名校验机制。
+- **界面与交互**
 
-  改善搜索框与结果列表的间距及背景材质，优化顶栏渐进模糊与底部弹层按钮样式，并调整渐进模糊设置图标。
-- **引导与帮助**
+  优化悬浮导航栏的玻璃轮廓、按钮进出动画和触控状态。
 
-  完善重要提示，统一帮助弹窗标题。
-- **第三方依赖**
+  改善横屏及宽屏下侧边导航栏和搜索框的间距、安全区适配。
 
-  校正依赖的分类、版本、许可及来源。
+  优化搜索框与顶栏的玻璃材质及背景捕获，统一顶栏渐进模糊和底部弹层操作按钮样式。
+- **引导与关于**
+
+  完善首次使用的重要提示，统一帮助弹窗标题，调整顶栏渐进模糊设置图标。
+
+  校正第三方依赖的分类、版本、许可及来源。
 - **内部实现**
 
-  精简重复逻辑及冗长命名，统一诊断字段，完善构建及安装包身份校验。
+  精简重复逻辑及冗长命名，统一诊断字段。
+
+  完善构建验证流程及安装包身份校验。
 
 #### 修复
 
@@ -88,8 +96,11 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
 - **Visual layout choices**
 
-  Static illustrations for content layouts and single-/dual-SIM signal-dot
-  arrangements make their visual differences easier to compare.
+  Add static mobile-network illustrations to show the differences between the
+  three content layouts.
+
+  Illustrate single- and dual-SIM signal-dot arrangements to make them easier
+  to compare.
 
 #### Improved
 
@@ -97,8 +108,10 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
   Reorganize the feature page and search results into size and position, signal
   arrangement, network, battery, fonts, display and transitions, and
-  configuration management, prioritizing content layout and frequently used
-  controls.
+  configuration management.
+
+  Prioritize content layout and frequently used size controls. Order signal
+  settings as single-SIM arrangement, dual-SIM toggle and dual-SIM arrangement.
 - **Battery-centered layout**
 
   Default the mobile network type's vertical offset to +3 and update the
@@ -106,27 +119,28 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 - **Software updates**
 
   Retrieve release metadata and earlier notes from a static official release
-  asset, reducing the impact of GitHub's anonymous API rate limits. Retain APK
-  integrity and signing checks.
-- **Navigation and interactions**
+  asset, reducing the impact of GitHub's anonymous API rate limits.
 
-  Refine floating navigation Glass contours, action transitions and touch
-  states, and improve rail safe areas in landscape and wide windows.
-- **Interface and scrolling**
+  Retain update-check settings, APK integrity verification and signature checks.
+- **Interface and interactions**
 
-  Refine search field and result-list spacing and material, improve
-  progressive app-bar blur and bottom sheet action styling, and adjust the
-  progressive blur setting icon.
-- **Onboarding and help**
+  Refine floating navigation Glass contours, action transitions and touch states.
 
-  Clarify important first-run notices and unify help-popup headings.
-- **Third-party dependencies**
+  Improve rail and search spacing and safe areas in landscape and wide windows.
+
+  Refine search and app-bar Glass materials and backdrop capture, and align
+  progressive app-bar blur and bottom sheet action styling.
+- **Onboarding and About**
+
+  Clarify important first-run notices, unify help-popup headings and adjust the
+  progressive app-bar blur setting icon.
 
   Correct dependency categories, versions, licenses and sources.
 - **Internal implementation**
 
-  Simplify redundant logic and verbose names, unify diagnostic fields and
-  strengthen build and APK identity verification.
+  Simplify redundant logic and verbose names, and unify diagnostic fields.
+
+  Strengthen build verification and APK identity validation.
 
 #### Fixed
 
