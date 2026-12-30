@@ -76,7 +76,6 @@
     <string name="battery_top_readout_summary">Show the current battery level as a number. The ring makes room automatically.</string>
     <string name="battery_top_text_size">Number size</string>
     <string name="battery_top_text_weight">Number font weight</string>
-    <string name="battery_top_vertical_offset">Vertical offset (+ up / − down)</string>
     <string name="battery_top_charging_icon_position">Top charging icon position</string>
     <string name="battery_charging_position_left">Left of number</string>
     <string name="battery_charging_position_right">Right of number</string>
