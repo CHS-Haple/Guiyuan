@@ -25,8 +25,9 @@ class ReleaseNotesLayoutTest {
 
     @Test
     fun uncategorizedAndMultilineNotesKeepEntrySpacing() {
-        assertEquals(0.dp, releaseNoteGap(null, "Intro"))
-        assertEquals(16.dp, releaseNoteGap("Intro", "Following note"))
-        assertEquals(16.dp, releaseNoteGap("Intro", "# Not a heading\nbody"))
+        val intro = "Intro"
+        assertEquals(0.dp, releaseNoteGap(null, intro))
+        assertEquals(16.dp, releaseNoteGap(intro, "Following note"))
+        assertEquals(16.dp, releaseNoteGap(intro, "# Not a heading\nbody"))
     }
 }
