@@ -52,11 +52,13 @@ import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
  * apply to an open submenu.
  * The secondary backdrop combines the scene backdrop with a recording of the primary popup,
  * excluding the secondary itself. Keep the supplied scene backdrop outside both popup layers.
- * [onDismissFinished] fires when both primary and secondary exit transitions have completed.
+ * [opened] is the host owner’s accepted open session, even before its first visible frame.
+ * [onDismissFinished] fires after both primary and secondary exits, including a session canceled before drawing.
  */
 @Composable
 fun BoxScope.GlassIconDropdownMenu(
     show: Boolean,
+    opened: Boolean,
     onDismissRequest: () -> Unit,
     anchor: GlassPopupAnchor,
     anchorContent: @Composable () -> Unit,
@@ -98,17 +100,12 @@ fun BoxScope.GlassIconDropdownMenu(
         label = "glassCascadeVisibility",
     )
     val latestOnDismissFinished by rememberUpdatedState(onDismissFinished)
-    // A newly mounted PopupLayout starts with show=false until its opening effect runs.
-    // Only an actual opened session may complete an exit and retire the host.
-    var hasShown by remember { mutableStateOf(false) }
-    LaunchedEffect(show) {
-        if (show) {
-            hasShown = true
-        } else if (hasShown) {
+    // The host may accept and close a session before this popup commits a visible frame.
+    LaunchedEffect(opened, show) {
+        if (opened && !show) {
             submenu = false
             // Both popups own separate exit transitions; neither may unmount the other.
             snapshotFlow { !anchor.contentHidden && !submenuPresent }.first { it }
-            hasShown = false
             latestOnDismissFinished?.invoke()
         }
     }
@@ -223,8 +220,10 @@ fun BoxScope.GlassIconDropdownMenu(
                 materialAnchor = anchor,
                 sizing = sizing.copy(minWidth = primaryWidth),
                 onDismissFinished = {
-                    submenuPresent = false
-                    submenuPathState.value = null
+                    if (!submenuShown) {
+                        submenuPresent = false
+                        submenuPathState.value = null
+                    }
                 },
             ) {
                 submenuItem?.let { parent ->
