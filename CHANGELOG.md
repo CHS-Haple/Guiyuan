@@ -82,7 +82,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 #### 版本说明
 
-MIUIX RC07 仍有特定 Adreno 830 Vulkan 兼容性问题待修复，归元未使用已报告的渲染路径。
+MIUIX RC07 在部分搭载骁龙 8 至尊版的设备上可能导致应用闪退。归元未使用已知会触发该问题的渲染方式，已在小米 15 Pro 上通过测试。若遇到闪退，请反馈设备型号及系统版本。
 
 ### English
 
@@ -150,8 +150,9 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
 #### Version notes
 
-A specific Adreno 830 Vulkan compatibility issue in MIUIX RC07 remains open.
-Guiyuan does not use the reported rendering path.
+MIUIX RC07 may cause app crashes on some Snapdragon 8 Elite devices.
+Guiyuan does not use the known triggering rendering path and has passed testing
+on Xiaomi 15 Pro. If a crash occurs, please report the device model and OS version.
 
 ## [1.2.2] - 2026-12-26
 
