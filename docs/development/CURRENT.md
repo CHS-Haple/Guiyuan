@@ -175,9 +175,9 @@ tested device, not all devices or HyperOS 4.0.100.
 - Progressive top-bar material and menu/popup ownership follow the pinned
   implementation, retaining native title slots and popup Back lifecycle.
   The progressive-blur switch applies to app bars and eligible Sheet headers,
-  including onboarding. All seven app Sheet callers supply actual scroll
-  offsets; layout and action material use that same preference, and dim
-  remains native. Fixed headers use ordinary actions.
+  including onboarding. All app Sheet callers supply actual scroll offsets;
+  layout and action material use that same preference, and dim remains native.
+  Fixed and progressive headers use the native GlassIconButton context.
   Eligible scrollable lists feed MIUIX's explicit elastic offset into the bar
   without a second overscroll engine; refresh/Sheet retain their owners.
   Battery Colors uses upstream `GlassCard` defaults inside `GlassBottomSheet`
@@ -204,9 +204,14 @@ tested device, not all devices or HyperOS 4.0.100.
   explanation. The native transform owns bounds, material, Back and exit;
   no inline expansion or separate tooltip animation. Required-document cards
   follow native ArrowPreference arrow geometry while keeping their click label.
-  Controlled search follows the upstream public dimensions and muted-colour
-  contract. Liquid bar content determines its measured height (54 dp minimum);
-  the lens and capture layers only occupy those actual bounds. The independent
+  Controlled search follows public dimensions, material and muted-colour
+  selection. The Hub captures its solid page background with one native
+  recording layer; the maintainer confirmed the search tint artifact no
+  longer reproduced in signed B2121 ([#2315][search-capture]). This is
+  focused device evidence, not a blanket GPU qualification. The maintainer
+  also accepted the numeric editors, wide navigation and Sheets in B2121.
+  Liquid bar content determines its measured height (54 dp minimum); the lens
+  and capture layers only occupy those actual bounds. The independent
   action remains 54 dp. Liquid uses the position spring's instantaneous
   velocity for optical deformation and a bounded continuous outer-edge
   handoff for action clearance. Wide Rail keeps its own morph/press motion;
@@ -242,3 +247,4 @@ not separate current baselines.
 
 [stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.2
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
+[search-capture]: https://github.com/CHS-Haple/Guiyuan/pull/2315

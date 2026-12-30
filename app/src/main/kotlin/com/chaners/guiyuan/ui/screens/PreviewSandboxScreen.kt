@@ -28,9 +28,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
+import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.VisualRepo
 import com.chaners.guiyuan.settings.FeatureRepo
 import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
@@ -64,6 +66,7 @@ internal fun PreviewSandboxScreen(
     )
 
     val choices = previewSandboxOptions()
+    val batteryEditor = rememberIntegerEditor()
 
     val scrollState = rememberScrollState()
     val dockLayout = remember(scrollState) { SandboxDockLayout(scrollState) }
@@ -131,13 +134,20 @@ internal fun PreviewSandboxScreen(
                 Box(Modifier.fillMaxWidth().onSizeChanged { dockLayout.previewHeightPx = it.height }) {
                     SandboxPrimarySection(state, renderModel, visual)
                 }
-                previewSandboxRows(display, choices, visual, actions)
+                previewSandboxRows(display, choices, visual, actions, batteryEditor)
             }
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(scrollState),
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
                 trackPadding = contentPadding,
                 topAppBarScrollBehavior = scrollBehavior,
+            )
+            IntegerInputDialog(
+                editor = batteryEditor,
+                model = previewBatteryRange.inputModel(stringResource(R.string.home_preview_battery_level_title)),
+                onConfirm = { value ->
+                    if (value != state.batteryPercent) actions.battery.onBatteryPercentChange(value)
+                },
             )
          }
     }

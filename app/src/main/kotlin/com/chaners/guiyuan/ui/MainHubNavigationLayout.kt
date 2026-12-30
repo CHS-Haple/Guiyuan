@@ -4,19 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import com.chaners.guiyuan.settings.Appearance
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.chaners.guiyuan.settings.NavStyle
 import com.chaners.guiyuan.ui.components.liquid.rememberLiquidNavBackdrop
 import com.chaners.guiyuan.ui.components.requiresTextureBackdrop
+import com.chaners.guiyuan.ui.glass.glassWindowInsets
+import com.chaners.guiyuan.ui.glass.glassRailInsets
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -57,15 +54,12 @@ internal fun rememberHubNavigationLayout(appearance: Appearance): HubNavigationL
     val navBackdrop = miuixBackdrop.takeIf { miuixMaterialActive }
     // Reserve the rail's physical panel width and margins plus a usable phone-width page.
     // Use the actual window, not orientation or device classification, for foldable/split-screen.
-    val railSafePadding = WindowInsets.systemBars
-        .union(WindowInsets.captionBar)
-        .union(WindowInsets.displayCutout)
-        .asPaddingValues()
-    val railStartInset = railSafePadding.calculateStartPadding(LocalLayoutDirection.current)
-    val railEndInset = railSafePadding.calculateEndPadding(LocalLayoutDirection.current)
-    val railTopInset = railSafePadding.calculateTopPadding()
-    val railBottomInset = railSafePadding.calculateBottomPadding()
-    val railVerticalInsets = railTopInset + railBottomInset
+    val safeInsets = glassWindowInsets()
+    val railSafePadding = safeInsets.asPaddingValues()
+    val glassRailPadding = safeInsets.glassRailInsets().asPaddingValues()
+    val railStartInset = glassRailPadding.calculateStartPadding(LocalLayoutDirection.current)
+    val railEndInset = glassRailPadding.calculateEndPadding(LocalLayoutDirection.current)
+    val railVerticalInsets = glassRailPadding.calculateTopPadding() + glassRailPadding.calculateBottomPadding()
     val railContentWidth = GlassNavigationRailDefaults.ExpandedWidth +
         GlassNavigationRailDefaults.Margin * 2 + railStartInset
     val liquidBackdrop =
