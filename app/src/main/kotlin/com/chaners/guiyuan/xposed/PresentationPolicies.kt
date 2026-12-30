@@ -54,26 +54,37 @@ internal object SteadyPeerMirrorPolicy {
 // expansion, even if the QS_FAKE projection has locally failed native.
 // Only native fraction zero returns Home ownership.
 internal object CcHomeHandoffPolicy {
-    // Repeated native zero callbacks after Home is already restored must not
-    // hide and reveal the overlay in the same callback.
-    fun awaitNativeZeroCommit(
+    // A visible panel at zero is either opening or returning to Home.
+    // Only the latter may retire FAKE after a visible Home frame.
+    enum class ZeroBoundary { NONE, AWAITING_NATIVE, RETURNED }
+
+    fun zeroBoundary(
+        previous: ZeroBoundary,
         nativePanelVisible: Boolean,
         previousFraction: Float,
         currentFraction: Float,
         ccOwnedBeforeCallback: Boolean,
-    ): Boolean =
-        nativePanelVisible &&
-            currentFraction == 0f &&
-            (previousFraction > 0f || ccOwnedBeforeCallback)
+    ): ZeroBoundary = when {
+        !nativePanelVisible || currentFraction != 0f -> ZeroBoundary.NONE
+        previousFraction > 0f || ccOwnedBeforeCallback -> ZeroBoundary.AWAITING_NATIVE
+        else -> previous
+    }
 
     fun yieldToNativePanel(
         nativePanelVisible: Boolean,
         nativeExpansion: Float,
-        nativeZeroAwaitingCommit: Boolean = false,
+        zeroBoundary: ZeroBoundary = ZeroBoundary.NONE,
     ): Boolean =
         nativePanelVisible &&
-            (nativeZeroAwaitingCommit ||
+            (zeroBoundary == ZeroBoundary.AWAITING_NATIVE ||
                 (nativeExpansion.isFinite() && nativeExpansion > 0f))
+
+    inline fun keepFakeVisual(
+        nativePanelVisible: Boolean,
+        zeroBoundary: ZeroBoundary,
+        homeCanDraw: () -> Boolean,
+    ): Boolean =
+        nativePanelVisible && (zeroBoundary != ZeroBoundary.RETURNED || !homeCanDraw())
 }
 
 internal object VisualMaskPolicy {

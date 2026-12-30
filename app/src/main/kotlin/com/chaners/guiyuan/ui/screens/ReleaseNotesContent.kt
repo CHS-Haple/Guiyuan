@@ -19,6 +19,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.chaners.guiyuan.BuildConfig
@@ -109,41 +110,42 @@ internal fun ReleaseSheetNotes(
 /** GitHub release notes are inert text, not remote HTML, images or active links. */
 @Composable
 private fun ReleaseNotesArticle(paragraphs: List<String>) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         if (paragraphs.isEmpty()) {
             Text(stringResource(R.string.update_no_notes), style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         } else {
-            paragraphs.forEach { paragraph -> ReleaseNoteParagraph(paragraph) }
+            paragraphs.forEachIndexed { index, paragraph ->
+                val gap = releaseNoteGap(paragraphs.getOrNull(index - 1), paragraph)
+                if (gap > 0.dp) Spacer(Modifier.height(gap))
+                ReleaseNoteParagraph(paragraph)
+            }
         }
     }
 }
 
+private fun String.isReleaseNoteHeading(): Boolean = startsWith("#") && !contains('\n')
+
+/** Keep category headings closer to their content than to the preceding category. */
+internal fun releaseNoteGap(previous: String?, current: String): Dp = when {
+    previous == null -> 0.dp
+    current.isReleaseNoteHeading() -> 24.dp
+    previous.isReleaseNoteHeading() -> 8.dp
+    else -> 16.dp
+}
+
+internal val ReleaseNoteBodyGap = 6.dp
+
 @Composable
 private fun ReleaseNoteParagraph(paragraph: String) {
-    val isHeading = paragraph.startsWith("#") && !paragraph.contains('\n')
+    val isHeading = paragraph.isReleaseNoteHeading()
     val isBullet = paragraph.startsWith("- ") || paragraph.startsWith("• ")
     val text = if (isHeading) paragraph.trimStart('#').trimStart() else if (isBullet) paragraph.drop(2) else paragraph
-    val emphasisWeight = FontWeight.SemiBold
-    val spans = remember(text, emphasisWeight) {
-        buildAnnotatedString {
-            val emphasis = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`")
-            var offset = 0
-            emphasis.findAll(text).forEach { token ->
-                append(text.substring(offset, token.range.first))
-                val bold = token.groups[1]?.value
-                if (bold != null) withStyle(SpanStyle(fontWeight = emphasisWeight)) { append(bold) }
-                else append(token.groups[2]?.value.orEmpty())
-                offset = token.range.last + 1
-            }
-            append(text.substring(offset))
-        }
-    }
     val bodyStyle = MiuixTheme.textStyles.body2.copy(lineHeight = 1.5f.em)
     val bodyColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     if (isHeading) {
         Text(
-            spans,
+            releaseNoteSpans(text),
             modifier = Modifier.semantics { heading() },
             style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
             color = MiuixTheme.colorScheme.onSurface,
@@ -155,7 +157,27 @@ private fun ReleaseNoteParagraph(paragraph: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (isBullet) Text("•", style = bodyStyle, color = bodyColor)
-            Text(spans, modifier = Modifier.weight(1f), style = bodyStyle, color = bodyColor)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReleaseNoteBodyGap)) {
+                text.split("\n\n").forEach { block ->
+                    Text(releaseNoteSpans(block), style = bodyStyle, color = bodyColor)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun releaseNoteSpans(text: String) = remember(text) {
+    buildAnnotatedString {
+        val emphasis = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`")
+        var offset = 0
+        emphasis.findAll(text).forEach { token ->
+            append(text.substring(offset, token.range.first))
+            val bold = token.groups[1]?.value
+            if (bold != null) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(bold) }
+            else append(token.groups[2]?.value.orEmpty())
+            offset = token.range.last + 1
+        }
+        append(text.substring(offset))
     }
 }
