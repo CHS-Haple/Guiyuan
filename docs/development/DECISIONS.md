@@ -531,15 +531,13 @@ client follows only the repository's fixed latest-asset permalink, its exact
 stable tag, and the verified HTTPS release-asset CDN host; internal CDN
 paths and signatures are opaque.
 It binds the manifest tag to that redirect and never uses payload URLs.
-The existing v1.2.2 Release is deliberately unchanged: only an HTTP 404 at its
-exact verified tagged manifest URL permits one legacy request to the fixed
-v1.2.2 API tag endpoint, with the previous API cooldown. This temporary bridge
-must be removed once the next stable Release supplies its manifest. Other
-tags, network errors and access failures never trigger the bridge. The same
-sheet renders actual localized release notes and locally groups a complete
-requested history range. History is presentation-only;
-invalid or incomplete history never revokes the verified latest APK. The
-legacy API retry window is not inherited by the distinct asset transport.
+The v1.2.2 Release remains unchanged. Since stable v1.2.3 supplies its
+manifest, the temporary v1.2.2 REST bridge is retired. A missing or failed
+manifest never triggers a REST request; only the manifest transport's own
+retry window is relevant. The same sheet renders actual localized release
+notes and locally groups a complete requested history range. History is
+presentation-only; invalid or incomplete history never revokes the verified
+latest APK.
 The schema-1 manifest contains `tag`, `build`, `notes`, `apk` (name, size,
 SHA-256) and earlier stable `history` entries (tag and notes, newest first).
 The producer retains a contiguous recent history range within 512 KiB.
