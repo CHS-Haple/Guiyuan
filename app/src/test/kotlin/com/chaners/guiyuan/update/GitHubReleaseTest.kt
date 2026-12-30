@@ -145,4 +145,15 @@ class GitHubReleaseTest {
             "#### Added\n\n- First item\n  continues\n- Second item",
         ))
     }
+
+    @Test
+    fun sourceParagraphBoundariesDoNotCreateExtraBullets() {
+        val notes = "#### Added\r\n\r\n- **Title**\r\n\r\n  First line\r\n  continues." +
+            "\r\n\r\n\r\n  Second paragraph.\r\n\r\n- Untitled first\r\n  continues" +
+            "\r\n\r\n  Next detail\r\n\r\nPlain paragraph.\r\n\r\nAnother paragraph."
+        assertEquals(listOf(
+            "#### Added", "- **Title** First line continues.\n\nSecond paragraph.",
+            "- Untitled first continues\n\nNext detail", "Plain paragraph.", "Another paragraph.",
+        ), releaseNoteParagraphs(notes))
+    }
 }

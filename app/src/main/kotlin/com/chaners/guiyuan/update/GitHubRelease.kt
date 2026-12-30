@@ -102,30 +102,37 @@ internal fun localizedReleaseNotes(notes: String, chinese: Boolean): String {
         .joinToString("\n").trim().ifEmpty { notes.trim() }
 }
 
-/** Join GitHub's source-wrapped paragraphs, keeping section headings and individual bullets. */
+/** Join source-wrapped lines, retaining paragraphs inside the same list item. */
 internal fun releaseNoteParagraphs(notes: String): List<String> = buildList {
     val paragraph = StringBuilder()
     fun flush() {
         if (paragraph.isNotEmpty()) add(paragraph.toString())
         paragraph.clear()
     }
-    val lines = notes.lines()
-    lines.forEachIndexed { index, raw ->
+    var blank = false
+    for (raw in notes.lineSequence()) {
         val line = raw.trim()
         if (line.isEmpty()) {
-            val next = lines.getOrNull(index + 1)
-            val bullet = paragraph.startsWith("- ")
-            val titleOnly = paragraph.toString().removePrefix("- ").let { it.startsWith("**") && it.endsWith("**") && it.count { char -> char == '*' } == 4 }
-            val continuation = next != null && next.isNotBlank() &&
-                !next.trimStart().startsWith("- ") && !next.trimStart().startsWith("#") &&
-                (next.first().isWhitespace() || titleOnly)
-            if ((!bullet && !titleOnly) || !continuation) flush()
-        } else {
-            if (line.startsWith("#") || line.startsWith("- ")) flush()
-            if (paragraph.isNotEmpty()) paragraph.append(' ')
-            paragraph.append(line)
-            if (line.startsWith("#")) flush()
+            blank = true
+            continue
         }
+        val heading = line.startsWith("#")
+        if (heading || line.startsWith("- ")) {
+            flush()
+        } else if (blank && paragraph.isNotEmpty()) {
+            val titleOnly = paragraph.toString().removePrefix("- ").let {
+                it.startsWith("**") && it.endsWith("**") && it.count { char -> char == '*' } == 4
+            }
+            when {
+                titleOnly -> Unit
+                paragraph.startsWith("- ") && raw.first().isWhitespace() -> paragraph.append("\n\n")
+                else -> flush()
+            }
+        }
+        if (paragraph.isNotEmpty() && paragraph.last() != '\n') paragraph.append(' ')
+        paragraph.append(line)
+        blank = false
+        if (heading) flush()
     }
     flush()
 }

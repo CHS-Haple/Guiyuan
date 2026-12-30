@@ -112,12 +112,12 @@ internal fun mergeDependencyTransitions(items: List<String>): List<String> {
 }
 
 /** Equal titles in the same category share a heading while their distinct descriptions survive. */
-private val titledNote = Regex("^- \\*\\*([^*]+)\\*\\* (.+)$")
+private val titledNote = Regex("^- \\*\\*([^*]+)\\*\\* (.+)$", RegexOption.DOT_MATCHES_ALL)
 
 private fun normalizedNoteTitle(title: String): String = title.trim().trimEnd(':', '：').trimEnd()
 
 /** Normalize both inline and separate-line Markdown titles to one article layout. */
-private val standaloneTitle = Regex("^\\*\\*([^*]+)\\*\\* (.+)$")
+private val standaloneTitle = Regex("^\\*\\*([^*]+)\\*\\* (.+)$", RegexOption.DOT_MATCHES_ALL)
 
 internal fun formatTitledNote(item: String): String =
     titledNote.matchEntire(item)?.destructured?.let { (heading, body) -> "- **${normalizedNoteTitle(heading)}**\n$body" }
@@ -142,7 +142,7 @@ internal fun groupTitledNotes(items: List<String>): List<String> {
             positions[name] = output.size
             output.add("- **$name**\n$body")
         } else {
-            output[position] = output[position] + "\n" + body
+            output[position] = output[position] + "\n\n" + body
         }
     }
     return output

@@ -101,6 +101,10 @@ The bridge must not introduce:
 At the native final appearance handoff, Guiyuan yields to the native Control
 Center surface.
 
+On a new native CC visible edge, arm the ready FAKE projection before
+Home loses opacity in its separate root. Native root visibility and alpha
+remain authoritative; zero expansion on opening is not a completed return.
+
 For the CC→Home return, the native positive expansion fraction retains CC
 scene authority regardless of whether the optional QS_FAKE projection was
 able to draw. A local FAKE failure must not reveal Home while the native CC

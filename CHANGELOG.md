@@ -49,6 +49,10 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 - **软件更新**
 
   改用正式版静态更新信息，统一获取版本及历史日志，减少 GitHub API 限额影响。
+
+  改进更新日志的分段与层级间距。
+
+  检查更新时仅显示当前版本，获取失败时显示上次检查结果。
 - **界面与交互**
 
   统一玻璃轮廓与圆角，优化悬浮导航按钮进出动画及触控。
@@ -69,7 +73,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 #### 修复
 
-- 修复收起控制中心后按住屏幕时归元图标偶现消失的问题。
+- 修复下拉控制中心时归元图标偶现闪烁，以及收起后按住屏幕时图标偶现消失的问题。
 - 修复筛选、界面重建或字体能力尚未就绪时数值弹窗可能丢失输入内容的问题。
 - 修复部分菜单退场期间的触控阻塞及快速重开异常。
 - 修复系统返回手势中断时的过渡异常。
@@ -112,6 +116,11 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
   Use static stable release metadata to retrieve version information and
   historical notes together, reducing the impact of GitHub API rate limits.
+
+  Improve paragraph and section spacing within release notes.
+
+  While checking for updates, show only the installed version; display the
+  previous check result if the request fails.
 - **Interface and interactions**
 
   Unify Glass contours and corners and refine floating navigation action
@@ -134,8 +143,8 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
 #### Fixed
 
-- Fix occasional disappearance of the Guiyuan indicator when holding the
-  screen after closing Control Center.
+- Fix occasional indicator flicker when opening Control Center and
+  disappearance when holding the screen after closing it.
 - Fix possible loss of numeric input during filtering, activity recreation or
   temporarily pending font capability.
 - Fix blocked touches during certain menu exits and issues when reopening
