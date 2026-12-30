@@ -398,7 +398,10 @@ Before delivery, check previously distributed APKs, including historical IT
 versions, so the intended upgrade has a strictly higher `versionCode`;
 channel-specific functional differences cannot silently share a Build identity.
 Use the exact Git SHA and branch/channel to trace every CI result and signed
-artifact. Keep trusted signing isolated from candidate code. Work-branch device
+artifact. Trusted Canary and Release verification must confirm APK Signature
+Scheme v3, the single expected signing certificate, package and version
+identity, and a non-debuggable manifest using the pinned Android SDK.
+Keep trusted signing isolated from candidate code. Work-branch device
 tests still require an explicitly reviewed same-repository PR and a separately
 authorized signing request; never allow unreviewed PRs to trigger privileged
 signing automatically.

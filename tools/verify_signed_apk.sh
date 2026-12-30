@@ -19,6 +19,10 @@ test -x "$signer" && test -x "$aapt"
 
 signature="$("$signer" verify --verbose --print-certs "$SIGNED_APK_PATH")"
 printf '%s\n' "$signature"
+# Generic APK verification can succeed with v2 alone; the distribution
+# contract requires the v3 scheme reported by the pinned SDK.
+v3="$(sed -n 's/^Verified using v3 scheme (APK Signature Scheme v3): //p' <<< "$signature")"
+test "$v3" = true
 # The app owns one fixed signing certificate, not any set containing it.
 signer_count="$(awk -F': ' '/^Number of signers: / {print $NF}' <<< "$signature")"
 test "$signer_count" = 1
