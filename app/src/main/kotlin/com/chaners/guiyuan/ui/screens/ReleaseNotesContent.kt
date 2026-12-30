@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.chaners.guiyuan.BuildConfig
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.update.HistoricalReleaseNote
@@ -134,14 +133,31 @@ internal fun releaseNoteGap(previous: String?, current: String): Dp = when {
     else -> 16.dp
 }
 
+internal val ReleaseNoteTitleGap = 4.dp
 internal val ReleaseNoteBodyGap = 6.dp
+
+internal data class ReleaseNoteBody(val title: String?, val paragraphs: List<String>)
+
+/** Recognize the standalone bold title produced by formatTitledNote, not an arbitrary line break. */
+internal fun releaseNoteBody(text: String): ReleaseNoteBody {
+    val firstLine = text.substringBefore('\n')
+    val remainder = text.substringAfter('\n', "")
+    val titled = remainder.isNotBlank() && !remainder.startsWith('\n') &&
+        firstLine.length > 4 && firstLine.startsWith("**") && firstLine.endsWith("**") &&
+        firstLine.count { it == '*' } == 4
+    return ReleaseNoteBody(
+        title = firstLine.takeIf { titled },
+        paragraphs = (if (titled) remainder else text).split("\n\n"),
+    )
+}
 
 @Composable
 private fun ReleaseNoteParagraph(paragraph: String) {
     val isHeading = paragraph.isReleaseNoteHeading()
     val isBullet = paragraph.startsWith("- ") || paragraph.startsWith("• ")
     val text = if (isHeading) paragraph.trimStart('#').trimStart() else if (isBullet) paragraph.drop(2) else paragraph
-    val bodyStyle = MiuixTheme.textStyles.body2.copy(lineHeight = 1.5f.em)
+    val titleStyle = MiuixTheme.textStyles.body2
+    val bodyStyle = titleStyle.copy(lineHeight = MiuixTheme.textStyles.paragraph.lineHeight)
     val bodyColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     if (isHeading) {
         Text(
@@ -151,14 +167,20 @@ private fun ReleaseNoteParagraph(paragraph: String) {
             color = MiuixTheme.colorScheme.onSurface,
         )
     } else {
+        val body = remember(text) { releaseNoteBody(text) }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (isBullet) Text("•", style = bodyStyle, color = bodyColor)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReleaseNoteBodyGap)) {
-                text.split("\n\n").forEach { block ->
+            if (isBullet) Text("•", style = if (body.title == null) bodyStyle else titleStyle, color = bodyColor)
+            Column(Modifier.weight(1f)) {
+                body.title?.let { title ->
+                    Text(releaseNoteSpans(title), style = titleStyle, color = bodyColor)
+                    Spacer(Modifier.height(ReleaseNoteTitleGap))
+                }
+                body.paragraphs.forEachIndexed { index, block ->
+                    if (index > 0) Spacer(Modifier.height(ReleaseNoteBodyGap))
                     Text(releaseNoteSpans(block), style = bodyStyle, color = bodyColor)
                 }
             }
