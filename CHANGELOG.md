@@ -24,6 +24,136 @@ Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / 
 updates**；省略空分类，必要时补充简明兼容性说明。条目标题单独加粗成行，不加冒号，详细描述另起缩进段落；
 同一范围尽量沿用条目标题，依赖升级尽量按单一依赖分别记录旧版本 → 新版本。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
+## [1.2.3] - 2026-12-30
+
+### 简体中文
+
+本次更新汇总 **1.2.2 → 1.2.3** 的正式版本变化。
+
+#### 新增
+
+- **布局可视化**
+
+  为内容布局、单卡及双卡信号点排列提供静态图示，便于比较显示效果。
+
+#### 优化
+
+- **功能设置**
+
+  重新组织功能页及搜索结果，优先展示内容布局和尺寸与位置设置。
+
+  调整单卡信号排列、双卡开关及双卡信号排列的顺序。
+- **电量数字居中**
+
+  移动网络制式上下偏移默认设为 +3，并同步更新图示，保留已有配置。
+- **软件更新**
+
+  改用正式版静态更新信息，统一获取版本及历史日志，减少 GitHub API 限额影响。
+- **界面与交互**
+
+  统一玻璃轮廓与圆角，优化悬浮导航按钮进出动画及触控。
+
+  改善横屏及宽屏下侧边导航和搜索布局。
+
+  优化搜索材质、顶栏渐进模糊及底部弹层样式，调整渐进模糊设置图标。
+- **引导与关于**
+
+  明确首次使用的重要提示，统一帮助弹窗标题。
+
+  校正第三方依赖的分类、版本、许可及来源。
+- **内部实现**
+
+  精简重复实现及内部命名，统一诊断字段。
+
+  完善构建及安装包身份校验。
+
+#### 修复
+
+- 修复收起控制中心后按住屏幕时归元图标偶现消失的问题。
+- 修复筛选、界面重建或字体能力尚未就绪时数值弹窗可能丢失输入内容的问题。
+- 修复部分菜单退场期间的触控阻塞及快速重开异常。
+- 修复系统返回手势中断时的过渡异常。
+
+#### 上游依赖更新
+
+- **MIUIX**
+
+  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-abf5e6d5-SNAPSHOT`
+
+#### 版本说明
+
+MIUIX RC07 在部分搭载骁龙 8 至尊版的设备上可能导致应用闪退。归元未使用已知会触发该问题的渲染方式，已在小米 15 Pro 上通过测试。若遇到闪退，请反馈设备型号及系统版本。
+
+### English
+
+This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
+
+#### Added
+
+- **Visual layout choices**
+
+  Provide static illustrations for content layouts and single- and dual-SIM
+  signal-dot arrangements.
+
+#### Improved
+
+- **Feature settings**
+
+  Reorganize the feature page and search results, prioritizing content layout
+  and size and position settings.
+
+  Adjust the order of single-SIM arrangement, the dual-SIM toggle and
+  dual-SIM arrangement.
+- **Battery-centered layout**
+
+  Default the mobile network type's vertical offset to +3 and update its
+  illustration, retaining existing settings.
+- **Software updates**
+
+  Use static stable release metadata to retrieve version information and
+  historical notes together, reducing the impact of GitHub API rate limits.
+- **Interface and interactions**
+
+  Unify Glass contours and corners and refine floating navigation action
+  transitions and touch behavior.
+
+  Improve side navigation and search layout in landscape and wide windows.
+
+  Refine search materials, progressive app-bar blur and bottom sheet styling,
+  and adjust the progressive blur setting icon.
+- **Onboarding and About**
+
+  Clarify important first-run notices and unify help-popup headings.
+
+  Correct dependency categories, versions, licenses and sources.
+- **Internal implementation**
+
+  Simplify redundant code and internal names and unify diagnostic fields.
+
+  Strengthen build and APK identity verification.
+
+#### Fixed
+
+- Fix occasional disappearance of the Guiyuan indicator when holding the
+  screen after closing Control Center.
+- Fix possible loss of numeric input during filtering, activity recreation or
+  temporarily pending font capability.
+- Fix blocked touches during certain menu exits and issues when reopening
+  menus rapidly.
+- Fix transition issues when system back gestures are interrupted.
+
+#### Upstream dependency updates
+
+- **MIUIX**
+
+  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-abf5e6d5-SNAPSHOT`
+
+#### Version notes
+
+MIUIX RC07 may cause app crashes on some Snapdragon 8 Elite devices.
+Guiyuan does not use the known triggering rendering path and has passed testing
+on Xiaomi 15 Pro. If a crash occurs, please report the device model and OS version.
+
 ## [1.2.2] - 2026-12-26
 
 ### 简体中文

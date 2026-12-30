@@ -20,7 +20,9 @@ execution ownership is in [architecture](../architecture/README.md).
 - **Stable release:** [v1.2.2][stable-release] was published on 2026-12-26.
   Read the published asset and tag for its actual signed Build; the release
   tag, installed APK and current `main` or `dev` head are separate identities.
-  Compare exact commits rather than assuming source equivalence.
+  Compare exact commits rather than assuming source equivalence. The maintainer
+  has authorized promotion of the B2121-accepted runtime as 1.2.3; the published
+  release remains v1.2.2 until explicit publication.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
   `combinedStatus.versionCode` and `combinedStatus.buildId` directly from
   `gradle.properties`. The active source and published MIUIX dependency
@@ -111,10 +113,15 @@ The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `abf5e6d5`.
 [#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296) records independent
 published-Maven and source-matched Full CI, and the maintainer reported no
 issues with signed B2117, including the Sheet seam correction. The module
-sources match RC07, whose upstream 8E Vulkan crash advisory was reported by
-the maintainer. The precise crash trigger is unverified for Guiyuan. Adoption
-is explicitly limited to `dev`; do not promote to `main` pending risk resolution
-and maintainer approval. The earlier `73b8e854` graph was validated in
+sources match RC07. Upstream [#563][miuix-vulkan] reports a specific Adreno 830
+Vulkan failure when a non-progressive native Glass top bar merges two underlay
+and three button color layers. All app top bars retain the local separate-pass
+pipeline; native Sheet headers have no button underlay, and the search capsules
+use one public material. The reported path was not found in the accepted
+runtime. The maintainer accepted B2121 and approved the 1.2.3 promotion.
+The upstream issue remains open; this is not proof of safety on all GPUs.
+Retain the local action-bar adapter until an equivalent upstream fix is
+verified. The earlier `73b8e854` graph was validated in
 [#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280) with independent Maven,
 source-matched Full CI and B2112 device acceptance. Upstream
 [#556](https://github.com/compose-miuix-ui/miuix/pull/556)
@@ -248,3 +255,4 @@ not separate current baselines.
 [stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.2
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
 [search-capture]: https://github.com/CHS-Haple/Guiyuan/pull/2315
+[miuix-vulkan]: https://github.com/compose-miuix-ui/miuix/issues/563
