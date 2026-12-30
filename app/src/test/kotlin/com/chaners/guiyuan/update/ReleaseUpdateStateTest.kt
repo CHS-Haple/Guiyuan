@@ -197,42 +197,20 @@ class ReleaseUpdateStateTest {
     }
 
     @Test
-    fun legacyBridgeRespectsOldRetryButCannotBlockTheNextManifest() = runBlocking {
-        prefs.edit().clear().putLong(legacyRetryAt, day + 120_000L).putInt(legacyRetryStatus, 403).commit()
-        var now = day
-        var staticCalls = 0
-        var legacyCalls = 0
-        val missing = ReleaseCheck.Failed(UpdateFailure.NoRelease, 404, legacyManifestMissing = true)
-        var manifest: ReleaseCheck = missing
-        val result = ReleaseCheck.Success(latest)
-        val state = ReleaseUpdateState(prefs, { staticCalls++; manifest }, {
-            legacyCalls++
-            ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 60_000L)
-        }) { now }
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, day + 120_000L), state.check(manual = true))
-        assertEquals(0, legacyCalls)
-        now += 120_000L
-        assertEquals(ReleaseCheck.Failed(UpdateFailure.RateLimited, 403, now + 60_000L), state.check(manual = true))
-        assertEquals(1, legacyCalls)
-        assertEquals(0L, prefs.getLong("manifest_retry_at", 0L))
-        manifest = result
-        assertEquals(result, state.check(manual = true))
-        assertEquals(3, staticCalls)
-        assertEquals(1, legacyCalls)
-        assertFalse(prefs.contains(legacyRetryAt))
-    }
-
-    @Test
-    fun ordinaryFailuresNeverFetchTheLegacyEndpoint() = runBlocking {
+    fun failuresReturnWithoutAnotherRequest() = runBlocking {
         prefs.edit().clear().commit()
-        var legacyCalls = 0
-        for (failure in listOf(ReleaseCheck.Failed(UpdateFailure.NoRelease, 404),
-            ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403), ReleaseCheck.Failed(UpdateFailure.Network))) {
-            val state = ReleaseUpdateState(prefs, { failure }, { legacyCalls++; ReleaseCheck.Success(latest) }) { day }
+        var calls = 0
+        val failures = listOf(
+            ReleaseCheck.Failed(UpdateFailure.NoRelease, 404),
+            ReleaseCheck.Failed(UpdateFailure.AccessDenied, 403),
+            ReleaseCheck.Failed(UpdateFailure.Network),
+        )
+        for (failure in failures) {
+            val state = ReleaseUpdateState(prefs, { calls++; failure }) { day }
             assertEquals(failure, state.check(manual = true))
+            assertFalse(state.checking)
         }
-        assertEquals(0, legacyCalls)
+        assertEquals(failures.size, calls)
     }
-
 
 }

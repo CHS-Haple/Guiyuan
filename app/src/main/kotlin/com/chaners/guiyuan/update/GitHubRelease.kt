@@ -86,7 +86,6 @@ internal sealed interface ReleaseCheck {
         val reason: UpdateFailure,
         val httpStatus: Int? = null,
         val retryAtMillis: Long? = null,
-        val legacyManifestMissing: Boolean = false,
     ) : ReleaseCheck
 }
 

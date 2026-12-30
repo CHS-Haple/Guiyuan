@@ -119,12 +119,7 @@ private fun fetchUpdateManifest(): ReleaseCheck {
                     uri = manifestRedirect(uri, connection.getHeaderField("Location")) ?: return invalidManifest()
                     if (tag == null) tag = manifestTag(uri) ?: return invalidManifest()
                 }
-                else -> {
-                    val failure = releaseHttpFailure(connection)
-                    return if (legacyManifestMissing(uri, connection.responseCode)) {
-                        failure.copy(legacyManifestMissing = true)
-                    } else failure
-                }
+                else -> return releaseHttpFailure(connection)
             }
         } finally {
             connection.disconnect()
