@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.NativeFontAxis
+import com.chaners.guiyuan.xposed.CcHomeHandoffPolicy.ZeroBoundary
 import com.chaners.guiyuan.xposed.network.WifiStandardNativeStyle
 import android.os.Handler
 import android.os.Looper
@@ -92,7 +93,7 @@ class GyModule : XposedModule() {
     private var ccHomeYieldedToPanel = false
     // onExpansionChanged is intercepted BEFORE SystemUI's native body.
     // The zero handoff must commit AFTER native updates its scene visuals.
-    private var ccNativeZeroAwaitingCommit = false
+    private var ccZeroBoundary = ZeroBoundary.NONE
     // Guiyuan presentation readiness is separate from the latest native readiness callback.
     private var keyguardRuntimeReady = false
     private var aodRendererAttached = false
@@ -652,7 +653,7 @@ class GyModule : XposedModule() {
         ccExpansion = 0f
         ccProjectionReadyForHandoff = false
         ccHomeYieldedToPanel = false
-        ccNativeZeroAwaitingCommit = false
+        ccZeroBoundary = ZeroBoundary.NONE
         controlCenterSourceScene = SourceScene.UNKNOWN
         steadyStatusSourceScene = SourceScene.UNKNOWN
         stableFamilyScene = ScenePolicy.StableKeyguardAodScene.UNKNOWN
@@ -1151,8 +1152,11 @@ class GyModule : XposedModule() {
                         if (ccSourceInstalled) {
                             // The native body now owns the frame's final alpha,
                             // translation and visibility before Home is revealed.
-                            if (progress <= 0f && ccNativeZeroAwaitingCommit) {
-                                ccNativeZeroAwaitingCommit = false
+                            if (
+                                progress <= 0f &&
+                                ccZeroBoundary == ZeroBoundary.AWAITING_NATIVE
+                            ) {
+                                ccZeroBoundary = ZeroBoundary.RETURNED
                                 reconcileCcHomeAuthority("native-fraction-after-proceed")
                             }
                             if (BuildConfig.RUNTIME_DIAGNOSTICS && detailedDiagnosticsEnabled) {
@@ -1338,6 +1342,7 @@ class GyModule : XposedModule() {
         val visible = update.visible ?: return null
         if (!visible) {
             controlCenterSceneVisible = false
+            ccZeroBoundary = ZeroBoundary.NONE
             // The hidden boundary also terminates any missing final native
             // fraction-zero callback. Home no longer waits for CC readiness.
             onCcExpansion(0f)
@@ -1381,6 +1386,7 @@ class GyModule : XposedModule() {
             return null
         }
 
+        if (!controlCenterSceneVisible) ccZeroBoundary = ZeroBoundary.NONE
         controlCenterSceneVisible = true
         ccProjectionReadyForHandoff = false
         val reportedSourceScene =
@@ -1505,8 +1511,9 @@ class GyModule : XposedModule() {
         val fraction = rawFraction.coerceIn(0f, 1f)
         val previous = ccExpansion
         ccExpansion = fraction
-        ccNativeZeroAwaitingCommit =
-            CcHomeHandoffPolicy.awaitNativeZeroCommit(
+        ccZeroBoundary =
+            CcHomeHandoffPolicy.zeroBoundary(
+                previous = ccZeroBoundary,
                 nativePanelVisible = controlCenterSceneVisible,
                 previousFraction = previous,
                 currentFraction = fraction,
@@ -1799,17 +1806,19 @@ class GyModule : XposedModule() {
         val yielded = CcHomeHandoffPolicy.yieldToNativePanel(
             nativePanelVisible = controlCenterSceneVisible,
             nativeExpansion = ccExpansion,
-            nativeZeroAwaitingCommit = ccNativeZeroAwaitingCommit,
+            zeroBoundary = ccZeroBoundary,
         )
         val changed = yielded != ccHomeYieldedToPanel
         ccHomeYieldedToPanel = yielded
         HomeRenderSession.onCcAuthorityChanged(!yielded)
-        // The FAKE native lifetime and Guiyuan FAKE visual lifetime differ:
-        // native CC may stay visible after fraction zero. Keep its ignored
-        // slots until native hidden, but never paint two Guiyuan owners once
-        // a live Home projection can draw.
+        // Arm FAKE with the native visible edge before Home's separate root
+        // loses opacity. Retire it on the return boundary only after Home can draw.
         CcRenderSession.setPanelVisualOwner(
-            yielded || !HomeRenderSession.canDrawHome(),
+            CcHomeHandoffPolicy.keepFakeVisual(
+                nativePanelVisible = controlCenterSceneVisible,
+                zeroBoundary = ccZeroBoundary,
+                homeCanDraw = HomeRenderSession::canDrawHome,
+            ),
         )
         if (changed) {
             // One record per actual ownership edge, even if detailed diagnostics
@@ -1822,7 +1831,8 @@ class GyModule : XposedModule() {
                 "source" to source,
                 "nativeVisible" to controlCenterSceneVisible,
                 "nativeFraction" to ccExpansion,
-                "nativeZeroAwaitingCommit" to ccNativeZeroAwaitingCommit,
+                "nativeZeroAwaitingCommit" to (ccZeroBoundary == ZeroBoundary.AWAITING_NATIVE),
+                "zeroBoundary" to ccZeroBoundary.name,
                 "projectionReady" to ccProjectionReadyForHandoff,
                 "homeOverlayShown" to HomeRenderSession.isOverlayShown(),
                 "homeVisibility" to HomeRenderSession.visibilityWitness(),
@@ -5030,7 +5040,7 @@ class GyModule : XposedModule() {
         ccExpansion = 0f
         ccProjectionReadyForHandoff = false
         ccHomeYieldedToPanel = false
-        ccNativeZeroAwaitingCommit = false
+        ccZeroBoundary = ZeroBoundary.NONE
         // A failing surface must not prevent sibling native representations from returning.
         val failures = ArrayList<Throwable>(1)
         fun release(action: () -> Unit) {

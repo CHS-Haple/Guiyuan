@@ -19,8 +19,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.chaners.guiyuan.BuildConfig
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.update.HistoricalReleaseNote
@@ -109,53 +109,97 @@ internal fun ReleaseSheetNotes(
 /** GitHub release notes are inert text, not remote HTML, images or active links. */
 @Composable
 private fun ReleaseNotesArticle(paragraphs: List<String>) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         if (paragraphs.isEmpty()) {
             Text(stringResource(R.string.update_no_notes), style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         } else {
-            paragraphs.forEach { paragraph -> ReleaseNoteParagraph(paragraph) }
+            paragraphs.forEachIndexed { index, paragraph ->
+                val gap = releaseNoteGap(paragraphs.getOrNull(index - 1), paragraph)
+                if (gap > 0.dp) Spacer(Modifier.height(gap))
+                ReleaseNoteParagraph(paragraph)
+            }
         }
     }
 }
 
+private fun String.isReleaseNoteHeading(): Boolean = startsWith("#") && !contains('\n')
+
+/** Keep category headings closer to their content than to the preceding category. */
+internal fun releaseNoteGap(previous: String?, current: String): Dp = when {
+    previous == null -> 0.dp
+    current.isReleaseNoteHeading() -> 24.dp
+    previous.isReleaseNoteHeading() -> 8.dp
+    else -> 16.dp
+}
+
+internal val ReleaseNoteTitleGap = 8.dp
+internal val ReleaseNoteBodyGap = 6.dp
+
+internal data class ReleaseNoteBody(val title: String?, val paragraphs: List<String>)
+
+/** Recognize the standalone bold title produced by formatTitledNote, not an arbitrary line break. */
+internal fun releaseNoteBody(text: String): ReleaseNoteBody {
+    val firstLine = text.substringBefore('\n')
+    val remainder = text.substringAfter('\n', "")
+    val titled = remainder.isNotBlank() && !remainder.startsWith('\n') &&
+        firstLine.length > 4 && firstLine.startsWith("**") && firstLine.endsWith("**") &&
+        firstLine.count { it == '*' } == 4
+    return ReleaseNoteBody(
+        title = firstLine.takeIf { titled },
+        paragraphs = (if (titled) remainder else text).split("\n\n"),
+    )
+}
+
 @Composable
 private fun ReleaseNoteParagraph(paragraph: String) {
-    val isHeading = paragraph.startsWith("#") && !paragraph.contains('\n')
+    val isHeading = paragraph.isReleaseNoteHeading()
     val isBullet = paragraph.startsWith("- ") || paragraph.startsWith("• ")
     val text = if (isHeading) paragraph.trimStart('#').trimStart() else if (isBullet) paragraph.drop(2) else paragraph
-    val emphasisWeight = FontWeight.SemiBold
-    val spans = remember(text, emphasisWeight) {
-        buildAnnotatedString {
-            val emphasis = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`")
-            var offset = 0
-            emphasis.findAll(text).forEach { token ->
-                append(text.substring(offset, token.range.first))
-                val bold = token.groups[1]?.value
-                if (bold != null) withStyle(SpanStyle(fontWeight = emphasisWeight)) { append(bold) }
-                else append(token.groups[2]?.value.orEmpty())
-                offset = token.range.last + 1
-            }
-            append(text.substring(offset))
-        }
-    }
-    val bodyStyle = MiuixTheme.textStyles.body2.copy(lineHeight = 1.5f.em)
+    val titleStyle = MiuixTheme.textStyles.body2
+    val bodyStyle = titleStyle.copy(lineHeight = MiuixTheme.textStyles.paragraph.lineHeight)
     val bodyColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     if (isHeading) {
         Text(
-            spans,
+            releaseNoteSpans(text),
             modifier = Modifier.semantics { heading() },
             style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
             color = MiuixTheme.colorScheme.onSurface,
         )
     } else {
+        val body = remember(text) { releaseNoteBody(text) }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (isBullet) Text("•", style = bodyStyle, color = bodyColor)
-            Text(spans, modifier = Modifier.weight(1f), style = bodyStyle, color = bodyColor)
+            if (isBullet) Text("•", style = if (body.title == null) bodyStyle else titleStyle, color = bodyColor)
+            Column(Modifier.weight(1f)) {
+                body.title?.let { title ->
+                    Text(releaseNoteSpans(title), style = titleStyle, color = bodyColor)
+                    Spacer(Modifier.height(ReleaseNoteTitleGap))
+                }
+                body.paragraphs.forEachIndexed { index, block ->
+                    if (index > 0) Spacer(Modifier.height(ReleaseNoteBodyGap))
+                    Text(releaseNoteSpans(block), style = bodyStyle, color = bodyColor)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun releaseNoteSpans(text: String) = remember(text) {
+    buildAnnotatedString {
+        val emphasis = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`")
+        var offset = 0
+        emphasis.findAll(text).forEach { token ->
+            append(text.substring(offset, token.range.first))
+            val bold = token.groups[1]?.value
+            if (bold != null) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(bold) }
+            else append(token.groups[2]?.value.orEmpty())
+            offset = token.range.last + 1
+        }
+        append(text.substring(offset))
     }
 }

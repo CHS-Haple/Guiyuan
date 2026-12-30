@@ -68,6 +68,11 @@ class HomeFrameHandoffTest {
             native.syncNativeIconOpacity(render)
             assertEquals(1f, render.alpha, 0f)
             assertFakeOwner(frameRecorded, render.alpha, expected = false)
+            // The same visible frame must not retire the incoming native FAKE.
+            assertFakeOwner(
+                frameRecorded, render.alpha, expected = true,
+                boundary = CcHomeHandoffPolicy.ZeroBoundary.NONE,
+            )
 
             icons.alpha = 0f
             native.syncNativeIconOpacity(render)
@@ -82,12 +87,20 @@ class HomeFrameHandoffTest {
         }
     }
 
-    private fun assertFakeOwner(frameRecorded: Boolean, opacity: Float, expected: Boolean) {
+    private fun assertFakeOwner(
+        frameRecorded: Boolean,
+        opacity: Float,
+        expected: Boolean,
+        boundary: CcHomeHandoffPolicy.ZeroBoundary = CcHomeHandoffPolicy.ZeroBoundary.RETURNED,
+    ) {
         val homeDrawable = HomeRenderSession.hasVisibleFrame(frameRecorded, opacity)
         assertEquals(expected, CcRenderSession.resolveFakeVisible(
             nativeRequested = true,
             projectionReady = true,
-            panelVisualOwner = !homeDrawable,
+            panelVisualOwner = CcHomeHandoffPolicy.keepFakeVisual(
+                nativePanelVisible = true,
+                zeroBoundary = boundary,
+            ) { homeDrawable },
         ))
     }
 }
