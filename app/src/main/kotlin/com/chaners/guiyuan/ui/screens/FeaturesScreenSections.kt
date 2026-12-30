@@ -150,7 +150,7 @@ private fun LazyListScope.featureScreenBatteryAndSettings(
         featureBatterySection(
             search = search,
             state = BatteryFeatureSnapshot(visual, featureCfg, resources.schemes, resources.batteryWeight),
-            repositories = BatteryFeatureRepositories(visualRepo, featureRepo),
+            visualRepo = visualRepo,
             dialogs = BatteryFeatureDialogs(
                 colorOpen = ui.colorSheetOpen,
                 onOpenColor = actions.openColorSheet,

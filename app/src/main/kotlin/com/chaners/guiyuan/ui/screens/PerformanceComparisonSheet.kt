@@ -38,7 +38,7 @@ internal fun PerformanceComparisonSheet(
         scrollOffset = { scroll.value.toFloat() },
         onDismissRequest = overlay::dismiss,
         onDismissFinished = overlay::finishDismiss,
-        startAction = { progressive -> PerformanceDetailClose(progressive, overlay::dismiss) },
+        startAction = { PerformanceDetailClose(overlay::dismiss) },
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(scroll).padding(padding)
