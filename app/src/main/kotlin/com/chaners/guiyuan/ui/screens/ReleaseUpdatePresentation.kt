@@ -161,16 +161,17 @@ private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, 
                 .padding(bottom = 12.dp),
         ) {
             ReleaseSheetOverview(display)
-            val result = display.result ?: return@Column
-            val comparison = comparisonOf(result)
-            val notesTitle = when {
-                display.cached && display.release != null -> stringResource(R.string.update_cached_changelog, "v${display.release.version}")
-                comparison == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
-                comparison == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
-                comparison == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
-                else -> stringResource(R.string.update_changelog)
+            if (display.result != null) {
+                val comparison = comparisonOf(display.result)
+                val notesTitle = when {
+                    display.cached && display.release != null -> stringResource(R.string.update_cached_changelog, "v${display.release.version}")
+                    comparison == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
+                    comparison == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
+                    comparison == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
+                    else -> stringResource(R.string.update_changelog)
+                }
+                ReleaseSheetNotes(display.release, title = notesTitle, history = display.history)
             }
-            ReleaseSheetNotes(display.release, title = notesTitle, history = display.history)
         }
         VerticalScrollBar(
             adapter = rememberScrollBarAdapter(scroll),
