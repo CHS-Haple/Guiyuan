@@ -16,6 +16,7 @@ class ReleaseHistoryTest {
     private companion object {
         const val TARGET_VERSION = "1.2.1"
         const val INSTALLED_VERSION = "1.1.0"
+        const val IMPROVED_EN = "#### Improved"
     }
     private fun release(notes: String) =
         StableRelease(TARGET_VERSION, ReleaseBuild.parse("20261226-2106")!!, "v$TARGET_VERSION", notes)
@@ -65,7 +66,7 @@ class ReleaseHistoryTest {
         assertEquals(listOf("#### 新增", "- 新功能", "#### 优化",
             "- **运行诊断**\n新内容\n\n旧内容", "- **界面**\n保持内容",
             "#### 修复", "- 修复 C", "- 修复 B", "#### 版本说明", "- **v1.2.1**\n验证内容"), combineReleaseHistoryNotes(latest, listOf(history), true))
-        assertEquals(listOf("#### Improved", "- **Diagnostics**\nNew detail\n\nOld detail"),
+        assertEquals(listOf(IMPROVED_EN, "- **Diagnostics**\nNew detail\n\nOld detail"),
             combineReleaseHistoryNotes(latest, listOf(history), false))
         assertNull(combineReleaseHistoryNotes(latest, listOf(history.copy(notes = "Unstructured history")), true))
     }
@@ -107,7 +108,7 @@ class ReleaseHistoryTest {
             "- **电量数字居中**\n保留已有配置。",
         ), article(true))
         assertEquals(listOf(
-            "#### Improved",
+            IMPROVED_EN,
             "- **Interface and interactions**\nUnify Glass contours and corners and refine floating navigation action transitions and touch behavior." +
                 "\n\nImprove side navigation and search layout in landscape and wide windows." +
                 "\n\nRefine search materials, progressive app-bar blur and bottom sheet styling, and adjust the progressive blur setting icon.",
@@ -128,7 +129,7 @@ class ReleaseHistoryTest {
             "#### 优化", "- **界面**\n第一段\n\n第二段\n\n旧内容",
             "#### 上游依赖更新", "- **MIUIX**\n`B` → `C`\n\n迁移说明\n\n`A` → `B`",
         ), combineReleaseHistoryNotes(latest, listOf(history), true))
-        assertEquals(listOf("#### Improved", "- **Interface**\nFirst\n\nSecond\n\nEarlier"),
+        assertEquals(listOf(IMPROVED_EN, "- **Interface**\nFirst\n\nSecond\n\nEarlier"),
             combineReleaseHistoryNotes(latest, listOf(history), false))
     }
 }
