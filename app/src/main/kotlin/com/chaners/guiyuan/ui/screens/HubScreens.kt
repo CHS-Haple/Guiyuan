@@ -15,13 +15,12 @@ import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TooltipBox
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,19 +48,23 @@ import com.chaners.guiyuan.ui.HubPageSearch
 import com.chaners.guiyuan.ui.LocalTopBarProgressiveBlur
 import com.chaners.guiyuan.ui.LocalGlassRailProgress
 import com.chaners.guiyuan.ui.LocalGlassBackdrop
-import com.chaners.guiyuan.ui.components.rememberTopBarBackdrop
 import com.chaners.guiyuan.ui.components.topBarBackdropSource
 import com.chaners.guiyuan.ui.layout.pageContentPadding
 import com.chaners.guiyuan.ui.layout.pageScrollEffects
 import com.chaners.guiyuan.ui.layout.rememberOverscrollCallback
-import kotlin.math.roundToInt
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.ScrollBarAdapter
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.chaners.guiyuan.ui.glass.GlassTopAppBar
+import com.chaners.guiyuan.ui.glass.glassWindowInsets
+import com.chaners.guiyuan.ui.glass.glassBarInsets
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
@@ -101,9 +104,19 @@ internal fun HubPage(
     val (filtering, listState, scrollBehavior, browsingScroll, indicator) = scroll
     val canScroll = listState.canScrollBackward || listState.canScrollForward
     val railProgress = LocalGlassRailProgress.current
+    val safeInsets = glassWindowInsets()
+    val searchInsets = remember(safeInsets) { safeInsets.glassBarInsets().only(WindowInsetsSides.Top) }
+    val searchClearance: () -> Dp = remember(railProgress) {
+        {
+            (GlassNavigationRailDefaults.CollapsedTop + GlassNavigationRailDefaults.CollapsedHeight + 4.dp) *
+                (1f - railProgress())
+        }
+    }
     val density = LocalDensity.current
     val onOverscrollChanged = rememberOverscrollCallback(scrollBehavior)
-    val topBarBackdrop = rememberTopBarBackdrop()
+    val topBarBackdrop = if (isRuntimeShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    } else null
     val searchExpanded = search?.active == true
     val searchMotion = rememberOs4SearchMotion(searchExpanded)
     var revealTitleOnExit by remember { mutableStateOf(false) }
@@ -150,21 +163,6 @@ internal fun HubPage(
             }
         }
     }
-    val searchContent: @Composable () -> Unit = {
-        if (search != null && searchMotion.mounted) {
-            Os4SearchMode(
-                motion = searchMotion,
-                search = search,
-                backdrop = topBarBackdrop,
-                materialProgress = searchMaterial,
-                onClose = {
-                    // close() clears the query immediately; record which title was covered.
-                    revealTitleOnExit = search.filtering || browsingScroll.state.collapsedFraction >= 1f
-                    search.close()
-                },
-            )
-        }
-    }
     CompositionLocalProvider(LocalGlassBackdrop provides topBarBackdrop) {
     Scaffold(
         topBar = {
@@ -188,24 +186,34 @@ internal fun HubPage(
                     actions = searchAction,
                     unclippedActions = search != null && !searchInNavigationBar,
                 )
-                if (search != null) {
-                    // An overlaid search row keeps the bar's measured height stable.
+                if (search != null && searchMotion.mounted) {
+                    // Measure the collapsed capsule clearance so the Scaffold reserves it for results.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
-                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .windowInsetsPadding(searchInsets)
                             .padding(horizontal = GlassSearchOverlayDefaults.HorizontalPadding)
                             .padding(top = GlassSearchOverlayDefaults.VerticalPadding)
-                            .offset {
-                                val clearance = with(density) {
-                                    (GlassNavigationRailDefaults.CollapsedTop +
-                                        GlassNavigationRailDefaults.CollapsedHeight + 4.dp).toPx()
+                            .layout { measurable, constraints ->
+                                val top = searchClearance().roundToPx().coerceIn(0, constraints.maxHeight)
+                                val placeable = measurable.measure(constraints.offset(vertical = -top))
+                                layout(placeable.width, placeable.height + top) {
+                                    placeable.placeRelative(0, top)
                                 }
-                                IntOffset(0, (clearance * (1f - railProgress())).roundToInt())
                             },
                     ) {
-                        searchContent()
+                        Os4SearchMode(
+                            motion = searchMotion,
+                            search = search,
+                            backdrop = topBarBackdrop,
+                            materialProgress = searchMaterial,
+                            onClose = {
+                                // Record which title was covered before close() clears the query.
+                                revealTitleOnExit = search.filtering || browsingScroll.state.collapsedFraction >= 1f
+                                search.close()
+                            },
+                        )
                     }
                 }
             }

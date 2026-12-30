@@ -6,24 +6,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.ContentLayout
-import com.chaners.guiyuan.settings.NETWORK_TOP_OFFSET_MAX
-import com.chaners.guiyuan.settings.NETWORK_TOP_OFFSET_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
-import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 internal fun LazyListScope.featureGeometrySection(
     settings: FeaturesSectionSettings,
 ) {
-    val (search, feature, _, visual, visualRepo) = settings
+    val (search, feature, _, visual) = settings
     val enabled = feature.enabled
     if (search.filtering) {
         Section(R.string.section_geometry, key = "features-layout-choices") {
             featureLayoutSelection(settings)
-            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
-            featureOuterWeight(search, visual, visualRepo, enabled)
+            featureLayoutOffsetsAndSize(search, visual, enabled)
+            featureOuterWeight(search, enabled)
         }
         return
     }
@@ -33,10 +30,10 @@ internal fun LazyListScope.featureGeometrySection(
             featureLayoutSelection(settings)
         },
         PreferenceCardItem("geometry") {
-            featureLayoutOffsetsAndSize(search, visual, visualRepo, enabled)
+            featureLayoutOffsetsAndSize(search, visual, enabled)
         },
         PreferenceCardItem("outer-weight") {
-            featureOuterWeight(search, visual, visualRepo, enabled)
+            featureOuterWeight(search, enabled)
         },
     ))
 }
@@ -135,43 +132,28 @@ private fun ColumnScope.featureLayoutSignalAdjustments(
 ) {
     val activeDotArrangement =
         if (visual.dualSignal) visual.dualRowDotArrangement else visual.singleRowDotArrangement
-    featureDotOffsets(search, visual, visualRepo, enabled, activeDotArrangement)
+    featureDotOffsets(search, enabled, activeDotArrangement)
     featureLowerOpening(search, visual, visualRepo, enabled, activeDotArrangement)
 }
 
 @Composable
 private fun ColumnScope.featureDotOffsets(
     search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
     enabled: Boolean,
     activeDotArrangement: SignalDotArrangement,
 ) {
     AnimatedPreferenceGroup(visible = activeDotArrangement != SignalDotArrangement.BOTH_SIDES) {
         if (search.matches(R.string.mobile_signal_dot_vertical_offset)) {
-            NumericSliderPreference(
-                value = visual.activeSignalDotOffsetY,
-                onValueChange = visualRepo::setSignalDotOffsetY,
-                presentation = NumericSliderPresentation(
-                    title = stringResource(R.string.mobile_signal_dot_vertical_offset),
-                    summary = stringResource(R.string.outer_signal_dots_only_summary),
-                    startAction = {
-                        SemanticLeadingIcon(
-                            R.drawable.ic_material_symbol_signal_cellular_alt,
-                            enabled,
-                            R.drawable.ic_material_symbol_height_w500,
-                        )
-                    },
-                ),
-                enabled = enabled && activeDotArrangement != SignalDotArrangement.BOTH_SIDES,
-                range = NumericSliderRange(
-                    valueRange = NETWORK_TOP_OFFSET_MIN..NETWORK_TOP_OFFSET_MAX,
-                    unit = NumericSliderUnit.INTEGER,
-                    steps = 19,
-                    keyPoints = listOf(0f),
-                    magnetThreshold = 0.035f,
-                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                ),
+            FeatureNumericSlider(
+                target = FeatureNumber.SIGNAL_DOT_OFFSET,
+                summary = stringResource(R.string.outer_signal_dots_only_summary),
+                startAction = {
+                    SemanticLeadingIcon(
+                        R.drawable.ic_material_symbol_signal_cellular_alt,
+                        enabled,
+                        R.drawable.ic_material_symbol_height_w500,
+                    )
+                },
             )
         }
     }

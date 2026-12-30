@@ -4,13 +4,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.BOTH_SIDES_INFO_SCALE_DEFAULT
-import com.chaners.guiyuan.settings.BOTH_SIDES_INFO_SCALE_MAX
-import com.chaners.guiyuan.settings.BOTH_SIDES_INFO_SCALE_MIN
 import com.chaners.guiyuan.settings.SignalDotArrangement
 import com.chaners.guiyuan.settings.VisualCfg
 import com.chaners.guiyuan.settings.VisualRepo
-import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
@@ -55,8 +51,8 @@ private fun ColumnScope.featureBothSidesActivityOptions(
 ) {
     AnimatedPreferenceGroup(visible = visual.bothSidesShowActivity) {
         featureBothSidesIdleActivity(search, visual, visualRepo, enabled)
-        featureBothSidesActivityScale(search, visual, visualRepo, enabled && visual.bothSidesShowActivity)
-        featureBothSidesActivityVerticalOffset(search, visual, visualRepo, enabled && visual.bothSidesShowActivity)
+        featureBothSidesActivityScale(search, enabled && visual.bothSidesShowActivity)
+        featureBothSidesActivityVerticalOffset(search, enabled && visual.bothSidesShowActivity)
     }
 }
 
@@ -88,33 +84,18 @@ private fun ColumnScope.featureBothSidesIdleActivity(
 @Composable
 private fun ColumnScope.featureBothSidesActivityScale(
     search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
     enabled: Boolean,
 ) {
         if (search.matches(R.string.both_sides_activity_size)) {
-            NumericSliderPreference(
-                value = visual.bothSidesActivityScale,
-                onValueChange = visualRepo::setBothSidesActivityScale,
-                presentation = NumericSliderPresentation(
-                    title = stringResource(R.string.both_sides_activity_size),
-                    startAction = {
-                        SemanticLeadingIcon(
-                            R.drawable.ic_guiyuan_network_activity_triangles,
-                            enabled,
-                            R.drawable.ic_material_symbol_open_in_full,
-                        )
-                    },
-                ),
-                enabled = enabled,
-                range = NumericSliderRange(
-                    valueRange = BOTH_SIDES_INFO_SCALE_MIN..BOTH_SIDES_INFO_SCALE_MAX,
-                    unit = NumericSliderUnit.RATIO,
-                    steps = 9,
-                    keyPoints = listOf(BOTH_SIDES_INFO_SCALE_DEFAULT),
-                    magnetThreshold = 0.035f,
-                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                ),
+            FeatureNumericSlider(
+                target = FeatureNumber.BOTH_SIDES_ACTIVITY_SIZE,
+                startAction = {
+                    SemanticLeadingIcon(
+                        R.drawable.ic_guiyuan_network_activity_triangles,
+                        enabled,
+                        R.drawable.ic_material_symbol_open_in_full,
+                    )
+                },
             )
         }
 }
@@ -122,15 +103,11 @@ private fun ColumnScope.featureBothSidesActivityScale(
 @Composable
 private fun ColumnScope.featureBothSidesActivityVerticalOffset(
     search: PageSearch,
-    visual: VisualCfg,
-    visualRepo: VisualRepo,
     enabled: Boolean,
 ) {
         if (search.matches(R.string.both_sides_activity_vertical_offset)) {
             IndicatorVerticalOffsetSlider(
-                value = visual.bothSidesActivityOffsetY,
-                onValueChange = visualRepo::setBothSidesActivityOffsetY,
-                titleRes = R.string.both_sides_activity_vertical_offset,
+                target = FeatureNumber.BOTH_SIDES_ACTIVITY_OFFSET,
                 iconRes = R.drawable.ic_guiyuan_network_activity_triangles,
                 enabled = enabled,
             )
@@ -161,9 +138,7 @@ private fun ColumnScope.featureBothSidesChargingOptions(
     AnimatedPreferenceGroup(visible = visual.bothSidesBottomCharging && visual.showChargingIcon) {
         if (search.matches(R.string.both_sides_charging_vertical_offset)) {
             IndicatorVerticalOffsetSlider(
-                value = visual.bothSidesChargingOffsetY,
-                onValueChange = visualRepo::setBothSidesChargingOffsetY,
-                titleRes = R.string.both_sides_charging_vertical_offset,
+                target = FeatureNumber.BOTH_SIDES_CHARGING_OFFSET,
                 iconRes = R.drawable.ic_material_symbol_bolt,
                 enabled = enabled && visual.bothSidesBottomCharging && visual.showChargingIcon,
             )

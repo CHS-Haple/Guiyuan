@@ -1,14 +1,11 @@
 package com.chaners.guiyuan.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,12 +49,18 @@ internal fun SandboxPrimarySection(
     }
 }
 
+internal val previewBatteryRange = NumericSliderRange(
+    valueRange = 0f..100f,
+    unit = NumericSliderUnit.PERCENT,
+)
+
 @Composable
 internal fun previewSandboxRows(
     display: PreviewSandboxDisplay,
     choices: PreviewSandboxOptions,
     visual: VisualCfg,
     actions: PreviewSandboxActions,
+    batteryEditor: IntegerEditor,
 ) {
     val state = display.state
     val parasiteActive = display.parasiteActive
@@ -79,7 +82,7 @@ internal fun previewSandboxRows(
         )
     }
     previewSandboxNetworkRows(state, choices, visual, actions)
-    previewSandboxBatteryRows(state, choices, actions)
+    previewSandboxBatteryRows(state, choices, actions, batteryEditor)
 }
 
 @Composable
@@ -363,6 +366,7 @@ private fun previewSandboxBatteryRows(
     state: PreviewSandboxUiState,
     choices: PreviewSandboxOptions,
     actions: PreviewSandboxActions,
+    editor: IntegerEditor,
 ) {
     val onBatteryPercentChange = actions.battery.onBatteryPercentChange
     val onBatteryModeChange = actions.battery.onBatteryModeChange
@@ -385,10 +389,9 @@ private fun previewSandboxBatteryRows(
                 startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_battery_5_bar) },
                 insideMargin = SandboxPrefInsideMargin,
             ),
-            range = NumericSliderRange(
-                valueRange = 0f..100f,
-                unit = NumericSliderUnit.PERCENT,
-            ),
+            range = previewBatteryRange,
+            holdDownState = editor.editing,
+            onOpenDialog = { editor.open(state.batteryPercent) },
         )
         SandboxSegmentedField(
             field = SandboxField.BatteryMode,

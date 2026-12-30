@@ -25,8 +25,10 @@ internal data class FeatureWeightUi(
     val points: List<Float>?,
     val rangeText: String,
     val nativeDefault: Int? = null,
+    val pending: Boolean = false,
 ) {
     val adjustableRange: IntRange? get() = support?.range
+    val inputRange: IntRange get() = valueRange.start.roundToInt()..valueRange.endInclusive.roundToInt()
 }
 
 @Composable
@@ -58,6 +60,7 @@ internal fun featureWeightUi(
         row = row,
         enabled = enabled,
         nativeDefault = report.nativeWeight,
+        pending = report.state == NativeFontAxis.State.Pending,
         support = support,
         valueRange = range.first.toFloat()..range.last.toFloat(),
         points = points,
@@ -65,6 +68,8 @@ internal fun featureWeightUi(
             stringResource(R.string.font_weight_family_fallback_summary, capabilityText, familyText),
     )
 }
+
+internal fun FeatureWeightUi.inputValue(value: Int): Int = value.coerceIn(inputRange)
 
 internal fun NativeFontAxis.State.adjustableSupport(): FontWeightSupport? = when (this) {
     NativeFontAxis.State.Requested -> FontWeightSupport.Requested

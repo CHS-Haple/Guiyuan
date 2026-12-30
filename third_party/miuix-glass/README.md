@@ -59,8 +59,13 @@ source checkout in `.github/actions/miuix-source/action.yml`.
   the trailing action slot to settle rather than taking over its motion.
   Cascading menus record the primary backdrop only while a submenu is active
   or exiting. Controlled search still uses public defaults and its local
-  query/underlay boundary. Future revisions require independent published-Maven
-  and source-matched CI and applicable device evidence.
+  query/underlay boundary. Manual Glass rail, title and search geometry now
+  share the pinned bar safe area, including `MinTopInset`. The rail reserves
+  max(bottom safe inset, Margin), not their sum; search results share the
+  measured collapsed-capsule clearance via Scaffold padding. Native rail
+  padding is unchanged.
+  Future revisions require independent published-Maven and source-matched CI
+  and applicable device evidence.
 - Keep native short-scroll Sheet blur/reset, palette and surface defaults,
   wide-dialog motion and the opt-in overscroll unclipping contract in the
   pinned graph. Clipping remains enabled by default. The public Glass shader
@@ -138,9 +143,10 @@ owned. Do not copy shared shaders into the app or add a second Material model.
 - Search top-bar fade/scale/blur now uses the published MIUIX
   `rememberGlassSearchBarAlpha` and `glassSearchBarTransition` directly.
   `PageSearch` retains query and result ownership,
-  while its own search geometry still uses the source-matched easing curve. Native
-  `TopAppBarLayout` still clips actions, so the measured outer shadow slot
-  remains until upstream provides an equivalent unclipped API.
+  while its own search geometry still uses the source-matched easing curve.
+  Native `SmallTopAppBar` still clips actions; the measured outer shadow slot
+  remains only for compact mode. `TopAppBarLayout` clips title layers, not
+  controls.
 - Navigation retains noninteractive preview behavior, touch-safe bottom
   extension and exact native icon/material semantics. Do not replace a
   caller-owned touch or animation boundary with a similar-looking upstream
@@ -312,23 +318,27 @@ owners. Do not introduce another stroke provider without a caller.
 
 - **Align later top-bar and Sheet behavior:** the local GlassTopAppBar follows the
   upstream one-pass fixed-fade shader (removing the split draw and
-  translation), bounded collapse offset and progressive scrim. Retain
-  measured native title/compact slots and existing backdrop ownership.
+  translation), bounded collapse offset and progressive scrim. Use the
+  pinned progressive blur default curve and minimum overhang; retain larger
+  caller-owned extents. The public progressive blur keeps Android's offscreen
+  pipeline without opting into internal leaf-band APIs. Retain measured
+  native title/compact slots and existing backdrop ownership.
   The shared GlassBottomSheet wrapper explicitly selects a
   non-overlay default, now matching the pinned upstream default. The battery overview and long-form Terms/Privacy
   readers explicitly opt into progressive blur and apply header padding
   to their scroll content and native scrollbar. The long battery detail
   editor also uses that progressive header contract, sharing the live editor
-  scroll offset rather than accumulating another scroll position. The pinned
-  `0485ae81` half-sheet example uses ordinary IconButton for fixed headers;
-  the progressive example uses GlassIconButton with inherited material.
-  All seven current app Sheet call sites supply their actual scroll offset.
+  scroll offset rather than accumulating another scroll position. Pinned
+  RC07 fixed and progressive sheet headers both provide native
+  GlassIconButton material context; fixed headers stay in the resting state.
+  All current app Sheet call sites supply their actual scroll offset.
   `UiOverlayBottomSheet` uses the native dim default and the existing top-bar
-  progressive-blur preference as the sole header policy, and supplies that
-  same effective mode to its action slot. With the option off, the fixed
-  header uses ordinary IconButton; card menus keep their existing native
-  anchor, and no new preference or shadow override is introduced. Agreement
-  sheets share their document-scoped ScrollState with the header and scrollbar.
+  progressive-blur preference as the sole header policy. Start actions use
+  the same native GlassIconButton for both modes; only report-menu floating
+  endpoint state depends on progressive mode and real scrolling.
+  Card menus keep their existing native anchor, and no new preference or
+  shadow override is introduced. Agreement sheets share their document-scoped
+  ScrollState with the header and scrollbar.
   No additional local Sheet effect is needed. The new GlassScrollableTabRow
   is an independent scrolling pill row, not a replacement for fixed
   segmented tabs. No current caller warrants migration; the segmented

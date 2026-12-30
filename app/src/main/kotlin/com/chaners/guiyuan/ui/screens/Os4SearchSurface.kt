@@ -20,11 +20,9 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassMotion
-import com.chaners.guiyuan.ui.glass.glassOnActionBar
+import top.yukonga.miuix.kmp.glass.glass
 import com.chaners.guiyuan.ui.glass.glassShadow
-import top.yukonga.miuix.kmp.material.withUnderlayBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.chaners.guiyuan.ui.glass.actionBarUnderlayMaterial
 
 /** The search geometry stays fixed while only the surface transitions with page overlap. */
 @Composable
@@ -46,8 +44,7 @@ internal fun Os4SearchSurface(
     ) { if (it) 1f else 0f }
     val pressedOverlay = GlassTopAppBarDefaults.buttonPressedOverlay()
     val shape = rememberSquircleShape(remember { GlassShape(GlassSearchOverlayDefaults.BarHeight / 2) })
-    val underlayMaterial = actionBarUnderlayMaterial()
-    val material = GlassSearchOverlayDefaults.material().withUnderlayBlur(underlayMaterial)
+    val material = GlassSearchOverlayDefaults.material()
     val glassAvailable = backdrop != null && isRuntimeShaderSupported()
     val showGlass = remember(materialProgress) { derivedStateOf { materialProgress.value > 0.001f } }
     Box(
@@ -63,13 +60,12 @@ internal fun Os4SearchSurface(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer { alpha = materialProgress.value.coerceIn(0f, 1f) }
-                    .glassOnActionBar(
+                    .glass(
                         backdrop = backdrop,
                         shape = shape,
-                        alpha = 1f,
                         material = material,
-                        underlayMaterial = underlayMaterial,
                         stroke = GlassSearchOverlayDefaults.stroke(),
+                        shading = false,
                     ),
             )
         }

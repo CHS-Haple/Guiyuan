@@ -25,7 +25,6 @@ import com.chaners.guiyuan.settings.SCHEME_HYPEROS_KEY
 import com.chaners.guiyuan.settings.BatteryColorSchemeLibrary
 import com.chaners.guiyuan.settings.BatterySchemeRepo
 import com.chaners.guiyuan.settings.customSchemeKey
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.TooltipBox
@@ -169,9 +168,9 @@ internal fun BatteryColorDetailSheet(
             },
         backgroundColor = MiuixTheme.colorScheme.surface,
         scrollOffset = scrollOffset,
-        startAction = { progressive ->
+        startAction = {
             Box(Modifier.padding(start = BottomSheetDefaults.insideMargin.width)) {
-                BatteryColorDetailBackAction(state, progressive)
+                BatteryColorDetailBackAction(state)
             }
         },
         onDismissRequest = { state.showDetail = false },
@@ -204,20 +203,10 @@ internal fun BatteryColorDetailSheet(
 }
 
 @Composable
-private fun BatteryColorDetailBackAction(
-    state: BatteryColorSheetState,
-    progressive: Boolean,
-) {
-    val onBack = { state.showDetail = false }
-    val icon: @Composable () -> Unit = { UiBackGlyph() }
+private fun BatteryColorDetailBackAction(state: BatteryColorSheetState) {
     TooltipBox(text = stringResource(R.string.back)) {
-        if (progressive) {
-            GlassIconButton(onClick = onBack, content = icon)
-        } else {
-            IconButton(onClick = onBack, content = icon)
-        }
+        GlassIconButton(onClick = { state.showDetail = false }) { UiBackGlyph() }
     }
-
 }
 
 @Composable

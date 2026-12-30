@@ -2,11 +2,6 @@ package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
 import kotlin.math.roundToInt
@@ -32,6 +27,22 @@ internal data class NumericSliderRange(
     val hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
 )
 
+internal val NumericSliderRange.displayRange: IntRange
+    get() = unit.display(valueRange.start)..unit.display(valueRange.endInclusive)
+
+internal fun NumericSliderRange.displayValue(value: Float): Int = unit.display(value).coerceIn(displayRange)
+
+@Composable
+internal fun NumericSliderRange.inputModel(title: String): IntegerInputModel {
+    val res = if (unit.suffix == null) R.string.integer_input_range else R.string.percent_input_range
+    return IntegerInputModel(
+        title = title,
+        summary = stringResource(res, displayRange.first, displayRange.last),
+        range = displayRange,
+        suffix = unit.suffix,
+    )
+}
+
 internal data class NumericSliderPresentation(
     val title: String,
     val startAction: @Composable (() -> Unit)?,
@@ -46,16 +57,12 @@ internal fun NumericSliderPreference(
     presentation: NumericSliderPresentation,
     range: NumericSliderRange,
     enabled: Boolean = true,
+    holdDownState: Boolean,
+    onOpenDialog: () -> Unit,
 ) {
-    var dialogOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) {
-        if (!enabled) dialogOpen = false
-    }
     val unit = range.unit
-    val displayRange = unit.display(range.valueRange.start)..unit.display(range.valueRange.endInclusive)
-    val displayValue = unit.display(value).coerceIn(displayRange)
+    val displayValue = range.displayValue(value)
     val valueRes = if (unit.suffix == null) R.string.integer_value else R.string.percent_value
-    val rangeRes = if (unit.suffix == null) R.string.integer_input_range else R.string.percent_input_range
 
     SliderPreference(
         value = value,
@@ -72,26 +79,7 @@ internal fun NumericSliderPreference(
         hapticEffect = range.hapticEffect,
         enabled = enabled,
         insideMargin = presentation.insideMargin,
-        holdDownState = enabled && dialogOpen,
-        onClick = { if (enabled) dialogOpen = true },
-    )
-    IntegerInputDialog(
-        show = enabled && dialogOpen,
-        model = IntegerInputModel(
-            title = presentation.title,
-            summary = stringResource(rangeRes, displayRange.first, displayRange.last),
-            value = displayValue,
-            range = displayRange,
-            suffix = unit.suffix,
-        ),
-        callbacks = IntegerInputCallbacks(
-            onDismiss = { dialogOpen = false },
-            onConfirm = { entered ->
-                dialogOpen = false
-                if (enabled && entered != displayValue) {
-                    onValueChange(unit.raw(entered).coerceIn(range.valueRange))
-                }
-            },
-        ),
+        holdDownState = enabled && holdDownState,
+        onClick = { if (enabled) onOpenDialog() },
     )
 }
