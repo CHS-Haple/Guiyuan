@@ -64,7 +64,6 @@ internal fun ReleaseNotesHeading(title: String) {
 @Composable
 internal fun ReleaseSheetNotes(
     release: StableRelease?,
-    checking: Boolean,
     title: String,
     history: List<HistoricalReleaseNote>?,
 ) {
@@ -97,7 +96,7 @@ internal fun ReleaseSheetNotes(
             releaseNoteParagraphs(localizedReleaseNotes(release.notes, chinese)).map(::formatTitledNote)
         }
         ReleaseNotesArticle(paragraphs)
-    } else if (!checking) {
+    } else {
         Text(
             stringResource(R.string.update_notes_unavailable),
             modifier = Modifier.padding(horizontal = 12.dp),

@@ -78,15 +78,16 @@ private fun checkResultLabel(result: ReleaseCheck, comparison: ReleaseComparison
     }
 }
 
-/** The article may use public cached notes; only a fresh Success is a download candidate. */
-private data class ReleaseSheetDisplay(val result: ReleaseCheck?, val cachedRelease: CachedRelease?) {
-    val release = (result as? ReleaseCheck.Success)?.release ?: cachedRelease?.release
-    val cached = result !is ReleaseCheck.Success && release != null
-    val history = if (result is ReleaseCheck.Success) result.history else cachedRelease?.history
+/** A cached result is visible only after a completed check failure. */
+internal data class ReleaseSheetDisplay(val result: ReleaseCheck?, private val cachedRelease: CachedRelease?) {
+    private val fallback = cachedRelease.takeIf { result is ReleaseCheck.Failed }
+    val release = (result as? ReleaseCheck.Success)?.release ?: fallback?.release
+    val cached = fallback != null
+    val history = (result as? ReleaseCheck.Success)?.history ?: fallback?.history
 
     fun downloadCandidate(now: Long): StableRelease? {
         val candidate = (result as? ReleaseCheck.Success)?.release
-            ?: cachedRelease?.downloadCandidate(result as? ReleaseCheck.Failed, now)
+            ?: fallback?.downloadCandidate(result as? ReleaseCheck.Failed, now)
         return candidate?.takeIf { compareInstalledRelease(it) == ReleaseComparison.UpdateAvailable }
     }
 }
@@ -160,15 +161,16 @@ private fun ReleaseSheetBody(display: ReleaseSheetDisplay, scroll: ScrollState, 
                 .padding(bottom = 12.dp),
         ) {
             ReleaseSheetOverview(display)
+            val result = display.result ?: return@Column
+            val comparison = comparisonOf(result)
             val notesTitle = when {
                 display.cached && display.release != null -> stringResource(R.string.update_cached_changelog, "v${display.release.version}")
-                comparisonOf(display.result) == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
-                comparisonOf(display.result) == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
-                comparisonOf(display.result) == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
+                comparison == ReleaseComparison.Current -> stringResource(R.string.update_current_changelog)
+                comparison == ReleaseComparison.UpdateAvailable -> stringResource(R.string.update_new_changelog)
+                comparison == ReleaseComparison.InstalledNewer -> stringResource(R.string.update_official_changelog)
                 else -> stringResource(R.string.update_changelog)
             }
-            ReleaseSheetNotes(display.release, checking = display.result == null, title = notesTitle,
-                history = display.history)
+            ReleaseSheetNotes(display.release, title = notesTitle, history = display.history)
         }
         VerticalScrollBar(
             adapter = rememberScrollBarAdapter(scroll),
