@@ -17,12 +17,11 @@ execution ownership is in [architecture](../architecture/README.md).
   `compat/targets/hyperos-17.03.260226.r.json`; this is **not** comprehensive
   device, OTA/Framework, Hot Reload or unusual-host acceptance. The companion
   app has one current MIUIX interface; HyperOS 3 runtime is unsupported.
-- **Stable release:** [v1.2.2][stable-release] was published on 2026-12-26.
-  Read the published asset and tag for its actual signed Build; the release
-  tag, installed APK and current `main` or `dev` head are separate identities.
-  Compare exact commits rather than assuming source equivalence. The maintainer
-  has authorized promotion of the B2121-accepted runtime as 1.2.3; the published
-  release remains v1.2.2 until explicit publication.
+- **Stable release:** [v1.2.3][stable-release] was published on 2026-12-30
+  as signed B2122. Its official `update.json` includes the verified APK
+  identity and earlier release notes. The release tag, installed APK and
+  current `main` or `dev` head are separate identities. Compare exact commits
+  rather than assuming source equivalence.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
   `combinedStatus.versionCode` and `combinedStatus.buildId` directly from
   `gradle.properties`. The active source and published MIUIX dependency
@@ -252,7 +251,7 @@ Historical qualification and experiments belong in
 [previous handoff](https://github.com/CHS-Haple/Guiyuan/blob/1f9b428cce5eb2be54ff6c97b9637d0e2d9c9909/docs/development/CURRENT.md),
 not separate current baselines.
 
-[stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.2
+[stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.3
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
 [search-capture]: https://github.com/CHS-Haple/Guiyuan/pull/2315
 [miuix-vulkan]: https://github.com/compose-miuix-ui/miuix/issues/563
