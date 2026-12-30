@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+scope="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ci_scope.sh"
+fixtures="$(mktemp -d)"
+trap 'rm -rf "$fixtures"' EXIT
+cd "$fixtures"
+git init -q
+git config user.name 'CI scope fixture'
+git config user.email 'fixture@example.invalid'
+git config core.quotePath true
+git config diff.renames true
+mkdir -p app/src/main/kotlin tools docs .github/workflows
+printf 'combinedStatus.versionCode=261230127\ncombinedStatus.buildId=20261230-2127\n' > gradle.properties
+printf 'class Feature\n' > app/src/main/kotlin/Feature.kt
+printf '# Note\n' > docs/Note.md
+printf 'exit 0\n' > tools/fixture.sh
+git add .
+git commit -qm base
+base="$(git rev-parse HEAD)"
+git update-ref refs/remotes/origin/dev "$base"
+git update-ref refs/remotes/origin/main "$base"
+
+export GITHUB_REPOSITORY=CHS-Haple/Guiyuan RUNNER_TEMP="$fixtures"
+export GITHUB_OUTPUT="$fixtures/outputs"
+export EVENT_NAME=pull_request PR_DRAFT=false PR_BASE_REF=dev PR_BASE_SHA="$base"
+export PR_HEAD_REPO="$GITHUB_REPOSITORY" PR_HEAD_REF=fix/scope-fixture GITHUB_REF=refs/pull/1/merge
+export PUSH_BEFORE_SHA='' PUSH_HEAD_SHA=''
+
+cases=0
+reset_fixture() {
+  git checkout -q --detach "$base"
+  git update-ref refs/remotes/origin/dev "$base"
+  git update-ref refs/remotes/origin/main "$base"
+  EVENT_NAME=pull_request PR_DRAFT=false PR_BASE_REF=dev PR_BASE_SHA="$base"
+  PR_HEAD_REF=fix/scope-fixture GITHUB_REF=refs/pull/1/merge
+  PUSH_BEFORE_SHA='' PUSH_HEAD_SHA=''
+}
+commit_fixture() {
+  git add -A -- app tools docs gradle.properties
+  git commit -qm "$1"
+  export PR_HEAD_SHA="$(git rev-parse HEAD)"
+}
+verify() {
+  local label="$1" expected
+  shift
+  : > "$GITHUB_OUTPUT"
+  bash "$scope" > /dev/null
+  for expected in "$@"; do
+    if ! grep -Fxq "$expected" "$GITHUB_OUTPUT"; then
+      echo "$label: missing expected result $expected" >&2
+      cat "$GITHUB_OUTPUT" >&2
+      exit 1
+    fi
+  done
+  # Every output must have exactly one line/value, including the reason.
+  test "$(wc -l < "$GITHUB_OUTPUT")" = 14
+  cases=$((cases + 1))
+}
+reject() {
+  local label="$1" expected="$2"
+  : > "$GITHUB_OUTPUT"
+  if bash "$scope" > "$fixtures/rejection" 2>&1; then
+    echo "$label: unexpectedly accepted" >&2
+    exit 1
+  fi
+  grep -Fq "$expected" "$fixtures/rejection"
+  test ! -s "$GITHUB_OUTPUT"
+  cases=$((cases + 1))
+}
+
+printf '\nMore documentation.\n' >> docs/Note.md
+commit_fixture docs
+verify docs 'scope=light' 'run_android=false' 'has_docs=true' 'device_apk=false'
+EVENT_NAME=push GITHUB_REF=refs/heads/dev PUSH_BEFORE_SHA="$base" PUSH_HEAD_SHA="$PR_HEAD_SHA"
+verify docs-push 'scope=light' 'run_android=true' 'run_debug=false'
+reset_fixture
+
+git mv docs/Note.md docs/Renamed.md
+commit_fixture docs-rename
+verify docs-rename 'scope=light' 'has_docs=true' 'has_runtime=false'
+reset_fixture
+
+printf '\n// runtime edit\n' >> app/src/main/kotlin/Feature.kt
+commit_fixture runtime
+verify runtime 'scope=runtime' 'run_android=true' 'run_debug=true' 'has_runtime=true'
+PR_BASE_REF=main
+verify main-runtime 'scope=full' 'run_android=true' 'run_debug=false'
+PR_BASE_REF=dev PR_DRAFT=true
+verify draft-runtime 'scope=light' 'run_android=false' 'has_runtime=true'
+reset_fixture
+
+git mv app/src/main/kotlin/Feature.kt docs/Feature.kt
+commit_fixture runtime-out-of-app
+verify runtime-out-of-app 'scope=runtime' 'run_android=true' 'has_runtime=true' 'has_docs=true'
+reset_fixture
+
+git mv docs/Note.md app/src/main/kotlin/Note.md
+commit_fixture runtime-into-app
+verify runtime-into-app 'scope=runtime' 'has_runtime=true' 'has_docs=true'
+reset_fixture
+
+printf 'class Feature2\n' > app/src/main/kotlin/功能.kt
+commit_fixture unicode
+verify unicode-path 'scope=runtime' 'run_android=true' 'has_runtime=true'
+reset_fixture
+
+git mv tools/fixture.sh docs/fixture.sh
+commit_fixture tooling-out
+verify tooling-out 'scope=full' 'run_android=true' 'has_tooling=true' 'has_docs=true'
+reset_fixture
+
+printf '\n# tool edit\n' >> tools/fixture.sh
+printf '\n// runtime edit\n' >> app/src/main/kotlin/Feature.kt
+commit_fixture mixed
+verify mixed 'scope=full' 'has_tooling=true' 'has_runtime=true' 'mixed_surface=true'
+reset_fixture
+
+printf '# fixture only\n' > "tools/"$'line\nbreak.sh'
+commit_fixture newline
+verify newline-path 'scope=full' 'run_android=true' 'has_tooling=true'
+reset_fixture
+
+printf 'miuix.version=fixture\n' >> gradle.properties
+commit_fixture gradle-nonroutine
+verify gradle-nonroutine 'scope=full' 'has_build=true' 'device_apk=false'
+reset_fixture
+
+sed -i -e 's/261230127/261230128/' -e 's/20261230-2127/20261230-2128/' gradle.properties
+commit_fixture build-pair
+verify build-pair 'scope=runtime' 'device_apk=true' 'run_canary=true' 'run_debug=false' 'has_build=false'
+PR_DRAFT=true
+verify draft-build-pair 'scope=light' 'device_apk=true' 'run_canary=false' 'run_android=false'
+PR_DRAFT=false PR_BASE_REF=main PR_HEAD_REF=dev
+git update-ref refs/remotes/origin/dev "$PR_HEAD_SHA"
+verify exact-dev-promotion 'scope=full' 'device_apk=true' 'run_canary=false'
+reset_fixture
+
+sed -i 's/261230127/261230128/' gradle.properties
+commit_fixture unpaired-code
+reject unpaired-code 'must change versionCode and buildId together'
+reset_fixture
+
+mkdir -p app/src/internal
+printf '# internal\n' > app/src/internal/fixture.md
+commit_fixture forbidden
+reject forbidden 'IT-exclusive files may not enter public branches'
+reset_fixture
+
+printf '\n# edit\n' >> docs/Note.md
+commit_fixture forbidden-branch
+PR_HEAD_REF=it
+reject forbidden-branch 'IT branch must not merge wholesale'
+reset_fixture
+
+printf '\n# edit\n' >> docs/Note.md
+commit_fixture diff-error
+mkdir "$fixtures/bin"
+real_git="$(command -v git)"
+export real_git
+cat > "$fixtures/bin/git" <<'GIT'
+#!/usr/bin/env bash
+if [[ "$1" == diff && "$2" == --no-renames ]]; then
+  echo 'fixture Git diff failed' >&2
+  exit 128
+fi
+exec "$real_git" "$@"
+GIT
+chmod +x "$fixtures/bin/git"
+PATH="$fixtures/bin:$PATH" reject diff-error 'fixture Git diff failed'
+
+echo "CI scope: $cases fixture cases passed"
