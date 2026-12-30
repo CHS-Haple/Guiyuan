@@ -7,15 +7,18 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Source and licensing
 
-- The accepted `dev` graph pins `0.9.5-abf5e6d5-SNAPSHOT` at
-  `abf5e6d526352382cd71c78c518ef249dbc3d51e`; independent Maven, source-matched
-  Full CI and B2117 device feedback are recorded in
-  [#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296). The upstream spatial
-  backdrop cache correction addresses the prior Sheet seam. This revision
-  shares RC07 module sources. The maintainer accepted B2121 and authorized
-  1.2.3 promotion; preserve the local separate-pass action-bar adaptation
-  while upstream #563 remains open. See
-  [CURRENT](../../docs/development/CURRENT.md) for the Vulkan risk boundary.
+- The accepted `dev` graph pins official `0.9.5-rc08` at
+  `14a5fe7c8f897f65f3041bc3348b19a1b7fc89cd`. Independent published-Maven,
+  source-matched Full CI and maintainer acceptance of B2127 are recorded in
+  [#2326](https://github.com/CHS-Haple/Guiyuan/pull/2326). RC08 includes the
+  upstream [#563](https://github.com/compose-miuix-ui/miuix/issues/563) Vulkan
+  fix, with a reporter-confirmed retest. Retain the local separate-pass
+  action-bar adapter for the public API gaps, not merely the previous GPU
+  concern. Rapid menu exits now use the existing session owner rather than
+  duplicate visible-frame witnesses. The earlier `abf5e6d5` snapshot shared
+  RC07 module sources and corrected the Sheet seam; evidence is in
+  [#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296).
+  See [CURRENT](../../docs/development/CURRENT.md) for the device boundary.
   The preceding `73b8e854` graph and B2112 acceptance are recorded in
   [#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280).
   For that revision, upstream CI passed:
@@ -113,7 +116,7 @@ source checkout in `.github/actions/miuix-source/action.yml`.
 
 ## Single published-API source
 
-The pinned MIUIX snapshot Maven artifacts expose `DialogSurfaceScope`,
+The pinned MIUIX Maven artifacts expose `DialogSurfaceScope`,
 `BottomSheetSurfaceScope` and `TopAppBarLayout`. The single
 `app/src/main/kotlin` implementation uses published Glass Dialog/Sheet
 ([migration #1521](https://github.com/CHS-Haple/Guiyuan/pull/1521));

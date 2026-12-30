@@ -60,6 +60,8 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
   改善横屏及宽屏下侧边导航和搜索布局。
 
   优化搜索材质、顶栏渐进模糊及底部弹层样式，调整渐进模糊设置图标。
+
+  优化原生圆角轮廓的绘制。
 - **引导与关于**
 
   明确首次使用的重要提示，统一帮助弹窗标题。
@@ -75,18 +77,19 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - 修复下拉控制中心时归元图标偶现闪烁，以及收起后按住屏幕时图标偶现消失的问题。
 - 修复筛选、界面重建或字体能力尚未就绪时数值弹窗可能丢失输入内容的问题。
-- 修复部分菜单退场期间的触控阻塞及快速重开异常。
+- 修复部分菜单退场期间的触控阻塞及快速开关菜单时的异常。
+- 修复弹窗打开时内容短暂显示异常，以及关闭未聚焦弹窗时键盘意外收起的问题。
 - 修复系统返回手势中断时的过渡异常。
 
 #### 上游依赖更新
 
 - **MIUIX**
 
-  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-abf5e6d5-SNAPSHOT`
+  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-rc08`
 
 #### 版本说明
 
-MIUIX RC07 在部分搭载骁龙 8 至尊版的设备上可能导致应用闪退。归元未使用已知会触发该问题的渲染方式，已在小米 15 Pro 上通过测试。若遇到闪退，请反馈设备型号及系统版本。
+本版采用 MIUIX RC08，包含此前骁龙 8 至尊版设备 Vulkan 闪退问题的上游修复，已在小米 15 Pro 上通过测试。若遇到闪退，请反馈设备型号及系统版本。
 
 ### English
 
@@ -130,6 +133,8 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
   Refine search materials, progressive app-bar blur and bottom sheet styling,
   and adjust the progressive blur setting icon.
+
+  Optimize native rounded-contour rendering.
 - **Onboarding and About**
 
   Clarify important first-run notices and unify help-popup headings.
@@ -147,21 +152,23 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
   disappearance when holding the screen after closing it.
 - Fix possible loss of numeric input during filtering, activity recreation or
   temporarily pending font capability.
-- Fix blocked touches during certain menu exits and issues when reopening
-  menus rapidly.
+- Fix blocked touches during certain menu exits and issues when opening or
+  closing menus rapidly.
+- Fix briefly incorrect content when opening popups and unintended keyboard
+  dismissal when closing an unfocused dialog.
 - Fix transition issues when system back gestures are interrupted.
 
 #### Upstream dependency updates
 
 - **MIUIX**
 
-  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-abf5e6d5-SNAPSHOT`
+  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-rc08`
 
 #### Version notes
 
-MIUIX RC07 may cause app crashes on some Snapdragon 8 Elite devices.
-Guiyuan does not use the known triggering rendering path and has passed testing
-on Xiaomi 15 Pro. If a crash occurs, please report the device model and OS version.
+This release uses MIUIX RC08, which includes an upstream fix for the previously
+reported Vulkan crash on Snapdragon 8 Elite devices, and has passed testing on
+Xiaomi 15 Pro. If a crash occurs, please report the device model and OS version.
 
 ## [1.2.2] - 2026-12-26
 

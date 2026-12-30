@@ -108,19 +108,23 @@ reference, not this public repository.
 
 ## Current UI integration boundaries
 
-The accepted `dev` MIUIX graph in `gradle.properties` pins snapshot `abf5e6d5`.
-[#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296) records independent
-published-Maven and source-matched Full CI, and the maintainer reported no
-issues with signed B2117, including the Sheet seam correction. The module
-sources match RC07. Upstream [#563][miuix-vulkan] reports a specific Adreno 830
-Vulkan failure when a non-progressive native Glass top bar merges two underlay
-and three button color layers. All app top bars retain the local separate-pass
-pipeline; native Sheet headers have no button underlay, and the search capsules
-use one public material. The reported path was not found in the accepted
-runtime. The maintainer accepted B2121 and approved the 1.2.3 promotion.
-The upstream issue remains open; this is not proof of safety on all GPUs.
-Retain the local action-bar adapter until an equivalent upstream fix is
-verified. The earlier `73b8e854` graph was validated in
+The accepted `dev` MIUIX graph pins official `0.9.5-rc08`, source revision
+`14a5fe7c8f897f65f3041bc3348b19a1b7fc89cd`. [#2326](https://github.com/CHS-Haple/Guiyuan/pull/2326)
+records independent published-Maven and source-matched Full CI and the
+maintainer's B2127 device acceptance. RC08 fixes first-frame overlay content,
+rapid dropdown retirement and focused-dialog keyboard dismissal, and optimizes
+squircle rendering. The prior snapshot `abf5e6d5` shared RC07 module sources.
+Upstream [#563][miuix-vulkan] reported a specific Adreno 830 Vulkan failure
+when a non-progressive native Glass top bar merged two underlay and three
+button color layers. RC08 splits the affected blend passes; the original
+reporter confirmed retesting but did not provide a retest SHA. All app top
+bars retain their local separate-pass adaptation; native Sheet headers have
+no button underlay and search capsules use one public material. The reported
+path was not present in the previous Guiyuan runtime. Keep the local adapter
+for its non-equivalent public API requirements (underlay, held/long-press,
+disabled and transformed-anchor behavior), not as an unverified GPU workaround.
+Device acceptance is limited to the tested target, not all GPUs.
+The earlier `73b8e854` graph was validated in
 [#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280) with independent Maven,
 source-matched Full CI and B2112 device acceptance. Upstream
 [#556](https://github.com/compose-miuix-ui/miuix/pull/556)
