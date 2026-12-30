@@ -75,7 +75,6 @@
     <string name="battery_top_readout_summary">显示当前电量数字，电量环自动避让</string>
     <string name="battery_top_text_size">数字大小</string>
     <string name="battery_top_text_weight">数字字重</string>
-    <string name="battery_top_vertical_offset">上下偏移（正上负下）</string>
     <string name="battery_top_charging_icon_position">顶部充电图标位置</string>
     <string name="battery_charging_position_left">数字左侧</string>
     <string name="battery_charging_position_right">数字右侧</string>
