@@ -49,6 +49,10 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 - **软件更新**
 
   改用正式版静态更新信息，统一获取版本及历史日志，减少 GitHub API 限额影响。
+
+  保留更新日志条目内的段落结构。
+
+  检查更新时仅显示当前版本，获取失败时显示上次检查结果。
 - **界面与交互**
 
   统一玻璃轮廓与圆角，优化悬浮导航按钮进出动画及触控。
@@ -112,6 +116,11 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
   Use static stable release metadata to retrieve version information and
   historical notes together, reducing the impact of GitHub API rate limits.
+
+  Preserve paragraphs within release note entries.
+
+  While checking for updates, show only the installed version; display the
+  previous check result if the request fails.
 - **Interface and interactions**
 
   Unify Glass contours and corners and refine floating navigation action
