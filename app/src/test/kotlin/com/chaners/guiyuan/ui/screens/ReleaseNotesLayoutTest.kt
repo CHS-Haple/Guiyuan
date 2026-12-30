@@ -33,8 +33,8 @@ class ReleaseNotesLayoutTest {
             listOf(0.dp, 8.dp, 16.dp, 24.dp, 8.dp),
             paragraphs.mapIndexed { index, paragraph -> releaseNoteGap(paragraphs.getOrNull(index - 1), paragraph) },
         )
-        assertTrue(ReleaseNoteTitleGap < ReleaseNoteBodyGap)
-        assertTrue(ReleaseNoteBodyGap < releaseNoteGap(paragraphs[1], paragraphs[2]))
+        assertTrue(ReleaseNoteBodyGap < ReleaseNoteTitleGap)
+        assertTrue(ReleaseNoteTitleGap < releaseNoteGap(paragraphs[1], paragraphs[2]))
         assertTrue(releaseNoteGap(paragraphs[3], paragraphs[4]) < releaseNoteGap(paragraphs[2], paragraphs[3]))
     }
 

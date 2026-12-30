@@ -133,7 +133,7 @@ internal fun releaseNoteGap(previous: String?, current: String): Dp = when {
     else -> 16.dp
 }
 
-internal val ReleaseNoteTitleGap = 4.dp
+internal val ReleaseNoteTitleGap = 8.dp
 internal val ReleaseNoteBodyGap = 6.dp
 
 internal data class ReleaseNoteBody(val title: String?, val paragraphs: List<String>)
