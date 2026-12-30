@@ -47,12 +47,18 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 - **软件更新**
 
   通过正式发布的静态更新信息获取版本和历史日志，减少 GitHub 匿名 API 限额对更新检查的影响，保留安装包完整性和签名校验。
-- **界面与交互**
+- **导航与交互**
 
-  优化悬浮导航的玻璃轮廓与按钮进出动画，改善横屏及宽屏下侧边导航栏、搜索框的间距与安全区适配。统一顶栏渐进模糊及底部弹层的操作按钮样式。
-- **引导与关于**
+  优化悬浮导航栏的玻璃轮廓、按钮进出动画和触控状态，改善横屏及宽屏下侧边导航栏的安全区适配。
+- **界面与滚动**
 
-  完善首次使用的重要提示，统一帮助标题及顶栏渐进模糊图标；校正第三方依赖的分类、版本、许可及来源。
+  改善搜索框与结果列表的间距及背景材质，优化顶栏渐进模糊与底部弹层按钮样式，并调整渐进模糊设置图标。
+- **引导与帮助**
+
+  完善重要提示，统一帮助弹窗标题。
+- **第三方依赖**
+
+  校正依赖的分类、版本、许可及来源。
 - **内部实现**
 
   精简重复逻辑及冗长命名，统一诊断字段，完善构建及安装包身份校验。
@@ -61,7 +67,8 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - 修复在部分场景下收起控制中心后按住屏幕不松手时，归元图标提前消失的问题。
 - 修复数值输入弹窗在筛选、界面重建或字体能力尚未就绪时可能丢失输入内容的问题。
-- 修复部分菜单退场期间的触控阻塞，以及快速重复打开菜单和中断系统返回手势时的交互问题。
+- 修复部分菜单退场期间的触控阻塞及快速重复打开时的交互问题。
+- 修复中断系统返回手势时的过渡异常。
 
 #### 上游依赖更新
 
@@ -101,16 +108,21 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
   Retrieve release metadata and earlier notes from a static official release
   asset, reducing the impact of GitHub's anonymous API rate limits. Retain APK
   integrity and signing checks.
-- **Interface and interactions**
+- **Navigation and interactions**
 
-  Refine the floating navigation Glass contours and action transitions, improve
-  rail and search spacing and safe areas in landscape and wide windows, and
-  align progressive app-bar blur and bottom sheet action styling.
-- **Onboarding and About**
+  Refine floating navigation Glass contours, action transitions and touch
+  states, and improve rail safe areas in landscape and wide windows.
+- **Interface and scrolling**
 
-  Clarify important first-run notices, unify help headings and the progressive
-  app-bar blur icon, and correct dependency categories, versions, licenses and
-  sources.
+  Refine search field and result-list spacing and material, improve
+  progressive app-bar blur and bottom sheet action styling, and adjust the
+  progressive blur setting icon.
+- **Onboarding and help**
+
+  Clarify important first-run notices and unify help-popup headings.
+- **Third-party dependencies**
+
+  Correct dependency categories, versions, licenses and sources.
 - **Internal implementation**
 
   Simplify redundant logic and verbose names, unify diagnostic fields and
@@ -122,8 +134,9 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
   Center closing gesture in certain cases.
 - Fix possible loss of numeric input during filtering, activity recreation or
   temporarily pending font capability.
-- Fix blocked touches during certain menu exit animations, rapid menu
-  reopening and interrupted system back gestures.
+- Fix blocked touches during certain menu exit animations and interaction
+  issues when rapidly reopening menus.
+- Fix transition issues when system back gestures are interrupted.
 
 #### Upstream dependency updates
 
