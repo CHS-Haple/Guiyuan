@@ -34,34 +34,34 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - **布局可视化**
 
-  内容布局及单卡、双卡信号点排列提供直观的图示选项，便于比较不同显示方式。
+  内容布局与单卡、双卡信号点排列新增静态效果图，直观展示不同布局和信号排列的区别。
 
 #### 优化
 
 - **功能设置**
 
-  按尺寸与位置、信号排列、网络、电池、字体、显示与过渡、配置管理重新组织功能页及搜索结果；保留悬浮搜索入口和预览沙盒。
+  按尺寸与位置、信号排列、网络、电池、字体、显示与过渡、配置管理重新组织功能页及搜索结果，优先展示内容布局和常用调节项。
 - **电量数字居中**
 
-  移动网络制式的上下偏移默认设为 +3，同时更新对应预览；已保存的自定义值不受影响。
+  移动网络制式的上下偏移默认设为 +3，同步更新对应效果图，保留已保存的自定义值。
 - **软件更新**
 
-  改用正式发布的静态更新信息，一次获取版本与历史日志，减少 GitHub 匿名 API 限额对更新检查的影响。保留安装包完整性和签名校验。
+  通过正式发布的静态更新信息获取版本和历史日志，减少 GitHub 匿名 API 限额对更新检查的影响，保留安装包完整性和签名校验。
 - **界面与交互**
 
-  优化玻璃材质、圆角、导航按钮过渡、宽屏安全区、搜索框和底部弹层的布局及动画。
+  优化悬浮导航的玻璃轮廓与按钮进出动画，改善横屏及宽屏下侧边导航栏、搜索框的间距与安全区适配。统一顶栏渐进模糊及底部弹层的操作按钮样式。
 - **引导与关于**
 
-  精简首次使用提醒，统一帮助标题及渐进模糊图标语义；核对第三方依赖的分类、版本、许可及来源。
+  完善首次使用的重要提示，统一帮助标题及顶栏渐进模糊图标；校正第三方依赖的分类、版本、许可及来源。
 - **内部实现**
 
-  精简重复逻辑及冗长命名，统一诊断字段与验证流程，降低维护复杂度。
+  精简重复逻辑及冗长命名，统一诊断字段，完善构建及安装包身份校验。
 
 #### 修复
 
-- 修复部分情况下收起控制中心而未松手时归元图标提前消失的问题。
-- 修复数值输入弹窗在筛选、界面重建或能力状态暂未就绪时可能丢失输入内容的问题。
-- 改善菜单关闭及重复打开、返回手势中断时的交互稳定性。
+- 修复在部分场景下收起控制中心后按住屏幕不松手时，归元图标提前消失的问题。
+- 修复数值输入弹窗在筛选、界面重建或字体能力尚未就绪时可能丢失输入内容的问题。
+- 修复部分菜单退场期间的触控阻塞，以及快速重复打开菜单和中断系统返回手势时的交互问题。
 
 #### 上游依赖更新
 
@@ -81,8 +81,8 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
 - **Visual layout choices**
 
-  Illustrated content-layout and single-/dual-SIM signal-dot arrangements make
-  different display modes easier to compare.
+  Static illustrations for content layouts and single-/dual-SIM signal-dot
+  arrangements make their visual differences easier to compare.
 
 #### Improved
 
@@ -90,37 +90,40 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
   Reorganize the feature page and search results into size and position, signal
   arrangement, network, battery, fonts, display and transitions, and
-  configuration management. Retain the floating search entry and Preview Sandbox.
+  configuration management, prioritizing content layout and frequently used
+  controls.
 - **Battery-centered layout**
 
   Default the mobile network type's vertical offset to +3 and update the
-  corresponding preview without overriding saved custom values.
+  corresponding illustration without overriding saved custom values.
 - **Software updates**
 
   Retrieve release metadata and earlier notes from a static official release
-  asset in one request, reducing the impact of GitHub's anonymous API rate
-  limits. Retain APK integrity and signing checks.
+  asset, reducing the impact of GitHub's anonymous API rate limits. Retain APK
+  integrity and signing checks.
 - **Interface and interactions**
 
-  Refine Glass materials, corners, navigation action transitions, wide-screen
-  safe areas, search and bottom sheet layout and animation.
+  Refine the floating navigation Glass contours and action transitions, improve
+  rail and search spacing and safe areas in landscape and wide windows, and
+  align progressive app-bar blur and bottom sheet action styling.
 - **Onboarding and About**
 
-  Clarify first-run notices, unify help headings and the progressive blur icon,
-  and verify dependency categories, versions, licenses and sources.
+  Clarify important first-run notices, unify help headings and the progressive
+  app-bar blur icon, and correct dependency categories, versions, licenses and
+  sources.
 - **Internal implementation**
 
-  Simplify redundant logic and verbose names, align diagnostic fields and
-  verification workflows, and reduce maintenance complexity.
+  Simplify redundant logic and verbose names, unify diagnostic fields and
+  strengthen build and APK identity verification.
 
 #### Fixed
 
 - Fix premature disappearance of the Guiyuan indicator while holding a Control
   Center closing gesture in certain cases.
 - Fix possible loss of numeric input during filtering, activity recreation or
-  temporarily pending capability state.
-- Improve interaction stability when dismissing and reopening menus or
-  interrupting back gestures.
+  temporarily pending font capability.
+- Fix blocked touches during certain menu exit animations, rapid menu
+  reopening and interrupted system back gestures.
 
 #### Upstream dependency updates
 
