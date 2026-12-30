@@ -420,8 +420,8 @@ jobs:
             exit 0
           fi
           test -z "${GY_OS4_MIUIXDIR:-}"
-          # The pinned 8-char SHA in the Maven coordinate identifies an immutable
-          # published snapshot; forced metadata refresh adds network flakiness.
+          # The pinned Maven coordinate and source SHA identify the exact candidate;
+          # forced metadata refresh adds network flakiness.
           ./gradlew :app:compileDebugKotlin \
             --no-daemon --max-workers=3 --stacktrace
 

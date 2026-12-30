@@ -67,6 +67,7 @@ internal fun Os4CascadingMenu(
                 }
                 GlassIconDropdownMenu(
                     show = state.expanded,
+                    opened = state.opened,
                     onDismissRequest = state::dismiss,
                     anchor = anchor,
                     anchorContent = content,
