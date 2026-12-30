@@ -34,49 +34,45 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - **布局可视化**
 
-  内容布局新增静态移动网络效果图，直观展示三种内容布局的区别。
-
-  单卡、双卡信号点排列采用图示选项，便于比较不同排列方式。
+  为内容布局、单卡及双卡信号点排列提供静态图示，便于比较显示效果。
 
 #### 优化
 
 - **功能设置**
 
-  按尺寸与位置、信号排列、网络、电池、字体、显示与过渡、配置管理重新组织功能页及搜索结果。
+  重新组织功能页及搜索结果，优先展示内容布局和尺寸与位置设置。
 
-  将内容布局和常用尺寸调节项置于首位，按照单卡排列、双卡开关、双卡排列的顺序组织信号设置。
+  调整单卡信号排列、双卡开关及双卡信号排列的顺序。
 - **电量数字居中**
 
-  移动网络制式的上下偏移默认设为 +3，同步更新对应效果图，保留已保存的自定义值。
+  移动网络制式上下偏移默认设为 +3，并同步更新图示，保留已有配置。
 - **软件更新**
 
-  通过正式发布的静态更新信息获取版本和历史日志，减少 GitHub 匿名 API 限额对更新检查的影响。
-
-  保留原有更新检查设置和安装包完整性、签名校验机制。
+  改用正式版静态更新信息，统一获取版本及历史日志，减少 GitHub API 限额影响。
 - **界面与交互**
 
-  优化悬浮导航栏的玻璃轮廓、按钮进出动画和触控状态。
+  统一玻璃轮廓与圆角，优化悬浮导航按钮进出动画及触控。
 
-  改善横屏及宽屏下侧边导航栏和搜索框的间距、安全区适配。
+  改善横屏及宽屏下侧边导航和搜索布局。
 
-  优化搜索框与顶栏的玻璃材质及背景捕获，统一顶栏渐进模糊和底部弹层操作按钮样式。
+  优化搜索材质、顶栏渐进模糊及底部弹层样式，调整渐进模糊设置图标。
 - **引导与关于**
 
-  完善首次使用的重要提示，统一帮助弹窗标题，调整顶栏渐进模糊设置图标。
+  明确首次使用的重要提示，统一帮助弹窗标题。
 
   校正第三方依赖的分类、版本、许可及来源。
 - **内部实现**
 
-  精简重复逻辑及冗长命名，统一诊断字段。
+  精简重复实现及内部命名，统一诊断字段。
 
-  完善构建验证流程及安装包身份校验。
+  完善构建及安装包身份校验。
 
 #### 修复
 
-- 修复在部分场景下收起控制中心后按住屏幕不松手时，归元图标提前消失的问题。
-- 修复数值输入弹窗在筛选、界面重建或字体能力尚未就绪时可能丢失输入内容的问题。
-- 修复部分菜单退场期间的触控阻塞及快速重复打开时的交互问题。
-- 修复中断系统返回手势时的过渡异常。
+- 修复收起控制中心后按住屏幕时归元图标偶现消失的问题。
+- 修复筛选、界面重建或字体能力尚未就绪时数值弹窗可能丢失输入内容的问题。
+- 修复部分菜单退场期间的触控阻塞及快速重开异常。
+- 修复系统返回手势中断时的过渡异常。
 
 #### 上游依赖更新
 
@@ -86,7 +82,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 #### 版本说明
 
-当前版本仅支持 HyperOS 4。上游 RC07 仍有特定 Adreno 830 Vulkan 兼容性问题报告；归元未使用报告中的合并色层路径，目标设备已验收，其他设备的兼容性仍需实际验证。
+MIUIX RC07 仍有特定 Adreno 830 Vulkan 兼容性问题待修复，归元未使用已报告的渲染路径。
 
 ### English
 
@@ -96,60 +92,54 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
 - **Visual layout choices**
 
-  Add static mobile-network illustrations to show the differences between the
-  three content layouts.
-
-  Illustrate single- and dual-SIM signal-dot arrangements to make them easier
-  to compare.
+  Provide static illustrations for content layouts and single- and dual-SIM
+  signal-dot arrangements.
 
 #### Improved
 
 - **Feature settings**
 
-  Reorganize the feature page and search results into size and position, signal
-  arrangement, network, battery, fonts, display and transitions, and
-  configuration management.
+  Reorganize the feature page and search results, prioritizing content layout
+  and size and position settings.
 
-  Prioritize content layout and frequently used size controls. Order signal
-  settings as single-SIM arrangement, dual-SIM toggle and dual-SIM arrangement.
+  Adjust the order of single-SIM arrangement, the dual-SIM toggle and
+  dual-SIM arrangement.
 - **Battery-centered layout**
 
-  Default the mobile network type's vertical offset to +3 and update the
-  corresponding illustration without overriding saved custom values.
+  Default the mobile network type's vertical offset to +3 and update its
+  illustration, retaining existing settings.
 - **Software updates**
 
-  Retrieve release metadata and earlier notes from a static official release
-  asset, reducing the impact of GitHub's anonymous API rate limits.
-
-  Retain update-check settings, APK integrity verification and signature checks.
+  Use static stable release metadata to retrieve version information and
+  historical notes together, reducing the impact of GitHub API rate limits.
 - **Interface and interactions**
 
-  Refine floating navigation Glass contours, action transitions and touch states.
+  Unify Glass contours and corners and refine floating navigation action
+  transitions and touch behavior.
 
-  Improve rail and search spacing and safe areas in landscape and wide windows.
+  Improve side navigation and search layout in landscape and wide windows.
 
-  Refine search and app-bar Glass materials and backdrop capture, and align
-  progressive app-bar blur and bottom sheet action styling.
+  Refine search materials, progressive app-bar blur and bottom sheet styling,
+  and adjust the progressive blur setting icon.
 - **Onboarding and About**
 
-  Clarify important first-run notices, unify help-popup headings and adjust the
-  progressive app-bar blur setting icon.
+  Clarify important first-run notices and unify help-popup headings.
 
   Correct dependency categories, versions, licenses and sources.
 - **Internal implementation**
 
-  Simplify redundant logic and verbose names, and unify diagnostic fields.
+  Simplify redundant code and internal names and unify diagnostic fields.
 
-  Strengthen build verification and APK identity validation.
+  Strengthen build and APK identity verification.
 
 #### Fixed
 
-- Fix premature disappearance of the Guiyuan indicator while holding a Control
-  Center closing gesture in certain cases.
+- Fix occasional disappearance of the Guiyuan indicator when holding the
+  screen after closing Control Center.
 - Fix possible loss of numeric input during filtering, activity recreation or
   temporarily pending font capability.
-- Fix blocked touches during certain menu exit animations and interaction
-  issues when rapidly reopening menus.
+- Fix blocked touches during certain menu exits and issues when reopening
+  menus rapidly.
 - Fix transition issues when system back gestures are interrupted.
 
 #### Upstream dependency updates
@@ -160,10 +150,8 @@ This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
 
 #### Version notes
 
-HyperOS 4 only. An upstream RC07 report identifies a specific Adreno 830 Vulkan
-compatibility issue. Guiyuan does not use the reported merged-color-layer path;
-the target device passed acceptance, while other devices still require actual
-compatibility validation.
+A specific Adreno 830 Vulkan compatibility issue in MIUIX RC07 remains open.
+Guiyuan does not use the reported rendering path.
 
 ## [1.2.2] - 2026-12-26
 
