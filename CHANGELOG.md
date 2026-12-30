@@ -24,6 +24,117 @@ Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / 
 updates**；省略空分类，必要时补充简明兼容性说明。条目标题单独加粗成行，不加冒号，详细描述另起缩进段落；
 同一范围尽量沿用条目标题，依赖升级尽量按单一依赖分别记录旧版本 → 新版本。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
+## [1.2.3] - 2026-12-30
+
+### 简体中文
+
+本次更新汇总 **1.2.2 → 1.2.3** 的正式版本变化。
+
+#### 新增
+
+- **布局可视化**
+
+  内容布局及单卡、双卡信号点排列提供直观的图示选项，便于比较不同显示方式。
+
+#### 优化
+
+- **功能设置**
+
+  按尺寸与位置、信号排列、网络、电池、字体、显示与过渡、配置管理重新组织功能页及搜索结果；保留悬浮搜索入口和预览沙盒。
+- **电量数字居中**
+
+  移动网络制式的上下偏移默认设为 +3，同时更新对应预览；已保存的自定义值不受影响。
+- **软件更新**
+
+  改用正式发布的静态更新信息，一次获取版本与历史日志，减少 GitHub 匿名 API 限额对更新检查的影响。保留安装包完整性和签名校验。
+- **界面与交互**
+
+  优化玻璃材质、圆角、导航按钮过渡、宽屏安全区、搜索框和底部弹层的布局及动画。
+- **引导与关于**
+
+  精简首次使用提醒，统一帮助标题及渐进模糊图标语义；核对第三方依赖的分类、版本、许可及来源。
+- **内部实现**
+
+  精简重复逻辑及冗长命名，统一诊断字段与验证流程，降低维护复杂度。
+
+#### 修复
+
+- 修复部分情况下收起控制中心而未松手时归元图标提前消失的问题。
+- 修复数值输入弹窗在筛选、界面重建或能力状态暂未就绪时可能丢失输入内容的问题。
+- 改善菜单关闭及重复打开、返回手势中断时的交互稳定性。
+
+#### 上游依赖更新
+
+- **MIUIX**
+
+  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-abf5e6d5-SNAPSHOT`
+
+#### 版本说明
+
+当前版本仅支持 HyperOS 4。上游 RC07 仍有特定 Adreno 830 Vulkan 兼容性问题报告；归元未使用报告中的合并色层路径，目标设备已验收，其他设备的兼容性仍需实际验证。
+
+### English
+
+This release summarizes the user-facing changes from **1.2.2 to 1.2.3**.
+
+#### Added
+
+- **Visual layout choices**
+
+  Illustrated content-layout and single-/dual-SIM signal-dot arrangements make
+  different display modes easier to compare.
+
+#### Improved
+
+- **Feature settings**
+
+  Reorganize the feature page and search results into size and position, signal
+  arrangement, network, battery, fonts, display and transitions, and
+  configuration management. Retain the floating search entry and Preview Sandbox.
+- **Battery-centered layout**
+
+  Default the mobile network type's vertical offset to +3 and update the
+  corresponding preview without overriding saved custom values.
+- **Software updates**
+
+  Retrieve release metadata and earlier notes from a static official release
+  asset in one request, reducing the impact of GitHub's anonymous API rate
+  limits. Retain APK integrity and signing checks.
+- **Interface and interactions**
+
+  Refine Glass materials, corners, navigation action transitions, wide-screen
+  safe areas, search and bottom sheet layout and animation.
+- **Onboarding and About**
+
+  Clarify first-run notices, unify help headings and the progressive blur icon,
+  and verify dependency categories, versions, licenses and sources.
+- **Internal implementation**
+
+  Simplify redundant logic and verbose names, align diagnostic fields and
+  verification workflows, and reduce maintenance complexity.
+
+#### Fixed
+
+- Fix premature disappearance of the Guiyuan indicator while holding a Control
+  Center closing gesture in certain cases.
+- Fix possible loss of numeric input during filtering, activity recreation or
+  temporarily pending capability state.
+- Improve interaction stability when dismissing and reopening menus or
+  interrupting back gestures.
+
+#### Upstream dependency updates
+
+- **MIUIX**
+
+  `0.9.5-07186eb1-SNAPSHOT` → `0.9.5-abf5e6d5-SNAPSHOT`
+
+#### Version notes
+
+HyperOS 4 only. An upstream RC07 report identifies a specific Adreno 830 Vulkan
+compatibility issue. Guiyuan does not use the reported merged-color-layer path;
+the target device passed acceptance, while other devices still require actual
+compatibility validation.
+
 ## [1.2.2] - 2026-12-26
 
 ### 简体中文

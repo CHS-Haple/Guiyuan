@@ -12,7 +12,9 @@ source checkout in `.github/actions/miuix-source/action.yml`.
   Full CI and B2117 device feedback are recorded in
   [#2296](https://github.com/CHS-Haple/Guiyuan/pull/2296). The upstream spatial
   backdrop cache correction addresses the prior Sheet seam. This revision
-  shares RC07 module sources and its adoption is dev-only; see
+  shares RC07 module sources. The maintainer accepted B2121 and authorized
+  1.2.3 promotion; preserve the local separate-pass action-bar adaptation
+  while upstream #563 remains open. See
   [CURRENT](../../docs/development/CURRENT.md) for the Vulkan risk boundary.
   The preceding `73b8e854` graph and B2112 acceptance are recorded in
   [#2280](https://github.com/CHS-Haple/Guiyuan/pull/2280).
