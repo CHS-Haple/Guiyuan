@@ -13,7 +13,7 @@ import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
@@ -25,7 +25,7 @@ internal fun PerformanceDetailClose(onDismiss: () -> Unit, back: Boolean = false
             GlassIconButton(onClick = onDismiss) {
                 if (back) UiBackGlyph()
                 else Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1, defaultSize = 28.dp),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close, defaultSize = 28.dp),
                     contentDescription = label,
                 )
             }

@@ -20,10 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -39,7 +37,8 @@ import top.yukonga.miuix.kmp.blur.Backdrop
  * Rows retain their size during the transition and stop accepting input as soon as dismissal is
  * requested. Predictive Back previews collapse, restores on cancellation and dismisses on completion.
  *
- * @param show Whether the secondary menu is expanded. Keep this call composed during collapse.
+ * @param show Whether the secondary menu is expanded. Mount for an opening request and keep
+ *   composed until collapse completes, even when canceled before its first visible frame.
  * @param onDismissRequest Called by a tap outside or Back to return to the primary menu.
  * @param anchorBounds Resting trigger-row bounds in window coordinates (`boundsInWindow()`).
  *   Freeze them before setting the primary [GlassTransformPopup]'s `stacked` flag.
@@ -136,13 +135,9 @@ private fun ObserveSecondaryFinish(
     onDismissFinished: (() -> Unit)?,
 ) {
     val onFinished by rememberUpdatedState(onDismissFinished)
-    var hasOpened by remember { mutableStateOf(false) }
     LaunchedEffect(show) {
-        if (show) {
-            hasOpened = true
-        } else if (hasOpened) {
+        if (!show) {
             snapshotFlow { state.isIdle }.first { it }
-            hasOpened = false
             onFinished?.invoke()
         }
     }

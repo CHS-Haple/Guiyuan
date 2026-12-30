@@ -41,7 +41,7 @@ internal class ReportMenuInteraction {
     }
 
     fun finishDismiss() {
-        if (!mounted.value || expanded) return
+        if (!mounted.value || !opened || expanded) return
         val action = pending
         retire()
         action?.invoke()

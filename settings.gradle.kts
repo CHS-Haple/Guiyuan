@@ -46,7 +46,7 @@ dependencyResolutionManagement {
                 }
             }
             filter {
-                includeGroup("top.yukonga.miuix.kmp")
+                includeVersionByRegex("top\\.yukonga\\.miuix\\.kmp", "miuix-.*", ".*-SNAPSHOT")
             }
         }
         mavenCentral()
