@@ -43,7 +43,10 @@ concurrency:
 jobs:
   build:
     name: Build matched source without signing credentials
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: admit
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      needs.admit.result == 'success' && needs.admit.outputs.ready != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -122,11 +125,12 @@ jobs:
   admit:
     name: Admit verified main Build artifact
     if: >-
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -139,63 +143,26 @@ jobs:
       version_name: ${{ steps.verify.outputs.version_name }}
       build_id: ${{ steps.verify.outputs.build_id }}
     steps:
+      - name: Checkout trusted admission helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/admit_release_build.py
+          sparse-checkout-cone-mode: false
+
       - name: Verify trusted source, freshness and immutable unsigned artifact
         id: verify
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || '' }}
+          REQUESTED_VERSION_NAME: ${{ inputs.version_name || '' }}
         run: |
           set -euo pipefail
-          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
-          upstream="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
-          jq -e --arg sha "$SOURCE_SHA" --arg repo "$GITHUB_REPOSITORY" '
-            .path == ".github/workflows/build.yml" and .event == "push" and
-            .head_branch == "main" and .head_sha == $sha and
-            .head_repository.full_name == $repo and
-            .repository.full_name == $repo and
-            .status == "completed" and .conclusion == "success"
-          ' <<< "$upstream" >/dev/null
-
-          # Superseded main submissions must not produce a newer-looking old release.
-          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')"
-          if [[ "$main_sha" != "$SOURCE_SHA" ]]; then
-            echo "Skipping superseded main commit $SOURCE_SHA (current $main_sha)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
-          artifact_name="unsigned-main-$SOURCE_SHA"
-          artifacts="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts?per_page=100")"
-          matches="$(jq -r --arg name "$artifact_name" '
-            [.artifacts[] | select(.name == $name and .expired == false and .size_in_bytes > 0)] | length
-          ' <<< "$artifacts")"
-          if [[ "$matches" == "0" ]]; then
-            echo "No distributable unsigned outputs (e.g. docs-only main validation)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          test "$matches" = "1"
-
-          # Read source properties as inert API data; never execute candidate content.
-          props="$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$SOURCE_SHA" --jq '.content' | base64 -d)"
-          version="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$props")"
-          build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$props")"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([._-][A-Za-z0-9]+)*$ ]]
-          [[ "$build" =~ ^[0-9]{8}-[0-9]+$ ]]
-          {
-            echo "ready=true"
-            echo "source_sha=$SOURCE_SHA"
-            echo "source_run_id=$SOURCE_RUN_ID"
-            echo "version_name=$version"
-            echo "build_id=$build"
-          } >> "$GITHUB_OUTPUT"
-          {
-            echo "### Accepted release candidate"
-            echo "- Trusted source: $SOURCE_SHA"
-            echo "- Successful main Build run: $SOURCE_RUN_ID"
-            echo "- Immutable artifact: $artifact_name"
-            echo "- Version / Build: $version / $build"
-          } >> "$GITHUB_STEP_SUMMARY"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 tools/admit_release_build.py
 
   sign:
     name: Sign and verify main Release
@@ -203,7 +170,7 @@ jobs:
     if: >-
       always() &&
       ((github.event_name == 'workflow_dispatch' && needs.build.result == 'success') ||
-       (github.event_name == 'workflow_run' && needs.admit.result == 'success' && needs.admit.outputs.ready == 'true'))
+       (needs.admit.result == 'success' && needs.admit.outputs.ready == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: release
@@ -211,10 +178,10 @@ jobs:
       contents: write
       actions: read
     env:
-      VERSION_NAME: ${{ github.event_name == 'workflow_run' && needs.admit.outputs.version_name || needs.build.outputs.version_name }}
-      BUILD_ID: ${{ github.event_name == 'workflow_run' && needs.admit.outputs.build_id || needs.build.outputs.build_id }}
-      SOURCE_SHA: ${{ github.event_name == 'workflow_run' && needs.admit.outputs.source_sha || github.sha }}
-      SOURCE_RUN_ID: ${{ github.event_name == 'workflow_run' && needs.admit.outputs.source_run_id || github.run_id }}
+      VERSION_NAME: ${{ needs.admit.outputs.ready == 'true' && needs.admit.outputs.version_name || needs.build.outputs.version_name }}
+      BUILD_ID: ${{ needs.admit.outputs.ready == 'true' && needs.admit.outputs.build_id || needs.build.outputs.build_id }}
+      SOURCE_SHA: ${{ needs.admit.outputs.ready == 'true' && needs.admit.outputs.source_sha || github.sha }}
+      SOURCE_RUN_ID: ${{ needs.admit.outputs.ready == 'true' && needs.admit.outputs.source_run_id || github.run_id }}
     steps:
       - name: Checkout only trusted main release metadata and signing helper
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -354,6 +321,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$SOURCE_SHA"
           tag="v$VERSION_NAME"
           if gh release view "$tag" >/dev/null 2>&1 || git ls-remote --exit-code --refs origin "refs/tags/$tag" >/dev/null 2>&1; then
             echo "Stable release tag already exists; promote a new versionName."
