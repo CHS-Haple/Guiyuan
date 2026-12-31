@@ -56,8 +56,9 @@ private fun ColumnScope.appearanceScale(
             title = stringResource(R.string.ui_scale_title),
             summary = stringResource(R.string.ui_scale_summary),
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_display_settings) },
+            valueText = stringResource(R.string.percent_value, state.slider.floatValue.roundToInt()),
+            holdDownState = state.editor.editing,
         ),
-        valueText = stringResource(R.string.percent_value, state.slider.floatValue.roundToInt()),
         range = NumericSliderRange(
             valueRange = 80f..110f,
             unit = NumericSliderUnit.PERCENT,
@@ -66,7 +67,6 @@ private fun ColumnScope.appearanceScale(
             magnetThreshold = 0.01f,
             hapticEffect = SliderDefaults.SliderHapticEffect.Step,
         ),
-        holdDownState = state.editor.editing,
         onClick = { state.editor.open(appearance.uiScalePercent) },
     )
 }

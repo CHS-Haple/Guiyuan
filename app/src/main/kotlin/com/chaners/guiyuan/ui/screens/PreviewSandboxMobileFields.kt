@@ -56,9 +56,9 @@ internal fun SandboxMobileSignalSlider(
             summary = summary,
             startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_signal_cellular_alt) },
             insideMargin = SandboxPrefInsideMargin,
+            enabled = enabled,
+            valueText = signalValueText(level),
         ),
-        enabled = enabled,
-        valueText = signalValueText(level),
         range = NumericSliderRange(
             valueRange = 0f..4f,
             unit = NumericSliderUnit.INTEGER,

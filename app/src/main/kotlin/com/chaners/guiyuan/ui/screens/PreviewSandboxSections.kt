@@ -213,8 +213,8 @@ private fun SandboxWifiControls(
                                     title = stringResource(R.string.home_preview_wifi_signal_title),
                                     startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_wifi) },
                                     insideMargin = SandboxPrefInsideMargin,
+                                    valueText = signalValueText(state.wifiSignalLevel),
                                 ),
-                                valueText = signalValueText(state.wifiSignalLevel),
                                 range = NumericSliderRange(
                                     valueRange = 0f..3f,
                                     unit = NumericSliderUnit.INTEGER,

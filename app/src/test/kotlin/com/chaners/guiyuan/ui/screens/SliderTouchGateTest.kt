@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.ui.screens
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -87,10 +88,45 @@ class SliderTouchGateTest {
         assertFalse(move.isConsumed)
     }
 
+    @Test
+    fun paletteScrollCannotWriteColorButTapCan() {
+        val selection = Offset(180f, 50f)
+        val down = touch(40f, 40f, true, false)
+        val scroll = touch(40f, 70f, true)
+        val writes = mutableListOf<Pair<Color, Float>>()
+        runScript(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to scroll)) {
+            trackPaletteGesture(down, selection) { color, hue -> writes += color to hue }
+        }
+        assertTrue(writes.isEmpty())
+        assertFalse(scroll.isConsumed)
+        val release = touch(40f, 40f, false)
+        runScript(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to release)) {
+            trackPaletteGesture(down, selection) { color, hue -> writes += color to hue }
+        }
+        assertEquals(listOf(batteryPaletteSample(release.position, 200, 200)), writes)
+    }
+
+    @Test
+    fun paletteThumbDragKeepsGrabOffsetAndOwnsMovement() {
+        val selection = Offset(180f, 50f)
+        val down = pointer(Offset(103f, 104f), Offset(103f, 104f), true, false)
+        val move = pointer(Offset(123f, 114f), down.position, true, true)
+        val up = pointer(move.position, move.position, false, true)
+        val writes = mutableListOf<Pair<Color, Float>>()
+        runScript(down, listOf(PointerEventPass.Main to move, PointerEventPass.Main to up)) {
+            trackPaletteGesture(down, selection) { color, hue -> writes += color to hue }
+        }
+        assertTrue(move.isConsumed)
+        assertEquals(listOf(batteryPaletteSample(Offset(120f, 110f), 200, 200)), writes)
+    }
+
     private fun touch(x: Float, y: Float, pressed: Boolean, previousPressed: Boolean = true) =
+        pointer(Offset(x, y), Offset(40f, 40f), pressed, previousPressed)
+
+    private fun pointer(position: Offset, previous: Offset, pressed: Boolean, previousPressed: Boolean) =
         PointerInputChange(
-            id = PointerId(0), uptimeMillis = 16, position = Offset(x, y), pressed = pressed,
-            previousUptimeMillis = 0, previousPosition = Offset(40f, 40f),
+            id = PointerId(0), uptimeMillis = 16, position = position, pressed = pressed,
+            previousUptimeMillis = 0, previousPosition = previous,
             previousPressed = previousPressed, isInitiallyConsumed = false,
         )
 
@@ -98,15 +134,18 @@ class SliderTouchGateTest {
         down: PointerInputChange,
         events: List<Pair<PointerEventPass, PointerInputChange>>,
         consumeDown: Boolean = false,
-    ): PointerInputChange? {
+    ): PointerInputChange? = runScript(down, events) { awaitTrackTap(down, consumeDown) }
+
+    private fun <T> runScript(
+        down: PointerInputChange,
+        events: List<Pair<PointerEventPass, PointerInputChange>>,
+        block: suspend AwaitPointerEventScope.() -> T,
+    ): T {
         val scope = PointerScript(down, events)
-        val block: suspend AwaitPointerEventScope.() -> PointerInputChange? = {
-            awaitTrackTap(down, consumeDown)
-        }
-        var answer: Result<PointerInputChange?>? = null
-        block.startCoroutine(scope, object : Continuation<PointerInputChange?> {
+        var answer: Result<T>? = null
+        block.startCoroutine(scope, object : Continuation<T> {
             override val context = EmptyCoroutineContext
-            override fun resumeWith(result: Result<PointerInputChange?>) {
+            override fun resumeWith(result: Result<T>) {
                 answer = result
             }
         })

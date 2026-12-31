@@ -48,6 +48,9 @@ internal data class NumericSliderPresentation(
     val startAction: @Composable (() -> Unit)?,
     val summary: String? = null,
     val insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    val valueText: String? = null,
+    val enabled: Boolean = true,
+    val holdDownState: Boolean = false,
 )
 
 @Composable
@@ -60,18 +63,14 @@ internal fun NumericSliderPreference(
     holdDownState: Boolean,
     onOpenDialog: () -> Unit,
 ) {
-    val unit = range.unit
-    val displayValue = range.displayValue(value)
-    val valueRes = if (unit.suffix == null) R.string.integer_value else R.string.percent_value
-
     ThumbSliderPreference(
         value = value,
         onValueChange = { if (enabled) onValueChange(it) },
-        presentation = presentation,
+        presentation = presentation.copy(
+            enabled = enabled,
+            holdDownState = enabled && holdDownState,
+        ),
         range = range,
-        valueText = stringResource(valueRes, displayValue),
-        enabled = enabled,
-        holdDownState = enabled && holdDownState,
         onClick = { if (enabled) onOpenDialog() },
     )
 }

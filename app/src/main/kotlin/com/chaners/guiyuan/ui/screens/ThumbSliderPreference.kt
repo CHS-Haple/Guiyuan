@@ -7,6 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import com.chaners.guiyuan.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -23,12 +25,14 @@ internal fun ThumbSliderPreference(
     onValueChange: (Float) -> Unit,
     presentation: NumericSliderPresentation,
     range: NumericSliderRange,
-    valueText: String,
-    enabled: Boolean = true,
-    holdDownState: Boolean = false,
     onClick: (() -> Unit)? = null,
     onFinished: (() -> Unit)? = null,
 ) {
+    val enabled = presentation.enabled
+    val valueText = presentation.valueText ?: stringResource(
+        if (range.unit.suffix == null) R.string.integer_value else R.string.percent_value,
+        range.displayValue(value),
+    )
     val end: @Composable RowScope.() -> Unit = {
         Text(
             text = valueText,
@@ -48,7 +52,7 @@ internal fun ThumbSliderPreference(
             bottomAction = bottom,
             insideMargin = presentation.insideMargin,
             enabled = enabled,
-            holdDownState = holdDownState,
+            holdDownState = presentation.holdDownState,
             onClick = onClick,
         )
     } else {
@@ -58,7 +62,7 @@ internal fun ThumbSliderPreference(
             startAction = presentation.startAction,
             insideMargin = presentation.insideMargin,
             enabled = enabled,
-            holdDownState = holdDownState,
+            holdDownState = presentation.holdDownState,
             endActions = {
                 Row(Modifier.align(Alignment.CenterVertically).weight(1f, fill = false), content = end)
             },

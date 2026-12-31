@@ -73,17 +73,21 @@ private fun TrackTapSurface(onTap: (Float, Int, Int) -> Unit) {
     Box(
         Modifier.onPlaced { position.coordinates = it }.pointerInput(Unit) {
             awaitEachGesture {
-                val down = awaitFirstDown()
-                val coordinates = position.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
-                val parent = coordinates.parentLayoutCoordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
-                val measured = parent.size
-                val downX = parent.localPositionOf(coordinates, down.position).x
-                if (awaitTrackTap(down, consumeDown = true) != null && parent.isAttached && parent.size == measured) {
-                    latestTap(downX, measured.width, measured.height)
-                }
+                trackSliderTap(position) { x, width, height -> latestTap(x, width, height) }
             }
         },
     )
+}
+
+private suspend fun AwaitPointerEventScope.trackSliderTap(position: TrackPosition, onTap: (Float, Int, Int) -> Unit) {
+    val down = awaitFirstDown()
+    val coordinates = position.coordinates?.takeIf { it.isAttached } ?: return
+    val parent = coordinates.parentLayoutCoordinates?.takeIf { it.isAttached } ?: return
+    val measured = parent.size
+    val downX = parent.localPositionOf(coordinates, down.position).x
+    if (awaitTrackTap(down, consumeDown = true) != null && parent.isAttached && parent.size == measured) {
+        onTap(downX, measured.width, measured.height)
+    }
 }
 
 /** Let a parent claim movement; only a still-unconsumed release within native slop is a tap. */

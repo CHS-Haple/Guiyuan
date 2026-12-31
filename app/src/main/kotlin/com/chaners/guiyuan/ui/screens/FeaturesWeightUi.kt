@@ -119,9 +119,11 @@ internal fun NativeWeightSlider(
                     detailAtTop = weight.row == NativeWeightRow.WIFI_STANDARD,
                 )
             },
+            valueText = if (value == weight.row.defaultValue)
+                stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
+            holdDownState = dialogOpen && !discrete,
+            enabled = weight.enabled && weight.adjustableRange != null,
         ),
-        valueText = if (value == weight.row.defaultValue)
-            stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
         range = NumericSliderRange(
             valueRange = model.range,
             unit = NumericSliderUnit.INTEGER,
@@ -131,8 +133,6 @@ internal fun NativeWeightSlider(
             hapticEffect = SliderDefaults.SliderHapticEffect.Step,
             showKeyPoints = discrete,
         ),
-        holdDownState = dialogOpen && !discrete,
-        enabled = weight.enabled && weight.adjustableRange != null,
         onClick = if (!discrete) onOpenDialog else null,
     )
 }

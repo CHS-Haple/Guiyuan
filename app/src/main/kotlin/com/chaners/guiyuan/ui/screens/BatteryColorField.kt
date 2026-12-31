@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,48 +47,57 @@ internal fun BatteryColorField(
                 .semantics { contentDescription = paletteDescription }
                 .pointerInput(Unit) {
                     awaitEachGesture {
-                        val down = awaitFirstDown()
-                        val measured = size
-                        if (measured.width <= 0 || measured.height <= 0) return@awaitEachGesture
-                        val center = cursor?.let {
-                            batteryPaletteCursor(it.x, it.y, measured.width.toFloat(), measured.height.toFloat())
-                        }
-                        val hitRadius = viewConfiguration.minimumTouchTargetSize.width.toPx() / 2f
-                        val grab = center?.let { batteryPaletteGrab(down.position, it, hitRadius) }
-
-                        fun sample(point: Offset): Pair<Color, Float> =
-                            batteryPaletteSample(point, measured.width, measured.height)
-
-                        if (center == null || grab == null) {
-                            // A swipe from the color field away from its cursor belongs to the sheet.
-                            val up = awaitTrackTap(down) ?: return@awaitEachGesture
-                            if (size != measured) return@awaitEachGesture
-                            val (picked, pickedHue) = sample(up.position)
+                        trackPaletteGesture(awaitFirstDown(), cursor) { picked, pickedHue ->
                             onColorChangedNow(picked, pickedHue)
-                        } else {
-                            val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
-                                if (change.id == down.id && size == measured) change.consume()
-                            } ?: return@awaitEachGesture
-                            var last = sample(center)
-                            var change = drag
-                            while (size == measured) {
-                                val next = sample(change.position - grab)
-                                if (next != last) {
-                                    last = next
-                                    onColorChangedNow(next.first, next.second)
-                                }
-                                val moved = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (size != measured || moved.isConsumed) break
-                                moved.consume()
-                                if (!moved.pressed) break
-                                change = moved
-                            }
                         }
                     }
                 },
     ) {
         drawBatteryPaletteBackground(outlineColor)
         if (color != null) drawBatteryPaletteCursor(color, hue, saturation)
+    }
+}
+
+internal suspend fun AwaitPointerEventScope.trackPaletteGesture(
+    down: PointerInputChange,
+    cursor: Offset?,
+    onColorChanged: (Color, Float) -> Unit,
+) {
+    val measured = size
+    if (measured.width <= 0 || measured.height <= 0) return
+    val center = cursor?.let {
+        batteryPaletteCursor(it.x, it.y, measured.width.toFloat(), measured.height.toFloat())
+    }
+    val hitRadius = viewConfiguration.minimumTouchTargetSize.width.toPx() / 2f
+    val grab = center?.let { batteryPaletteGrab(down.position, it, hitRadius) }
+
+    fun sample(point: Offset): Pair<Color, Float> =
+        batteryPaletteSample(point, measured.width, measured.height)
+
+    if (center == null || grab == null) {
+        // A swipe from the color field away from its cursor belongs to the sheet.
+        val up = awaitTrackTap(down) ?: return
+        if (size != measured) return
+        val (picked, pickedHue) = sample(up.position)
+        onColorChanged(picked, pickedHue)
+    } else {
+        val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+            if (change.id == down.id && size == measured) change.consume()
+        } ?: return
+        var last = sample(center)
+        var change = drag
+        while (size == measured) {
+            val next = sample(change.position - grab)
+            if (next != last) {
+                last = next
+                onColorChanged(next.first, next.second)
+            }
+            val moved = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (size != measured || moved.isConsumed) break
+            moved.consume()
+            if (!moved.pressed) break
+            change = moved
+        }
     }
 }
 
