@@ -46,7 +46,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 @Composable
 internal fun ObserveReleaseDownload(download: ReleaseDownloadState, show: Boolean) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(show, download.activeId, lifecycle) {
+    LaunchedEffect(show, download.activeId, download.observationRequest, lifecycle) {
         if (show) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (download.refresh()) delay(750)
         }
@@ -75,14 +75,16 @@ internal fun ReleaseDownloadActions(
     val context = LocalContext.current
     val app = context.applicationContext as GyApplication
     val performanceBusy = app.performanceSession.busy.collectAsState().value
-    var confirmCancel by remember(download.activeId) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val activeId = download.activeId
+    var confirmCancel by remember(activeId) { mutableStateOf(false) }
     val cancelable = phase.canCancel
     CancelDownloadDialog(
         show = confirmCancel && cancelable,
         onDismiss = { confirmCancel = false },
         onCancel = {
             confirmCancel = false
-            if (download.progress.phase.canCancel) download.cancel()
+            if (activeId != null && download.progress.phase.canCancel) scope.launch { download.cancel(activeId) }
         },
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -105,6 +107,13 @@ internal fun ReleaseDownloadActions(
                 TaskStageActionPair(
                     secondary = TaskStageAction(stringResource(R.string.update_later), onDismiss),
                     primary = TaskStageAction(stringResource(R.string.update_install_now), install, enabled = !performanceBusy),
+                )
+            }
+            DownloadPhase.StatusUnknown -> {
+                ReleaseDownloadStatus(state)
+                TaskStageButton(
+                    text = stringResource(R.string.update_retry_download_status),
+                    onClick = download::retryStatus,
                 )
             }
             DownloadPhase.AssetUnavailable -> ReleaseStatusMessage(R.string.update_asset_unavailable, R.string.update_recheck_hint)
@@ -220,6 +229,7 @@ private fun ReleaseDownloadStatus(progress: DownloadProgress) {
         }
         val detail = when {
             phase == DownloadPhase.Ready -> stringResource(R.string.update_saved_file, "Download/" + DOWNLOAD_FOLDER.trimEnd('/'))
+            phase == DownloadPhase.StatusUnknown -> stringResource(R.string.update_download_status_hint)
             phase == DownloadPhase.Failed -> stringResource(R.string.update_retry_transfer_hint)
             phase.canRetry -> stringResource(R.string.update_retry_download_hint)
             progress.total > 0 && progress.downloaded >= 0 -> stringResource(
@@ -240,6 +250,7 @@ private fun DownloadPhase.statusLabel(): Int = when (this) {
     DownloadPhase.Paused -> R.string.update_download_paused
     DownloadPhase.Verifying -> R.string.update_verifying
     DownloadPhase.Ready -> R.string.update_download_complete
+    DownloadPhase.StatusUnknown -> R.string.update_download_status_unknown
     DownloadPhase.Failed -> R.string.update_download_failed
     DownloadPhase.Unreadable -> R.string.update_download_unreadable
     DownloadPhase.VerificationFailed -> R.string.update_verification_failed
