@@ -85,21 +85,14 @@ private suspend fun AwaitPointerEventScope.trackSliderTap(position: TrackPositio
     val parent = coordinates.parentLayoutCoordinates?.takeIf { it.isAttached } ?: return
     val measured = parent.size
     val downX = parent.localPositionOf(coordinates, down.position).x
-    if (awaitTrackTap(down, consumeDown = true) != null && parent.isAttached && parent.size == measured) {
+    if (awaitTrackTap(down) != null && parent.isAttached && parent.size == measured) {
         onTap(downX, measured.width, measured.height)
     }
 }
 
-/** Let a parent claim movement; only a still-unconsumed release within native slop is a tap. */
-internal suspend fun AwaitPointerEventScope.awaitTrackTap(
-    down: PointerInputChange,
-    consumeDown: Boolean = false,
-): PointerInputChange? {
-    if (consumeDown) down.consume()
-    else {
-        val initial = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: return null
-        if (initial.isConsumed) return null
-    }
+/** Claim the tap before a parent click interceptor; leave position changes to scroll or pager. */
+internal suspend fun AwaitPointerEventScope.awaitTrackTap(down: PointerInputChange): PointerInputChange? {
+    down.consume()
     val slopSquared = viewConfiguration.touchSlop * viewConfiguration.touchSlop
     while (true) {
         val event = awaitPointerEvent()

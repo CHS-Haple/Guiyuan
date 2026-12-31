@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -81,11 +83,24 @@ internal suspend fun AwaitPointerEventScope.trackPaletteGesture(
         val (picked, pickedHue) = sample(up.position)
         onColorChanged(picked, pickedHue)
     } else {
+        down.consume()
         val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
             if (change.id == down.id && size == measured) change.consume()
-        } ?: return
+        }
+        if (drag == null) {
+            val up = currentEvent.changes.singleOrNull() ?: return
+            val slop = viewConfiguration.touchSlop
+            if (up.id != down.id || !up.changedToUp() || size != measured ||
+                up.isOutOfBounds(measured, extendedTouchPadding) ||
+                (up.position - down.position).getDistanceSquared() > slop * slop
+            ) return
+            up.consume()
+            val (picked, pickedHue) = sample(up.position)
+            onColorChanged(picked, pickedHue)
+            return
+        }
         var last = sample(center)
-        var change = drag
+        var change: PointerInputChange = drag
         while (size == measured) {
             val next = sample(change.position - grab)
             if (next != last) {

@@ -47,7 +47,7 @@ class SliderTouchGateTest {
     fun emptyTrackTapCommitsOnlyOnUnconsumedRelease() {
         val down = touch(40f, 40f, true, false)
         val up = touch(41f, 40f, false)
-        assertSame(up, tap(down, listOf(PointerEventPass.Main to up), consumeDown = true))
+        assertSame(up, tap(down, listOf(PointerEventPass.Main to up)))
         assertTrue(down.isConsumed)
         assertTrue(up.isConsumed)
     }
@@ -56,7 +56,7 @@ class SliderTouchGateTest {
     fun dragInEitherDirectionLeavesMovementUnconsumed() {
         for (move in listOf(touch(70f, 41f, true), touch(41f, 70f, true))) {
             val down = touch(40f, 40f, true, false)
-            assertNull(tap(down, listOf(PointerEventPass.Main to move), consumeDown = true))
+            assertNull(tap(down, listOf(PointerEventPass.Main to move)))
             assertFalse(move.isConsumed)
         }
     }
@@ -66,7 +66,7 @@ class SliderTouchGateTest {
         val down = touch(40f, 40f, true, false)
         val move = touch(41f, 41f, true)
         val claimed = touch(41f, 41f, true).apply { consume() }
-        assertNull(tap(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to move, PointerEventPass.Final to claimed)))
+        assertNull(tap(down, listOf(PointerEventPass.Main to move, PointerEventPass.Final to claimed)))
         assertFalse(move.isConsumed)
     }
 }
@@ -82,30 +82,55 @@ class BatteryColorGestureTest {
     }
 
     @Test
-    fun paletteTapDoesNotConsumeDownOrCommitUntilRelease() {
+    fun paletteTapClaimsDownBeforeSheetClickInterceptor() {
         val down = touch(40f, 40f, true, false)
-        val up = touch(40f, 42f, false)
-        assertSame(up, tap(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to up)))
-        assertFalse(down.isConsumed)
-        assertTrue(up.isConsumed)
+        val release = touch(40f, 42f, false)
+        val writes = mutableListOf<Pair<Color, Float>>()
+        runScript(down, listOf(PointerEventPass.Main to release), sheetClickInterceptor = true) {
+            trackPaletteGesture(down, Offset(180f, 50f)) { color, hue -> writes += color to hue }
+        }
+        assertTrue(down.isConsumed)
+        assertTrue(release.isConsumed)
+        assertEquals(listOf(batteryPaletteSample(release.position, 200, 200)), writes)
     }
 
     @Test
-    fun paletteScrollCannotWriteColorButTapCan() {
-        val selection = Offset(180f, 50f)
+    fun paletteScrollDoesNotWriteColorEvenWithClaimedDown() {
         val down = touch(40f, 40f, true, false)
         val scroll = touch(40f, 70f, true)
         val writes = mutableListOf<Pair<Color, Float>>()
-        runScript(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to scroll)) {
-            trackPaletteGesture(down, selection) { color, hue -> writes += color to hue }
+        runScript(down, listOf(PointerEventPass.Main to scroll), sheetClickInterceptor = true) {
+            trackPaletteGesture(down, Offset(180f, 50f)) { color, hue -> writes += color to hue }
         }
+        assertTrue(down.isConsumed)
         assertTrue(writes.isEmpty())
         assertFalse(scroll.isConsumed)
-        val release = touch(40f, 40f, false)
-        runScript(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to release)) {
-            trackPaletteGesture(down, selection) { color, hue -> writes += color to hue }
+    }
+
+    @Test
+    fun paletteTapWithinCursorHitRegionStillSelectsPoint() {
+        val point = Offset(106f, 105f)
+        val down = pointer(point, point, true, false)
+        val up = pointer(point, point, false, true)
+        val writes = mutableListOf<Pair<Color, Float>>()
+        runScript(down, listOf(PointerEventPass.Main to up), sheetClickInterceptor = true) {
+            trackPaletteGesture(down, Offset(180f, 50f)) { color, hue -> writes += color to hue }
         }
-        assertEquals(listOf(batteryPaletteSample(release.position, 200, 200)), writes)
+        assertTrue(down.isConsumed)
+        assertTrue(up.isConsumed)
+        assertEquals(listOf(batteryPaletteSample(point, 200, 200)), writes)
+    }
+
+    @Test
+    fun consumedCursorReleaseDoesNotWriteColor() {
+        val point = Offset(106f, 105f)
+        val down = pointer(point, point, true, false)
+        val up = pointer(point, point, false, true).apply { consume() }
+        val writes = mutableListOf<Pair<Color, Float>>()
+        runScript(down, listOf(PointerEventPass.Main to up), sheetClickInterceptor = true) {
+            trackPaletteGesture(down, Offset(180f, 50f)) { color, hue -> writes += color to hue }
+        }
+        assertTrue(writes.isEmpty())
     }
 
     @Test
@@ -136,15 +161,15 @@ private fun pointer(position: Offset, previous: Offset, pressed: Boolean, previo
 private fun tap(
     down: PointerInputChange,
     events: List<Pair<PointerEventPass, PointerInputChange>>,
-    consumeDown: Boolean = false,
-): PointerInputChange? = runScript(down, events) { awaitTrackTap(down, consumeDown) }
+): PointerInputChange? = runScript(down, events) { awaitTrackTap(down) }
 
 private fun <T> runScript(
     down: PointerInputChange,
     events: List<Pair<PointerEventPass, PointerInputChange>>,
+    sheetClickInterceptor: Boolean = false,
     block: suspend AwaitPointerEventScope.() -> T,
 ): T {
-    val scope = PointerScript(down, events)
+    val scope = PointerScript(down, events, sheetClickInterceptor)
     var answer: Result<T>? = null
     block.startCoroutine(scope, object : Continuation<T> {
         override val context = EmptyCoroutineContext
@@ -156,9 +181,12 @@ private fun <T> runScript(
 }
 
 private class PointerScript(
-    down: PointerInputChange,
+    private val down: PointerInputChange,
     events: List<Pair<PointerEventPass, PointerInputChange>>,
+    private val sheetClickInterceptor: Boolean,
 ) : AwaitPointerEventScope, Density by Density(1f) {
+    private var firstAwait = true
+    private var parentClick = false
     private val pending = ArrayDeque(events)
     override val size = IntSize(200, 200)
     override var currentEvent = PointerEvent(listOf(down))
@@ -171,8 +199,17 @@ private class PointerScript(
     }
 
     override suspend fun awaitPointerEvent(pass: PointerEventPass): PointerEvent {
+        if (firstAwait) {
+            firstAwait = false
+            // RC08 BottomSheetColumn runs detectTapGestures at the parent Main pass.
+            // It claims an unconsumed down and skips downs already owned by the child.
+            parentClick = sheetClickInterceptor && !down.isConsumed
+            if (parentClick) down.consume()
+            if (parentClick && pass == PointerEventPass.Final) return currentEvent
+        }
         val (expected, change) = pending.removeFirst()
         assertEquals(expected, pass)
+        if (parentClick && !change.pressed) change.consume()
         currentEvent = PointerEvent(listOf(change))
         return currentEvent
     }
