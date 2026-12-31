@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.ui
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -7,6 +8,7 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -15,7 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -123,7 +129,8 @@ internal fun TopLevelPager(
                 abs(page - pagerState.currentPage - pagerState.currentPageOffsetFraction) >= 1f
             }
         }
-        HubRailPage(railWidth, railProgress, hidden) {
+        // The navigation search action follows the immediate selection, even during page motion.
+        HubPagerPage(railWidth, railProgress, hidden, active = page == bindings.scope.selectedPage) {
             TopLevelPagerContent(
                 page = page,
                 bottom = bindings.scope.bottomPadding.calculateBottomPadding(),
@@ -137,12 +144,19 @@ internal fun TopLevelPager(
 // completely offscreen pages retain their last rail clearance. Keep Guiyuan's
 // existing physical inset contract; only the active page follows the morph.
 @Composable
-private fun HubRailPage(
+private fun HubPagerPage(
     railWidth: Dp,
     railProgress: () -> Float,
     hidden: State<Boolean>,
+    active: Boolean,
     content: @Composable () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
+    var hasFocus by remember { mutableStateOf(false) }
+    // A focused lazy page can remain pinned after it leaves the viewport.
+    LaunchedEffect(active) {
+        if (!active && hasFocus) focusManager.clearFocus()
+    }
     val pageProgress = remember(railProgress, hidden) {
         var last: Float? = null
         val readProgress: () -> Float = {
@@ -160,7 +174,14 @@ private fun HubRailPage(
         }
     } else Modifier
     CompositionLocalProvider(LocalGlassRailProgress provides pageProgress) {
-        Box(Modifier.fillMaxSize().then(clearance)) { content() }
+        Box(
+            Modifier.fillMaxSize()
+                .focusProperties { onEnter = { if (!active) cancelFocusChange() } }
+                .onFocusChanged { hasFocus = it.hasFocus }
+                .focusGroup()
+                .then(if (active) Modifier else Modifier.clearAndSetSemantics { })
+                .then(clearance),
+        ) { content() }
     }
 }
 
