@@ -195,15 +195,15 @@ The preview sandbox's segmented Glass tabs use the published upstream
 `GlassSegmentedTabRow` and defaults.
 The scroll-safe segmented tab adapter in `ui/glass/ScrollAwareGlassSegmentedTabRow.kt` now
 owns only the X/Y gesture arbitration needed for scrollable containers. In the pinned
-upstream `a09d4f32`, `GlassTabRow.kt` claims a drag by X touch-slop without first
-excluding a dominant vertical swipe; current upstream main has the same recognizer.
+upstream RC08, `GlassTabRow.kt` claims a drag by X touch-slop without first
+excluding a dominant vertical swipe.
 Guiyuan still delegates all material, indicator motion, selection and accessibility
 to the published native Glass tab.
 On each MIUIX revision update, check this recognizer and exercise vertical,
 horizontal, diagonal and RTL gestures; when the upstream component fixes axis
 arbitration, delete the adapter's pointer overlay without modifying its callers.
-The standard basic contour TabRow, intentional 2D color picker, and the pager
-header indicator are different gesture owners and are not patched speculatively.
+The standard basic contour TabRow and pager header indicator are different
+gesture owners and are not patched speculatively.
 Navigation destinations and `GlassNavigationBarDefaults` use public upstream types. The live Glass bottom bar now calls upstream `GlassNavigationBar` directly, so the published library owns its drag/selection, visuals, action and show/hide motion; Guiyuan attaches only its optional system-gesture-safe bottom tap strip. The noninteractive `GlassNavigationPreviewBar` retains placeholder label bars which the published API does not expose, and uses the public navigation shape without an unused action layout. The separate Glass Rail retains its Guiyuan-specific layout and interaction ownership.
 The identical `GlassNavigationRailDefaults` object is likewise taken from upstream; app-specific rail state remains local because it uses a private morph clock and supports a trailing action absent from the public upstream Rail API.
 The public glass surface and constant-alpha shadow modifiers resolve to
@@ -260,9 +260,16 @@ owners. Do not introduce another stroke provider without a caller.
 
 ## Upstream alignment and optional API decisions
 
-- **Adopt:** MIUIX owns Slider tap-to-seek, ColorPicker
-  bounds, Squircle's drawing and zero-radius fast paths, TopAppBarState
-  observation and navigation runtime fixes. No app-local reimplementation.
+- **Adopt with scoped gesture admission:** MIUIX owns Slider and HSV slider
+  rendering, thumb dragging and accessibility. Guiyuan's `SliderTouchGate`
+  admits off-thumb taps only on release, with native step/magnet behavior;
+  movement remains available to the parent scroll or Pager. `BatteryColorField`
+  uses the same tap contract and native touch slop for cursor dragging. An
+  empty-area gesture claims down before the Sheet click interceptor, but leaves
+  movement to the parent.
+  Retire this gate if upstream exposes an equivalent public gesture policy.
+  MIUIX owns Squircle drawing and zero-radius fast paths, TopAppBarState
+  observation and navigation runtime fixes.
   The About title follows example commit `84ce2a0a`: threshold 0.45 and
   200 ms tween instead of the old continuous scroll ramp. Keep the existing
   title-only alpha boundary in SettingsPage and all hero/background motion.
