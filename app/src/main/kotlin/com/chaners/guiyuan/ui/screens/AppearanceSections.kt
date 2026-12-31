@@ -10,7 +10,6 @@ import com.chaners.guiyuan.settings.NavContent
 import com.chaners.guiyuan.settings.NavStyle
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
@@ -46,23 +45,27 @@ private fun ColumnScope.appearanceScale(
     actions: AppearanceStyleActions,
     state: AppearanceScaleUiState,
 ) {
-    SliderPreference(
+    ThumbSliderPreference(
         value = state.slider.floatValue,
         onValueChange = { state.slider.floatValue = it.roundToInt().toFloat() },
-        onValueChangeFinished = {
+        onFinished = {
             val percent = state.slider.floatValue.roundToInt().coerceIn(80, 110)
             if (percent != appearance.uiScalePercent) actions.onUiScaleChange(percent)
         },
-        title = stringResource(R.string.ui_scale_title),
-        summary = stringResource(R.string.ui_scale_summary),
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_display_settings) },
+        presentation = NumericSliderPresentation(
+            title = stringResource(R.string.ui_scale_title),
+            summary = stringResource(R.string.ui_scale_summary),
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_display_settings) },
+        ),
         valueText = stringResource(R.string.percent_value, state.slider.floatValue.roundToInt()),
-        valueRange = 80f..110f,
-        steps = 29,
-        showKeyPoints = true,
-        keyPoints = listOf(80f, 90f, 100f, 110f),
-        magnetThreshold = 0.01f,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+        range = NumericSliderRange(
+            valueRange = 80f..110f,
+            unit = NumericSliderUnit.PERCENT,
+            steps = 29,
+            keyPoints = listOf(80f, 90f, 100f, 110f),
+            magnetThreshold = 0.01f,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+        ),
         holdDownState = state.editor.editing,
         onClick = { state.editor.open(appearance.uiScalePercent) },
     )

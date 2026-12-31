@@ -7,7 +7,6 @@ import com.chaners.guiyuan.R
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 
 internal enum class NumericSliderUnit(val multiplier: Int, val suffix: String?) {
     INTEGER(1, null),
@@ -25,6 +24,7 @@ internal data class NumericSliderRange(
     val keyPoints: List<Float>? = null,
     val magnetThreshold: Float = 0.02f,
     val hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    val showKeyPoints: Boolean = keyPoints != null,
 )
 
 internal val NumericSliderRange.displayRange: IntRange
@@ -64,21 +64,13 @@ internal fun NumericSliderPreference(
     val displayValue = range.displayValue(value)
     val valueRes = if (unit.suffix == null) R.string.integer_value else R.string.percent_value
 
-    SliderPreference(
+    ThumbSliderPreference(
         value = value,
         onValueChange = { if (enabled) onValueChange(it) },
-        title = presentation.title,
-        summary = presentation.summary,
-        startAction = presentation.startAction,
+        presentation = presentation,
+        range = range,
         valueText = stringResource(valueRes, displayValue),
-        valueRange = range.valueRange,
-        steps = range.steps,
-        showKeyPoints = range.keyPoints != null,
-        keyPoints = range.keyPoints,
-        magnetThreshold = range.magnetThreshold,
-        hapticEffect = range.hapticEffect,
         enabled = enabled,
-        insideMargin = presentation.insideMargin,
         holdDownState = enabled && holdDownState,
         onClick = { if (enabled) onOpenDialog() },
     )

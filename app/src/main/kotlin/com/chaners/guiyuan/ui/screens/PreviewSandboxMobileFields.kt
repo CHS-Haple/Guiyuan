@@ -10,7 +10,6 @@ import com.chaners.guiyuan.R
 import com.chaners.guiyuan.ui.components.signalValueText
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 
 @Composable
 internal fun SandboxMobileDropdown(
@@ -47,21 +46,25 @@ internal fun SandboxMobileSignalSlider(
     summary: String?,
     onChange: (Int) -> Unit,
 ) {
-    SliderPreference(
+    ThumbSliderPreference(
         value = level.toFloat(),
         onValueChange = { value ->
             if (enabled) onChange(value.roundToInt().coerceIn(0, 4))
         },
-        title = stringResource(titleRes),
-        summary = summary,
+        presentation = NumericSliderPresentation(
+            title = stringResource(titleRes),
+            summary = summary,
+            startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_signal_cellular_alt) },
+            insideMargin = SandboxPrefInsideMargin,
+        ),
         enabled = enabled,
-        startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_signal_cellular_alt) },
         valueText = signalValueText(level),
-        insideMargin = SandboxPrefInsideMargin,
-        valueRange = 0f..4f,
-        steps = 3,
-        showKeyPoints = true,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        keyPoints = listOf(0f, 1f, 2f, 3f, 4f),
+        range = NumericSliderRange(
+            valueRange = 0f..4f,
+            unit = NumericSliderUnit.INTEGER,
+            steps = 3,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+            keyPoints = listOf(0f, 1f, 2f, 3f, 4f),
+        ),
     )
 }
