@@ -100,7 +100,7 @@ internal suspend fun AwaitPointerEventScope.trackPaletteGesture(
             return
         }
         var last = sample(center)
-        var change = drag
+        var change: PointerInputChange = drag
         while (size == measured) {
             val next = sample(change.position - grab)
             if (next != last) {
