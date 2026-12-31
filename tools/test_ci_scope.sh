@@ -11,7 +11,7 @@ git config user.email 'fixture@example.invalid'
 git config core.quotePath true
 git config diff.renames true
 mkdir -p app/src/main/kotlin tools docs .github/workflows
-printf 'combinedStatus.versionCode=261230127\ncombinedStatus.buildId=20261230-2127\n' > gradle.properties
+printf 'combinedStatus.versionName=1.2.3\ncombinedStatus.versionCode=261230127\ncombinedStatus.buildId=20261230-2127\n' > gradle.properties
 printf 'class Feature\n' > app/src/main/kotlin/Feature.kt
 printf '# Note\n' > docs/Note.md
 printf 'exit 0\n' > tools/fixture.sh
@@ -54,7 +54,7 @@ verify() {
     fi
   done
   # Every output must have exactly one line/value, including the reason.
-  test "$(wc -l < "$GITHUB_OUTPUT")" = 14
+  test "$(wc -l < "$GITHUB_OUTPUT")" = 15
   cases=$((cases + 1))
 }
 reject() {
@@ -134,6 +134,53 @@ verify draft-build-pair 'scope=light' 'device_apk=true' 'run_canary=false' 'run_
 PR_DRAFT=false PR_BASE_REF=main PR_HEAD_REF=dev
 git update-ref refs/remotes/origin/dev "$PR_HEAD_SHA"
 verify exact-dev-promotion 'scope=full' 'device_apk=true' 'run_canary=false'
+
+# A stable push must retain dev ancestry as well as its exact source tree.
+# The real promotion PR can pass before a squash merge loses that ancestry.
+dev_head="$PR_HEAD_SHA"
+dev_tree="$(git rev-parse "$dev_head^{tree}")"
+main_before="$(git commit-tree "$(git rev-parse "$base^{tree}")" -p "$base" -m 'previous stable')"
+squashed="$(git commit-tree "$dev_tree" -p "$main_before" -m 'squashed promotion')"
+promoted="$(git commit-tree "$dev_tree" -p "$main_before" -p "$dev_head" -m 'stable promotion')"
+EVENT_NAME=push GITHUB_REF=refs/heads/main PUSH_BEFORE_SHA="$main_before"
+PUSH_HEAD_SHA="$squashed"
+git update-ref refs/remotes/origin/main "$squashed"
+reject squash-promotion 'cannot upgrade or uniquely identify the dev Build'
+PUSH_HEAD_SHA="$promoted"
+git update-ref refs/remotes/origin/main "$promoted"
+verify merge-promotion 'scope=full' 'device_apk=true' 'run_canary=false' 'run_debug=false'
+
+printf '\n# Unreviewed change.\n' >> docs/Note.md
+commit_fixture different-tree
+different_tree="$(git rev-parse "$PR_HEAD_SHA^{tree}")"
+PUSH_HEAD_SHA="$(git commit-tree "$different_tree" -p "$main_before" -p "$dev_head" -m 'different promotion tree')"
+git update-ref refs/remotes/origin/main "$PUSH_HEAD_SHA"
+reject promotion-different-tree 'cannot upgrade or uniquely identify the dev Build'
+reset_fixture
+
+sed -i -e 's/1.2.3/1.2.4/' -e 's/261230127/261230128/' -e 's/20261230-2127/20261230-2128/' gradle.properties
+printf '\n# Release notes.\n' >> docs/Note.md
+commit_fixture formal-metadata
+verify formal-metadata 'scope=full' 'device_apk=true' 'stable_metadata_only=true' 'run_canary=false' 'run_debug=false' 'run_android=true'
+EVENT_NAME=push GITHUB_REF=refs/heads/dev PUSH_BEFORE_SHA="$base" PUSH_HEAD_SHA="$PR_HEAD_SHA"
+verify formal-metadata-dev 'scope=full' 'device_apk=true' 'stable_metadata_only=true' 'run_canary=false' 'run_debug=false'
+reset_fixture
+
+sed -i -e 's/1.2.3/1.2.4/' -e 's/261230127/261230128/' -e 's/20261230-2127/20261230-2128/' gradle.properties
+printf '\n// Runtime change.\n' >> app/src/main/kotlin/Feature.kt
+commit_fixture formal-runtime
+verify formal-runtime 'scope=full' 'device_apk=true' 'stable_metadata_only=false' 'run_canary=true'
+reset_fixture
+
+sed -i -e 's/1.2.3/1.2.4/' -e 's/261230127/261230128/' -e 's/20261230-2127/20261230-2128/' gradle.properties
+printf 'miuix.version=fixture\n' >> gradle.properties
+commit_fixture formal-dependency
+verify formal-dependency 'scope=full' 'device_apk=true' 'stable_metadata_only=false' 'run_canary=true'
+reset_fixture
+
+sed -i 's/1.2.3/1.2.4/' gradle.properties
+commit_fixture version-unpaired
+reject version-unpaired 'versionName promotion must include a paired Build identity'
 reset_fixture
 
 sed -i 's/261230127/261230128/' gradle.properties

@@ -34,7 +34,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')))
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 10
     steps:
       - name: Read source-matched Codacy check annotations
         env:
@@ -230,7 +230,7 @@ jobs:
               require(re.fullmatch(r"[1-9][0-9]{0,8}", number) and
                       re.fullmatch(r"[a-f0-9]{40}", sha), "Invalid PR number or SHA")
               before_pr = pr_identity(number, sha)
-              deadline = time.monotonic() + 270
+              deadline = time.monotonic() + 480
               while True:
                   before_check = check_identity(number, sha)
                   if before_check is not None:

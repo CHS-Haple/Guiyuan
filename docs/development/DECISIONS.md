@@ -541,6 +541,11 @@ latest APK.
 The schema-1 manifest contains `tag`, `build`, `notes`, `apk` (name, size,
 SHA-256) and earlier stable `history` entries (tag and notes, newest first).
 The producer retains a contiguous recent history range within 512 KiB.
+A separate, explicit main-only refresh uses the same producer and the
+published stable Release body/history after independently verifying the actual
+APK and tag identity. It stages a verified replacement before renaming the
+old manifest to a backup; GitHub asset replacement is not atomic. An interrupted
+refresh can retain a backup, and no refresh changes the APK or version identity.
 A newer official APK can be downloaded
 explicitly with Android DownloadManager. No background
 polling, analytics, account, WebView, third-party mirror or Root access.

@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from codacy_audit import AuditError, all_issues, api_client, public_issue, snapshot
+from codacy_audit import AuditError, SCAN_ATTEMPTS, all_issues, api_client, public_issue, snapshot, wait_for_scan
 
 
 def item(key, rule="LongMethod", category="Complexity"):
@@ -90,6 +90,26 @@ class AuditTest(unittest.TestCase):
 
         with self.assertRaises(AuditError):
             snapshot(request, "dev", "expected", set(), lambda _: None)
+
+    def test_delayed_analysis_admitted_only_after_exact_sha_completes(self):
+        elapsed = []
+        pending = iter([None] * 13 + ["2026-12-04T07:00:00Z"])
+
+        def request(endpoint, params):
+            return {"data": [{"commit": {"sha": "expected", "endedAnalysis": next(pending)}}]}
+
+        self.assertEqual(wait_for_scan(request, "dev", "expected", elapsed.append)[0], "expected")
+        self.assertEqual(elapsed, [30] * 13)
+
+    def test_stale_analysis_remains_bounded_and_rejected(self):
+        elapsed = []
+
+        def request(endpoint, params):
+            return {"data": [{"commit": {"sha": "older", "endedAnalysis": "2026-12-04T07:00:00Z"}}]}
+
+        with self.assertRaises(AuditError):
+            wait_for_scan(request, "dev", "expected", elapsed.append)
+        self.assertEqual(elapsed, [30] * (SCAN_ATTEMPTS - 1))
 
     def test_pending_scan_retries_and_only_safe_rows_are_exported(self):
         heads = iter([None, "2026-12-04T07:00:00Z", "2026-12-04T07:00:00+00:00"])

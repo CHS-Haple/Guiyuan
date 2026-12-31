@@ -108,9 +108,13 @@ jobs:
           python3 tools/verify_target_profile.py
           python3 -m unittest discover -s tools -p test_verify_target_profile.py
 
-      - name: Verify official update manifest producer
+      - name: Verify official release admission and update metadata
         if: steps.scope.outputs.run_android == 'true'
-        run: python3 -m unittest discover -s tools -p test_generate_update_manifest.py
+        run: |
+          python3 -m unittest discover -s tools -p test_generate_update_manifest.py
+          python3 -m unittest discover -s tools -p test_admit_release_build.py
+          python3 -m unittest discover -s tools -p test_refresh_update_manifest.py
+          python3 -m unittest discover -s tools -p test_github_release_api.py
 
       - name: Verify signed APK identity checks with synthetic SDK outputs
         if: steps.scope.outputs.run_android == 'true'
@@ -164,7 +168,8 @@ jobs:
             TASKS+=(":app:assembleCanary")
           elif [[ "${{ github.event_name }}" == "pull_request" &&
                   "${{ github.event.pull_request.base.ref }}" == "dev" &&
-                  "${{ steps.scope.outputs.scope }}" == "full" ]]; then
+                  "${{ steps.scope.outputs.scope }}" == "full" &&
+                  "${{ steps.scope.outputs.stable_metadata_only }}" != "true" ]]; then
             # Exercise R8 for dependency/build changes without allocating a Build or signing.
             TASKS+=(":app:assembleCanary")
             echo "R8_PR_PROBE=true" >> "$GITHUB_ENV"

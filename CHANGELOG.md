@@ -34,20 +34,22 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
 - **界面与交互**
 
-  调整滑动条和颜色选择器的触控逻辑，轻点即可调整数值或选色，从滑块或取色圆点起始拖动可连续调节，其余滑动操作优先用于页面滚动和切换。
+  优化滑动条及颜色选择器的触控，保留点击取值与拖动滑块或取色圆点调节，减少滚动和切换页面时的误触。
 - **软件更新**
 
-  完全采用正式版静态更新信息，移除旧版 GitHub API 查询逻辑。
+  统一使用正式版静态更新信息，移除旧版 GitHub API 查询逻辑。
 
-  无法获取下载状态时支持重新查询当前任务，避免重复下载。
+  获取下载状态失败时可重新查询，无需重复下载。
 - **内部实现**
 
   清理无用资源，完善 CI 变更范围判断及安装包签名校验。
 
+  优化正式版构建、发布及更新信息维护流程。
+
 #### 修复
 
-- 修复页面快速切换时点击导航项偶尔无响应，以及切换页面后旧页面仍保留输入焦点的问题。
-- 修复取消下载或重试时可能误删已完成安装包的问题。
+- 修复快速切换页面时导航项偶现无响应及旧页面输入焦点残留的问题。
+- 修复取消或重试下载时可能误删已完成安装包的问题。
 - 修复 Xposed 服务查询异常时可能导致应用退出的问题。
 
 #### 版本说明
@@ -62,25 +64,24 @@ This release summarizes the user-facing changes from **1.2.3 to 1.2.4**.
 
 - **Interface and interactions**
 
-  Refine slider and color picker gestures. Tap to adjust a value or select a
-  color, drag the thumb or color cursor for continuous adjustment, and swipe
-  elsewhere to scroll or switch pages.
+  Refine slider and color picker gestures, retaining tap selection and thumb
+  or cursor dragging while reducing accidental adjustments during page gestures.
 - **Software updates**
 
-  Use stable release metadata exclusively, retiring the legacy GitHub API
-  lookup.
+  Use stable release metadata exclusively and retire legacy GitHub API lookup.
 
-  When download status is unavailable, retry checking the existing download
-  rather than starting another transfer.
+  Retry unavailable download status without starting another download.
 - **Internal implementation**
 
   Remove unused resources and improve CI change-scope detection and APK
   signature verification.
 
+  Streamline stable builds, publication and update metadata maintenance.
+
 #### Fixed
 
-- Fix occasional unresponsive navigation taps during rapid page transitions
-  and lingering input focus on the previous page.
+- Fix occasional unresponsive navigation and lingering input focus during
+  rapid page switching.
 - Fix possible deletion of a completed APK when canceling or retrying a download.
 - Fix possible app crashes when querying the Xposed service fails.
 
