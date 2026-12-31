@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -74,7 +73,6 @@ internal fun MainHub(
     val pageSelection = remember(pagerState, scope) {
         HubPagerSelection(pagerState, scope) { snapPageTransitions.value }
     }
-    LaunchedEffect(pagerState.currentPage) { pageSelection.syncActualPage() }
     val actionInRail = hasRailActionSlot(appearance, useGlassRail)
     val actionInBottomNav = hasNavigationActionSlot(
         appearance = appearance,

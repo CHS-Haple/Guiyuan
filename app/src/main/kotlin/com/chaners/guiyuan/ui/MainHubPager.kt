@@ -11,7 +11,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,15 +52,17 @@ internal class HubPagerSelection(
     private val scope: CoroutineScope,
     private val snapTransitions: () -> Boolean,
 ) {
-    var selectedPage by mutableIntStateOf(pagerState.currentPage)
-        private set
+    private var tappedPage by mutableStateOf<Int?>(null)
+    val selectedPage: Int get() = tappedPage ?: pagerState.currentPage
 
     private var navigationJob: Job? = null
 
     fun select(index: Int) {
-        if (index !in 0 until pagerState.pageCount || index == selectedPage) return
+        if (index !in 0 until pagerState.pageCount || index == tappedPage) return
+        // The highlighted page may still be moving away during a user's fling.
+        if (!pagerState.isScrollInProgress && index == selectedPage) return
         navigationJob?.cancel()
-        selectedPage = index
+        tappedPage = index
 
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val activeJob = coroutineContext.job
@@ -70,18 +72,12 @@ internal class HubPagerSelection(
             } finally {
                 if (navigationJob === activeJob) {
                     navigationJob = null
-                    selectedPage = pagerState.currentPage
+                    tappedPage = null
                 }
             }
         }
         navigationJob = job
         job.start()
-    }
-
-    fun syncActualPage() {
-        if (navigationJob == null && selectedPage != pagerState.currentPage) {
-            selectedPage = pagerState.currentPage
-        }
     }
 }
 
