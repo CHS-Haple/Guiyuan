@@ -392,7 +392,10 @@ checkpoint. Rebuilds, source SHAs and branch copies of the same material APK do
 not each consume a Build. The protected-branch Build-identity pair is the
 deliberate signal for automatic unsigned Canary/Release artifact production and
 trusted signing; no new pair means the distribution steps are skipped while
-required source/build checks continue.
+required source/build checks continue. A formal versionName promotion that
+changes only the three identity properties and documentation retains Full
+source validation but does not produce another dev Canary. Runtime, dependency
+or implementation changes keep their normal validation and device gates.
 
 Before delivery, check previously distributed APKs, including historical IT
 versions, so the intended upgrade has a strictly higher `versionCode`;
@@ -587,6 +590,19 @@ applicable. Add device testing only when runtime/UI behavior may change.
 
 Formal stable releases publish from prepared `main` state and must satisfy
 release workflow, signing, metadata, version, tag and changelog checks.
+The explicit Release workflow reuses an unexpired exact-SHA unsigned artifact
+from a successful protected main Build when available. Otherwise it builds the
+same validated main source without signing credentials; the separate signer
+always verifies the resulting APK.
+
+To correct a published release's notes, edit its GitHub Release body and run
+**Refresh update metadata** from `main`. Its optional dry run performs the
+read-only verification and generation. It refreshes only the latest stable
+`update.json` (including edited earlier history), verifies the published APK
+again, stages the replacement and retains the old asset until the replacement
+is verified. The workflow does not change the APK, tag, package identity, or
+Build. Releasing a materially different APK still requires the normal release
+workflow.
 
 ## Documentation and source of truth
 

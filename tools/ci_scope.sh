@@ -12,10 +12,11 @@ HAS_DOCS=false
 MIXED_SURFACE=false
 MIXED_SURFACE_REASON=""
 DEVICE_APK=false
+STABLE_METADATA_ONLY=false
 
 detect_device_apk() {
   local base_sha="$1" head_sha="$2"
-  local old_props new_props old_code new_code old_build new_build
+  local old_props new_props old_code new_code old_build new_build old_name new_name
   old_props="$(git show "$base_sha:gradle.properties")"
   new_props="$(git show "$head_sha:gradle.properties")"
   old_code="$(sed -n 's/^combinedStatus.versionCode=//p' <<< "$old_props")"
@@ -27,6 +28,12 @@ detect_device_apk() {
     echo "::error::Missing or invalid Build identity in Git history."
     exit 1
   }
+  old_name="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$old_props")"
+  new_name="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$new_props")"
+  if [[ "$old_name" != "$new_name" && "$old_code" == "$new_code" && "$old_build" == "$new_build" ]]; then
+    echo "::error::A versionName promotion must include a paired Build identity."
+    exit 1
+  fi
   if [[ "$old_code" != "$new_code" || "$old_build" != "$new_build" ]]; then
     [[ "$old_code" != "$new_code" && "$old_build" != "$new_build" ]] || {
       echo "::error::A delivery checkpoint must change versionCode and buildId together."
@@ -72,24 +79,42 @@ detect_device_apk() {
       fi
     done
     DEVICE_APK=true
+    if [[ "$new_name" != "$old_name" && "$new_name" =~ ^[1-9][0-9]*\.[0-9]+\.[0-9]+$ ]] &&
+       only_release_metadata "$base_sha" "$head_sha"; then
+      STABLE_METADATA_ONLY=true
+    fi
   fi
 }
 
 has_non_routine_gradle_properties() {
   local base_sha="$1"
   local head_sha="$2"
-  local changes
+  local changes identity_keys="${3:-versionCode|buildId}"
 
   changes="$(
     git diff --unified=0 "$base_sha" "$head_sha" -- gradle.properties |
-      awk '/^[+-][^+-]/ {
+      awk -v keys="$identity_keys" '/^[+-][^+-]/ {
         line = substr($0, 2)
-        if (line !~ /^combinedStatus\.(versionCode|buildId)=/) {
+        if (line !~ ("^combinedStatus\\.(" keys ")=")) {
           print line
         }
       }'
   )" || exit 1
   [[ -n "$changes" ]]
+}
+
+# A new formal version can use an already-accepted runtime without producing
+# another dev Canary. Any non-identity/build/source change keeps normal routing.
+only_release_metadata() {
+  local path
+  [[ "$SURFACE_DIFF_AVAILABLE" == "true" ]] || return 1
+  for path in "${CHANGED_FILES[@]}"; do
+    case "$path" in
+      gradle.properties|CHANGELOG.md|README.md|README_zh-CN.md|docs/*.md|third_party/*/README.md) ;;
+      *) return 1 ;;
+    esac
+  done
+  ! has_non_routine_gradle_properties "$1" "$2" 'versionName|versionCode|buildId'
 }
 
 classify_changes() {
@@ -229,7 +254,7 @@ if [[ ( "$SCOPE" == "full" || ( "$SCOPE" == "runtime" && ( "$EVENT_NAME" == "pul
       ! ( "$EVENT_NAME" == "pull_request" && "$PR_BASE_REF" == "main" ) ]]; then
   RUN_DEBUG=true
 fi
-if [[ "$DEVICE_APK" == "true" &&
+if [[ "$DEVICE_APK" == "true" && "$STABLE_METADATA_ONLY" == "false" &&
       ( ( "$SCOPE" == "full" && "$EVENT_NAME" == "pull_request" &&
           ( "$PR_BASE_REF" != "main" ||
             ( "$PR_HEAD_REF" == hotfix/* && "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ) ) ) ||
@@ -240,8 +265,9 @@ if [[ "$DEVICE_APK" == "true" &&
 fi
 
 # Debug unit tests still compile the Debug variant. For an explicit
-# non-debuggable Canary checkpoint, avoid assembling a second APK.
-if [[ "$RUN_CANARY" == "true" ]]; then
+# non-debuggable Canary checkpoint or metadata-only stable promotion, avoid
+# assembling unnecessary dev APKs.
+if [[ "$RUN_CANARY" == "true" || "$STABLE_METADATA_ONLY" == "true" ]]; then
   RUN_DEBUG=false
 fi
 
@@ -251,6 +277,7 @@ echo "run_android=$RUN_ANDROID" >> "$GITHUB_OUTPUT"
 echo "run_debug=$RUN_DEBUG" >> "$GITHUB_OUTPUT"
 echo "run_canary=$RUN_CANARY" >> "$GITHUB_OUTPUT"
 echo "device_apk=$DEVICE_APK" >> "$GITHUB_OUTPUT"
+echo "stable_metadata_only=$STABLE_METADATA_ONLY" >> "$GITHUB_OUTPUT"
 echo "surface_diff_available=$SURFACE_DIFF_AVAILABLE" >> "$GITHUB_OUTPUT"
 echo "has_runtime=$HAS_RUNTIME" >> "$GITHUB_OUTPUT"
 echo "has_ci=$HAS_CI" >> "$GITHUB_OUTPUT"

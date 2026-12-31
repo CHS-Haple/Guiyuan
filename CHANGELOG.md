@@ -44,6 +44,8 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 
   清理无用资源，完善 CI 变更范围判断及安装包签名校验。
 
+  优化正式版构建、发布及更新信息维护流程。
+
 #### 修复
 
 - 修复快速切换页面时导航项偶现无响应及旧页面输入焦点残留的问题。
@@ -73,6 +75,8 @@ This release summarizes the user-facing changes from **1.2.3 to 1.2.4**.
 
   Remove unused resources and improve CI change-scope detection and APK
   signature verification.
+
+  Streamline stable builds, publication and update metadata maintenance.
 
 #### Fixed
 

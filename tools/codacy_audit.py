@@ -18,7 +18,7 @@ SAFE_RULES = {
 SAFE_REFERENCE_RULE = "Agentlinter_consistency_referenced-files-exist"
 PAGE_LIMIT = 100
 MAX_PAGES = 100
-SCAN_ATTEMPTS = 12
+SCAN_ATTEMPTS = 18  # Codacy can finish after the former 5.5-minute polling window.
 
 
 class AuditError(Exception):

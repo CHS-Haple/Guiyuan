@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Read-only post-sign verification. This script must be sourced from the trusted
-# main branch and run after signing an inert, exact-source unsigned APK.
+# main branch and run on an inert signed APK from the trusted source or release.
 : "${SIGNED_APK_PATH:?SIGNED_APK_PATH is required}"
 : "${EXPECTED_VERSION_NAME:?EXPECTED_VERSION_NAME is required}"
 : "${EXPECTED_VERSION_CODE:?EXPECTED_VERSION_CODE is required}"
