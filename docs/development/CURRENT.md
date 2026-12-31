@@ -17,14 +17,15 @@ execution ownership is in [architecture](../architecture/README.md).
   `compat/targets/hyperos-17.03.260226.r.json`; this is **not** comprehensive
   device, OTA/Framework, Hot Reload or unusual-host acceptance. The companion
   app has one current MIUIX interface; HyperOS 3 runtime is unsupported.
-- **Stable release:** [v1.2.3][stable-release] was reissued on 2026-12-30 UTC
-  as signed B2127 (MIUIX RC08), replacing B2122. Its official `update.json`
-  binds the verified APK identity and preserves all five previous stable
-  release notes. The release tag, installed APK and
-  current `main` or `dev` head are separate identities. Compare exact commits
-  rather than assuming source equivalence.
-  The maintainer accepted B2131 and authorized stable 1.2.4 promotion; the
-  published release remains v1.2.3 until explicit publication.
+- **Stable release:** [v1.2.4][stable-release] was published on 2026-12-31 UTC
+  (2027-01-01 UTC+8) as signed B2132 (MIUIX RC08), following the maintainer's
+  B2131 device acceptance and authorization. Its official `update.json`
+  binds the verified APK identity and preserves all six previous stable
+  release notes. The release tag, installed APK and current `main` or
+  `dev` head are separate identities. Compare exact commits rather than
+  assuming source equivalence. B2132's source changes after B2131 consist of
+  release metadata and engineering/workflow changes; CI and APK verification
+  do not replace device acceptance.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
   `combinedStatus.versionCode` and `combinedStatus.buildId` directly from
   `gradle.properties`. The active source and published MIUIX dependency
@@ -260,7 +261,7 @@ Historical qualification and experiments belong in
 [previous handoff](https://github.com/CHS-Haple/Guiyuan/blob/1f9b428cce5eb2be54ff6c97b9637d0e2d9c9909/docs/development/CURRENT.md),
 not separate current baselines.
 
-[stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.3
+[stable-release]: https://github.com/CHS-Haple/Guiyuan/releases/tag/v1.2.4
 [quality-tracker]: https://github.com/CHS-Haple/Guiyuan/issues/1206
 [search-capture]: https://github.com/CHS-Haple/Guiyuan/pull/2315
 [miuix-vulkan]: https://github.com/compose-miuix-ui/miuix/issues/563
