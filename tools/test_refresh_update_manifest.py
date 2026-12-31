@@ -1,12 +1,11 @@
 import base64
 import hashlib
 import json
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from refresh_update_manifest import MANIFEST, refresh, read_identity
+from refresh_update_manifest import MANIFEST, prepare, refresh, read_identity
 
 REPO = "CHS-Haple/Guiyuan"
 TAG = "v1.2.4"
@@ -34,7 +33,7 @@ class FakeRelease:
         self.edit_after_upload = False
         self.verified = False
 
-    def api(self, path, *, paginate=False, method=None, fields=None):
+    def api(self, path, *, paginate=False, method=None, fields=None, upload=None):
         if path == ROOT + "releases/latest":
             return self.release.copy()
         if path == ROOT + f"commits/{TAG}":
@@ -49,44 +48,40 @@ class FakeRelease:
                                             "prerelease": False, "body": "Earlier notes"}]]
         if path == ROOT + "releases/1/assets?per_page=100" and paginate:
             return [[item.copy() for item in self.assets.values()]]
+        if path == ROOT + "releases/1/assets" and upload is not None:
+            name, payload = upload
+            self.payload = payload
+            self.assets[4] = asset(4, name, payload)
+            self.ops.append(("upload", 4, None))
+            if self.edit_after_upload:
+                self.release["body"] = "Edited during refresh"
+            return self.assets[4].copy()
+
         prefix = ROOT + "releases/assets/"
         if path.startswith(prefix):
             number = int(path.removeprefix(prefix))
             self.ops.append((method, number, fields))
             if method == "PATCH":
                 if number == 4 and fields["name"] == MANIFEST and self.fail_rename:
-                    raise subprocess.CalledProcessError(1, "gh")
+                    raise ValueError("fixture rename failure")
                 self.assets[number]["name"] = fields["name"]
                 if number == 4 and fields["name"] == MANIFEST and self.lost_response:
-                    raise subprocess.CalledProcessError(1, "gh")
+                    raise ValueError("fixture rename failure")
                 return self.assets[number].copy()
             if method == "DELETE":
                 del self.assets[number]
                 return None
         raise AssertionError(path)
 
-    def gh(self, *args):
-        if args[:2] == ("release", "download"):
-            directory = Path(args[args.index("--dir") + 1])
-            (directory / APK).write_bytes(APK_BYTES)
-            return ""
-        if args[:2] == ("release", "upload"):
-            stage = Path(args[3])
-            self.payload = stage.read_bytes()
-            self.assets[4] = asset(4, stage.name, self.payload)
-            self.ops.append(("upload", 4, None))
-            if self.edit_after_upload:
-                self.release["body"] = "Edited during refresh"
-            return ""
-        raise AssertionError(args)
-
-    def verify(self, apk, version, code):
-        assert apk.read_bytes() == APK_BYTES and version == "1.2.4" and code == "270101132"
-        self.verified = True
-
     def run(self, dry=False):
         with tempfile.TemporaryDirectory() as tmp:
-            refresh(self.api, self.gh, REPO, Path(tmp), "123-1", self.verify, dry_run=dry)
+            directory = Path(tmp)
+            outputs = prepare(self.api, REPO, directory)
+            assert outputs == {"tag": TAG, "version": "1.2.4", "code": "270101132", "apk": APK}
+            (directory / APK).write_bytes(APK_BYTES)
+            # Simulate the workflow's separately tested signed-APK verification.
+            self.verified = True
+            refresh(self.api, REPO, directory, "123-1", dry_run=dry)
 
 
 class RefreshTest(unittest.TestCase):
@@ -122,7 +117,6 @@ class RefreshTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.repo.run()
         self.assertEqual(self.repo.ops, [])
-        self.assertFalse(self.repo.verified)
 
     def test_release_edit_during_refresh_never_replaces_official_asset(self):
         self.repo.edit_after_upload = True
@@ -133,7 +127,7 @@ class RefreshTest(unittest.TestCase):
 
     def test_failed_rename_rolls_back_old_asset(self):
         self.repo.fail_rename = True
-        with self.assertRaises(subprocess.CalledProcessError):
+        with self.assertRaises(ValueError):
             self.repo.run()
         self.assertEqual(self.repo.assets[3]["name"], MANIFEST)
         self.assertNotIn("DELETE", [op[0] for op in self.repo.ops])

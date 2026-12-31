@@ -33,6 +33,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             tools/refresh_update_manifest.py
+            tools/github_release_api.py
             tools/generate_update_manifest.py
             tools/verify_signed_apk.sh
           sparse-checkout-cone-mode: false
@@ -52,12 +53,37 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --channel=3 "build-tools;37.0.0"
 
-      - name: Refresh metadata using official release assets
+      - name: Prepare exact official release identity
+        id: identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          python3 tools/refresh_update_manifest.py prepare "$RUNNER_TEMP/refresh-update"
+
+      - name: Download and verify published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.identity.outputs.tag }}
+          APK_NAME: ${{ steps.identity.outputs.apk }}
+          EXPECTED_VERSION_NAME: ${{ steps.identity.outputs.version }}
+          EXPECTED_VERSION_CODE: ${{ steps.identity.outputs.code }}
+          HAPLE_CERT_SHA256: 7a64fc85325afe79439afb63369d832d7ddc20fd5b3935b4c28d7bcb85e92fc7
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" == "v$EXPECTED_VERSION_NAME" ]]
+          [[ "$APK_NAME" =~ ^Guiyuan-[0-9]+\.[0-9]+\.[0-9]+-HyperOS-[0-9]{8}-[0-9]+-release\.apk$ ]]
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/refresh-update"
+          export SIGNED_APK_PATH="$RUNNER_TEMP/refresh-update/$APK_NAME"
+          bash tools/verify_signed_apk.sh
+
+      - name: Refresh metadata using verified official APK
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
-          python3 tools/refresh_update_manifest.py
+          python3 tools/refresh_update_manifest.py refresh "$RUNNER_TEMP/refresh-update"

@@ -4,13 +4,11 @@ import hashlib
 import json
 import os
 import re
-import subprocess
-import tempfile
 from pathlib import Path
 
-from generate_update_manifest import BUILD, VERSION, earlier_notes, generate
+from generate_update_manifest import BUILD, MAX_BYTES, VERSION, earlier_notes, generate
+from github_release_api import github_client
 
-CERT = "7a64fc85325afe79439afb63369d832d7ddc20fd5b3935b4c28d7bcb85e92fc7"
 MANIFEST = "update.json"
 
 
@@ -101,7 +99,7 @@ def swap_manifest(api, repo, release_id, old, staged, backup):
         if old is not None:
             rename(api, repo, old["id"], backup)
         rename(api, repo, staged["id"], MANIFEST)
-    except (subprocess.CalledProcessError, ValueError):
+    except ValueError:
         visible = current()
         if visible == expected:
             return expected  # The last rename succeeded despite a lost response.
@@ -117,34 +115,49 @@ def swap_manifest(api, repo, release_id, old, staged, backup):
     return expected
 
 
-def refresh(api, gh, repo, directory, suffix, verify_apk, dry_run=False):
+def prepare(api, repo, directory):
+    identity, _ = read_identity(api, repo)
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "identity.json").write_text(json.dumps(identity), encoding="utf-8")
+    return {
+        "tag": identity["tag"], "version": identity["version"], "code": identity["code"],
+        "apk": identity["apk"]["name"],
+    }
+
+
+def refresh(api, repo, directory, suffix, dry_run=False):
+    # The trusted workflow has verified the downloaded APK signature before
+    # invoking this step; bind the same file and metadata to the prepared digest.
+    prepared = json.loads((directory / "identity.json").read_text(encoding="utf-8"))
     identity, pages = read_identity(api, repo)
+    if prepared != identity:
+        raise ValueError("Release changed during APK verification")
     apk = directory / identity["apk"]["name"]
-    gh("release", "download", identity["tag"], "--repo", repo, "--pattern", apk.name, "--dir", str(directory))
     if apk.stat().st_size != identity["apk"]["size"] or digest(apk) != identity["apk"]["digest"]:
         raise ValueError("Published APK bytes differ from its asset record")
-    verify_apk(apk, identity["version"], identity["code"])
     payload, retained, total = generate(identity["version"], identity["build"], apk, identity["notes"], pages)
-    stage = directory / f"update-candidate-{suffix}.json"
+    name = f"update-candidate-{suffix}.json"
     backup = f"update-backup-{suffix}.json"
-    stage.write_bytes(payload)
+    expected_digest = "sha256:" + hashlib.sha256(payload).hexdigest()
     old = identity["previous"]
     print(f"Verified {identity['tag']} / {identity['build']}; {retained}/{total} previous release notes.")
-    if old and old["size"] == stage.stat().st_size and old["digest"] == digest(stage):
+    if old and old["size"] == len(payload) and old["digest"] == expected_digest:
         print("No update metadata change.")
         return
     if dry_run:
         print("Dry run: verified metadata; no release assets modified.")
         return
+    if len(payload) > MAX_BYTES:
+        raise ValueError("Update metadata exceeds safety limit")
     latest = api(f"repos/{repo}/releases/latest")
     if latest.get("id") != identity["id"] or latest.get("body") != identity["notes"]:
         raise ValueError("Latest release changed before staging")
     assets = release_assets(api, repo, identity["id"])
-    if any(a["name"] in (stage.name, backup) for a in assets):
+    if any(a["name"] in (name, backup) for a in assets):
         raise ValueError("Staging or backup asset already exists")
-    gh("release", "upload", identity["tag"], str(stage), "--repo", repo)
-    staged = asset_by_name(release_assets(api, repo, identity["id"]), stage.name)
-    if staged["size"] != stage.stat().st_size or staged["digest"] != digest(stage):
+    api(f"repos/{repo}/releases/{identity['id']}/assets", upload=(name, payload))
+    staged = asset_by_name(release_assets(api, repo, identity["id"]), name)
+    if staged["size"] != len(payload) or staged["digest"] != expected_digest:
         raise ValueError("Staged update asset is not verified")
     if read_identity(api, repo)[0] != identity:
         raise ValueError("Release or history changed before replacement; official asset untouched")
@@ -157,31 +170,24 @@ def refresh(api, gh, repo, directory, suffix, verify_apk, dry_run=False):
 
 
 def main():
-    def gh(*args):
-        return subprocess.check_output(["gh", *args], text=True)
+    import argparse
 
-    def api(path, *, paginate=False, method=None, fields=None):
-        args = ["api", path]
-        if paginate:
-            args += ["--paginate", "--slurp"]
-        if method:
-            args += ["--method", method]
-        for key, value in (fields or {}).items():
-            args += ["-f", f"{key}={value}"]
-        result = gh(*args)
-        return json.loads(result) if result.strip() else None
-
-    def verify_apk(path, version, code):
-        env = dict(os.environ, SIGNED_APK_PATH=str(path), EXPECTED_VERSION_NAME=version,
-                   EXPECTED_VERSION_CODE=code, HAPLE_CERT_SHA256=CERT)
-        subprocess.run(["bash", "tools/verify_signed_apk.sh"], env=env, check=True)
-
+    parser = argparse.ArgumentParser()
+    parser.add_argument("phase", choices=("prepare", "refresh"))
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    repo = os.environ["GITHUB_REPOSITORY"]
+    api = github_client(os.environ["GH_TOKEN"])
+    if args.phase == "prepare":
+        outputs = prepare(api, repo, args.directory)
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a") as out:
+            for key, value in outputs.items():
+                print(f"{key}={value}", file=out)
+        return
     suffix = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
     if not re.fullmatch(r"[0-9]+-[0-9]+", suffix):
         raise ValueError("Invalid refresh run identity")
-    with tempfile.TemporaryDirectory() as directory:
-        refresh(api, gh, os.environ["GITHUB_REPOSITORY"], Path(directory), suffix, verify_apk,
-                dry_run=os.environ.get("DRY_RUN") == "true")
+    refresh(api, repo, args.directory, suffix, dry_run=os.environ.get("DRY_RUN") == "true")
 
 
 if __name__ == "__main__":

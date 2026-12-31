@@ -1,10 +1,10 @@
 """Select an immutable unsigned APK from a successful, exact-main Build run."""
 import base64
-import json
 import os
 import re
-import subprocess
 from pathlib import Path
+
+from github_release_api import github_client
 
 
 def trusted_run(run, repo, sha):
@@ -96,9 +96,7 @@ def admit(api, repo, sha, source_run_id=None, requested_version=None):
 
 
 def main():
-    def api(path):
-        return json.loads(subprocess.check_output(["gh", "api", path], text=True))
-
+    api = github_client(os.environ["GH_TOKEN"])
     automatic = os.environ["GITHUB_EVENT_NAME"] == "workflow_run"
     result = admit(
         api, os.environ["GITHUB_REPOSITORY"], os.environ["SOURCE_SHA"],

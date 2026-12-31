@@ -148,7 +148,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: tools/admit_release_build.py
+          sparse-checkout: |
+            tools/admit_release_build.py
+            tools/github_release_api.py
           sparse-checkout-cone-mode: false
 
       - name: Verify trusted source, freshness and immutable unsigned artifact
