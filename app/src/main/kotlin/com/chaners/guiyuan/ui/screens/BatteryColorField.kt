@@ -3,6 +3,7 @@ package com.chaners.guiyuan.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -15,6 +16,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +35,7 @@ internal fun BatteryColorField(
     onColorChanged: (Color, Float) -> Unit,
 ) {
     val onColorChangedNow by rememberUpdatedState(onColorChanged)
+    val cursor by rememberUpdatedState(if (color == null) null else Offset(hue, saturation))
     val paletteDescription = stringResource(R.string.battery_color_visual_picker)
     val outlineColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.16f)
 
@@ -43,24 +47,8 @@ internal fun BatteryColorField(
                 .semantics { contentDescription = paletteDescription }
                 .pointerInput(Unit) {
                     awaitEachGesture {
-                        val down = awaitFirstDown()
-                        if (size.width <= 0 || size.height <= 0) return@awaitEachGesture
-
-                        fun sample(point: Offset): Pair<Color, Float> =
-                            batteryPaletteSample(point, size.width, size.height)
-
-                        var last = sample(down.position)
-                        onColorChangedNow(last.first, last.second)
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed || change.isConsumed) break
-                            val next = sample(change.position)
-                            if (next != last) {
-                                last = next
-                                onColorChangedNow(next.first, next.second)
-                            }
-                            change.consume()
+                        trackPaletteGesture(awaitFirstDown(), cursor) { picked, pickedHue ->
+                            onColorChangedNow(picked, pickedHue)
                         }
                     }
                 },
@@ -70,12 +58,65 @@ internal fun BatteryColorField(
     }
 }
 
+internal suspend fun AwaitPointerEventScope.trackPaletteGesture(
+    down: PointerInputChange,
+    cursor: Offset?,
+    onColorChanged: (Color, Float) -> Unit,
+) {
+    val measured = size
+    if (measured.width <= 0 || measured.height <= 0) return
+    val center = cursor?.let {
+        batteryPaletteCursor(it.x, it.y, measured.width.toFloat(), measured.height.toFloat())
+    }
+    val hitRadius = viewConfiguration.minimumTouchTargetSize.width.toPx() / 2f
+    val grab = center?.let { batteryPaletteGrab(down.position, it, hitRadius) }
+
+    fun sample(point: Offset): Pair<Color, Float> =
+        batteryPaletteSample(point, measured.width, measured.height)
+
+    if (center == null || grab == null) {
+        // A swipe from the color field away from its cursor belongs to the sheet.
+        val up = awaitTrackTap(down) ?: return
+        if (size != measured) return
+        val (picked, pickedHue) = sample(up.position)
+        onColorChanged(picked, pickedHue)
+    } else {
+        val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+            if (change.id == down.id && size == measured) change.consume()
+        } ?: return
+        var last = sample(center)
+        var change = drag
+        while (size == measured) {
+            val next = sample(change.position - grab)
+            if (next != last) {
+                last = next
+                onColorChanged(next.first, next.second)
+            }
+            val moved = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (size != measured || moved.isConsumed) break
+            moved.consume()
+            if (!moved.pressed) break
+            change = moved
+        }
+    }
+}
+
 /** The pointer owner validates the measured area before sampling. Preserve the 360° edge hue. */
 internal fun batteryPaletteSample(point: Offset, width: Int, height: Int): Pair<Color, Float> {
     val hue = (point.x / width).coerceIn(0f, 1f) * 360f
     val saturation = (point.y / height).coerceIn(0f, 1f)
     return Color.hsv(hue % 360f, saturation, 1f) to hue
 }
+
+/** Shared drawing and hit geometry for the selected color. */
+internal fun batteryPaletteCursor(hue: Float, saturation: Float, width: Float, height: Float): Offset =
+    Offset(
+        (hue / 360f * width).coerceIn(0f, width),
+        (saturation / 100f * height).coerceIn(0f, height),
+    )
+
+internal fun batteryPaletteGrab(down: Offset, center: Offset, radius: Float): Offset? =
+    (down - center).takeIf { it.getDistanceSquared() <= radius * radius }
 
 private fun DrawScope.drawBatteryPaletteBackground(outlineColor: Color) {
     val round = CornerRadius(16.dp.toPx())
@@ -111,11 +152,7 @@ private fun DrawScope.drawBatteryPaletteCursor(
     saturation: Float,
 ) {
     val radius = 11.dp.toPx()
-    val center =
-        Offset(
-            (hue / 360f * size.width).coerceIn(0f, size.width),
-            (saturation / 100f * size.height).coerceIn(0f, size.height),
-        )
+    val center = batteryPaletteCursor(hue, saturation, size.width, size.height)
     // Opaque mask hides the palette outline beneath the translucent halo.
     drawCircle(
         color = color,

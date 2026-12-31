@@ -15,7 +15,6 @@ import com.chaners.guiyuan.settings.FontSelection
 import com.chaners.guiyuan.settings.FontFamilyChoice
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.SliderPreference
 
 internal data class FeatureWeightUi(
     val row: NativeWeightRow,
@@ -108,27 +107,31 @@ internal fun NativeWeightSlider(
 ) {
     val model = remember(value, weight) { NativeWeightSliderModel.resolve(value, weight) }
     val discrete = model.discreteValues != null
-    SliderPreference(
+    ThumbSliderPreference(
         value = model.position,
         onValueChange = { position -> model.storedValue(position)?.let(onValueChange) },
-        title = stringResource(weight.row.titleRes),
-        summary = weight.rangeText,
-        startAction = {
-            SemanticLeadingIcon(
-                weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight,
-                detailAtTop = weight.row == NativeWeightRow.WIFI_STANDARD,
-            )
-        },
-        valueText = if (value == weight.row.defaultValue)
-            stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
-        valueRange = model.range,
-        steps = model.steps,
-        showKeyPoints = discrete,
-        keyPoints = model.points,
-        magnetThreshold = if (model.twoChoices) 0.51f else weight.adjustableRange?.let(::weightSnapThreshold) ?: 0f,
-        hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-        holdDownState = dialogOpen && !discrete,
-        enabled = weight.enabled && weight.adjustableRange != null,
-        onClick = if (!discrete) onOpenDialog else null,
+        presentation = NumericSliderPresentation(
+            title = stringResource(weight.row.titleRes),
+            summary = weight.rangeText,
+            startAction = {
+                SemanticLeadingIcon(
+                    weight.row.iconRes, weight.enabled, R.drawable.ic_material_symbol_line_weight,
+                    detailAtTop = weight.row == NativeWeightRow.WIFI_STANDARD,
+                )
+            },
+            valueText = if (value == weight.row.defaultValue)
+                stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
+            dialog = if (!discrete) NumericSliderDialog(dialogOpen, onOpenDialog) else null,
+            enabled = weight.enabled && weight.adjustableRange != null,
+        ),
+        range = NumericSliderRange(
+            valueRange = model.range,
+            unit = NumericSliderUnit.INTEGER,
+            steps = model.steps,
+            keyPoints = model.points,
+            magnetThreshold = if (model.twoChoices) 0.51f else weight.adjustableRange?.let(::weightSnapThreshold) ?: 0f,
+            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+            showKeyPoints = discrete,
+        ),
     )
 }

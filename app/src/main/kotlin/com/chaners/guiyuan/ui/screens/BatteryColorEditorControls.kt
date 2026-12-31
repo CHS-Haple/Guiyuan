@@ -13,6 +13,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
@@ -79,18 +81,18 @@ private fun BatteryColorHueRow(
         title = stringResource(R.string.battery_color_hue),
         valueText = "${state.wheel.hue.floatValue.roundToInt()}°",
     ) {
-        HsvHueSlider(
-            currentHue = state.wheel.hue.floatValue,
-            onHueChanged = { fraction ->
-                val hue = fraction * 360f
-                val current = state.wheel.editing.value?.let { Color(it).toHsv() }
-                state.applyColor(
-                    Hsv(hue, state.wheel.saturation.floatValue, current?.v ?: 100f).toColor().toArgb(),
-                    hue,
-                    onColorChange,
-                )
-            },
-        )
+        val change: (Float) -> Unit = { fraction ->
+            val hue = fraction * 360f
+            val current = state.wheel.editing.value?.let { Color(it).toHsv() }
+            state.applyColor(
+                Hsv(hue, state.wheel.saturation.floatValue, current?.v ?: 100f).toColor().toArgb(),
+                hue,
+                onColorChange,
+            )
+        }
+        HsvTrack(state.wheel.hue.floatValue / 360f, change) {
+            HsvHueSlider(currentHue = state.wheel.hue.floatValue, onHueChanged = change)
+        }
     }
 }
 
@@ -104,17 +106,20 @@ private fun BatteryColorSaturationRow(
         title = stringResource(R.string.battery_color_saturation),
         valueText = "${state.wheel.saturation.floatValue.roundToInt()}%",
     ) {
-        HsvSaturationSlider(
-            currentHue = state.wheel.hue.floatValue,
-            currentSaturation = state.wheel.saturation.floatValue / 100f,
-            onSaturationChanged = { saturation ->
-                state.wheel.saturation.floatValue = saturation * 100f
-                state.applyColor(
-                    Hsv(state.wheel.hue.floatValue, saturation * 100f, hsv.v).toColor().toArgb(),
-                    onColorChange = onColorChange,
-                )
-            },
-        )
+        val change: (Float) -> Unit = { saturation ->
+            state.wheel.saturation.floatValue = saturation * 100f
+            state.applyColor(
+                Hsv(state.wheel.hue.floatValue, saturation * 100f, hsv.v).toColor().toArgb(),
+                onColorChange = onColorChange,
+            )
+        }
+        HsvTrack(state.wheel.saturation.floatValue / 100f, change) {
+            HsvSaturationSlider(
+                currentHue = state.wheel.hue.floatValue,
+                currentSaturation = state.wheel.saturation.floatValue / 100f,
+                onSaturationChanged = change,
+            )
+        }
     }
 }
 
@@ -128,18 +133,37 @@ private fun BatteryColorBrightnessRow(
         title = stringResource(R.string.battery_color_brightness),
         valueText = "${hsv.v.roundToInt()}%",
     ) {
-        HsvValueSlider(
-            currentHue = state.wheel.hue.floatValue,
-            currentSaturation = state.wheel.saturation.floatValue / 100f,
-            currentValue = hsv.v / 100f,
-            onValueChanged = { value ->
-                state.applyColor(
-                    Hsv(state.wheel.hue.floatValue, state.wheel.saturation.floatValue, value * 100f).toColor().toArgb(),
-                    onColorChange = onColorChange,
-                )
-            },
-        )
+        val change: (Float) -> Unit = { value ->
+            state.applyColor(
+                Hsv(state.wheel.hue.floatValue, state.wheel.saturation.floatValue, value * 100f).toColor().toArgb(),
+                onColorChange = onColorChange,
+            )
+        }
+        HsvTrack(hsv.v / 100f, change) {
+            HsvValueSlider(
+                currentHue = state.wheel.hue.floatValue,
+                currentSaturation = state.wheel.saturation.floatValue / 100f,
+                currentValue = hsv.v / 100f,
+                onValueChanged = change,
+            )
+        }
     }
+}
+
+@Composable
+private fun HsvTrack(fraction: Float, onChange: (Float) -> Unit, slider: @Composable () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    SliderTouchGate(
+        fraction = fraction,
+        hitRadiusRatio = 10f / 26f, // RC08 ColorSlider's 20 dp indicator and 26 dp track.
+        onTrackTap = { next ->
+            if (next != fraction) {
+                onChange(next)
+                if (next == 0f || next == 1f) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            }
+        },
+        slider = slider,
+    )
 }
 
 @Composable
