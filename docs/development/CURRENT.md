@@ -23,6 +23,8 @@ execution ownership is in [architecture](../architecture/README.md).
   release notes. The release tag, installed APK and
   current `main` or `dev` head are separate identities. Compare exact commits
   rather than assuming source equivalence.
+  The maintainer accepted B2131 and authorized stable 1.2.4 promotion; the
+  published release remains v1.2.3 until explicit publication.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
   `combinedStatus.versionCode` and `combinedStatus.buildId` directly from
   `gradle.properties`. The active source and published MIUIX dependency
@@ -208,8 +210,11 @@ tested device, not all devices or HyperOS 4.0.100.
   `ScrollAwareGlassSegmentedTabRow` adapter arbitrates horizontal versus
   vertical intent using platform touch slop; upstream still owns tab rendering,
   material, animation and accessibility. Its retirement condition is documented
-  in the MIUIX Glass source boundary. Lazy indicator estimation and pager
-  transitions do not justify unverified smoothing or timing compensation.
+  in the MIUIX Glass source boundary. The slider and color-field gesture
+  admission follows the same documented native-scroll boundary; B2131 device
+  acceptance is recorded in [#2339](https://github.com/CHS-Haple/Guiyuan/pull/2339).
+  Lazy indicator estimation and pager transitions do not justify unverified
+  smoothing or timing compensation.
 - OOBE permission help uses the public GlassTransformPopup at the Scaffold
   popup host, with one persistent anchor per permission and one selected
   explanation. The native transform owns bounds, material, Back and exit;
@@ -246,9 +251,8 @@ tested device, not all devices or HyperOS 4.0.100.
   A new fix requires an actual witness and ownership review; never override
   a foreign writer or replay stale native state.
 - [Whole-source quality tracking #1206][quality-tracker]
-  owns remaining Codacy/complexity work. Review the **current** findings,
-  code paths and CI rather than dated issue exports, and resolve coherent
-  batches without changing accepted behavior for cosmetic cleanup.
+  is closed. Review current Codacy findings, code paths and CI continuously;
+  resolve coherent batches without changing accepted behavior for cosmetic cleanup.
 
 Historical qualification and experiments belong in
 [Releases](https://github.com/CHS-Haple/Guiyuan/releases),
