@@ -47,7 +47,7 @@ class ReleaseDownloadStateTest {
         manager.remove(unused)
     }
 
-    private fun state() = ReleaseDownloadState(context) { error("Unexpected asset failure") }
+    private fun newState() = ReleaseDownloadState(context) { error("Unexpected asset failure") }
 
     private fun status(id: Long, status: Int) {
         Shadow.extract<ShadowDownloadManager.ShadowRequest>(shadow.getRequest(id)).setStatus(status)
@@ -55,7 +55,7 @@ class ReleaseDownloadStateTest {
 
     @Test
     fun queryFailureRecoversSameCompletedTransferWithoutRemovingOrEnqueueing() = runBlocking {
-        val state = state()
+        val state = newState()
         state.start(release)
         val id = requireNotNull(state.activeId)
         status(id, DownloadManager.STATUS_RUNNING)
@@ -66,7 +66,12 @@ class ReleaseDownloadStateTest {
         assertEquals(id, state.activeId)
         state.start(release)
         assertEquals(id, state.activeId)
-        val reopened = state()
+        val other = release.copy(build = release.build.copy(sequence = release.build.sequence + 1), asset = null)
+            .let { it.copy(asset = ReleaseAsset(it.assetName, 3L, "b".repeat(64))) }
+        state.start(other)
+        assertEquals(id, state.activeId)
+        assertEquals(1, shadow.requestCount)
+        val reopened = newState()
         assertEquals(id, reopened.activeId)
         status(id, DownloadManager.STATUS_SUCCESSFUL)
         shadow.completedFile = File(context.cacheDir, "public.apk").apply { writeText("abc") }
@@ -84,7 +89,7 @@ class ReleaseDownloadStateTest {
 
     @Test
     fun cancellingStaleRunningStatusPreservesAlreadyCompletedTransfer() = runBlocking {
-        val state = state()
+        val state = newState()
         state.start(release)
         val id = requireNotNull(state.activeId)
         status(id, DownloadManager.STATUS_RUNNING)
@@ -101,7 +106,7 @@ class ReleaseDownloadStateTest {
 
     @Test
     fun failedTransferCanRetryAndActualRunningTransferCanCancel() = runBlocking {
-        val state = state()
+        val state = newState()
         state.start(release)
         val oldId = requireNotNull(state.activeId)
         status(oldId, DownloadManager.STATUS_FAILED)
@@ -113,6 +118,9 @@ class ReleaseDownloadStateTest {
         assertNull(shadow.getRequest(oldId))
         status(id, DownloadManager.STATUS_RUNNING)
         assertTrue(state.refresh())
+        state.cancel(oldId)
+        assertEquals(id, state.activeId)
+        assertNotNull(shadow.getRequest(id))
         state.cancel(id)
         assertNull(state.activeId)
         assertNull(shadow.getRequest(id))
@@ -121,7 +129,7 @@ class ReleaseDownloadStateTest {
 
     @Test
     fun failedCancellationQueryKeepsOwnershipAndCanResumeRunningTransfer() = runBlocking {
-        val state = state()
+        val state = newState()
         state.start(release)
         val id = requireNotNull(state.activeId)
         status(id, DownloadManager.STATUS_RUNNING)

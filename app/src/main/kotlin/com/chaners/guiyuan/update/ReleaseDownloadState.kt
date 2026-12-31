@@ -181,23 +181,22 @@ internal class ReleaseDownloadState(
         }
     }
 
-    suspend fun cancel(id: Long): Unit = transferMutex.withLock {
-        val current = record?.takeIf { it.id == id } ?: return@withLock
-        if (!progress.phase.canCancel) return@withLock
+    suspend fun cancel(id: Long) = transferMutex.withLock { cancelLocked(id) }
+
+    private suspend fun cancelLocked(id: Long) {
+        val current = record?.takeIf { it.id == id } ?: return
+        if (!progress.phase.canCancel) return
         val transfer = readTransfer(id)
-        if (record?.id != id) return@withLock
+        if (record?.id != id) return
         if (transfer.isFailure) {
             progress = DownloadProgress(DownloadPhase.StatusUnknown)
-            return@withLock
+            return
         }
         val entry = transfer.getOrNull()
         // The task may have finished while the confirmation dialog was open.
         when (entry?.status) {
             DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> removeTransfer(id)
-            else -> {
-                applyTransfer(current, entry)
-                Unit
-            }
+            else -> applyTransfer(current, entry)
         }
     }
 

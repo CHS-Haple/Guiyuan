@@ -13,6 +13,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
 
+private const val API_GETTER = "getApiVersion"
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], application = Application::class)
 class GyApplicationServiceTest {
@@ -30,7 +32,7 @@ class GyApplicationServiceTest {
         assertFalse(app.scopeRequestActive)
         assertFalse(app.hotReloadActive)
         assertTrue(app.canRestartScopes())
-        assertEquals(List(3) { "getApiVersion" }, calls)
+        assertEquals(List(3) { API_GETTER }, calls)
     }
 
     @Test
@@ -45,14 +47,14 @@ class GyApplicationServiceTest {
         assertFalse(app.requestSettingsScope { error("No request was accepted") })
         assertFalse(app.hotReloadSysUi())
         assertTrue(app.canRestartScopes())
-        assertEquals(List(3) { "getApiVersion" }, calls)
+        assertEquals(List(3) { API_GETTER }, calls)
     }
 
     @Test
     fun availableServiceStillProvidesAuthoritativeScope() {
         val app = applicationWithService { method ->
             when (method) {
-                "getApiVersion" -> 102
+                API_GETTER -> 102
                 "getScope" -> listOf("com.android.settings")
                 else -> error("Unexpected call: $method")
             }
