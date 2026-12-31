@@ -462,7 +462,10 @@ accepted source-built MIUIX graph.
 
 ### Stable promotion
 
-The dev-to-main PR is the stable promotion boundary.
+The dev-to-main PR is the stable promotion boundary. Use a merge commit, not
+squash or rebase, so the protected main push retains dev ancestry and the
+reviewed source tree. The Build identity gate requires both before it accepts
+reuse of the dev Build.
 
 Before merge:
 

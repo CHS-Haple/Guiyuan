@@ -134,6 +134,28 @@ verify draft-build-pair 'scope=light' 'device_apk=true' 'run_canary=false' 'run_
 PR_DRAFT=false PR_BASE_REF=main PR_HEAD_REF=dev
 git update-ref refs/remotes/origin/dev "$PR_HEAD_SHA"
 verify exact-dev-promotion 'scope=full' 'device_apk=true' 'run_canary=false'
+
+# A stable push must retain dev ancestry as well as its exact source tree.
+# The real promotion PR can pass before a squash merge loses that ancestry.
+dev_head="$PR_HEAD_SHA"
+dev_tree="$(git rev-parse "$dev_head^{tree}")"
+main_before="$(git commit-tree "$(git rev-parse "$base^{tree}")" -p "$base" -m 'previous stable')"
+squashed="$(git commit-tree "$dev_tree" -p "$main_before" -m 'squashed promotion')"
+promoted="$(git commit-tree "$dev_tree" -p "$main_before" -p "$dev_head" -m 'stable promotion')"
+EVENT_NAME=push GITHUB_REF=refs/heads/main PUSH_BEFORE_SHA="$main_before"
+PUSH_HEAD_SHA="$squashed"
+git update-ref refs/remotes/origin/main "$squashed"
+reject squash-promotion 'cannot upgrade or uniquely identify the dev Build'
+PUSH_HEAD_SHA="$promoted"
+git update-ref refs/remotes/origin/main "$promoted"
+verify merge-promotion 'scope=full' 'device_apk=true' 'run_canary=false' 'run_debug=false'
+
+printf '\n# Unreviewed change.\n' >> docs/Note.md
+commit_fixture different-tree
+different_tree="$(git rev-parse "$PR_HEAD_SHA^{tree}")"
+PUSH_HEAD_SHA="$(git commit-tree "$different_tree" -p "$main_before" -p "$dev_head" -m 'different promotion tree')"
+git update-ref refs/remotes/origin/main "$PUSH_HEAD_SHA"
+reject promotion-different-tree 'cannot upgrade or uniquely identify the dev Build'
 reset_fixture
 
 sed -i 's/261230127/261230128/' gradle.properties
