@@ -1157,6 +1157,9 @@
     <string name="update_http_status">HTTP %1$d</string>
     <string name="update_download_identity">Download: %1$s</string>
     <string name="update_cancel_download">Cancel download</string>
+    <string name="update_download_status_unknown">Unable to check download status</string>
+    <string name="update_download_status_hint">Check the existing download again without starting a new transfer.</string>
+    <string name="update_retry_download_status">Check download status</string>
     <string name="update_download_failed">Download failed</string>
     <string name="update_download_missing">APK not found</string>
     <string name="update_download_unreadable">Unable to read APK</string>
