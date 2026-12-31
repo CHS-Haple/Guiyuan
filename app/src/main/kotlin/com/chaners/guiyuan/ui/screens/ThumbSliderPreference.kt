@@ -25,7 +25,6 @@ internal fun ThumbSliderPreference(
     onValueChange: (Float) -> Unit,
     presentation: NumericSliderPresentation,
     range: NumericSliderRange,
-    onClick: (() -> Unit)? = null,
     onFinished: (() -> Unit)? = null,
 ) {
     val enabled = presentation.enabled
@@ -43,7 +42,8 @@ internal fun ThumbSliderPreference(
     val bottom: @Composable () -> Unit = {
         ThumbSlider(value, range, enabled, onValueChange, onFinished)
     }
-    if (onClick != null) {
+    val dialog = presentation.dialog
+    if (dialog != null) {
         ArrowPreference(
             title = presentation.title,
             summary = presentation.summary,
@@ -52,8 +52,8 @@ internal fun ThumbSliderPreference(
             bottomAction = bottom,
             insideMargin = presentation.insideMargin,
             enabled = enabled,
-            holdDownState = presentation.holdDownState,
-            onClick = onClick,
+            holdDownState = dialog.isOpen,
+            onClick = dialog.open,
         )
     } else {
         BasicComponent(
@@ -62,7 +62,6 @@ internal fun ThumbSliderPreference(
             startAction = presentation.startAction,
             insideMargin = presentation.insideMargin,
             enabled = enabled,
-            holdDownState = presentation.holdDownState,
             endActions = {
                 Row(Modifier.align(Alignment.CenterVertically).weight(1f, fill = false), content = end)
             },

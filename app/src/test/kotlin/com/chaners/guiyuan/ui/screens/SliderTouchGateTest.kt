@@ -44,29 +44,11 @@ class SliderTouchGateTest {
     }
 
     @Test
-    fun paletteCursorIsTheOnlyContinuousDragStart() {
-        val center = batteryPaletteCursor(180f, 50f, 200f, 100f)
-        assertEquals(Offset(100f, 50f), center)
-        assertEquals(Offset(3f, -4f), batteryPaletteGrab(Offset(103f, 46f), center, 24f))
-        assertNull(batteryPaletteGrab(Offset(100f, 80f), center, 24f))
-        assertEquals(Offset(200f, 100f), batteryPaletteCursor(360f, 100f, 200f, 100f))
-    }
-
-    @Test
     fun emptyTrackTapCommitsOnlyOnUnconsumedRelease() {
         val down = touch(40f, 40f, true, false)
         val up = touch(41f, 40f, false)
         assertSame(up, tap(down, listOf(PointerEventPass.Main to up), consumeDown = true))
         assertTrue(down.isConsumed)
-        assertTrue(up.isConsumed)
-    }
-
-    @Test
-    fun paletteTapDoesNotConsumeDownOrCommitUntilRelease() {
-        val down = touch(40f, 40f, true, false)
-        val up = touch(40f, 42f, false)
-        assertSame(up, tap(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to up)))
-        assertFalse(down.isConsumed)
         assertTrue(up.isConsumed)
     }
 
@@ -86,6 +68,26 @@ class SliderTouchGateTest {
         val claimed = touch(41f, 41f, true).apply { consume() }
         assertNull(tap(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to move, PointerEventPass.Final to claimed)))
         assertFalse(move.isConsumed)
+    }
+}
+
+class BatteryColorGestureTest {
+    @Test
+    fun paletteCursorIsTheOnlyContinuousDragStart() {
+        val center = batteryPaletteCursor(180f, 50f, 200f, 100f)
+        assertEquals(Offset(100f, 50f), center)
+        assertEquals(Offset(3f, -4f), batteryPaletteGrab(Offset(103f, 46f), center, 24f))
+        assertNull(batteryPaletteGrab(Offset(100f, 80f), center, 24f))
+        assertEquals(Offset(200f, 100f), batteryPaletteCursor(360f, 100f, 200f, 100f))
+    }
+
+    @Test
+    fun paletteTapDoesNotConsumeDownOrCommitUntilRelease() {
+        val down = touch(40f, 40f, true, false)
+        val up = touch(40f, 42f, false)
+        assertSame(up, tap(down, listOf(PointerEventPass.Final to down, PointerEventPass.Main to up)))
+        assertFalse(down.isConsumed)
+        assertTrue(up.isConsumed)
     }
 
     @Test
@@ -119,59 +121,59 @@ class SliderTouchGateTest {
         assertTrue(move.isConsumed)
         assertEquals(listOf(batteryPaletteSample(Offset(120f, 110f), 200, 200)), writes)
     }
+}
 
-    private fun touch(x: Float, y: Float, pressed: Boolean, previousPressed: Boolean = true) =
-        pointer(Offset(x, y), Offset(40f, 40f), pressed, previousPressed)
+private fun touch(x: Float, y: Float, pressed: Boolean, previousPressed: Boolean = true) =
+    pointer(Offset(x, y), Offset(40f, 40f), pressed, previousPressed)
 
-    private fun pointer(position: Offset, previous: Offset, pressed: Boolean, previousPressed: Boolean) =
-        PointerInputChange(
-            id = PointerId(0), uptimeMillis = 16, position = position, pressed = pressed,
-            previousUptimeMillis = 0, previousPosition = previous,
-            previousPressed = previousPressed, isInitiallyConsumed = false,
-        )
+private fun pointer(position: Offset, previous: Offset, pressed: Boolean, previousPressed: Boolean) =
+    PointerInputChange(
+        id = PointerId(0), uptimeMillis = 16, position = position, pressed = pressed,
+        previousUptimeMillis = 0, previousPosition = previous,
+        previousPressed = previousPressed, isInitiallyConsumed = false,
+    )
 
-    private fun tap(
-        down: PointerInputChange,
-        events: List<Pair<PointerEventPass, PointerInputChange>>,
-        consumeDown: Boolean = false,
-    ): PointerInputChange? = runScript(down, events) { awaitTrackTap(down, consumeDown) }
+private fun tap(
+    down: PointerInputChange,
+    events: List<Pair<PointerEventPass, PointerInputChange>>,
+    consumeDown: Boolean = false,
+): PointerInputChange? = runScript(down, events) { awaitTrackTap(down, consumeDown) }
 
-    private fun <T> runScript(
-        down: PointerInputChange,
-        events: List<Pair<PointerEventPass, PointerInputChange>>,
-        block: suspend AwaitPointerEventScope.() -> T,
-    ): T {
-        val scope = PointerScript(down, events)
-        var answer: Result<T>? = null
-        block.startCoroutine(scope, object : Continuation<T> {
-            override val context = EmptyCoroutineContext
-            override fun resumeWith(result: Result<T>) {
-                answer = result
-            }
-        })
-        return requireNotNull(answer).getOrThrow()
+private fun <T> runScript(
+    down: PointerInputChange,
+    events: List<Pair<PointerEventPass, PointerInputChange>>,
+    block: suspend AwaitPointerEventScope.() -> T,
+): T {
+    val scope = PointerScript(down, events)
+    var answer: Result<T>? = null
+    block.startCoroutine(scope, object : Continuation<T> {
+        override val context = EmptyCoroutineContext
+        override fun resumeWith(result: Result<T>) {
+            answer = result
+        }
+    })
+    return requireNotNull(answer).getOrThrow()
+}
+
+private class PointerScript(
+    down: PointerInputChange,
+    events: List<Pair<PointerEventPass, PointerInputChange>>,
+) : AwaitPointerEventScope, Density by Density(1f) {
+    private val pending = ArrayDeque(events)
+    override val size = IntSize(200, 200)
+    override var currentEvent = PointerEvent(listOf(down))
+        private set
+    override val viewConfiguration = object : ViewConfiguration {
+        override val longPressTimeoutMillis = 500L
+        override val doubleTapTimeoutMillis = 300L
+        override val doubleTapMinTimeMillis = 40L
+        override val touchSlop = 8f
     }
 
-    private class PointerScript(
-        down: PointerInputChange,
-        events: List<Pair<PointerEventPass, PointerInputChange>>,
-    ) : AwaitPointerEventScope, Density by Density(1f) {
-        private val pending = ArrayDeque(events)
-        override val size = IntSize(200, 200)
-        override var currentEvent = PointerEvent(listOf(down))
-            private set
-        override val viewConfiguration = object : ViewConfiguration {
-            override val longPressTimeoutMillis = 500L
-            override val doubleTapTimeoutMillis = 300L
-            override val doubleTapMinTimeMillis = 40L
-            override val touchSlop = 8f
-        }
-
-        override suspend fun awaitPointerEvent(pass: PointerEventPass): PointerEvent {
-            val (expected, change) = pending.removeFirst()
-            assertEquals(expected, pass)
-            currentEvent = PointerEvent(listOf(change))
-            return currentEvent
-        }
+    override suspend fun awaitPointerEvent(pass: PointerEventPass): PointerEvent {
+        val (expected, change) = pending.removeFirst()
+        assertEquals(expected, pass)
+        currentEvent = PointerEvent(listOf(change))
+        return currentEvent
     }
 }

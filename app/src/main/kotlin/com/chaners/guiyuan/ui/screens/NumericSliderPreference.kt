@@ -50,7 +50,12 @@ internal data class NumericSliderPresentation(
     val insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     val valueText: String? = null,
     val enabled: Boolean = true,
-    val holdDownState: Boolean = false,
+    val dialog: NumericSliderDialog? = null,
+)
+
+internal data class NumericSliderDialog(
+    val isOpen: Boolean,
+    val open: () -> Unit,
 )
 
 @Composable
@@ -68,9 +73,8 @@ internal fun NumericSliderPreference(
         onValueChange = { if (enabled) onValueChange(it) },
         presentation = presentation.copy(
             enabled = enabled,
-            holdDownState = enabled && holdDownState,
+            dialog = NumericSliderDialog(enabled && holdDownState) { if (enabled) onOpenDialog() },
         ),
         range = range,
-        onClick = { if (enabled) onOpenDialog() },
     )
 }

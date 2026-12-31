@@ -121,7 +121,7 @@ internal fun NativeWeightSlider(
             },
             valueText = if (value == weight.row.defaultValue)
                 stringResource(R.string.font_weight_default) else stringResource(R.string.integer_value, model.selected),
-            holdDownState = dialogOpen && !discrete,
+            dialog = if (!discrete) NumericSliderDialog(dialogOpen, onOpenDialog) else null,
             enabled = weight.enabled && weight.adjustableRange != null,
         ),
         range = NumericSliderRange(
@@ -133,6 +133,5 @@ internal fun NativeWeightSlider(
             hapticEffect = SliderDefaults.SliderHapticEffect.Step,
             showKeyPoints = discrete,
         ),
-        onClick = if (!discrete) onOpenDialog else null,
     )
 }
