@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,7 @@ import com.chaners.guiyuan.update.ReleaseComparison
 import com.chaners.guiyuan.update.StableRelease
 import com.chaners.guiyuan.update.UpdateFailure
 import com.chaners.guiyuan.update.compareInstalledRelease
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassCard
@@ -248,6 +250,7 @@ private fun ReleaseSheetActionSlot(
     onDismiss: () -> Unit,
     onRetry: (() -> Unit)?,
 ) {
+    val scope = rememberCoroutineScope()
     val result = display.result
     val candidate = display.downloadCandidate(System.currentTimeMillis())
     val cachedCandidate = candidate != null && display.cached
@@ -276,7 +279,7 @@ private fun ReleaseSheetActionSlot(
             onCheck = onRetry.takeIf { canCheckAlongside },
             onDownload = { selected ->
                 // Recheck cache age and freshness at the action, not only when composing the sheet.
-                if (display.downloadCandidate(System.currentTimeMillis()) == selected) download.start(selected)
+                if (display.downloadCandidate(System.currentTimeMillis()) == selected) scope.launch { download.start(selected) }
                 else onRetry?.invoke()
             },
             onDismiss = onDismiss,

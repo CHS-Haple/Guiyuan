@@ -20,7 +20,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -205,20 +204,24 @@ private fun SandboxWifiControls(
                                 modifier = Modifier.padding(top = 4.dp),
                             )
                             SandboxWifiStandardControl(state, visual, actions.network.onWifiStandardChange)
-                            SliderPreference(
+                            ThumbSliderPreference(
                                 value = state.wifiSignalLevel.toFloat(),
                                 onValueChange = { value ->
                                     onWifiSignalLevelChange(value.roundToInt().coerceIn(0, 3))
                                 },
-                                title = stringResource(R.string.home_preview_wifi_signal_title),
-                                startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_wifi) },
-                                valueText = signalValueText(state.wifiSignalLevel),
-                                insideMargin = SandboxPrefInsideMargin,
-                                valueRange = 0f..3f,
-                                steps = 2,
-                                showKeyPoints = true,
-                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                                keyPoints = listOf(0f, 1f, 2f, 3f),
+                                presentation = NumericSliderPresentation(
+                                    title = stringResource(R.string.home_preview_wifi_signal_title),
+                                    startAction = { SemanticLeadingIcon(R.drawable.ic_material_symbol_wifi) },
+                                    insideMargin = SandboxPrefInsideMargin,
+                                    valueText = signalValueText(state.wifiSignalLevel),
+                                ),
+                                range = NumericSliderRange(
+                                    valueRange = 0f..3f,
+                                    unit = NumericSliderUnit.INTEGER,
+                                    steps = 2,
+                                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                                    keyPoints = listOf(0f, 1f, 2f, 3f),
+                                ),
                             )
                         }
 

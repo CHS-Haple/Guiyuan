@@ -57,6 +57,8 @@ class ReleaseDownloadTest {
         assertFalse(DownloadPhase.Ready.canRetry)
         assertFalse(DownloadPhase.Verifying.canRetry)
         assertFalse(DownloadPhase.Running.canRetry)
+        assertFalse(DownloadPhase.StatusUnknown.canRetry)
+        assertFalse(DownloadPhase.StatusUnknown.canCancel)
     }
 
     @Test
@@ -67,6 +69,8 @@ class ReleaseDownloadTest {
         }
         assertEquals(DownloadPhase.Running, downloadActionPhase(DownloadPhase.Running, true, false))
         assertEquals(DownloadPhase.Ready, downloadActionPhase(DownloadPhase.Ready, true, false))
+        assertEquals(DownloadPhase.StatusUnknown, downloadActionPhase(DownloadPhase.StatusUnknown, true, false))
+        assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.StatusUnknown, false, true))
         assertEquals(DownloadPhase.Idle, downloadActionPhase(DownloadPhase.Ready, false, true))
         assertEquals(DownloadPhase.AssetUnavailable, downloadActionPhase(DownloadPhase.AssetUnavailable, true, true))
         assertTrue(assetUnavailableHttpStatus(404))

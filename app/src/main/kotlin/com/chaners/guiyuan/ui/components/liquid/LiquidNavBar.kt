@@ -196,10 +196,9 @@ internal fun LiquidNavBar(
                     onStopped = {
                         highlight.release()
                         val target = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
-                        if (currentIndex != target) {
-                            currentIndex = target
-                            onSelectedUpdated(target)
-                        }
+                        currentIndex = target
+                        // The pager decides whether reselecting this page should stop an active fling.
+                        onSelectedUpdated(target)
                         updateValue(target.toFloat())
                         scope.launch { offsetAnim.animateTo(0f, spring(1f, 300f, 0.5f)) }
                     },

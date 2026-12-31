@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="section_home_runtime">运行状态</string>
     <string name="home_version_line">版本  %1$s</string>
     <string name="home_build_line">构建  %1$s</string>
 
@@ -82,27 +81,18 @@
     <string name="home_preview_signal_none">无</string>
     <string name="home_preview_signal_level">%1$d 格</string>
     <string name="home_preview_signal_dual">%1$d格｜%2$d格</string>
-    <string name="home_preview_summary_mobile_signal">移动信号 %1$s</string>
 
     <string name="home_preview_battery_level_title">电量</string>
     <string name="home_preview_battery_percent">%1$d%%</string>
     <string name="home_preview_battery_mode_title">电量模式</string>
     <string name="home_preview_battery_mode_balanced">均衡模式</string>
-    <string name="home_preview_battery_mode_power_save">省电模式</string>
-    <string name="home_preview_battery_mode_performance">性能模式</string>
-    <string name="home_preview_battery_mode_super_power_save">超级省电</string>
     <string name="home_preview_battery_mode_power_save_compact">省电模式</string>
     <string name="home_preview_battery_mode_performance_compact">性能模式</string>
     <string name="home_preview_battery_mode_super_power_save_compact">超级省电</string>
     <string name="home_preview_charging_state_title">充电状态</string>
-    <string name="home_preview_charging_state_summary">充电状态与电量模式互不排斥</string>
     <string name="home_preview_charging_none">未充电</string>
     <string name="home_preview_charging_normal">充电</string>
-    <string name="home_preview_charging_super_fast">超级快充</string>
     <string name="home_preview_charging_super_fast_compact">超级快充</string>
     <string name="home_preview_sim1_signal_title">SIM 1 信号</string>
     <string name="home_preview_sim2_signal_title">SIM 2 信号</string>
-    <string name="home_preview_network_mode_title">网络模式</string>
-    <string name="home_preview_state_on">开</string>
-    <string name="home_preview_state_off">关</string>
 </resources>

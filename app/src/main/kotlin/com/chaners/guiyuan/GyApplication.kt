@@ -195,8 +195,10 @@ class GyApplication :
     // The framework's scope is authoritative, independent of UI feature toggles.
     fun enabledScopes(): Set<String>? {
         val service = xposedService ?: return null
-        if (service.apiVersion < 102) return null
-        return runCatching { service.scope.toSet() }
+        return runCatching {
+            if (service.apiVersion < 102) return null
+            service.scope.toSet()
+        }
             .onFailure { Log.w(TAG, "Unable to read enabled scopes", it) }
             .getOrNull()
     }
@@ -220,9 +222,12 @@ class GyApplication :
 
     private fun requestScope(pkg: String, onComplete: (Boolean) -> Unit): Boolean {
         val service = xposedService ?: return false
-        if (service.apiVersion < 102 || !canRestartScopes()) return false
+        if (!canRestartScopes()) return false
 
-        val inScope = runCatching { pkg in service.scope }
+        val inScope = runCatching {
+            if (service.apiVersion < 102) return false
+            pkg in service.scope
+        }
             .getOrElse { return false }
         if (inScope) {
             refreshXposedStatus(service)
@@ -273,10 +278,11 @@ class GyApplication :
 
     fun hotReloadSysUi(): Boolean {
         val service = xposedService ?: return false
-        if (service.apiVersion < 102 || !canRestartScopes()) return false
+        if (!canRestartScopes()) return false
 
         val target =
             runCatching {
+                if (service.apiVersion < 102) return false
                 service.runningTargets.firstOrNull { it.processName == SYS_UI_PROCESS }
             }.getOrElse { throwable ->
                 Log.w(TAG, "Unable to query running targets: " + throwable.message)

@@ -24,6 +24,71 @@ Improved**、**修复 / Fixed**、**移除 / Removed**、**上游依赖更新 / 
 updates**；省略空分类，必要时补充简明兼容性说明。条目标题单独加粗成行，不加冒号，详细描述另起缩进段落；
 同一范围尽量沿用条目标题，依赖升级尽量按单一依赖分别记录旧版本 → 新版本。不按 Build 逐条记录，不收录失败实验，也不将未发布候选写作已发布版本。
 
+## [1.2.4] - 2027-01-01
+
+### 简体中文
+
+本次更新汇总 **1.2.3 → 1.2.4** 的正式版本变化。
+
+#### 优化
+
+- **界面与交互**
+
+  调整滑动条和颜色选择器的触控逻辑，轻点即可调整数值或选色，从滑块或取色圆点起始拖动可连续调节，其余滑动操作优先用于页面滚动和切换。
+- **软件更新**
+
+  完全采用正式版静态更新信息，移除旧版 GitHub API 查询逻辑。
+
+  无法获取下载状态时支持重新查询当前任务，避免重复下载。
+- **内部实现**
+
+  清理无用资源，完善 CI 变更范围判断及安装包签名校验。
+
+#### 修复
+
+- 修复页面快速切换时点击导航项偶尔无响应，以及切换页面后旧页面仍保留输入焦点的问题。
+- 修复取消下载或重试时可能误删已完成安装包的问题。
+- 修复 Xposed 服务查询异常时可能导致应用退出的问题。
+
+#### 版本说明
+
+2027 新年快乐！感谢一路以来的支持，愿新的一年诸事顺遂、平安喜乐。
+
+### English
+
+This release summarizes the user-facing changes from **1.2.3 to 1.2.4**.
+
+#### Improved
+
+- **Interface and interactions**
+
+  Refine slider and color picker gestures. Tap to adjust a value or select a
+  color, drag the thumb or color cursor for continuous adjustment, and swipe
+  elsewhere to scroll or switch pages.
+- **Software updates**
+
+  Use stable release metadata exclusively, retiring the legacy GitHub API
+  lookup.
+
+  When download status is unavailable, retry checking the existing download
+  rather than starting another transfer.
+- **Internal implementation**
+
+  Remove unused resources and improve CI change-scope detection and APK
+  signature verification.
+
+#### Fixed
+
+- Fix occasional unresponsive navigation taps during rapid page transitions
+  and lingering input focus on the previous page.
+- Fix possible deletion of a completed APK when canceling or retrying a download.
+- Fix possible app crashes when querying the Xposed service fails.
+
+#### Version notes
+
+Happy New Year 2027! Thank you for your continued support. Wishing you a
+peaceful, joyful and fulfilling year ahead.
+
 ## [1.2.3] - 2026-12-30
 
 ### 简体中文
