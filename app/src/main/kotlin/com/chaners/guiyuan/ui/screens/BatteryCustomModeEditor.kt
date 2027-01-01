@@ -12,6 +12,7 @@ import com.chaners.guiyuan.settings.BatteryColorSlot
 import com.chaners.guiyuan.settings.batterySchemeEntryColor
 
 internal data class BatteryCustomModeActions(
+    val readColor: () -> Int?,
     val onSourceChange: (BatteryColorSchemeSource) -> Unit,
     val onColorChange: (Int) -> Unit,
 )
@@ -24,10 +25,10 @@ internal fun BatteryCustomModeEditor(
     scrollState: ScrollState,
     actions: BatteryCustomModeActions,
 ) {
-    val (onSourceChange, onColorChange) = actions
+    val (readColor, onSourceChange, onColorChange) = actions
     val entry = custom.entries.entryFor(slot)
     val state = key(custom.id, slot) {
-        rememberColorEditorState(batteryColorEditorSeed(entry, slot), entry.source)
+        rememberColorEditorState(batteryColorEditorSeed(entry, slot), readColor, entry.source)
     }
     ColorEditorLayout(contentPadding, scrollState) {
         BatteryColorSourceSelector(custom, slot, state, onSourceChange)
