@@ -1,7 +1,6 @@
 package com.chaners.guiyuan.xposed
 
 import android.graphics.Rect
-import com.chaners.guiyuan.xposed.RenderNativeEvidence.geometrySummary
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -605,16 +604,6 @@ internal object CcRenderSession {
                 cachedTransitionVersion = transitionStateVersion
             }
         }
-
-        fun geometryDiagnostic(): String =
-            "projection={" +
-                "root=" + geometrySummary(host.get()) +
-                ",area=" + geometrySummary(statusBarArea.get()) +
-                ",statusIcons=" + geometrySummary(statusIcons.get()) +
-                ",battery=" + geometrySummary(battery.get()) +
-                ",carrier=" + geometrySummary(carrier.get()) +
-                ",render=" + geometrySummary(renderView) +
-                "}"
 
         fun start() {
             val hostView = host.get() ?: return

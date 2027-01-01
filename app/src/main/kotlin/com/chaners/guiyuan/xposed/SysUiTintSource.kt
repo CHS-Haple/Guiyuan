@@ -8,7 +8,6 @@ import com.chaners.guiyuan.xposed.SysUiPresentationRuntime.optionalNativeRead
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedInterface.Hooker
 import io.github.libxposed.api.XposedModule
-import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.ArrayList
@@ -34,9 +33,6 @@ internal object SysUiTintSource {
     private var failedInstallHandles: List<HookHandle> = emptyList()
     @Volatile
     private var batteryPercentViewField: Field? = null
-
-    @Volatile
-    private var lastSourceView: WeakReference<View>? = null
 
     // One callback generation retains exactly the fields, sinks and diagnostic
     // gate captured at install; runtime receipts remain owned by SysUiTintSource.
@@ -212,9 +208,6 @@ internal object SysUiTintSource {
         val delivery =
             synchronized(this) {
                 lastStates[sourceView] = state
-                if (lastSourceView?.get() !== sourceView) {
-                    lastSourceView = WeakReference(sourceView)
-                }
                 if (deliveredStates[sourceView]?.state == state) {
                     null
                 } else {
@@ -265,11 +258,7 @@ internal object SysUiTintSource {
         deliveredStates.clear()
         SysUiTintDiagnosticProbe.clearAll()
         batteryPercentViewField = null
-        lastSourceView = null
     }
-
-    @Synchronized
-    fun currentSourceView(): View? = lastSourceView?.get()
 
     @Synchronized
     fun currentState(sourceView: View): TintState? {
