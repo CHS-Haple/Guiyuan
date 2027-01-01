@@ -37,7 +37,8 @@ def verify_staged(api, repo, release_id, name, path):
     return asset
 
 
-def republish(api, repo, version, build, code, sha, apk, manifest, notes, suffix):
+def republish(api, repo, source, apk, manifest, notes, suffix):
+    version, build, code, sha = (source[key] for key in ("version", "build", "code", "sha"))
     if not VERSION.fullmatch(version) or not BUILD.fullmatch(build) or not re.fullmatch(r"[1-9][0-9]*", code):
         raise ValueError("Invalid replacement identity")
     if not re.fullmatch(r"[0-9]+-[0-9]+", suffix):
@@ -78,7 +79,7 @@ def republish(api, repo, version, build, code, sha, apk, manifest, notes, suffix
         raise ValueError("Replacement tag cannot be verified; old assets retained")
     api(f"repos/{repo}/releases/{release_id}", method="PATCH", fields={"body": content})
     require_main(api, repo, sha)
-    intended = {**old, "build": build, "code": code, "sha": sha, "notes": content, "apk": new_apk}
+    intended = {**old, **source, "notes": content, "apk": new_apk}
     if read_identity(api, repo)[0] != intended:
         raise ValueError("Replacement identity changed; official manifest untouched")
 

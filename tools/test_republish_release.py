@@ -74,7 +74,8 @@ class FakeReplacement(FakeRelease):
             manifest = directory / MANIFEST
             pages = self.api(ROOT + "releases?per_page=100", paginate=True)
             manifest.write_bytes(b"corrupt" if tamper else generate("1.2.4", BUILD, apk, NOTES, pages)[0])
-            republish(self.api, REPO, version, build, code, NEW_SHA, apk, manifest, notes, "123-1")
+            source = {"version": version, "build": build, "code": code, "sha": NEW_SHA}
+            republish(self.api, REPO, source, apk, manifest, notes, "123-1")
 
 
 class ReplacementTest(unittest.TestCase):
