@@ -49,6 +49,7 @@ updates**；省略空分类，必要时补充简明兼容性说明。条目标�
 #### 修复
 
 - 修复快速切换页面时导航项偶现无响应及旧页面输入焦点残留的问题。
+- 修复在全色调节中选择色板右侧红色时，取色圆点偶现跳至左侧的问题。
 - 修复取消或重试下载时可能误删已完成安装包的问题。
 - 修复 Xposed 服务查询异常时可能导致应用退出的问题。
 
@@ -82,6 +83,8 @@ This release summarizes the user-facing changes from **1.2.3 to 1.2.4**.
 
 - Fix occasional unresponsive navigation and lingering input focus during
   rapid page switching.
+- Fix the occasional jump of the color picker cursor to the left when
+  selecting red at the right edge of the color field.
 - Fix possible deletion of a completed APK when canceling or retrying a download.
 - Fix possible app crashes when querying the Xposed service fails.
 

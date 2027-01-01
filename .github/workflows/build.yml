@@ -136,14 +136,14 @@ jobs:
           set -euo pipefail
           base="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
           # Cache policy and Build identity edits must not trigger unrelated
-          # published-Maven checks. Compare only the pinned MIUIX coordinates
-          # and the source/API paths that may change their ABI usage.
+          # published-Maven checks. Compare the pinned MIUIX coordinates,
+          # repository configuration and source/API paths that affect its graph.
           baseline_props="$(git show "$base:gradle.properties")"
           current_props="$(cat gradle.properties)"
           baseline_miuix="$(grep -E '^miuix\.(version|revision|upstream\.revision)=' <<< "$baseline_props" || true)"
           current_miuix="$(grep -E '^miuix\.(version|revision|upstream\.revision)=' <<< "$current_props" || true)"
           if [[ "$baseline_miuix" == "$current_miuix" ]] &&
-             git diff --quiet "$base" "$HEAD_SHA" -- app/build.gradle.kts app/src/main/kotlin/com/chaners/guiyuan/ui/glass app/src/main/kotlin/com/chaners/guiyuan/ui/components/UiOverlayDialog.kt app/src/main/kotlin/com/chaners/guiyuan/ui/components/UiOverlayBottomSheet.kt; then
+             git diff --quiet "$base" "$HEAD_SHA" -- settings.gradle.kts app/build.gradle.kts app/src/main/kotlin/com/chaners/guiyuan/ui/glass app/src/main/kotlin/com/chaners/guiyuan/ui/components/UiOverlayDialog.kt app/src/main/kotlin/com/chaners/guiyuan/ui/components/UiOverlayBottomSheet.kt; then
             echo "MIUIX published coordinates and ABI surfaces unchanged; skip Maven preflight."
             exit 0
           fi

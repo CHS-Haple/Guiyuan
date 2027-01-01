@@ -31,12 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chaners.guiyuan.R
 import com.chaners.guiyuan.settings.opaqueArgb
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.color.api.toHsv
+import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -96,27 +98,42 @@ internal data class ColorEditorState(
         // The repository stays the sole persistent writer.
         onColorChange(color.opaqueArgb())
     }
+
+    fun applyHsv(hsv: Hsv, onColorChange: (Int) -> Unit) {
+        applyColor(hsv.toColor().toArgb(), hsv.h, onColorChange)
+    }
+
+    fun syncColor(observed: Int?, readColor: () -> Int?) {
+        if (wheel.editing.value == observed?.opaqueArgb()) return
+        // Preference observations can lag behind rapid edits. Only the current
+        // repository value can replace a local draft, never an older emission.
+        val current = readColor()?.opaqueArgb()
+        if (wheel.editing.value == current) return
+        if (current == null) showForeground() else showColor(current)
+    }
 }
 
 @Composable
-internal fun rememberColorEditorState(seed: Int?, sourceKey: Any? = null): ColorEditorState {
-    // The caller keys the editor session; persisted updates do not reset drafts.
+internal fun rememberColorEditorState(
+    seed: Int?,
+    readColor: () -> Int?,
+    sourceKey: Any? = null,
+): ColorEditorState {
+    val latestReadColor by rememberUpdatedState(readColor)
     val state = remember {
-        val hsv = seed?.let { Color(it).toHsv() }
+        val color = readColor()?.opaqueArgb()
+        val hsv = color?.let { Color(it).toHsv() }
         ColorEditorState(
             wheel = ColorWheelState(
-                mutableStateOf(seed?.opaqueArgb()),
+                mutableStateOf(color),
                 mutableFloatStateOf(hsv?.h ?: Color(0xFF3482FF).toHsv().h),
                 mutableFloatStateOf(hsv?.takeIf { it.v > 0.01f }?.s ?: 100f),
             ),
-            channels = ColorChannelState(colorChannelText(seed)),
+            channels = ColorChannelState(colorChannelText(color)),
         )
     }
     LaunchedEffect(state, sourceKey, seed) {
-        val color = seed?.opaqueArgb()
-        if (state.wheel.editing.value != color) {
-            if (color == null) state.showForeground() else state.showColor(color)
-        }
+        state.syncColor(seed, latestReadColor)
     }
     return state
 }
