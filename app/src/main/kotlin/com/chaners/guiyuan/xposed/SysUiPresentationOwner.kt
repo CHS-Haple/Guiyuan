@@ -754,11 +754,6 @@ internal object SysUiPresentationOwner {
     fun ownsBatteryContainer(candidate: ViewGroup): Boolean =
         current?.ownsBatteryContainer(candidate) == true
 
-    @Synchronized
-    fun ownsKeyguardBatteryContainer(candidate: ViewGroup): Boolean =
-        keyguardFamilySurface == KeyguardFamilySurface.KEYGUARD &&
-            keyguardFamilyCurrent?.ownsBatteryContainer(candidate) == true
-
     /** CC presentation receives native targets but never takes ownership of their lifecycle. */
     internal data class CcPresentationTarget(
         val host: ViewGroup,

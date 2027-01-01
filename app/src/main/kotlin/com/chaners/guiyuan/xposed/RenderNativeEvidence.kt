@@ -35,27 +35,4 @@ internal object RenderNativeEvidence {
             ",leafShown=" + view.isShown +
             ",chain=" + chain.joinToString(">")
     }
-
-    fun geometrySummary(view: View?): String {
-        if (view == null) return "none"
-        val location = IntArray(2)
-        val hasLocation =
-            SysUiPresentationRuntime.optionalNativeRead {
-                view.getLocationOnScreen(location)
-                true
-            } == true
-        return view.javaClass.simpleName +
-            "(v=" + view.visibility +
-            ",a=" + view.alpha +
-            ",l=" + view.left +
-            ",t=" + view.top +
-            ",w=" + view.width +
-            ",h=" + view.height +
-            ",tx=" + view.translationX +
-            ",ty=" + view.translationY +
-            ",sx=" + (if (hasLocation) location[0] else "na") +
-            ",sy=" + (if (hasLocation) location[1] else "na") +
-            ",parent=" + (view.parent?.javaClass?.simpleName ?: "none") +
-            ")"
-    }
 }
