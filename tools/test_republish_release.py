@@ -81,12 +81,13 @@ class FakeReplacement(FakeRelease):
                 argv = ["republish_release.py"]
                 for key, value in {**source, "apk": apk, "manifest": manifest, "notes": notes}.items():
                     argv.extend((f"--{key}", str(value)))
-                env = {"GH_TOKEN": "fixture", "GITHUB_REPOSITORY": REPO,
+                env = {"GH_TOKEN": "", "GITHUB_REPOSITORY": REPO,
                        "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1"}
-                with patch.dict(os.environ, env), patch("sys.argv", argv), patch(
+                with patch.dict(os.environ, env, clear=True), patch("sys.argv", argv), patch(
                     "republish_release.github_client", return_value=self.api
-                ):
+                ) as client:
                     main()
+                    client.assert_called_once_with("")
             else:
                 republish(self.api, REPO, source, apk=apk, manifest=manifest, notes=notes, suffix="123-1")
 
