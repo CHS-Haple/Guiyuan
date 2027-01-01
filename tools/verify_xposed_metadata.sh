@@ -6,6 +6,11 @@ if (( $# == 0 )); then
   exit 2
 fi
 
+SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+test -n "$SDK_ROOT"
+apkanalyzer="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n 1)"
+test -n "$apkanalyzer" && test -x "$apkanalyzer"
+
 required=(
   "META-INF/xposed/java_init.list"
   "META-INF/xposed/module.prop"
@@ -46,15 +51,35 @@ for apk in "$@"; do
     exit 1
   fi
 
-  java_entry_count="$(
-    unzip -p "$apk" META-INF/xposed/java_init.list |
-      tr -d '\r' |
-      sed '/^[[:space:]]*$/d' |
-      wc -l |
-      tr -d ' '
-  )"
-  if [[ "$java_entry_count" != "1" ]]; then
+  java_entry="$(unzip -p "$apk" META-INF/xposed/java_init.list | sed 's/\r$//; /^[[:space:]]*$/d')"
+  if [[ -z "$java_entry" || "$java_entry" == *$'\n'* || "$java_entry" == -* ]]; then
     echo "Hot reload requires exactly one Java entry class in $apk." >&2
+    exit 1
+  fi
+
+  # R8 adapts the metadata to the binary name in the APK. Resolve that exact
+  # name with the SDK instead of assuming the original source name survived.
+  if ! entry_code="$("$apkanalyzer" dex code --class "$java_entry" "$apk")"; then
+    echo "Xposed Java entry is not defined in $apk: $java_entry" >&2
+    exit 1
+  fi
+  if ! awk -v descriptor="L${java_entry//./\/};" '
+    $1 == ".class" && $NF == descriptor {
+      public_class = 0
+      abstract_class = 0
+      for (i = 2; i < NF; i++) {
+        if ($i == "public") public_class = 1
+        if ($i == "abstract" || $i == "interface") abstract_class = 1
+      }
+      if (public_class && !abstract_class) concrete++
+    }
+    $1 == ".super" && $2 == "Lio/github/libxposed/api/XposedModule;" { module_super++ }
+    $1 == ".method" && $NF == "<init>()V" {
+      for (i = 2; i < NF; i++) if ($i == "public") public_constructor++
+    }
+    END { exit !(concrete == 1 && module_super == 1 && public_constructor == 1) }
+  ' <<< "$entry_code"; then
+    echo "Xposed Java entry must be a public concrete XposedModule with a public no-arg constructor in $apk: $java_entry" >&2
     exit 1
   fi
 done
