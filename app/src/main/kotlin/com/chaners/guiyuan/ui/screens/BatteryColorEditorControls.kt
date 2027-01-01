@@ -84,9 +84,8 @@ private fun BatteryColorHueRow(
         val change: (Float) -> Unit = { fraction ->
             val hue = fraction * 360f
             val current = state.wheel.editing.value?.let { Color(it).toHsv() }
-            state.applyColor(
-                Hsv(hue, state.wheel.saturation.floatValue, current?.v ?: 100f).toColor().toArgb(),
-                hue,
+            state.applyHsv(
+                Hsv(hue, state.wheel.saturation.floatValue, current?.v ?: 100f),
                 onColorChange,
             )
         }
@@ -108,9 +107,9 @@ private fun BatteryColorSaturationRow(
     ) {
         val change: (Float) -> Unit = { saturation ->
             state.wheel.saturation.floatValue = saturation * 100f
-            state.applyColor(
-                Hsv(state.wheel.hue.floatValue, saturation * 100f, hsv.v).toColor().toArgb(),
-                onColorChange = onColorChange,
+            state.applyHsv(
+                Hsv(state.wheel.hue.floatValue, saturation * 100f, hsv.v),
+                onColorChange,
             )
         }
         HsvTrack(state.wheel.saturation.floatValue / 100f, change) {
@@ -134,9 +133,9 @@ private fun BatteryColorBrightnessRow(
         valueText = "${hsv.v.roundToInt()}%",
     ) {
         val change: (Float) -> Unit = { value ->
-            state.applyColor(
-                Hsv(state.wheel.hue.floatValue, state.wheel.saturation.floatValue, value * 100f).toColor().toArgb(),
-                onColorChange = onColorChange,
+            state.applyHsv(
+                Hsv(state.wheel.hue.floatValue, state.wheel.saturation.floatValue, value * 100f),
+                onColorChange,
             )
         }
         HsvTrack(hsv.v / 100f, change) {

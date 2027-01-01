@@ -192,6 +192,11 @@ internal fun BatteryColorDetailSheet(
                     contentPadding = innerPadding,
                     scrollState = scrollState,
                     actions = BatteryCustomModeActions(
+                        readColor = {
+                            repository.current().customById(detailCustom.id)?.let {
+                                batteryColorEditorSeed(it.entries.entryFor(detailSlot), detailSlot)
+                            }
+                        },
                         onSourceChange = { repository.setCustomSource(detailCustom.id, detailSlot, it) },
                         onColorChange = { repository.setCustomColor(detailCustom.id, detailSlot, it) },
                     ),

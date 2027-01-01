@@ -58,6 +58,7 @@ internal fun FeaturesScreenOverlays(
         show = toggles.vpnColor.value,
         color = resources.settings.visual.vpnNetworkColor,
         rememberedColor = resources.settings.visual.vpnNetworkLastColor,
+        readColor = { resources.settings.visualRepo.current().vpnNetworkColor },
         onColorChange = resources.settings.visualRepo::setVpnNetworkColor,
         onDismiss = { toggles.vpnColor.value = false },
     )

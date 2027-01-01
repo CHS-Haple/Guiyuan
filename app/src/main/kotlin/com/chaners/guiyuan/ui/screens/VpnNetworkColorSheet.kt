@@ -15,6 +15,7 @@ internal fun VpnNetworkColorSheet(
     show: Boolean,
     color: Int?,
     rememberedColor: Int?,
+    readColor: () -> Int?,
     onColorChange: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -28,7 +29,7 @@ internal fun VpnNetworkColorSheet(
         scrollOffset = scrollOffset,
         onDismissRequest = onDismiss,
     ) { padding ->
-        val state = rememberColorEditorState(color)
+        val state = rememberColorEditorState(color, readColor)
         ColorEditorLayout(padding, scrollState) {
             VpnColorStyleSelector(rememberedColor, state, onColorChange)
             ColorEditorFields(
