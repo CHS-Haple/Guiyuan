@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 
+from build_identity import build_key
 from github_release_api import github_client
 
 
@@ -41,14 +42,14 @@ def one_artifact(response, sha):
 def properties(api, repo, sha):
     text = base64.b64decode(api(f"repos/{repo}/contents/gradle.properties?ref={sha}")["content"]).decode()
     fields = {}
-    for key, pattern in (
-        ("versionName", r"[0-9]+\.[0-9]+\.[0-9]+([._-][A-Za-z0-9]+)*"),
-        ("buildId", r"[0-9]{8}-[0-9]+"),
-    ):
+    for key in ("versionName", "buildId"):
         matches = re.findall(rf"^combinedStatus\.{key}=(.*)$", text, re.M)
-        if len(matches) != 1 or not re.fullmatch(pattern, matches[0]):
+        if len(matches) != 1:
             raise ValueError(f"Invalid release source {key}")
         fields[key] = matches[0]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+([._-][A-Za-z0-9]+)*", fields["versionName"]):
+        raise ValueError("Invalid release source versionName")
+    build_key(fields["buildId"])
     return fields
 
 

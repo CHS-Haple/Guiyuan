@@ -135,6 +135,12 @@ class ReplacementTest(unittest.TestCase):
         self.assertEqual(self.repo.ops, [])
         self.assert_old_assets()
 
+    def test_backdated_replacement_rejected_before_writes(self):
+        with self.assertRaisesRegex(ValueError, "Build date must not decrease"):
+            self.repo.replace(build="20261231-2134", code="270101134")
+        self.assertEqual(self.repo.ops, [])
+        self.assert_old_assets()
+
     def test_stale_main_or_immutable_release_rejected(self):
         self.repo.main_sha = OLD_SHA
         with self.assertRaises(ValueError):

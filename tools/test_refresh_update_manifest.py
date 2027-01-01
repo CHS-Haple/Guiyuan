@@ -150,6 +150,21 @@ class RefreshTest(unittest.TestCase):
                 read_identity(self.repo.api, REPO)
             self.repo.release[key] = False
 
+    def test_invalid_stable_build_rejected_before_asset_lookup(self):
+        def api(path, **kwargs):
+            if path.startswith(ROOT + "contents/gradle.properties"):
+                return {"content": base64.b64encode(
+                    b"combinedStatus.versionName=1.2.4\ncombinedStatus.versionCode=270101132\n"
+                    b"combinedStatus.buildId=20270231-2132\n"
+                ).decode()}
+            if "/assets" in path:
+                self.fail("Invalid Build reached asset lookup")
+            return self.repo.api(path, **kwargs)
+
+        with self.assertRaises(ValueError):
+            read_identity(api, REPO)
+        self.assertEqual(self.repo.ops, [])
+
     def test_duplicate_official_apk_rejected(self):
         self.repo.assets[7] = asset(7, APK, APK_BYTES)
         with self.assertRaises(ValueError):

@@ -13,6 +13,7 @@ MIXED_SURFACE=false
 MIXED_SURFACE_REASON=""
 DEVICE_APK=false
 STABLE_METADATA_ONLY=false
+BUILD_IDENTITY_TOOL="$(dirname "${BASH_SOURCE[0]}")/build_identity.py"
 
 detect_device_apk() {
   local base_sha="$1" head_sha="$2"
@@ -23,11 +24,11 @@ detect_device_apk() {
   new_code="$(sed -n 's/^combinedStatus.versionCode=//p' <<< "$new_props")"
   old_build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$old_props")"
   new_build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$new_props")"
-  [[ "$old_code" =~ ^[1-9][0-9]*$ && "$new_code" =~ ^[1-9][0-9]*$ &&
-     "$old_build" =~ ^[0-9]{8}-[0-9]+$ && "$new_build" =~ ^[0-9]{8}-[0-9]+$ ]] || {
+  if ! [[ "$old_code" =~ ^[1-9][0-9]*$ && "$new_code" =~ ^[1-9][0-9]*$ ]] ||
+     ! python3 "$BUILD_IDENTITY_TOOL" "$old_build" || ! python3 "$BUILD_IDENTITY_TOOL" "$new_build"; then
     echo "::error::Missing or invalid Build identity in Git history."
     exit 1
-  }
+  fi
   old_name="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$old_props")"
   new_name="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$new_props")"
   if [[ "$old_name" != "$new_name" && "$old_code" == "$new_code" && "$old_build" == "$new_build" ]]; then
@@ -44,6 +45,8 @@ detect_device_apk() {
       exit 1
     }
 
+    python3 "$BUILD_IDENTITY_TOOL" "$new_build" "$old_build"
+
     # An installable checkpoint must also upgrade the other protected channels.
     local channel channel_props channel_code channel_build
     for channel in main dev; do
@@ -57,10 +60,10 @@ detect_device_apk() {
       }
       channel_code="$(sed -n 's/^combinedStatus.versionCode=//p' <<< "$channel_props")"
       channel_build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$channel_props")"
-      [[ "$channel_code" =~ ^[1-9][0-9]*$ && "$channel_build" =~ ^[0-9]{8}-[0-9]+$ ]] || {
+      if ! [[ "$channel_code" =~ ^[1-9][0-9]*$ ]] || ! python3 "$BUILD_IDENTITY_TOOL" "$channel_build"; then
         echo "::error::Invalid $channel Build identity."
         exit 1
-      }
+      fi
       # Stable promotion reuses the already-tested dev Build; it is not a new
       # development checkpoint. Accept equality only for an exact-tree,
       # ancestry-preserving main promotion from the protected dev head.
@@ -73,7 +76,7 @@ detect_device_apk() {
         echo "Promoting exact verified dev Build $new_build to main."
         continue
       fi
-      if (( new_code <= channel_code )) || [[ "$new_build" == "$channel_build" ]]; then
+      if (( new_code <= channel_code )) || ! python3 "$BUILD_IDENTITY_TOOL" "$new_build" "$channel_build"; then
         echo "::error::Device checkpoint $new_build ($new_code) cannot upgrade or uniquely identify the $channel Build $channel_build ($channel_code)."
         exit 1
       fi

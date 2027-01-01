@@ -63,6 +63,8 @@ class UpdateManifestTest(unittest.TestCase):
     def test_rejects_invalid_release_identity(self):
         for kwargs in ({"version": "1.2.2-rc"},
                        {"build": "20260230-2107"},
+                       {"build": "20261226-02107"},
+                       {"build": "20261226-123456789"},
                        {"apk": self.apk.with_name("canary.apk")}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 self.build([], **kwargs)

@@ -1,15 +1,15 @@
 """Build the small public update asset from a signed release APK and official notes."""
 
 import argparse
-import datetime
 import hashlib
 import json
 import pathlib
 import re
 
+from build_identity import build_key
+
 MAX_BYTES = 512 * 1024
 VERSION = re.compile(r"[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}")
-BUILD = re.compile(r"([0-9]{8})-([0-9]{1,8})")
 
 
 def version_key(tag):
@@ -54,12 +54,7 @@ def encode(document):
 def generate(version, build, apk, notes, pages):
     if not VERSION.fullmatch(version) or int(version.split(".")[0]) < 1:
         raise ValueError("Invalid stable version")
-    match = BUILD.fullmatch(build)
-    if match is None:
-        raise ValueError("Invalid Build")
-    datetime.datetime.strptime(match[1], "%Y%m%d")
-    if str(int(match[2])) != match[2]:
-        raise ValueError("Noncanonical Build")
+    build_key(build)
     tag = f"v{version}"
     if apk.name != f"Guiyuan-{version}-HyperOS-{build}-release.apk":
         raise ValueError("APK name does not match release identity")

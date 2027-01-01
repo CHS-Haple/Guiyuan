@@ -67,6 +67,15 @@ class ReleaseAdmissionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             admit(self.api, REPO, SHA, requested_version="1.2.5")
 
+    def test_invalid_source_build_rejected(self):
+        path = ROOT + f"contents/gradle.properties?ref={SHA}"
+        for build in ("20270231-2133", "20270101-02133", "20270101-123456789"):
+            self.responses[path]["content"] = base64.b64encode(
+                f"combinedStatus.versionName=1.2.4\ncombinedStatus.buildId={build}\n".encode()
+            ).decode()
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                self.manual()
+
     def test_wrong_source_or_untrusted_runs_rejected(self):
         list_path = ROOT + f"actions/workflows/build.yml/runs?branch=main&event=push&status=success&head_sha={SHA}&per_page=100"
         for invalid in (run(head_sha=OTHER), run(event="pull_request"), run(conclusion="failure"),
