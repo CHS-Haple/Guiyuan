@@ -83,24 +83,6 @@ internal object ConnectivityPolicy {
             internet = internet,
         )
 
-    fun wifiReplacementReady(
-        wifi: StatusStateStore.WifiState,
-        connectivity: SysUiConnectivitySource.State,
-    ): Boolean =
-        when (wifi) {
-            StatusStateStore.WifiState.Unknown -> false
-            StatusStateStore.WifiState.Hidden -> true
-            is StatusStateStore.WifiState.Visible ->
-                (
-                    wifi.iconResId != null ||
-                        wifi.signal is SignalStrength.Level
-                ) &&
-                    resolvedWifiInternet(
-                        wifi = wifi,
-                        connectivity = connectivity,
-                    ) != null
-        }
-
     private fun resolvedWifiInternet(
         wifi: StatusStateStore.WifiState.Visible,
         connectivity: SysUiConnectivitySource.State,

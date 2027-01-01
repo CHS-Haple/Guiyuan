@@ -166,13 +166,6 @@ class ConnectivityPolicyTest {
                 mobileType = mobileType,
             ),
         )
-        assertEquals(
-            false,
-            ConnectivityPolicy.wifiReplacementReady(
-                wifi = wifi,
-                connectivity = connectivity,
-            ),
-        )
     }
     @Test
     fun nativeMobileTypeAttributesStayIntactAcrossKnownTransports() {

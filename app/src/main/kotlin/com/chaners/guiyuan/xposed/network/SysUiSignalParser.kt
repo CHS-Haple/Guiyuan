@@ -60,11 +60,6 @@ internal object SysUiSignalParser {
         return SignalStrength.Level(level)
     }
 
-    fun isWifiFamilyResource(resourceName: String?): Boolean {
-        val entry = resourceEntry(resourceName) ?: return false
-        return wifiResourcePrefixes.any(entry::startsWith)
-    }
-
     fun isHotspotWifiResource(resourceName: String?): Boolean {
         val entry = resourceEntry(resourceName) ?: return false
         return entry.startsWith(HOTSPOT_PREFIX)
