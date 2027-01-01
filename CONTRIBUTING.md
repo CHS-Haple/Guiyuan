@@ -389,8 +389,9 @@ For an intended device-test or distribution candidate, compare it with the last
 delivered candidate. A materially different installable APK needs one new Build:
 advance Android `versionCode` and `buildId` together before submitting the
 checkpoint. The Build date must be valid and cannot decrease; its numeric
-sequence must strictly increase, including across a date boundary. Rebuilds, source SHAs and branch copies of the same material APK do
-not each consume a Build. The protected-branch Build-identity pair is the
+sequence must strictly increase, including across a date boundary.
+Rebuilds, source SHAs and branch copies of the same material APK do not each
+consume a Build. The protected-branch Build-identity pair is the
 deliberate signal for automatic unsigned Canary/Release artifact production and
 trusted signing; no new pair means the distribution steps are skipped while
 required source/build checks continue. A formal versionName promotion that

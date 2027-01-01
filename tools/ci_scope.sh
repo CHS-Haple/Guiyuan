@@ -24,11 +24,11 @@ detect_device_apk() {
   new_code="$(sed -n 's/^combinedStatus.versionCode=//p' <<< "$new_props")"
   old_build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$old_props")"
   new_build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$new_props")"
-  [[ "$old_code" =~ ^[1-9][0-9]*$ && "$new_code" =~ ^[1-9][0-9]*$ ]] &&
-    python3 "$BUILD_IDENTITY_TOOL" "$old_build" && python3 "$BUILD_IDENTITY_TOOL" "$new_build" || {
+  if ! [[ "$old_code" =~ ^[1-9][0-9]*$ && "$new_code" =~ ^[1-9][0-9]*$ ]] ||
+     ! python3 "$BUILD_IDENTITY_TOOL" "$old_build" || ! python3 "$BUILD_IDENTITY_TOOL" "$new_build"; then
     echo "::error::Missing or invalid Build identity in Git history."
     exit 1
-  }
+  fi
   old_name="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$old_props")"
   new_name="$(sed -n 's/^combinedStatus.versionName=//p' <<< "$new_props")"
   if [[ "$old_name" != "$new_name" && "$old_code" == "$new_code" && "$old_build" == "$new_build" ]]; then
@@ -60,10 +60,10 @@ detect_device_apk() {
       }
       channel_code="$(sed -n 's/^combinedStatus.versionCode=//p' <<< "$channel_props")"
       channel_build="$(sed -n 's/^combinedStatus.buildId=//p' <<< "$channel_props")"
-      [[ "$channel_code" =~ ^[1-9][0-9]*$ ]] && python3 "$BUILD_IDENTITY_TOOL" "$channel_build" || {
+      if ! [[ "$channel_code" =~ ^[1-9][0-9]*$ ]] || ! python3 "$BUILD_IDENTITY_TOOL" "$channel_build"; then
         echo "::error::Invalid $channel Build identity."
         exit 1
-      }
+      fi
       # Stable promotion reuses the already-tested dev Build; it is not a new
       # development checkpoint. Accept equality only for an exact-tree,
       # ancestry-preserving main promotion from the protected dev head.
