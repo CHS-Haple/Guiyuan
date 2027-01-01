@@ -2,6 +2,7 @@ name: Release
 run-name: >-
   ${{ github.event_name == 'workflow_run'
       && format('release: Check main Build #{0} | Release', github.event.workflow_run.run_number)
+      || github.event_name == 'issue_comment' && format('release: Replacement request | PR #{0}', github.event.issue.number)
       || format('release: {0} Guiyuan {1} | {2}',
           inputs.publish && 'Publish' || 'Sign', inputs.version_name,
           inputs.channel == 'stable' && 'Stable' || 'Test') }}
@@ -12,6 +13,8 @@ on:
     workflows: [Build]
     types: [completed]
     branches: [main]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       version_name:
@@ -37,7 +40,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: >-
+    ${{ github.event_name == 'issue_comment' &&
+        !(github.event.issue.pull_request != null && github.actor == github.repository_owner &&
+          startsWith(github.event.comment.body, 'Republish '))
+        && format('release-ignore-{0}', github.run_id) || format('release-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -45,8 +52,8 @@ jobs:
     name: Build matched source without signing credentials
     needs: admit
     if: >-
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      needs.admit.result == 'success' && needs.admit.outputs.ready != 'true'
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'issue_comment') &&
+      github.ref == 'refs/heads/main' && needs.admit.result == 'success' && needs.admit.outputs.ready != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -64,7 +71,7 @@ jobs:
         id: identity
         shell: bash
         env:
-          REQUESTED_VERSION_NAME: ${{ inputs.version_name }}
+          REQUESTED_VERSION_NAME: ${{ needs.admit.outputs.requested_version }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -126,6 +133,9 @@ jobs:
     name: Admit verified main Build artifact
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'issue_comment' && github.ref == 'refs/heads/main' &&
+       github.event.issue.pull_request != null && github.actor == github.repository_owner &&
+       startsWith(github.event.comment.body, 'Republish ')) ||
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
@@ -136,12 +146,15 @@ jobs:
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     outputs:
       ready: ${{ steps.verify.outputs.ready }}
       source_sha: ${{ steps.verify.outputs.source_sha }}
       source_run_id: ${{ steps.verify.outputs.source_run_id }}
       version_name: ${{ steps.verify.outputs.version_name }}
       build_id: ${{ steps.verify.outputs.build_id }}
+      requested_version: ${{ steps.request.outputs.version }}
+      republish: ${{ steps.request.outputs.republish }}
     steps:
       - name: Checkout trusted admission helper
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,6 +166,42 @@ jobs:
             tools/github_release_api.py
           sparse-checkout-cone-mode: false
 
+      - name: Authorize explicit same-version release replacement
+        id: request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version_name }}
+          COMMENT: ${{ github.event.comment.body }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$REQUESTED_VERSION"
+          republish=false
+          if [[ "$GITHUB_EVENT_NAME" == issue_comment ]]; then
+            test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+            [[ "$COMMENT" =~ ^Republish[[:space:]]([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]B([1-9][0-9]*)[[:space:]]SHA[[:space:]]([0-9a-f]{40})$ ]]
+            version="${BASH_REMATCH[1]}"
+            build="${BASH_REMATCH[2]}"
+            sha="${BASH_REMATCH[3]}"
+            test "$sha" = "$GITHUB_SHA"
+            [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+              jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$sha" '
+                .merged == true and .merge_commit_sha == $sha and
+                .base.repo.full_name == $repo and .base.ref == "main" and
+                .head.repo.full_name == $repo' >/dev/null
+            props="$(gh api "repos/$GITHUB_REPOSITORY/contents/gradle.properties?ref=$sha" --jq .content | base64 -d)"
+            test "$version" = "$(sed -n 's/^combinedStatus.versionName=//p' <<< "$props")"
+            [[ "$(sed -n 's/^combinedStatus.buildId=//p' <<< "$props")" == *-"$build" ]]
+            republish=true
+          fi
+          if [[ "$GITHUB_EVENT_NAME" != workflow_run ]]; then
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([._-][A-Za-z0-9]+)*$ ]]
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "republish=$republish" >> "$GITHUB_OUTPUT"
+
       - name: Verify trusted source, freshness and immutable unsigned artifact
         id: verify
         shell: bash
@@ -160,7 +209,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id || '' }}
-          REQUESTED_VERSION_NAME: ${{ inputs.version_name || '' }}
+          REQUESTED_VERSION_NAME: ${{ steps.request.outputs.version }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -171,7 +220,7 @@ jobs:
     needs: [build, admit]
     if: >-
       always() &&
-      ((github.event_name == 'workflow_dispatch' && needs.build.result == 'success') ||
+      (((github.event_name == 'workflow_dispatch' || github.event_name == 'issue_comment') && needs.build.result == 'success') ||
        (needs.admit.result == 'success' && needs.admit.outputs.ready == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -194,6 +243,9 @@ jobs:
             tools/setup_haple_signing.sh
             tools/verify_signed_apk.sh
             tools/generate_update_manifest.py
+            tools/github_release_api.py
+            tools/refresh_update_manifest.py
+            tools/republish_release.py
             gradle.properties
             CHANGELOG.md
 
@@ -263,7 +315,7 @@ jobs:
           echo "APK_NAME=Guiyuan-${VERSION_NAME}-HyperOS-${BUILD_ID}-release.apk" >> "$GITHUB_ENV"
 
       - name: Validate stable release boundary
-        if: github.event_name == 'workflow_dispatch' && inputs.channel == 'stable'
+        if: (github.event_name == 'workflow_dispatch' && inputs.channel == 'stable') || needs.admit.outputs.republish == 'true'
         shell: bash
         run: |
           python3 - <<'PY'
@@ -305,7 +357,7 @@ jobs:
             --notes "Signed MIUIX source-matched release candidate from ${SOURCE_SHA}." --prerelease
 
       - name: Build static official update metadata
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.channel == 'stable'
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish && inputs.channel == 'stable') || needs.admit.outputs.republish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -317,7 +369,7 @@ jobs:
             --notes release-notes.md --history "$RUNNER_TEMP/release-history.json" --output dist/update.json
 
       - name: Publish explicit stable release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.channel == 'stable'
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.channel == 'stable' && needs.admit.outputs.republish != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -331,3 +383,15 @@ jobs:
           fi
           gh release create "$tag" "dist/$APK_NAME" "dist/update.json" \
             --target "$SOURCE_SHA" --title "Guiyuan $VERSION_NAME" --notes-file release-notes.md
+
+      - name: Replace explicitly authorized stable release
+        if: needs.admit.outputs.republish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/republish_release.py --apk "dist/$APK_NAME" \
+            --manifest dist/update.json --notes release-notes.md \
+            --version "$VERSION_NAME" --build "$BUILD_ID" --sha "$SOURCE_SHA" \
+            --code "$(sed -n 's/^combinedStatus.versionCode=//p' gradle.properties)"

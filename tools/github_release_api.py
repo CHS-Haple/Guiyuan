@@ -37,13 +37,13 @@ def github_client(token):
         finally:
             connection.close()
 
-    def api(path, *, paginate=False, method=None, fields=None, upload=None):
+    def api(path, *, paginate=False, method=None, fields=None, upload=None, upload_type="application/json"):
         path = "/" + path
         if upload is not None:
             name, payload = upload
             return request(
                 "uploads.github.com", path + "?" + urlencode({"name": name}),
-                "POST", payload,
+                "POST", payload, upload_type,
             )
         if not paginate:
             return request(
