@@ -9,7 +9,8 @@ import os
 import re
 from pathlib import Path
 
-from generate_update_manifest import BUILD, VERSION, generate
+from build_identity import build_key, require_build_advance
+from generate_update_manifest import VERSION, generate
 from github_release_api import github_client
 from refresh_update_manifest import (
     asset_by_name, digest, read_identity, release_assets, swap_manifest,
@@ -39,14 +40,16 @@ def verify_staged(api, repo, release_id, name, path):
 
 def republish(api, repo, source, *, apk, manifest, notes, suffix):
     version, build, code, sha = (source[key] for key in ("version", "build", "code", "sha"))
-    if not VERSION.fullmatch(version) or not BUILD.fullmatch(build) or not re.fullmatch(r"[1-9][0-9]*", code):
+    if not VERSION.fullmatch(version) or not re.fullmatch(r"[1-9][0-9]*", code):
         raise ValueError("Invalid replacement identity")
+    build_key(build)
     if not re.fullmatch(r"[0-9]+-[0-9]+", suffix):
         raise ValueError("Invalid replacement run identity")
     require_main(api, repo, sha)
     old, pages = read_identity(api, repo)
-    if old["version"] != version or int(code) <= int(old["code"]) or int(build.split("-")[1]) <= int(old["build"].split("-")[1]):
-        raise ValueError("Replacement requires the same current version and strictly higher Build/code")
+    if old["version"] != version or int(code) <= int(old["code"]):
+        raise ValueError("Replacement requires the same current version and strictly higher versionCode")
+    require_build_advance(old["build"], build)
     if old["previous"] is None or tag_commit(api, repo, old["tag"]) != old["sha"]:
         raise ValueError("Previous release identity is not complete")
     if old["sha"] == sha:

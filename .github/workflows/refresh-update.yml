@@ -35,6 +35,7 @@ jobs:
             tools/refresh_update_manifest.py
             tools/github_release_api.py
             tools/generate_update_manifest.py
+            tools/build_identity.py
             tools/verify_signed_apk.sh
           sparse-checkout-cone-mode: false
 

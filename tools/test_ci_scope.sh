@@ -188,6 +188,39 @@ commit_fixture unpaired-code
 reject unpaired-code 'must change versionCode and buildId together'
 reset_fixture
 
+# A larger Android versionCode is not sufficient: the in-app updater orders
+# the Build by calendar date and sequence, and a delivery sequence is unique.
+for invalid in 20261229-2128 20261230-2126 20261231-2127; do
+  sed -i -e 's/261230127/261230128/' -e "s/20261230-2127/$invalid/" gradle.properties
+  commit_fixture "regressed-$invalid"
+  reject "regressed-$invalid" 'Build date must not decrease and sequence must increase'
+  reset_fixture
+done
+
+for invalid in 20260230-2128 20261231-02128 20261231-123456789; do
+  sed -i -e 's/261230127/261230128/' -e "s/20261230-2127/$invalid/" gradle.properties
+  commit_fixture "invalid-$invalid"
+  reject "invalid-$invalid" 'Missing or invalid Build identity'
+  reset_fixture
+done
+
+sed -i -e 's/261230127/270101128/' -e 's/20261230-2127/20270101-2128/' gradle.properties
+commit_fixture next-year
+verify next-year 'scope=runtime' 'device_apk=true' 'run_canary=true'
+reset_fixture
+
+# A work branch may be newer than its fork point but must still advance the
+# protected branches' Build identities independently of versionCode.
+sed -i -e 's/261230127/261230128/' -e 's/20261230-2127/20261231-2129/' gradle.properties
+commit_fixture newer-main
+newer_main="$PR_HEAD_SHA"
+reset_fixture
+git update-ref refs/remotes/origin/main "$newer_main"
+sed -i -e 's/261230127/270101130/' -e 's/20261230-2127/20270101-2128/' gradle.properties
+commit_fixture regressed-main-sequence
+reject regressed-main-sequence 'cannot upgrade or uniquely identify the main Build'
+reset_fixture
+
 mkdir -p app/src/internal
 printf '# internal\n' > app/src/internal/fixture.md
 commit_fixture forbidden

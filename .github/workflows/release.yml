@@ -163,6 +163,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             tools/admit_release_build.py
+            tools/build_identity.py
             tools/github_release_api.py
           sparse-checkout-cone-mode: false
 
@@ -243,6 +244,7 @@ jobs:
             tools/setup_haple_signing.sh
             tools/verify_signed_apk.sh
             tools/generate_update_manifest.py
+            tools/build_identity.py
             tools/github_release_api.py
             tools/refresh_update_manifest.py
             tools/republish_release.py

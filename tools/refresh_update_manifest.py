@@ -6,7 +6,8 @@ import os
 import re
 from pathlib import Path
 
-from generate_update_manifest import BUILD, MAX_BYTES, VERSION, earlier_notes, generate
+from build_identity import build_key
+from generate_update_manifest import MAX_BYTES, VERSION, earlier_notes, generate
 from github_release_api import github_client
 
 MANIFEST = "update.json"
@@ -58,8 +59,9 @@ def read_identity(api, repo):
         return found[0]
 
     build, code = field("buildId"), field("versionCode")
-    if field("versionName") != version or not BUILD.fullmatch(build) or not re.fullmatch(r"[1-9][0-9]*", code):
+    if field("versionName") != version or not re.fullmatch(r"[1-9][0-9]*", code):
         raise ValueError("Stable tag and source APK identity disagree")
+    build_key(build)
     release_id = release["id"]
     if not isinstance(release_id, int) or release_id <= 0:
         raise ValueError("Invalid stable release ID")
