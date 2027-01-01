@@ -37,7 +37,7 @@ def verify_staged(api, repo, release_id, name, path):
     return asset
 
 
-def republish(api, repo, source, apk, manifest, notes, suffix):
+def republish(api, repo, source, *, apk, manifest, notes, suffix):
     version, build, code, sha = (source[key] for key in ("version", "build", "code", "sha"))
     if not VERSION.fullmatch(version) or not BUILD.fullmatch(build) or not re.fullmatch(r"[1-9][0-9]*", code):
         raise ValueError("Invalid replacement identity")
@@ -105,8 +105,9 @@ def main():
     args = parser.parse_args()
     republish(
         github_client(os.environ["GH_TOKEN"]), os.environ["GITHUB_REPOSITORY"],
-        args.version, args.build, args.code, args.sha, args.apk, args.manifest,
-        args.notes, f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}",
+        {key: getattr(args, key) for key in ("version", "build", "code", "sha")},
+        apk=args.apk, manifest=args.manifest, notes=args.notes,
+        suffix=f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}",
     )
 
 

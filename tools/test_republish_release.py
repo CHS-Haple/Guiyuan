@@ -1,11 +1,13 @@
 import base64
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from generate_update_manifest import generate
-from republish_release import republish
+from republish_release import main, republish
 from test_refresh_update_manifest import APK, FakeRelease, MANIFEST, REPO, ROOT, TAG, asset
 
 OLD_SHA = "a" * 40
@@ -64,7 +66,7 @@ class FakeReplacement(FakeRelease):
             raise ValueError("manifest rename failed")
         return super().api(path, paginate=paginate, method=method, fields=fields, upload=upload)
 
-    def replace(self, version="1.2.4", build=BUILD, code=CODE, tamper=False):
+    def replace(self, version="1.2.4", build=BUILD, code=CODE, tamper=False, cli=False):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             apk = directory / NEW_APK
@@ -75,7 +77,18 @@ class FakeReplacement(FakeRelease):
             pages = self.api(ROOT + "releases?per_page=100", paginate=True)
             manifest.write_bytes(b"corrupt" if tamper else generate("1.2.4", BUILD, apk, NOTES, pages)[0])
             source = {"version": version, "build": build, "code": code, "sha": NEW_SHA}
-            republish(self.api, REPO, source, apk, manifest, notes, "123-1")
+            if cli:
+                argv = ["republish_release.py"]
+                for key, value in {**source, "apk": apk, "manifest": manifest, "notes": notes}.items():
+                    argv.extend((f"--{key}", str(value)))
+                env = {"GH_TOKEN": "fixture", "GITHUB_REPOSITORY": REPO,
+                       "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1"}
+                with patch.dict(os.environ, env), patch("sys.argv", argv), patch(
+                    "republish_release.github_client", return_value=self.api
+                ):
+                    main()
+            else:
+                republish(self.api, REPO, source, apk=apk, manifest=manifest, notes=notes, suffix="123-1")
 
 
 class ReplacementTest(unittest.TestCase):
@@ -100,6 +113,13 @@ class ReplacementTest(unittest.TestCase):
         self.assertEqual(doc["build"], BUILD)
         self.assertEqual(doc["history"], [{"tag": "v1.2.3", "notes": "Earlier notes"}])
         self.assertEqual(doc["apk"]["sha256"], self.repo.assets[4]["digest"].split(":")[1])
+
+    def test_workflow_cli_executes_verified_replacement(self):
+        self.repo.replace(cli=True)
+        self.assertEqual(self.repo.tag_sha, NEW_SHA)
+        self.assertEqual({a["name"] for a in self.repo.assets.values()}, {NEW_APK, MANIFEST})
+        doc = json.loads(self.repo.uploads["update-candidate-123-1.json"])
+        self.assertEqual(doc["build"], BUILD)
 
     def test_other_version_same_build_or_nonincreasing_code_rejected(self):
         for args in ({"version": "1.2.3"}, {"build": "20270101-2132"}, {"code": "270101132"}):
