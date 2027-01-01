@@ -81,13 +81,10 @@ class FakeReplacement(FakeRelease):
                 argv = ["republish_release.py"]
                 for key, value in {**source, "apk": apk, "manifest": manifest, "notes": notes}.items():
                     argv.extend((f"--{key}", str(value)))
-                env = {"GH_TOKEN": "", "GITHUB_REPOSITORY": REPO,
+                env = {"GITHUB_REPOSITORY": REPO,
                        "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1"}
-                with patch.dict(os.environ, env, clear=True), patch("sys.argv", argv), patch(
-                    "republish_release.github_client", return_value=self.api
-                ) as client:
-                    main()
-                    client.assert_called_once_with("")
+                with patch.dict(os.environ, env, clear=True), patch("sys.argv", argv):
+                    main(api=self.api)
             else:
                 republish(self.api, REPO, source, apk=apk, manifest=manifest, notes=notes, suffix="123-1")
 
@@ -121,6 +118,15 @@ class ReplacementTest(unittest.TestCase):
         self.assertEqual({a["name"] for a in self.repo.assets.values()}, {NEW_APK, MANIFEST})
         doc = json.loads(self.repo.uploads["update-candidate-123-1.json"])
         self.assertEqual(doc["build"], BUILD)
+
+    def test_workflow_cli_without_auth_fails_before_publication(self):
+        argv = ["republish_release.py", "--version", "1.2.4", "--build", BUILD,
+                "--code", CODE, "--sha", NEW_SHA, "--apk", NEW_APK,
+                "--manifest", MANIFEST, "--notes", "notes.md"]
+        with patch.dict(os.environ, {}, clear=True), patch("sys.argv", argv):
+            with self.assertRaises(KeyError) as failure:
+                main()
+            self.assertEqual(failure.exception.args, ("GH_TOKEN",))
 
     def test_other_version_same_build_or_nonincreasing_code_rejected(self):
         for args in ({"version": "1.2.3"}, {"build": "20270101-2132"}, {"code": "270101132"}):

@@ -96,15 +96,17 @@ def republish(api, repo, source, *, apk, manifest, notes, suffix):
     print(f"Verified stable replacement: {tag} / {build} / {sha}")
 
 
-def main():
+def main(api=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("version", "build", "code", "sha"):
         parser.add_argument(f"--{name}", required=True)
     for name in ("apk", "manifest", "notes"):
         parser.add_argument(f"--{name}", required=True, type=Path)
     args = parser.parse_args()
+    if api is None:
+        api = github_client(os.environ["GH_TOKEN"])
     republish(
-        github_client(os.environ["GH_TOKEN"]), os.environ["GITHUB_REPOSITORY"],
+        api, os.environ["GITHUB_REPOSITORY"],
         {key: getattr(args, key) for key in ("version", "build", "code", "sha")},
         apk=args.apk, manifest=args.manifest, notes=args.notes,
         suffix=f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}",
