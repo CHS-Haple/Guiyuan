@@ -46,15 +46,6 @@ val stringBuildConfigType = "String"
 val buildChannelFieldName = "BUILD_CHANNEL"
 val deepDiagnosticsBuildField = "DEEP_DIAGNOSTICS"
 val os4DebugSuffix = providers.gradleProperty("gy.os4.debugSuffix").orNull
-val hapleSigningConfigName = "haple"
-val hapleKeystorePath = providers.environmentVariable("HAPLE_KEYSTORE_PATH").orNull
-val hapleKeystorePassword = providers.environmentVariable("HAPLE_KEYSTORE_PASSWORD").orNull
-val hapleKeyAlias = providers.environmentVariable("HAPLE_KEY_ALIAS").orNull
-val hapleSigningEnabled =
-    !hapleKeystorePath.isNullOrBlank() &&
-        !hapleKeystorePassword.isNullOrBlank() &&
-        !hapleKeyAlias.isNullOrBlank() &&
-        file(hapleKeystorePath).isFile
 
 @Suppress("UnstableApiUsage")
 android {
@@ -92,22 +83,6 @@ android {
         buildConfigField(booleanBuildConfigType, "RUNTIME_DIAGNOSTICS", "true")
     }
 
-    signingConfigs {
-        if (hapleSigningEnabled) {
-            create(hapleSigningConfigName) {
-                storeFile = file(requireNotNull(hapleKeystorePath))
-                storePassword = hapleKeystorePassword
-                keyAlias = hapleKeyAlias
-                keyPassword = hapleKeystorePassword
-
-                enableV1Signing = false
-                enableV2Signing = true
-                enableV3Signing = true
-                enableV4Signing = false
-            }
-        }
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -126,9 +101,6 @@ android {
             buildConfigField(stringBuildConfigType, buildChannelFieldName, "\"debug\"")
             buildConfigField(booleanBuildConfigType, "DEVELOPMENT_PROBES", "true")
             buildConfigField(booleanBuildConfigType, deepDiagnosticsBuildField, "true")
-            if (hapleSigningEnabled) {
-                signingConfig = signingConfigs.getByName(hapleSigningConfigName)
-            }
         }
         release {
             buildConfigField(stringBuildConfigType, buildChannelFieldName, "\"release\"")
@@ -136,9 +108,6 @@ android {
             buildConfigField(booleanBuildConfigType, deepDiagnosticsBuildField, "false")
             isMinifyEnabled = true
             isShrinkResources = true
-            if (hapleSigningEnabled) {
-                signingConfig = signingConfigs.getByName(hapleSigningConfigName)
-            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
