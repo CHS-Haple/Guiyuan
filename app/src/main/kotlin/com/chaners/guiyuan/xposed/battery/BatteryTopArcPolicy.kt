@@ -304,41 +304,6 @@ internal object BatteryTopArcPolicy {
         return Segments(active = active, inactive = inactive)
     }
 
-    fun drawableArcs(
-        startDegrees: Float,
-        maxSweep: Float,
-        gapCenterDegrees: Float,
-        gapSweepDegrees: Float,
-    ): List<Arc> {
-        if (maxSweep <= 0f) return emptyList()
-
-        val endDegrees = startDegrees + maxSweep
-        val halfGap = gapSweepDegrees.coerceAtLeast(0f) / 2f
-        val gapStart = (gapCenterDegrees - halfGap).coerceIn(startDegrees, endDegrees)
-        val gapEnd = (gapCenterDegrees + halfGap).coerceIn(startDegrees, endDegrees)
-
-        val drawable = ArrayList<Arc>(2)
-        if (gapStart > startDegrees) drawable += Arc(startDegrees, gapStart - startDegrees)
-        if (gapEnd < endDegrees) drawable += Arc(gapEnd, endDegrees - gapEnd)
-        return drawable
-    }
-
-    fun resolve(
-        batteryPercent: Int,
-        startDegrees: Float,
-        maxSweep: Float,
-        gapCenterDegrees: Float,
-        gapSweepDegrees: Float,
-    ): Segments = resolve(
-        drawableArcs(
-            startDegrees = startDegrees,
-            maxSweep = maxSweep,
-            gapCenterDegrees = gapCenterDegrees,
-            gapSweepDegrees = gapSweepDegrees,
-        ),
-        batteryPercent,
-    )
-
     private const val TOP_DEGREES = 270f
     private const val FULL_TURN_DEGREES = 360f
     private const val ANGLE_EPSILON = 0.0001f
