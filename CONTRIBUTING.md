@@ -595,6 +595,27 @@ from a successful protected main Build when available. Otherwise it builds the
 same validated main source without signing credentials; the separate signer
 always verifies the resulting APK.
 
+Ordinary stable publication refuses existing tags and Releases. Replacing the
+current stable release requires separate, explicit maintainer approval for
+that version and Build, not device acceptance or general signing permission.
+After the corresponding dev-to-main promotion and exact-SHA protected Build
+pass, the repository owner may post the following exact command on that
+merged main PR:
+
+~~~text
+Republish <versionName> B<Build suffix> SHA <full main commit SHA>
+~~~
+
+Replacement admits only the current mutable stable release with a strictly
+higher versionCode and Build suffix of the same version. It verifies and stages
+the signed APK and update metadata before advancing the existing tag without
+force, updating the notes and switching the manifest. The old APK remains
+available until readback confirms the new release and its metadata. GitHub
+does not provide an atomic asset/tag replacement; if a partial replacement
+fails, inspect the actual tag and retained assets before any further action.
+Do not claim it published, force a tag rollback, or delete old assets to retry.
+The normal new-version publication gate remains unchanged.
+
 To correct a published release's notes, edit its GitHub Release body and run
 **Refresh update metadata** from `main`. Its optional dry run performs the
 read-only verification and generation. It refreshes only the latest stable
