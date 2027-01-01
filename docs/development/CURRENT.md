@@ -17,14 +17,18 @@ execution ownership is in [architecture](../architecture/README.md).
   `compat/targets/hyperos-17.03.260226.r.json`; this is **not** comprehensive
   device, OTA/Framework, Hot Reload or unusual-host acceptance. The companion
   app has one current MIUIX interface; HyperOS 3 runtime is unsupported.
-- **Stable release:** [v1.2.4][stable-release] was published on 2026-12-31 UTC
-  (2027-01-01 UTC+8) as signed B2132 (MIUIX RC08), following the maintainer's
-  B2131 device acceptance and authorization. Its official `update.json`
-  binds the verified APK identity and preserves all six previous stable
-  release notes. The release tag, installed APK and current `main` or
-  `dev` head are separate identities. Compare exact commits rather than
-  assuming source equivalence. B2132's source changes after B2131 consist of
-  release metadata and engineering/workflow changes; CI and APK verification
+- **Stable release:** [v1.2.4][stable-release] was republished on 2027-01-01
+  as signed B2133 (MIUIX RC08), after the maintainer's B2133 device acceptance
+  and separate explicit replacement authorization. The existing Release record
+  and URL were retained; the tag points to
+  `8a7cf3a4448e179a3aa67b297ab7a20cd1758f3a`. The
+  [Release workflow](https://github.com/CHS-Haple/Guiyuan/actions/runs/53150521149)
+  verified the source, signed APK and replacement identity. The published APK
+  was independently verified against the signed CI artifact; official
+  `update.json` binds its identity and preserves all six previous stable
+  release notes. The release tag, installed APK and current branch heads
+  remain separate identities. Changes after the accepted B2133 runtime are
+  release notes and engineering/workflow changes; CI and APK verification
   do not replace device acceptance.
 - **Current `dev` build identity:** read `combinedStatus.versionName`,
   `combinedStatus.versionCode` and `combinedStatus.buildId` directly from
