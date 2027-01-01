@@ -24,13 +24,6 @@ class ConnectivityWifiReplacementTest {
                 mobileType = null,
             ),
         )
-        assertEquals(
-            false,
-            ConnectivityPolicy.wifiReplacementReady(
-                wifi = wifi,
-                connectivity = connectivity,
-            ),
-        )
     }
 
     @Test
@@ -88,10 +81,10 @@ class ConnectivityWifiReplacementTest {
             )
 
         assertEquals(CenterIndicator.Empty, result)
-        assertEquals(
-            false,
-            ConnectivityPolicy.wifiReplacementReady(
+        assertNull(
+            ConnectivityPolicy.resolve(
                 wifi = wifi,
+                airplaneMode = false,
                 connectivity =
                     SysUiConnectivitySource.State(
                         known = true,
@@ -100,12 +93,13 @@ class ConnectivityWifiReplacementTest {
                         hasInternetCapability = true,
                         mobileDataEnabled = true,
                     ),
+                mobileType = null,
             ),
         )
     }
 
     @Test
-    fun nativeWifiReplacementIsReadyWhenSystemUiProvidesInternetSemantics() {
+    fun nativeWifiRendersWhenSystemUiProvidesInternetSemantics() {
         val wifi =
             StatusStateStore.WifiState.Visible(
                 iconResId = 1,
@@ -113,9 +107,11 @@ class ConnectivityWifiReplacementTest {
                 internetValidated = false,
             )
 
-        val ready =
-            ConnectivityPolicy.wifiReplacementReady(
+        assertEquals(
+            CenterIndicator.Wifi(2, InternetState.NO_INTERNET, 1),
+            ConnectivityPolicy.resolve(
                 wifi = wifi,
+                airplaneMode = false,
                 connectivity =
                     SysUiConnectivitySource.State(
                         known = true,
@@ -124,9 +120,9 @@ class ConnectivityWifiReplacementTest {
                         hasInternetCapability = true,
                         mobileDataEnabled = true,
                     ),
-            )
-
-        assertEquals(true, ready)
+                mobileType = null,
+            ),
+        )
     }
 
     @Test
@@ -151,18 +147,12 @@ class ConnectivityWifiReplacementTest {
             )
 
         assertEquals(
-            true,
-            ConnectivityPolicy.wifiReplacementReady(
-                wifi = wifi,
-                connectivity = wifiDefault,
-            ),
+            CenterIndicator.Wifi(1, InternetState.VALIDATED, 1),
+            ConnectivityPolicy.resolve(wifi, false, wifiDefault, null),
         )
         assertEquals(
-            false,
-            ConnectivityPolicy.wifiReplacementReady(
-                wifi = wifi,
-                connectivity = cellularDefault,
-            ),
+            CenterIndicator.Empty,
+            ConnectivityPolicy.resolve(wifi, false, cellularDefault, null),
         )
     }
 
@@ -179,7 +169,6 @@ class ConnectivityWifiReplacementTest {
                 val connectivity = SysUiConnectivitySource.State.Unknown.copy(
                     known = true, transport = transport,
                 )
-                assertEquals(true, ConnectivityPolicy.wifiReplacementReady(wifi, connectivity))
                 assertEquals(
                     CenterIndicator.Wifi(level, InternetState.VALIDATED, level + 1),
                     ConnectivityPolicy.resolve(wifi, false, connectivity, null),
@@ -189,15 +178,16 @@ class ConnectivityWifiReplacementTest {
     }
 
     @Test
-    fun unknownWifiSignalWithoutNativeResourceNeverClaimsReplacement() {
-        val ready =
-            ConnectivityPolicy.wifiReplacementReady(
+    fun unknownWifiSignalWithoutNativeResourceDoesNotRenderWifi() {
+        val result =
+            ConnectivityPolicy.resolve(
                 wifi =
                     StatusStateStore.WifiState.Visible(
                         iconResId = null,
                         signal = SignalStrength.Unknown,
                         internetValidated = true,
                     ),
+                airplaneMode = false,
                 connectivity =
                     SysUiConnectivitySource.State(
                         known = true,
@@ -206,9 +196,10 @@ class ConnectivityWifiReplacementTest {
                         hasInternetCapability = true,
                         mobileDataEnabled = true,
                     ),
+                mobileType = null,
             )
 
-        assertEquals(false, ready)
+        assertNull(result)
     }
     @Test
     fun nativeWifiVariantCanRenderWithoutParsedSignalLevel() {
@@ -242,13 +233,6 @@ class ConnectivityWifiReplacementTest {
                 nativeResourceId = 99,
             ),
             result,
-        )
-        assertEquals(
-            true,
-            ConnectivityPolicy.wifiReplacementReady(
-                wifi = wifi,
-                connectivity = connectivity,
-            ),
         )
     }
 }

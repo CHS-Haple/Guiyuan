@@ -34,7 +34,6 @@ class SysUiSignalParserTest {
             assertEquals(true, SysUiSignalParser.supportsWifiStandard("pkg:drawable/${wifi}_tint"))
             assertEquals(false, SysUiSignalParser.supportsWifiStandard(hotspot))
             assertEquals(SignalStrength.Level(level), SysUiSignalParser.wifi(slave))
-            assertEquals(true, SysUiSignalParser.isWifiFamilyResource(slave))
             assertEquals(true, SysUiSignalParser.supportsWifiStandard(slave))
             assertEquals(true, SysUiSignalParser.supportsWifiStandard("pkg:drawable/${slave}_tint"))
             assertEquals(true, SysUiSignalParser.wifiInternetValidated(slave))
@@ -143,7 +142,6 @@ class SysUiSignalParserTest {
         val resource =
             "com.android.systemui:drawable/stat_sys_wifi_signal_2_no_internet"
 
-        assertEquals(true, SysUiSignalParser.isWifiFamilyResource(resource))
         assertEquals(SignalStrength.Level(2), SysUiSignalParser.wifi(resource))
         assertEquals(false, SysUiSignalParser.wifiInternetValidated(resource))
     }
@@ -153,7 +151,6 @@ class SysUiSignalParserTest {
         val resource =
             "com.android.systemui:drawable/stat_sys_hotspot_signal_3_unavailable"
 
-        assertEquals(true, SysUiSignalParser.isWifiFamilyResource(resource))
         assertEquals(true, SysUiSignalParser.isHotspotWifiResource(resource))
         assertEquals(SignalStrength.Level(3), SysUiSignalParser.wifi(resource))
         assertEquals(false, SysUiSignalParser.wifiInternetValidated(resource))

@@ -151,25 +151,6 @@ internal class BatterySchemeRepo(private val preferences: SharedPreferences) {
         }
     }
 
-    fun restoreCustomSlot(
-        id: Int,
-        slot: BatteryColorSlot,
-    ) {
-        updateCustom(id) { scheme ->
-            val source = BatteryColorSchemeSource.fromBuiltIn(scheme.baseTemplate)
-            scheme.copy(
-                entries =
-                    scheme.entries.withEntry(
-                        slot,
-                        BatteryColorSchemeEntry(
-                            source = source,
-                            customColor = batteryBuiltInColor(scheme.baseTemplate, slot),
-                        ),
-                    ),
-            )
-        }
-    }
-
     private fun updateCustom(
         id: Int,
         transform: (BatteryCustomColorScheme) -> BatteryCustomColorScheme,

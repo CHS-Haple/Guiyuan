@@ -72,7 +72,7 @@ class BatterySchemeRepoTransitionsTest {
         assertEquals(BatteryColorMode.FOLLOW_SYSTEM, prefs.readVisualCfg().batteryColorModes.charging)
         assertNull(prefs.readVisualCfg().batteryColorOverrides.charging)
 
-        repo.restoreCustomSlot(id, BatteryColorSlot.CHARGING)
+        repo.setCustomSource(id, BatteryColorSlot.CHARGING, BatteryColorSchemeSource.HYPEROS)
         assertEquals(
             BatteryColorSchemeSource.HYPEROS,
             requireNotNull(repo.current().customById(id)).entries.charging.source,
@@ -80,6 +80,13 @@ class BatterySchemeRepoTransitionsTest {
         assertEquals(BatteryColorMode.CUSTOM, prefs.readVisualCfg().batteryColorModes.charging)
         assertEquals(0xFF1DCD3A.toInt(), prefs.readVisualCfg().batteryColorOverrides.charging)
         assertTrue(prefs.contains(batteryColorModeKey(BatteryColorSlot.CHARGING)))
+        // Style selection changes the active projection, not the remembered custom color.
+        assertEquals(
+            0xFF123456.toInt(),
+            requireNotNull(repo.current().customById(id)).entries.charging.customColor,
+        )
+        repo.setCustomSource(id, BatteryColorSlot.CHARGING, BatteryColorSchemeSource.CUSTOM)
+        assertEquals(0xFF123456.toInt(), prefs.readVisualCfg().batteryColorOverrides.charging)
     }
 
     @Test
