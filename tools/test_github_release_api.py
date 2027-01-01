@@ -28,6 +28,20 @@ class GitHubReleaseAPITest(unittest.TestCase):
         self.assertEqual(args[:2], ("POST", "/repos/owner/repo/releases/1/assets?name=update+test.json"))
 
     @patch("github_release_api.HTTPSConnection")
+    def test_binary_apk_upload_keeps_fixed_host_and_content_type(self, connection):
+        client = connection.return_value
+        client.getresponse.return_value.status = 201
+        client.getresponse.return_value.read.return_value = b'{"id":2}'
+        github_client("fixture")(
+            "repos/owner/repo/releases/1/assets",
+            upload=("build.apk", b"apk fixture"),
+            upload_type="application/octet-stream",
+        )
+        connection.assert_called_once_with("uploads.github.com", timeout=30)
+        self.assertEqual(client.request.call_args.kwargs["headers"]["Content-Type"], "application/octet-stream")
+        self.assertEqual(client.request.call_args.kwargs["body"], b"apk fixture")
+
+    @patch("github_release_api.HTTPSConnection")
     def test_pagination_stops_after_complete_short_page(self, connection):
         response = connection.return_value.getresponse.return_value
         response.status = 200

@@ -114,6 +114,7 @@ jobs:
           python3 -m unittest discover -s tools -p test_generate_update_manifest.py
           python3 -m unittest discover -s tools -p test_admit_release_build.py
           python3 -m unittest discover -s tools -p test_refresh_update_manifest.py
+          python3 -m unittest discover -s tools -p test_republish_release.py
           python3 -m unittest discover -s tools -p test_github_release_api.py
 
       - name: Verify signed APK identity checks with synthetic SDK outputs
