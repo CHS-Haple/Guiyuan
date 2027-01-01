@@ -82,15 +82,9 @@ providers.gradleProperty("gy.os4.miuixDir").orNull?.takeIf(String::isNotBlank)?.
 
     includeBuild(miuix) {
         dependencySubstitution {
-            substitute(module("top.yukonga.miuix.kmp:miuix-core-android")).using(project(":miuix-core"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-material-android")).using(project(":miuix-material"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-squircle-android")).using(project(":miuix-squircle"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-ui-android")).using(project(":miuix-ui"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-blur-android")).using(project(":miuix-blur"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-preference-android")).using(project(":miuix-preference"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-icons-symbol-android")).using(project(":miuix-icons-symbol"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-glass-android")).using(project(":miuix-glass"))
-            substitute(module("top.yukonga.miuix.kmp:miuix-nav-android")).using(project(":miuix-nav"))
+            requiredSourceModules.forEach { name ->
+                substitute(module("top.yukonga.miuix.kmp:$name-android")).using(project(":$name"))
+            }
         }
     }
 }
