@@ -2,30 +2,6 @@ package com.chaners.guiyuan.xposed.battery
 
 import kotlin.math.ceil
 
-internal data class BatteryArcSegments(
-    val activeSweep: Float,
-    val inactiveStart: Float,
-    val inactiveSweep: Float,
-)
-
-internal fun batteryArcSegments(
-    batteryPercent: Int,
-    startDegrees: Float,
-    maxSweep: Float,
-    degreesPerPercent: Float,
-): BatteryArcSegments {
-    val boundedPercent = batteryPercent.coerceIn(0, 100)
-    val activeSweep =
-        (boundedPercent * degreesPerPercent)
-            .coerceIn(0f, maxSweep)
-    val inactiveSweep = (maxSweep - activeSweep).coerceAtLeast(0f)
-    return BatteryArcSegments(
-        activeSweep = activeSweep,
-        inactiveStart = startDegrees + activeSweep,
-        inactiveSweep = inactiveSweep,
-    )
-}
-
 // Keep bounded font side bearings in the readout spacing, not its drawn ink bounds.
 internal fun batteryTopSideClearance(bearing: Float, textSize: Float): Float {
     if (!bearing.isFinite() || !textSize.isFinite() || textSize <= 0f) return 0f

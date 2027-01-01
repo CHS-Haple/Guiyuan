@@ -101,14 +101,36 @@ class BatteryTopArcPolicyTest {
     }
 
     @Test
+    fun continuousRingPartitionsEmptyHalfAndFullBattery() {
+        val arcs = BatteryTopArcPolicy.drawableRingArcs(topHalfDegrees = 0f, bottomHalfDegrees = 60f)
+        assertEquals(listOf(BatteryTopArcPolicy.Arc(150f, 240f)), arcs)
+
+        val empty = BatteryTopArcPolicy.resolve(arcs, 0)
+        assertEquals(emptyList<BatteryTopArcPolicy.Arc>(), empty.active)
+        assertEquals(arcs, empty.inactive)
+
+        val half = BatteryTopArcPolicy.resolve(arcs, 50)
+        assertEquals(listOf(BatteryTopArcPolicy.Arc(150f, 120f)), half.active)
+        assertEquals(listOf(BatteryTopArcPolicy.Arc(270f, 120f)), half.inactive)
+
+        val full = BatteryTopArcPolicy.resolve(arcs, 100)
+        assertEquals(arcs, full.active)
+        assertEquals(emptyList<BatteryTopArcPolicy.Arc>(), full.inactive)
+    }
+
+    @Test
+    fun continuousRingClampsBatteryPercentBeforePartitioning() {
+        val arcs = BatteryTopArcPolicy.drawableRingArcs(topHalfDegrees = 0f, bottomHalfDegrees = 60f)
+        assertEquals(BatteryTopArcPolicy.resolve(arcs, 0), BatteryTopArcPolicy.resolve(arcs, -10))
+        assertEquals(BatteryTopArcPolicy.resolve(arcs, 100), BatteryTopArcPolicy.resolve(arcs, 140))
+    }
+
+    @Test
     fun halfBatteryFillsFirstVisibleShoulderBeforeGap() {
         val result =
             BatteryTopArcPolicy.resolve(
+                BatteryTopArcPolicy.drawableRingArcs(topHalfDegrees = 30f, bottomHalfDegrees = 60f),
                 batteryPercent = 50,
-                startDegrees = 150f,
-                maxSweep = 240f,
-                gapCenterDegrees = 270f,
-                gapSweepDegrees = 60f,
             )
 
         assertEquals(
