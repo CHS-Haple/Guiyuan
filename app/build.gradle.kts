@@ -15,9 +15,11 @@ val appVersionCode = providers.gradleProperty("combinedStatus.versionCode").get(
 val buildId = providers.gradleProperty("combinedStatus.buildId").get()
 val miuixVersion = providers.gradleProperty("miuix.version").get()
 val miuixRevision = providers.gradleProperty("miuix.revision").get()
+val commitSha = Regex("[0-9a-f]{40}")
+require(commitSha.matches(miuixRevision)) { "MIUIX revision must be a full lowercase commit SHA" }
 val miuixSourceDir = providers.gradleProperty("gy.os4.miuixDir").orNull?.takeIf(String::isNotBlank)
 val miuixSourceRevision = providers.gradleProperty("gy.os4.miuixRevision").orNull?.takeIf(String::isNotBlank)
-require(miuixSourceRevision == null || (miuixSourceDir != null && Regex("[0-9a-f]{40}").matches(miuixSourceRevision))) {
+require(miuixSourceRevision == null || (miuixSourceDir != null && commitSha.matches(miuixSourceRevision))) {
     "MIUIX source revision must be a full lowercase commit SHA paired with a source directory"
 }
 // Keep the official coordinate for its exact source revision. A different local

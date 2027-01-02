@@ -141,8 +141,8 @@ jobs:
           # repository configuration and source/API paths that affect its graph.
           baseline_props="$(git show "$base:gradle.properties")"
           current_props="$(cat gradle.properties)"
-          baseline_miuix="$(grep -E '^miuix\.(version|revision|upstream\.revision)=' <<< "$baseline_props" || true)"
-          current_miuix="$(grep -E '^miuix\.(version|revision|upstream\.revision)=' <<< "$current_props" || true)"
+          baseline_miuix="$(grep -E '^miuix\.(version|revision)=' <<< "$baseline_props" || true)"
+          current_miuix="$(grep -E '^miuix\.(version|revision)=' <<< "$current_props" || true)"
           if [[ "$baseline_miuix" == "$current_miuix" ]] &&
              git diff --quiet "$base" "$HEAD_SHA" -- settings.gradle.kts app/build.gradle.kts app/src/main/kotlin/com/chaners/guiyuan/ui/glass app/src/main/kotlin/com/chaners/guiyuan/ui/components/UiOverlayDialog.kt app/src/main/kotlin/com/chaners/guiyuan/ui/components/UiOverlayBottomSheet.kt; then
             echo "MIUIX published coordinates and ABI surfaces unchanged; skip Maven preflight."
