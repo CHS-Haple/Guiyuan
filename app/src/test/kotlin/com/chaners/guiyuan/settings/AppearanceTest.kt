@@ -15,6 +15,7 @@ private const val TEST_UI_STYLE_KEY = "ui_style"
 private const val TEST_NAV_STYLE_KEY = "floating_navigation_style"
 private const val TEST_NAV_CONTENT_KEY = "floating_navigation_content"
 private const val TEST_UNKNOWN_INPUT = "Unknown"
+private const val TEST_LEGACY_DYNAMIC_MODE = "Dynamic"
 
 class AppearanceTest {
     @Test
@@ -258,7 +259,7 @@ class AppearanceMigrationTest {
         val theme = stringPreferencesKey("theme_mode")
         val dynamic = booleanPreferencesKey("dynamic_color_enabled")
         for (stored in listOf(null, false, true)) {
-            val prefs = mutablePreferencesOf(theme to "Dynamic")
+            val prefs = mutablePreferencesOf(theme to TEST_LEGACY_DYNAMIC_MODE)
             if (stored != null) prefs[dynamic] = stored
             val before = readAppearance(prefs)
             migrateAppearance(prefs)
@@ -445,7 +446,7 @@ class AppearanceThemeModeTest {
     fun legacyDynamicModeMigratesToSystemWithDynamicColor() {
         val result =
             decodeTheme(
-                storedMode = "Dynamic",
+                storedMode = TEST_LEGACY_DYNAMIC_MODE,
                 storedDynamicColorEnabled = null,
             )
 
@@ -457,7 +458,7 @@ class AppearanceThemeModeTest {
     fun explicitDynamicPreferenceOverridesLegacyFallback() {
         val result =
             decodeTheme(
-                storedMode = "Dynamic",
+                storedMode = TEST_LEGACY_DYNAMIC_MODE,
                 storedDynamicColorEnabled = false,
             )
 
