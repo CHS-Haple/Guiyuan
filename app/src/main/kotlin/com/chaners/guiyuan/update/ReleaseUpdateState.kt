@@ -56,6 +56,8 @@ internal class ReleaseUpdateState(
     suspend fun check(manual: Boolean): ReleaseCheck? {
         val now = clock()
         if (checking || (!manual && !automaticCheckDue(automatic, now, prefs.getLong(LAST_ATTEMPT, 0L)))) return null
+        // A newer check supersedes the earlier automatic notice, even when it fails.
+        dismissNotice()
         retryFailure(now)?.let { return if (manual) it else null }
         checking = true
         prefs.edit().putLong(LAST_ATTEMPT, now).apply()
@@ -75,7 +77,6 @@ internal class ReleaseUpdateState(
         prefs.edit().remove(RETRY_AT).remove(RETRY_STATUS).apply()
         lastKnownRelease = storeCachedReleaseNotes(prefs, release, clock(), result.history)
         val available = compareInstalledRelease(release) == ReleaseComparison.UpdateAvailable
-        if (manual || !available) dismissNotice()
         if (manual && available) markNoticeShown(release)
         if (!manual && available && prefs.getString(LAST_PROMPTED, null) != release.identity) {
             autoNotice = result
