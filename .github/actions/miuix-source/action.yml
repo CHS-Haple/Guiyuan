@@ -8,7 +8,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        revision="$(sed -n 's/^miuix.upstream.revision=//p' gradle.properties)"
+        revision="$(sed -n 's/^miuix\.revision=//p' gradle.properties)"
         if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
           echo "::error::Expected exactly one full lowercase MIUIX revision in gradle.properties."
           exit 1
@@ -24,11 +24,12 @@ runs:
         persist-credentials: false
     - name: Verify exact source revision and Glass integration files
       shell: bash
+      env:
+        EXPECTED_REVISION: ${{ steps.pinned.outputs.revision }}
       run: |
         set -euo pipefail
-        expected="$(sed -n 's/^miuix.upstream.revision=//p' gradle.properties)"
         actual="$(git -C miuix-upstream rev-parse HEAD)"
-        test -n "$expected" && test "$actual" = "$expected"
+        test -n "$EXPECTED_REVISION" && test "$actual" = "$EXPECTED_REVISION"
         test -f miuix-upstream/miuix-ui/build.gradle.kts
         test -f miuix-upstream/miuix-blur/build.gradle.kts
         test -f miuix-upstream/miuix-material/build.gradle.kts
@@ -39,7 +40,7 @@ runs:
         test -f miuix-upstream/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
         test -f app/src/main/kotlin/com/chaners/guiyuan/ui/glass/GlassNavigationPreviewBar.kt
         test -f app/src/main/kotlin/com/chaners/guiyuan/ui/glass/GlassIconButton.kt
-        echo "MIUIX_SOURCE_REVISION=$expected" >> "$GITHUB_ENV"
+        echo "MIUIX_SOURCE_REVISION=$EXPECTED_REVISION" >> "$GITHUB_ENV"
         echo "MIUIX_SOURCE_DIR=miuix-upstream" >> "$GITHUB_ENV"
 
     # Source graph and build tool must agree without editing the upstream checkout.
@@ -48,8 +49,7 @@ runs:
       run: |
         set -euo pipefail
         catalog="miuix-upstream/gradle/libs.versions.toml"
-        expected="$(sed -n 's/^miuix.upstream.revision=//p' gradle.properties)"
-        test "$(git -C miuix-upstream rev-parse HEAD)" = "$expected"
+        test "$(git -C miuix-upstream rev-parse HEAD)" = "$MIUIX_SOURCE_REVISION"
         git -C miuix-upstream diff --quiet
         read_agp() {
           python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["versions"]["agp"])' "$1"
@@ -68,7 +68,7 @@ runs:
         echo "MIUIX_SOURCE_CATALOG_PATCH=none" >> "$GITHUB_ENV"
         {
           echo "### MIUIX composite-build provenance"
-          echo "- Upstream source commit: $expected"
+          echo "- Upstream source commit: $MIUIX_SOURCE_REVISION"
           echo "- Source graph and build catalog: unchanged"
           echo "- Effective matched AGP: $app_agp"
         } >> "$GITHUB_STEP_SUMMARY"
