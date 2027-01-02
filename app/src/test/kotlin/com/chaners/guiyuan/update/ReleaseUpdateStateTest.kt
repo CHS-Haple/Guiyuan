@@ -70,6 +70,68 @@ class ReleaseUpdateStateTest {
     }
 
     @Test
+    fun manualRecheckRetiresPendingAutomaticNoticeBeforeDefinitiveFailure() = runBlocking {
+        prefs.edit().clear().commit()
+        val official = latest.withOfficialAsset(10L, 'a')
+        val entered = CompletableDeferred<Unit>()
+        val response = CompletableDeferred<ReleaseCheck>()
+        var requests = 0
+        val state = ReleaseUpdateState(prefs, {
+            if (++requests == 1) ReleaseCheck.Success(official)
+            else {
+                entered.complete(Unit)
+                response.await()
+            }
+        }) { day }
+        state.setAutomaticEnabled(true)
+        state.check(manual = false)
+        assertTrue(state.noticeVisible)
+
+        val failure = ReleaseCheck.Failed(UpdateFailure.NoRelease, 404)
+        val job = launch { assertEquals(failure, state.check(manual = true)) }
+        entered.await()
+        assertTrue(state.checking)
+        assertFalse(state.noticeVisible)
+        response.complete(failure)
+        job.join()
+        assertFalse(state.noticeVisible)
+        assertEquals(official.notes, state.lastKnownRelease?.release?.notes)
+        assertNull(state.lastKnownRelease?.release?.downloadUrl())
+    }
+
+    @Test
+    fun dueAutomaticRecheckRetiresOldNoticeAndPublishesOnlyFreshSuccess() = runBlocking {
+        prefs.edit().clear().commit()
+        var now = day
+        val next = latest.copy(build = latest.build.copy(sequence = latest.build.sequence + 1))
+        val entered = CompletableDeferred<Unit>()
+        val response = CompletableDeferred<ReleaseCheck>()
+        var requests = 0
+        val state = ReleaseUpdateState(prefs, {
+            if (++requests == 1) ReleaseCheck.Success(latest)
+            else {
+                entered.complete(Unit)
+                response.await()
+            }
+        }) { now }
+        state.setAutomaticEnabled(true)
+        state.check(manual = false)
+        assertTrue(state.noticeVisible)
+        // A throttled check does not retire the still-current notice.
+        assertNull(state.check(manual = false))
+        assertTrue(state.noticeVisible)
+
+        now += day
+        val job = launch { state.check(manual = false) }
+        entered.await()
+        assertFalse(state.noticeVisible)
+        response.complete(ReleaseCheck.Success(next))
+        job.join()
+        assertTrue(state.noticeVisible)
+        assertEquals(next, state.autoNotice?.release)
+    }
+
+    @Test
     fun disablesAutomaticResultWhileRequestIsInFlightAndReturnsManualResults() = runBlocking {
         prefs.edit().clear().commit()
         val entered = CompletableDeferred<Unit>()
