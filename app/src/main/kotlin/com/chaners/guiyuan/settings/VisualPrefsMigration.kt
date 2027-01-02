@@ -2,6 +2,29 @@ package com.chaners.guiyuan.settings
 
 import android.content.SharedPreferences
 
+private fun SharedPreferences.activeDualBank(): Boolean =
+    dualSignalEnabled() && getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false)
+
+private fun SharedPreferences.legacyDotStyles(
+    layout: ContentLayout,
+    activeDual: Boolean,
+): Pair<SignalDotArrangement, SignalDotArrangement> {
+    fun oldKey(key: String): String = visualModeKey(activeDual, visualProfileKey(layout, key))
+    val dualStyle = getString(oldKey(DUAL_ROW_DOT_ARRANGEMENT_KEY), null)
+        ?.let(SignalDotArrangement::fromPersisted)
+        ?: getString(visualModeKey(activeDual, LEGACY_DUAL_DOT_STYLE_KEY), null)
+            ?.let(SignalDotArrangement::fromPersisted)
+        ?: SignalDotArrangement.BOTH_SIDES
+    val singleKey = oldKey(SINGLE_ROW_DOT_STYLE_KEY)
+    val singleStyle = if (contains(singleKey)) {
+        SignalDotArrangement.fromPersisted(getString(singleKey, null))
+    } else if (getBoolean(oldKey(LEGACY_HORIZONTAL_LOWER_SINGLE_ROW_KEY), false) &&
+        dualStyle == SignalDotArrangement.HORIZONTAL) {
+        SignalDotArrangement.HORIZONTAL
+    } else SignalDotArrangement.CURVED
+    return dualStyle to singleStyle
+}
+
 // Convert the retired lower-row switch using its old effective behavior.
 // A single-row choice is shared across SIM modes within each content layout.
 internal fun migrateSignalDotArrangements(
@@ -9,26 +32,10 @@ internal fun migrateSignalDotArrangements(
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
     if (prefs.getInt(DOT_ARRANGEMENT_SCHEMA_KEY, 0) >= 4) return
-    val activeDual = prefs.dualSignalEnabled() &&
-        prefs.getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false)
+    val activeDual = prefs.activeDualBank()
     val editor = sharedEditor ?: prefs.edit()
     for (layout in ContentLayout.entries) {
-        fun oldKey(key: String): String =
-            visualModeKey(activeDual, visualProfileKey(layout, key))
-        val dualKey = oldKey(DUAL_ROW_DOT_ARRANGEMENT_KEY)
-        val legacyDual = visualModeKey(activeDual, LEGACY_DUAL_DOT_STYLE_KEY)
-        val dualStyle = prefs.getString(dualKey, null)
-            ?.let(SignalDotArrangement::fromPersisted)
-            ?: prefs.getString(legacyDual, null)?.let(SignalDotArrangement::fromPersisted)
-            ?: SignalDotArrangement.BOTH_SIDES
-        val singleKey = oldKey(SINGLE_ROW_DOT_STYLE_KEY)
-        val legacySwitch = oldKey(LEGACY_HORIZONTAL_LOWER_SINGLE_ROW_KEY)
-        val singleStyle = if (prefs.contains(singleKey)) {
-            SignalDotArrangement.fromPersisted(prefs.getString(singleKey, null))
-        } else if (prefs.getBoolean(legacySwitch, false) &&
-            dualStyle == SignalDotArrangement.HORIZONTAL) {
-            SignalDotArrangement.HORIZONTAL
-        } else SignalDotArrangement.CURVED
+        val (dualStyle, singleStyle) = prefs.legacyDotStyles(layout, activeDual)
         editor.putString(visualProfileKey(layout, DUAL_ROW_DOT_ARRANGEMENT_KEY), dualStyle.persistedValue)
             .putString(visualProfileKey(layout, SINGLE_ROW_DOT_STYLE_KEY), singleStyle.persistedValue)
         listOf(false, true).forEach { dual ->
@@ -88,8 +95,7 @@ internal fun migrateSharedLayoutVisuals(
     sharedEditor: SharedPreferences.Editor? = null,
 ) {
     if (prefs.getInt(SHARED_LAYOUT_VISUAL_SCHEMA_KEY, 0) >= 1) return
-    val activeDual = prefs.dualSignalEnabled() &&
-        prefs.getBoolean(DUAL_PROFILES_INITIALIZED_KEY, false)
+    val activeDual = prefs.activeDualBank()
     val stored = prefs.all
     val editor = sharedEditor ?: prefs.edit()
     for (layout in ContentLayout.entries) {
@@ -105,8 +111,9 @@ internal fun migrateSharedLayoutVisuals(
             // value wins over the old unscoped single-mode value. Staged dot
             // styles must never be overwritten before the shared editor commits.
             val legacyValue = when {
+                migratedStyle -> null
                 activeDual -> stored[previousDual]
-                migratedStyle || stored.containsKey(canonical) -> null
+                stored.containsKey(canonical) -> null
                 else -> stored[key]
             }
             if (legacyValue != null) {
@@ -161,12 +168,19 @@ internal fun migrateSignalDotOffset(
 ) {
     if (prefs.getInt(SIGNAL_DOT_OFFSET_SCHEMA_KEY, 0) >= 1) return
     val currentDual = prefs.dualSignalEnabled()
+    val legacyDual = sharedEditor != null && prefs.activeDualBank()
     val editor = sharedEditor ?: prefs.edit()
     ContentLayout.entries.forEach { layout ->
-        val visual = prefs.readVisualCfg(dual = currentDual, layoutOverride = layout)
+        val offset = if (sharedEditor != null) {
+            // The staged styles and flattened bank are not visible until the shared commit.
+            val (dualStyle, singleStyle) = prefs.legacyDotStyles(layout, legacyDual)
+            prefs.readSignalDotOffset(currentDual, layout, legacyDual, dualStyle, singleStyle)
+        } else {
+            prefs.readVisualCfg(dual = currentDual, layoutOverride = layout).storedSignalDotOffsetY
+        }
         editor.putFloat(
             visualProfileKey(layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY),
-            visual.storedSignalDotOffsetY.normalizedNetworkOffset(),
+            offset.normalizedNetworkOffset(),
         ).remove(visualProfileKey(layout, CURVED_SIGNAL_DOT_OFFSET_Y_KEY))
             .remove(visualProfileKey(layout, HORIZONTAL_SIGNAL_DOT_OFFSET_Y_KEY))
     }
