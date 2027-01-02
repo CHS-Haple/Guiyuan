@@ -4,10 +4,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,6 +36,45 @@ class PreferenceFlowTest {
             assertEquals(1, prefs.listenerCount)
             second.cancelAndJoin()
             assertEquals(0, prefs.listenerCount)
+        }
+    }
+
+    @Test
+    fun initialSnapshotFailureReleasesListenerAndPreservesCause() = runBlocking {
+        for (failure in listOf(ClassCastException("Invalid saved preference"), AssertionError("Failed snapshot"))) {
+            val prefs = VisualTestPreferences()
+            val observed = runCatching {
+                observePreferenceChanges(prefs, { true }) { throw failure }.first()
+            }.exceptionOrNull()
+            assertSame(failure, observed)
+            assertEquals(0, prefs.listenerCount)
+        }
+    }
+
+    @Test
+    fun callbackReadFailureClosesFlowAndPreservesCause() = runBlocking {
+        val prefs = VisualTestPreferences()
+        val failure = ClassCastException("Invalid changed preference")
+        val ready = CompletableDeferred<Unit>()
+        val received = CompletableDeferred<Throwable?>()
+        var fail = false
+        val collector = launch {
+            received.complete(runCatching {
+                observePreferenceChanges(prefs, { it == SELECTED_KEY }) {
+                    if (fail) throw failure
+                    0
+                }.collect { ready.complete(Unit) }
+            }.exceptionOrNull())
+        }
+        try {
+            withTimeout(2_000) { ready.await() }
+            fail = true
+            val thrown = runCatching { prefs.notifyPreferenceChanged(SELECTED_KEY) }.exceptionOrNull()
+            assertNull(thrown)
+            assertSame(failure, withTimeout(2_000) { received.await() })
+            assertEquals(0, prefs.listenerCount)
+        } finally {
+            collector.cancelAndJoin()
         }
     }
 
