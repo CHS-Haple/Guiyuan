@@ -73,6 +73,8 @@ private val cellularTerms = listOf(
     "蜂窝数据", "蜂窝移动", "移动通信", "4G", "LTE", "5G", "5GA",
 )
 
+private val mobileOffsetTerms = cellularTerms + listOf("5G 位置", "制式位置", "移动网络位置")
+
 // Curated task vocabulary has lower recall than free-text descriptions but avoids
 // pulling unrelated controls into searches through incidental summary words.
 private val featureAliases: Map<Int, List<String>> = mapOf(
@@ -108,7 +110,8 @@ private val featureAliases: Map<Int, List<String>> = mapOf(
     R.string.combined_size to listOf("整体缩放", "总大小", "三合一大小", "三合一缩放"),
     R.string.outer_weight to listOf("环形粗细", "圆环粗细", "外环宽度", "电量环粗细"),
     R.string.wifi_vertical_offset to listOf("WiFi 位置", "WiFi 垂直位置", "无线位置"),
-    R.string.mobile_type_vertical_offset to cellularTerms + listOf("5G 位置", "制式位置", "移动网络位置"),
+    R.string.mobile_type_vertical_offset to mobileOffsetTerms,
+    R.string.mobile_type_bottom_offset to mobileOffsetTerms,
     R.string.top_info_vertical_offset to listOf("顶部位置", "信息位置"),
     R.string.font_family_title to listOf("字体选择", "字体样式", "字体家族", "Font family", "Typeface"),
     R.string.font_weight_mode_title to listOf("字重方案", "字重方式", "字重匹配", "可变字体", "Variation Override", "Variation Settings", "Typeface matching"),
