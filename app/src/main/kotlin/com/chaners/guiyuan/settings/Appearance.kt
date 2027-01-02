@@ -1,6 +1,7 @@
 package com.chaners.guiyuan.settings
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.MutablePreferences
@@ -14,7 +15,6 @@ import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
@@ -120,7 +120,18 @@ internal fun decodeTheme(
 
 private val Context.appearanceStore: DataStore<Preferences> by preferencesDataStore(
     name = "appearance",
+    produceMigrations = { listOf(AppearanceMigration) },
 )
+
+internal object AppearanceMigration : DataMigration<Preferences> {
+    // DataStore runs this before reads and writes, and skips equal snapshots.
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = true
+
+    override suspend fun migrate(currentData: Preferences): Preferences =
+        currentData.copy(::migrateAppearance)
+
+    override suspend fun cleanUp() = Unit
+}
 
 private val uiStyleKey = stringPreferencesKey("ui_style")
 private val topBarProgressiveBlurKey = booleanPreferencesKey("top_bar_progressive_blur")
@@ -143,6 +154,17 @@ internal fun migrateAppearance(prefs: MutablePreferences) {
     prefs.remove(legacyLiquidContentKey)
     prefs.remove(uiStyleKey)
     prefs.remove(os4UpgradeKey)
+
+    if (prefs[themeKey] == LEGACY_DYNAMIC_THEME_MODE) {
+        prefs[themeKey] = ThemeMode.System.name
+        prefs[dynamicKey] = prefs[dynamicKey] ?: true
+    }
+    if (prefs[legacyNavBlurKey] != null || prefs[legacyBlurKey] != null || prefs[legacyGlassKey] != null) {
+        prefs[navStyleKey] = readNavStyle(prefs).name
+        prefs.remove(legacyNavBlurKey)
+        prefs.remove(legacyBlurKey)
+        prefs.remove(legacyGlassKey)
+    }
 }
 
 private val themeKey = stringPreferencesKey("theme_mode")
@@ -161,19 +183,20 @@ private val legacyNavBlurKey = booleanPreferencesKey("floating_navigation_blur_e
 private val swipeBackKey = booleanPreferencesKey("swipe_back_enabled")
 private val uiScaleKey = intPreferencesKey("ui_scale_percent")
 
+private fun readNavStyle(prefs: Preferences): NavStyle =
+    decodeNavStyle(
+        storedStyle = prefs[navStyleKey],
+        storedFloatingBlurEnabled = prefs[legacyNavBlurKey],
+        legacyBlurEnabled = prefs[legacyBlurKey],
+        legacyGlassEnabled = prefs[legacyGlassKey],
+    )
+
 /** Decode the persisted snapshot without running migrations or writing preferences. */
 internal fun readAppearance(prefs: Preferences): Appearance {
     val theme =
         decodeTheme(
             storedMode = prefs[themeKey],
             storedDynamicColorEnabled = prefs[dynamicKey],
-        )
-    val style =
-        decodeNavStyle(
-            storedStyle = prefs[navStyleKey],
-            storedFloatingBlurEnabled = prefs[legacyNavBlurKey],
-            legacyBlurEnabled = prefs[legacyBlurKey],
-            legacyGlassEnabled = prefs[legacyGlassKey],
         )
     val colorSpec = decodeColorSpec(prefs[colorSpecKey])
     return Appearance(
@@ -189,7 +212,7 @@ internal fun readAppearance(prefs: Preferences): Appearance {
         paletteStyle = decodePalette(prefs[paletteStyleKey]),
         navEnabled = prefs[navEnabledKey] ?: true,
         navTouchExtension = prefs[navTouchExtensionKey] ?: true,
-        navStyle = style,
+        navStyle = readNavStyle(prefs),
         navContent = decodeNavContent(prefs[navContentKey]),
         liquidMode = decodeLiquidMode(prefs[liquidModeKey]),
         swipeBack = prefs[swipeBackKey] ?: true,
@@ -201,7 +224,6 @@ internal class AppearanceRepo(context: Context) {
     private val store = context.applicationContext.appearanceStore
 
     val settings: Flow<Appearance> = store.data
-        .onStart { store.edit { prefs -> migrateAppearance(prefs) } }
         .catch { error ->
             if (error is IOException) {
                 emit(emptyPreferences())
@@ -223,9 +245,6 @@ internal class AppearanceRepo(context: Context) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         store.edit { prefs ->
-            if (prefs[themeKey] == LEGACY_DYNAMIC_THEME_MODE) {
-                prefs[themeKey] = ThemeMode.System.name
-            }
             prefs[dynamicKey] = enabled
         }
     }
@@ -262,9 +281,6 @@ internal class AppearanceRepo(context: Context) {
     suspend fun setNavStyle(style: NavStyle) {
         store.edit { prefs ->
             prefs[navStyleKey] = style.name
-            prefs.remove(legacyNavBlurKey)
-            prefs.remove(legacyGlassKey)
-            prefs.remove(legacyBlurKey)
         }
     }
 

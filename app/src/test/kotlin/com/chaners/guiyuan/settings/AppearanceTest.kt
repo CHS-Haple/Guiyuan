@@ -15,6 +15,7 @@ private const val TEST_UI_STYLE_KEY = "ui_style"
 private const val TEST_NAV_STYLE_KEY = "floating_navigation_style"
 private const val TEST_NAV_CONTENT_KEY = "floating_navigation_content"
 private const val TEST_UNKNOWN_INPUT = "Unknown"
+private const val TEST_LEGACY_DYNAMIC_MODE = "Dynamic"
 
 class AppearanceTest {
     @Test
@@ -254,6 +255,51 @@ class AppearanceMigrationTest {
     }
 
     @Test
+    fun migrationSplitsLegacyDynamicThemeWithoutOverwritingExplicitPreference() {
+        val theme = stringPreferencesKey("theme_mode")
+        val dynamic = booleanPreferencesKey("dynamic_color_enabled")
+        for (stored in listOf(null, false, true)) {
+            val prefs = mutablePreferencesOf(theme to TEST_LEGACY_DYNAMIC_MODE)
+            if (stored != null) prefs[dynamic] = stored
+            val before = readAppearance(prefs)
+            migrateAppearance(prefs)
+            assertEquals(ThemeMode.System.name, prefs[theme])
+            assertEquals(stored ?: true, prefs[dynamic])
+            assertEquals(before, readAppearance(prefs))
+            val migrated = prefs.asMap().toMap()
+            migrateAppearance(prefs)
+            assertEquals(migrated, prefs.asMap())
+        }
+    }
+
+    @Test
+    fun migrationRetiresNavigationFlagsWithoutChangingEffectiveStyle() {
+        val style = stringPreferencesKey(TEST_NAV_STYLE_KEY)
+        val floating = booleanPreferencesKey("floating_navigation_blur_enabled")
+        val blur = booleanPreferencesKey("blur_enabled")
+        val glass = booleanPreferencesKey("glass_bottom_bar_enabled")
+        val flags = listOf(null, false, true)
+        val combinations = flags.flatMap { f -> flags.flatMap { b -> flags.map { g -> Triple(f, b, g) } } }
+            .filter { it != Triple(null, null, null) }
+        for (mode in listOf(null, "Unknown") + NavStyle.entries.map { it.name }) {
+            for ((floatingValue, blurValue, glassValue) in combinations) {
+                val prefs = mutablePreferencesOf()
+                if (mode != null) prefs[style] = mode
+                if (floatingValue != null) prefs[floating] = floatingValue
+                if (blurValue != null) prefs[blur] = blurValue
+                if (glassValue != null) prefs[glass] = glassValue
+                val effective = readAppearance(prefs).navStyle
+                migrateAppearance(prefs)
+                assertEquals(effective.name, prefs[style])
+                assertEquals(null, prefs[floating])
+                assertEquals(null, prefs[blur])
+                assertEquals(null, prefs[glass])
+                assertEquals(effective, readAppearance(prefs).navStyle)
+            }
+        }
+    }
+
+    @Test
     fun migrationPreservesImplicitLiquidLabelDefault() {
         val content = stringPreferencesKey(TEST_NAV_CONTENT_KEY)
         val nav = stringPreferencesKey(TEST_NAV_STYLE_KEY)
@@ -400,7 +446,7 @@ class AppearanceThemeModeTest {
     fun legacyDynamicModeMigratesToSystemWithDynamicColor() {
         val result =
             decodeTheme(
-                storedMode = "Dynamic",
+                storedMode = TEST_LEGACY_DYNAMIC_MODE,
                 storedDynamicColorEnabled = null,
             )
 
@@ -412,7 +458,7 @@ class AppearanceThemeModeTest {
     fun explicitDynamicPreferenceOverridesLegacyFallback() {
         val result =
             decodeTheme(
-                storedMode = "Dynamic",
+                storedMode = TEST_LEGACY_DYNAMIC_MODE,
                 storedDynamicColorEnabled = false,
             )
 
