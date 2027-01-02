@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.icu.text.Transliterator
 import androidx.annotation.StringRes
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -72,11 +75,16 @@ internal class SearchMatches(
             (useForeignInitials && translatedInitials(id))
 }
 
+// Preserve the existing 80-character prefix limit without replacing the IME's editing state.
+internal val SearchQueryFilter = InputTransformation {
+    if (length > 80) replace(80, length, "")
+}
+
 internal class PageSearch(private val context: Context) {
     var active by mutableStateOf(false)
         private set
-    var query by mutableStateOf("")
-        private set
+    val queryState = TextFieldState()
+    val query: String get() = queryState.text.toString()
 
     val filtering get() = isSearchFiltering(active, query)
 
@@ -118,10 +126,9 @@ internal class PageSearch(private val context: Context) {
     fun open() { active = true }
     fun close() {
         active = false
-        query = ""
+        queryState.clearText()
+        queryState.undoState.clearHistory()
     }
-
-    fun update(value: String) { query = value.take(80) }
 
     fun matches(@StringRes title: Int): Boolean =
         matchSet?.matches(title) ?: true

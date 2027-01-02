@@ -380,11 +380,13 @@ owners. Do not introduce another stroke provider without a caller.
 ### Remaining public API limits
 
 Private popup, shader and measured title entrypoints cannot be replaced by
-reflection. Controlled search owns its query; the upstream overlay owns and
-clears its own query. Generic floating toolbars do not replace the shared
-navigation action's held/enabled state, touch exclusion and Liquid press
-linkage. Revisit the remaining adapters when the public API or caller
-requirements change.
+reflection. Controlled search uses the same native `TextFieldState` input as
+the pinned GlassSearchOverlay, retaining one page-owned query, its existing
+prefix limit and close lifecycle. The upstream overlay clears the query as
+part of its expansion lifecycle, so it is not a drop-in replacement. Generic
+floating toolbars do not replace the shared navigation action's held/enabled
+state, touch exclusion and Liquid press linkage. Revisit the remaining adapters
+when the public API or caller requirements change.
 
 ## Public permission transform and conformance boundaries
 
