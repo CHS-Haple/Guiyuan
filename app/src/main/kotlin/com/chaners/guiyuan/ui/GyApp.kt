@@ -205,7 +205,8 @@ private fun MainApp(
     }
     val previewState = previewSelection.value.previewForPresentation()
     LaunchedEffect(previewState) {
-        if (sandbox.sandboxActive) sandbox.onSandboxUpdate(previewState)
+        // The client accepts changes while the first lease write is pending.
+        sandbox.onSandboxUpdate(previewState)
     }
 
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
