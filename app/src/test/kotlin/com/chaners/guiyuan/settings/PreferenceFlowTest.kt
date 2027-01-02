@@ -10,11 +10,17 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val SELECTED_KEY = "selected"
+
+// Coroutine stacktrace recovery may copy the exception and retain the original as its cause.
+private fun assertOriginalFailure(expected: Throwable, actual: Throwable?) {
+    assertEquals(expected.javaClass, actual?.javaClass)
+    assertEquals(expected.message, actual?.message)
+    assertTrue(actual === expected || actual?.cause === expected)
+}
 
 class PreferenceFlowTest {
     @Test
@@ -46,7 +52,7 @@ class PreferenceFlowTest {
             val observed = runCatching {
                 observePreferenceChanges(prefs, { true }) { throw failure }.first()
             }.exceptionOrNull()
-            assertSame(failure, observed)
+            assertOriginalFailure(failure, observed)
             assertEquals(0, prefs.listenerCount)
         }
     }
@@ -71,7 +77,7 @@ class PreferenceFlowTest {
             fail = true
             val thrown = runCatching { prefs.notifyPreferenceChanged(SELECTED_KEY) }.exceptionOrNull()
             assertNull(thrown)
-            assertSame(failure, withTimeout(2_000) { received.await() })
+            assertOriginalFailure(failure, withTimeout(2_000) { received.await() })
             assertEquals(0, prefs.listenerCount)
         } finally {
             collector.cancelAndJoin()
