@@ -1,5 +1,6 @@
 package com.chaners.guiyuan.settings
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
@@ -31,6 +32,31 @@ class PreferenceFlowTest {
             first.cancelAndJoin()
             assertEquals(1, prefs.listenerCount)
             second.cancelAndJoin()
+            assertEquals(0, prefs.listenerCount)
+        }
+    }
+
+    @Test
+    fun slowCollectorReceivesLatestSnapshotAfterBurst() = runBlocking {
+        val prefs = VisualTestPreferences()
+        val events = Channel<Int>(Channel.UNLIMITED)
+        val resume = CompletableDeferred<Unit>()
+        val collector = launch {
+            observePreferenceChanges(prefs, { it == SELECTED_KEY }) {
+                prefs.getInt(SELECTED_KEY, 0)
+            }.collect {
+                events.send(it)
+                if (it == 0) resume.await()
+            }
+        }
+        try {
+            assertEquals(0, withTimeout(2_000) { events.receive() })
+            for (value in 1..128) prefs.edit().putInt(SELECTED_KEY, value).commit()
+            assertEquals(128, prefs.getInt(SELECTED_KEY, 0))
+            resume.complete(Unit)
+            assertEquals(128, withTimeout(2_000) { events.receive() })
+        } finally {
+            collector.cancelAndJoin()
             assertEquals(0, prefs.listenerCount)
         }
     }

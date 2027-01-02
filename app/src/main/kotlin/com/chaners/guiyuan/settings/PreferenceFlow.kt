@@ -4,9 +4,10 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-// Register per collector, emit after registration, and release on cancellation.
+// Observe current state, not change history. Register before the first read and release on cancellation.
 internal fun <T> observePreferenceChanges(
     preferences: SharedPreferences,
     matchesKey: (String?) -> Boolean,
@@ -26,4 +27,4 @@ internal fun <T> observePreferenceChanges(
         awaitClose {
             preferences.unregisterOnSharedPreferenceChangeListener(listener)
         }
-    }.distinctUntilChanged()
+    }.conflate().distinctUntilChanged()
