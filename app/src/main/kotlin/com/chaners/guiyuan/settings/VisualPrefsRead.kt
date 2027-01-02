@@ -108,7 +108,7 @@ private fun SharedPreferences.readSharedVisualCfg(profile: VisualCfg): VisualCfg
     )
 
 // The canonical setting is shared by curved/horizontal and both SIM modes.
-private fun SharedPreferences.readSignalDotOffset(
+internal fun SharedPreferences.readSignalDotOffset(
     dual: Boolean,
     layout: ContentLayout,
     legacyDualBank: Boolean,
