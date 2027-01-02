@@ -8,10 +8,6 @@ internal enum class DiagLevel {
     Detailed,
 }
 
-internal data class DiagSettings(
-    val level: DiagLevel = DiagLevel.General,
-)
-
 internal fun decodeDiagLevel(stored: String?): DiagLevel =
     DiagLevel.entries.firstOrNull { it.name == stored }
         ?: DiagLevel.General
@@ -24,10 +20,8 @@ internal class DiagRepo(context: Context) {
             Context.MODE_PRIVATE,
         )
 
-    val settings: Flow<DiagSettings> =
-        observePreferenceChanges(prefs, ::isDiagKey) {
-            DiagSettings(level = current())
-        }
+    val level: Flow<DiagLevel> =
+        observePreferenceChanges(prefs, ::isDiagKey, ::current)
 
     fun current(): DiagLevel =
         decodeDiagLevel(

@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.chaners.guiyuan.R
-import com.chaners.guiyuan.settings.DiagSettings
 import com.chaners.guiyuan.settings.DiagRepo
 import com.chaners.guiyuan.system.DiagLogReader
 import com.chaners.guiyuan.system.DiagSnapshot
@@ -51,10 +50,7 @@ internal fun DiagnosticsScreen(
         remember(context.applicationContext) {
             DiagRepo(context.applicationContext)
         }
-    val diagSettings by
-        diagRepo.settings.collectAsState(
-            initial = DiagSettings(level = diagRepo.current()),
-        )
+    val observedLevel by diagRepo.level.collectAsState(initial = diagRepo.current())
 
     var snapshot by remember { mutableStateOf(cachedSnapshot) }
     val logMotion = rememberDiagLogMotion(snapshot, cachedSnapshot)
@@ -203,7 +199,7 @@ internal fun DiagnosticsScreen(
     val operationsAvailable = canStartOperation()
     val reportEnabled = snapshot != null && operationsAvailable
     // The preference write is synchronous; do not wait for the observer flow while switching.
-    val selectedLevel = if (loading) diagRepo.current() else diagSettings.level
+    val selectedLevel = if (loading) diagRepo.current() else observedLevel
     val filteredLog = diagnosticsFilteredLog(
         snapshot = snapshot,
         levelFilter = levelFilter,

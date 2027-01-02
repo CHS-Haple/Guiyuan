@@ -11,11 +11,7 @@ internal fun SharedPreferences.writeSignalDotOffsetY(offset: Float) {
     if (style == SignalDotArrangement.BOTH_SIDES) return
     edit().putFloat(
         visualProfileKey(visual.layout, MOBILE_SIGNAL_DOT_OFFSET_Y_KEY),
-        offset.finiteIn(
-            NETWORK_TOP_OFFSET_MIN,
-            NETWORK_TOP_OFFSET_MAX,
-            NETWORK_TOP_OFFSET_DEFAULT,
-        ),
+        offset.normalizedNetworkOffset(),
     ).apply()
 }
 
