@@ -242,7 +242,7 @@ class AppearanceMigrationTest {
         val style = stringPreferencesKey(TEST_UI_STYLE_KEY)
         val upgraded = booleanPreferencesKey("ui_style_os4_upgrade_done")
         val content = stringPreferencesKey(TEST_NAV_CONTENT_KEY)
-        for (oldStyle in listOf("OS3", "OS4", "Unknown")) {
+        for (oldStyle in listOf("OS3", "OS4", TEST_UNKNOWN_INPUT)) {
             val prefs = mutablePreferencesOf(style to oldStyle, upgraded to true)
             migrateAppearance(prefs)
             assertEquals(null, prefs[style])
@@ -281,7 +281,7 @@ class AppearanceMigrationTest {
         val flags = listOf(null, false, true)
         val combinations = flags.flatMap { f -> flags.flatMap { b -> flags.map { g -> Triple(f, b, g) } } }
             .filter { it != Triple(null, null, null) }
-        for (mode in listOf(null, "Unknown") + NavStyle.entries.map { it.name }) {
+        for (mode in listOf(null, TEST_UNKNOWN_INPUT) + NavStyle.entries.map { it.name }) {
             for ((floatingValue, blurValue, glassValue) in combinations) {
                 val prefs = mutablePreferencesOf()
                 if (mode != null) prefs[style] = mode
