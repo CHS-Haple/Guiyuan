@@ -15,7 +15,12 @@ internal fun <T> observePreferenceChanges(
 ): Flow<T> =
     callbackFlow {
         fun emitCurrent() {
-            trySend(snapshot())
+            try {
+                trySend(snapshot())
+            } catch (failure: ClassCastException) {
+                // Report a failed snapshot to its collector, not the preference writer.
+                close(failure)
+            }
         }
 
         val listener =
@@ -23,8 +28,10 @@ internal fun <T> observePreferenceChanges(
                 if (matchesKey(key)) emitCurrent()
             }
         preferences.registerOnSharedPreferenceChangeListener(listener)
-        emitCurrent()
-        awaitClose {
+        try {
+            emitCurrent()
+            awaitClose()
+        } finally {
             preferences.unregisterOnSharedPreferenceChangeListener(listener)
         }
     }.conflate().distinctUntilChanged()
