@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -61,19 +62,19 @@ internal fun Os4SearchField(
     }
 
     BasicTextField(
-        value = query,
-        onValueChange = search::update,
+        state = search.queryState,
+        inputTransformation = SearchQueryFilter,
         enabled = active,
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MiuixTheme.textStyles.body1.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        onKeyboardAction = { keyboard?.hide() },
         modifier = Modifier
             .fillMaxWidth()
             .height(GlassSearchOverlayDefaults.BarHeight)
             .focusRequester(focusRequester),
-        decorationBox = { field ->
+        decorator = { field ->
             Os4SearchSurface(
                 modifier = Modifier.fillMaxSize(),
                 backdrop = backdrop,
@@ -82,7 +83,7 @@ internal fun Os4SearchField(
                 SearchDecoration(
                     query = query,
                     onClear = {
-                        search.update("")
+                        search.queryState.clearText()
                         focusRequester.requestFocus()
                     },
                     field = field,
