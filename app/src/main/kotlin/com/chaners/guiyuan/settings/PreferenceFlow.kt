@@ -17,7 +17,7 @@ internal fun <T> observePreferenceChanges(
         fun emitCurrent() {
             try {
                 trySend(snapshot())
-            } catch (failure: RuntimeException) {
+            } catch (failure: ClassCastException) {
                 // Report a failed snapshot to its collector, not the preference writer.
                 close(failure)
             }
