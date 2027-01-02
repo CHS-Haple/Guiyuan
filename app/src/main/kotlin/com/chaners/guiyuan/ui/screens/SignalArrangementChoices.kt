@@ -19,6 +19,15 @@ internal fun SingleSignalArrangementChoice(settings: FeaturesSectionSettings) {
     }
 }
 
+// A filtered child hidden by the current arrangement needs its existing parent choice.
+internal fun PageSearch.matchesDualArrangement(
+    arrangement: SignalDotArrangement,
+    bothSidesSearch: Boolean,
+): Boolean = matches(R.string.dual_row_signal_dot_arrangement_title) ||
+    if (arrangement == SignalDotArrangement.BOTH_SIDES) {
+        filtering && any(R.string.mobile_signal_dot_vertical_offset, R.string.battery_lower_opening_title)
+    } else bothSidesSearch
+
 @Composable
 internal fun DualSignalArrangementChoice(
     settings: FeaturesSectionSettings,
@@ -27,8 +36,7 @@ internal fun DualSignalArrangementChoice(
     val search = settings.search
     val visual = settings.visual
     AnimatedPreferenceGroup(visible = visual.dualSignal) {
-        if (search.matches(R.string.dual_row_signal_dot_arrangement_title) ||
-            (bothSidesSearch && visual.dualRowDotArrangement != SignalDotArrangement.BOTH_SIDES)) {
+        if (search.matchesDualArrangement(visual.dualRowDotArrangement, bothSidesSearch)) {
             SignalArrangementPicker(settings, dualRow = true)
         }
     }
